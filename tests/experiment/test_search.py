@@ -274,3 +274,32 @@ def test_sweep_and_pbo_returns_frame_and_pbo(tmp_path) -> None:  # type: ignore[
     led = load_ledger(tmp_path)
     assert {"plateau_ratio", "gate_plateau"} <= set(led.columns)
     assert led["plateau_ratio"].notna().all()
+
+
+def test_sweep_accepts_the_typed_ledger_root_run_experiment_itself_takes(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A ``LedgerRoot`` must survive the whole sweep, including the plateau backfill.
+
+    ``run_experiment`` has accepted ``LedgerRoot | Path | str`` since qs-ldg, so callers
+    naturally hand a sweep the typed root. ``_record_plateau`` indexed it with ``/``
+    directly and blew up with ``TypeError: unsupported operand type(s) for /: 'LedgerRoot'
+    and 'str'`` — AFTER every experiment had run and every ledger row had been written.
+    The cost was not a crash, it was silent-looking: hours of completed compute discarded
+    at the last bookkeeping step, with the ranked frame and PBO report never returned.
+    """
+    from quant.experiment.ledger import LedgerRoot
+
+    frame = sweep(
+        make_momentum,
+        {"close": _panel()},
+        grid={"lookback": [20, 60], "top": [2]},
+        family="typed_root",
+        lookback=60,
+        holding=5,
+        ledger_root=LedgerRoot.scratch(tmp_path),
+    )
+
+    assert len(frame) == 2
+    assert "plateau_ratio" in frame.columns
+    # the backfill actually reached the rows rather than being skipped
+    stored = load_ledger(LedgerRoot.scratch(tmp_path))
+    assert "plateau_ratio" in stored.columns

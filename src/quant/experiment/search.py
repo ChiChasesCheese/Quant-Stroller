@@ -26,7 +26,7 @@ from quant.backtest.engine import SignalFn
 from quant.data.quality import Severity
 from quant.experiment.gates import GateResult
 from quant.experiment.harness import run_experiment
-from quant.experiment.ledger import family_history, record
+from quant.experiment.ledger import LedgerRoot, family_history, record
 from quant.experiment.overfitting import probability_of_backtest_overfitting
 
 _PLATEAU_MIN_RATIO = 0.5
@@ -298,11 +298,20 @@ def _annotate_plateau(frame: pd.DataFrame, gate: GateResult) -> None:
     frame["plateau_reason"] = str(gate.detail["plateau_reason"])
 
 
-def _record_plateau(frame: pd.DataFrame, *, ledger_root: Path) -> None:
-    """Backfill sweep-level plateau diagnostics onto each run's ledger row."""
+def _record_plateau(frame: pd.DataFrame, *, ledger_root: LedgerRoot | Path | str) -> None:
+    """Backfill sweep-level plateau diagnostics onto each run's ledger row.
+
+    Coerces ``ledger_root`` the same way every other consumer does. It used to index the
+    argument with ``/`` directly, which works for the legacy bare ``Path`` and raises
+    ``TypeError: unsupported operand type(s) for /: 'LedgerRoot' and 'str'`` for the typed
+    root that ``run_experiment`` itself accepts — so a sweep run against a ``LedgerRoot``
+    completed every experiment, wrote every ledger row, and then died on the last
+    bookkeeping step, losing the ranked frame and the PBO report it had already computed.
+    """
+    root = LedgerRoot.coerce(ledger_root).path
     for _, row in frame.iterrows():
         exp_id = str(row["exp_id"])
-        path = ledger_root / f"{exp_id}.parquet"
+        path = root / f"{exp_id}.parquet"
         if not path.exists():
             continue
         stored = pd.read_parquet(path)

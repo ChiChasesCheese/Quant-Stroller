@@ -160,6 +160,7 @@ nav:
       - Relief-Gated 相对轮动(宏观门控 QQQ/DIA): ideas/relief-gated-rotation.md
       - CN 指数期权 VRP 降险 overlay: ideas/cn-option-vrp-overlay.md
       - 指数纳入/剔除强制流事件: ideas/index-reconstitution.md
+      - 上市后第一个月(post-IPO): ideas/post-ipo-first-month.md
       - CN 融资融券余额流因子: ideas/cn-margin-flow.md
       - CN 龙虎榜 informed-flow 事件因子: ideas/cn-dragon-tiger-flow.md
       - CN 业绩预告漂移因子(weak-lead): ideas/cn-earnings-preannouncement.md

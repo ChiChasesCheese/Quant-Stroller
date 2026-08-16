@@ -208,6 +208,22 @@ def _yahoo_chart(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
         return YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
 
 
+def _stockanalysis(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
+    from quant.data.sources.stockanalysis_src import StockAnalysisSource
+
+    # Vendor ships newest-first; ``dates`` arrives deliberately unsorted, so reversing it
+    # keeps the fixture faithful without pre-sorting the payload for the adapter.
+    rows = [
+        {"t": d, "o": 1.0, "h": 2.0, "l": 0.5, "c": 1.5, "a": 1.5, "v": _VOL}
+        for d in reversed(list(dates))
+    ]
+    payload = {"status": 200, "data": rows}
+    with patch(
+        "quant.data.sources.stockanalysis_src.requests.get", return_value=_json_response(payload)
+    ):
+        return StockAnalysisSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
+
+
 def _ib(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
     from quant.data.sources.ib_source import IBSource
 
@@ -436,6 +452,14 @@ SOURCES: list[Adapter] = [
         cls_path="quant.data.sources.yahoo_chart_src.YahooChartSource",
         make=lambda _t: _cls("quant.data.sources.yahoo_chart_src.YahooChartSource")(),
         bars=_yahoo_chart,
+        symbol="us.stock.AAPL",
+        off_market="cn.stock.000001",
+    ),
+    Adapter(
+        id="stockanalysis",
+        cls_path="quant.data.sources.stockanalysis_src.StockAnalysisSource",
+        make=lambda _t: _cls("quant.data.sources.stockanalysis_src.StockAnalysisSource")(),
+        bars=_stockanalysis,
         symbol="us.stock.AAPL",
         off_market="cn.stock.000001",
     ),
@@ -731,9 +755,9 @@ def test_every_datasource_subclass_is_in_the_contract_registry() -> None:
         "to SOURCES with a hermetic fixture (no network) — a new vendor must enter the contract."
     )
     assert not stale, f"SOURCES names classes that no longer exist: {stale}"
-    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 15th
+    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 16th
     # adapter is a real event someone should notice, not a number that drifts quietly.
-    assert len(SOURCES) == len(discovered) == 14, (
+    assert len(SOURCES) == len(discovered) == 15, (
         f"the adapter fleet changed size: {len(SOURCES)} registry cases vs {len(discovered)} "
         "discovered subclasses. If the two lists above already agree, nothing is broken — a "
         "vendor was legitimately added or removed, and this literal just needs bumping."

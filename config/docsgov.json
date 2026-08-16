@@ -67,6 +67,8 @@
    "high52w_timing": null,
    "illiquidity_costaware": null,
    "insider_form4": "docs/ideas/insider-form4.md",
+   "ipo_first_month": "docs/ideas/post-ipo-first-month.md",
+   "ipo_first_month_naive": "docs/ideas/post-ipo-first-month.md",
    "smallcap_reversal_1w": "docs/ideas/us-smallcap-universe.md",
    "smallcap_reversal_1m": "docs/ideas/us-smallcap-universe.md",
    "smallcap_lowvol_long": "docs/ideas/us-smallcap-universe.md",
@@ -762,6 +764,10 @@
    {
     "path": "docs/reference/fornax-environments.md",
     "last_reviewed": "2026-08-14"
+   },
+   {
+    "path": "docs/ideas/post-ipo-first-month.md",
+    "last_reviewed": "2026-08-15"
    }
   ]
  },
@@ -1236,6 +1242,10 @@
     "type": "idea"
    },
    "docs/ideas/index-reconstitution.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/post-ipo-first-month.md": {
     "owner": "research",
     "type": "idea"
    },
