@@ -164,6 +164,58 @@ def cn_axis(
     return pd.concat(frames, ignore_index=True) if frames else pd.DataFrame()
 
 
+def cn_shortable_panel(
+    index: pd.DatetimeIndex,
+    codes: Sequence[str],
+    *,
+    root: str | Path | None = None,
+) -> pd.DataFrame:
+    """Point-in-time (date x code) mask of names that were BORROWABLE, for the borrow gate.
+
+    Built from the ``margin`` axis (jqdata ``margin_universe``), keeping ``kind == 'sec'`` —
+    the 融券标的 list, i.e. what may be sold short. ``kind == 'cash'`` is the 融资 (margin-buy)
+    list and is a different permission; conflating them would grant a locate that never existed.
+
+    The list is published as of-dates, so entries are forward-filled to daily and any bar
+    before a name's first appearance is False: a stock that became borrowable in 2023 was not
+    borrowable in 2018, and treating it otherwise is the same lookahead as a terminal-survivor
+    universe. Codes the venue never listed come back all-False rather than missing, so the
+    consumer sees "not borrowable" instead of "no data" — see
+    :func:`quant.experiment.gates.borrow_availability_gate`, which fails closed on both.
+
+    Returns an all-False panel when the host carries no margin axis (off-fornax), which the
+    gate reads as an unborrowable short leg — the conservative direction."""
+    idx = pd.DatetimeIndex(index)
+    cols = list(codes)
+    empty = pd.DataFrame(False, index=idx, columns=cols, dtype=bool)
+    raw = cn_axis("margin", root=root, columns=["date", "code", "kind"])
+    if raw.empty:
+        return empty
+    sec = raw.loc[raw["kind"].astype("string") == "sec", ["date", "code"]].copy()
+    if sec.empty:
+        return empty
+    sec["date"] = pd.to_datetime(sec["date"])
+    if idx.tz is not None:
+        sec["date"] = sec["date"].dt.tz_localize(idx.tz)
+    sec = sec.loc[sec["code"].isin(cols)]
+    if sec.empty:
+        return empty
+    listed = (
+        sec.assign(on=True)
+        .drop_duplicates(["date", "code"])
+        .pivot(index="date", columns="code", values="on")
+        .astype("boolean")
+    )
+    # union the publication dates with the requested bars, ffill, then trim back: a bar between
+    # two publications inherits the most recent list, and bars before the first stay False.
+    merged = listed.reindex(listed.index.union(idx)).ffill()
+    # Stay on the nullable BooleanDtype through the fill: reindexing widens to object, and
+    # .fillna on an object frame is on a pandas 2.x deprecation path. Bars before a name's
+    # first publication are pd.NA here and become False — never borrowable, never NaN.
+    out = merged.reindex(index=idx, columns=cols).astype("boolean").fillna(False)
+    return out.astype(bool)
+
+
 def cn_fin_forecast(root: str | Path | None = None) -> pd.DataFrame:
     """Raw earnings-guidance events (业绩预告, jqdata STK_FIN_FORECAST) from the L0 zone.
 
