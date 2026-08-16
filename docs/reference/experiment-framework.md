@@ -237,6 +237,18 @@ realized_beta_gate(oos_returns, market_returns, weights, *,
     # advisory(qs-d847):横截面 L/S 因果滚动实现 beta——weights_mode(weights)!=LONG_SHORT
     # 或单标的时 eligible=False(报 NaN,不 WARN);declared_mode=LONG_SHORT 或非空
     # hedge_cols(声明市场中性)且 |beta|>threshold 才 WARN,从不 FAIL。见上文详述。
+borrow_availability_gate(weights, shortable, *, min_covered_share=0.95)
+    # blocking(qs-e0dc):空头腿在每根 bar 上真的借得到券吗。`MarketStructure` 早就能答
+    # 「这个市场可不可以做空」,其 short_requires_borrow 甚至点明了机制(要从别人那里借入
+    # 标的),但没有任何东西验证借入存在 —— book 可以在根本填不上的腿上被打分。
+    # `shortable` = PIT(date × code)可借掩码;A 股用 quant.data.cn_ashare.cn_shortable_panel
+    # (jqdata margin 轴 kind=='sec' 融券标的;kind=='cash' 是融资买入名单,是另一种权限)。
+    # 覆盖率按**空头 gross 加权**而非按只数计:一个大的不可借头寸后面跟一串小的可借头寸,
+    # 不该读成「基本没问题」。缺失/NaN 一律算不可借(未知的 locate 不是获批的 locate),
+    # 数据拉取不全失败关闭。detail 里报 covered_share 与 covered_share_by_year ——
+    # 只报均值会把「早期结构性不可能」读成「一直勉强」。无空头敞口的 book 平凡通过。
+    # 依据:2026-08 复核外部 A 股多空模型,52.5% 空头持仓在持有当月不在名单内
+    # (2018 覆盖 27% / 2025 65%),仅此一项即把 Sharpe 2.04 压到 1.12。
 report_gate(tearsheet)                                   # advisory(qs-kuuy.6):strategy_tearsheet
     # 的 report_beta_dominated——残差 alpha < 半个绝对 Sharpe(beta 主导)→ WARN,从不 FAIL。
     # run_experiment 对每个实验强制算 tearsheet(基准=EW 市场),挂 detail["tearsheet"]。见上文。
