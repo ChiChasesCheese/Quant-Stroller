@@ -219,6 +219,132 @@ def charge_batch(
     return HonestTrials(max(derived, external_search))
 
 
+def charge_synthesis(
+    hyperparam_grid: int, *, n_features: int, feature_set_sha: str
+) -> HonestTrials:
+    """The second mint of :data:`HonestTrials`, for AGGREGATION rather than selection (qs-ijga).
+
+    Deflated Sharpe deflates ``max over N trials``: the haircut exists because a winner was
+    *picked* out of N results. That makes the charge a property of how many results were
+    compared, NOT of how many inputs went in. Two campaigns over the same 154 factors are
+    therefore charged differently, and only the first was expressible before this function:
+
+    * **selection** — each factor tested on its own, the best reported. A ``max`` happened over
+      154 results ⇒ :func:`charge_batch` (154). Unchanged.
+    * **aggregation** — all 154 fed as FEATURES to one model, run once, that single result
+      reported. No ``max`` over the factors ever happened. The factor count is an input
+      dimension; what *was* searched is the synthesiser's own hyper-parameter grid, and that
+      is what gets charged.
+
+    This is the legitimate multiple-testing advantage of a joint model, and it is also the
+    single easiest place to cheat, so the charge is fenced three ways:
+
+    - the charge is DERIVED from ``hyperparam_grid``; like :func:`charge_batch` there is no
+      argument through which a caller supplies a trials number;
+    - ``n_features >= 2`` — one "feature" through a model is a candidate, and routing a
+      one-at-a-time loop through here would pay 1 per candidate forever;
+    - ``feature_set_sha`` must be non-empty, and the caller is expected to have fixed that set
+      BEFORE looking at per-factor backtests. Choosing which factors to feed in after seeing
+      their individual results does not remove those selections, it relocates them into feature
+      selection — in that case the honest charge is still :func:`charge_batch` over the pool
+      that was screened (or ``external_search`` on top of this one).
+
+    The grid must count every hyper-parameter setting whose out-of-sample result was looked at,
+    including ones "informally" tried. A 2026-08 audit of an outside 133-factor A-share model
+    is the cautionary case: it declared ``n_trials=1`` while its training-epoch count had been
+    chosen from a 20-point grid by reviewing full-backtest performance; re-running that grid
+    moved net Sharpe from -0.38 to +0.75. Under-declaring the grid is how aggregation becomes
+    a laundry for selection.
+
+    Provenance for the claim (feature count, grid, declared sha) is :func:`synthesis_provenance`
+    — a bare int cannot carry it, and "trust me, it was aggregation" has to stay falsifiable."""
+    if hyperparam_grid < 1:
+        raise ValueError("a synthesiser is fitted at least one way — grid must be >= 1")
+    if n_features < 2:
+        raise ValueError(
+            "aggregation needs two or more features; a single input is a candidate — "
+            "use charge_batch"
+        )
+    if not feature_set_sha.strip():
+        raise ValueError(
+            "declare the feature set (sha) fixed before per-factor backtests were seen"
+        )
+    return HonestTrials(hyperparam_grid)
+
+
+@dataclass(frozen=True, slots=True)
+class SynthesisSpec:
+    """A declaration that a campaign is AGGREGATION: ``n_features`` factors, fixed up front
+    (``feature_set_sha``), fed to one synthesiser searched over ``hyperparam_grid`` settings.
+
+    Carried rather than passed as loose arguments so the claim travels with the run and can be
+    written to the ledger verbatim by :func:`synthesis_provenance`."""
+
+    hyperparam_grid: int
+    n_features: int
+    feature_set_sha: str
+
+    def charge(self) -> HonestTrials:
+        return charge_synthesis(
+            self.hyperparam_grid,
+            n_features=self.n_features,
+            feature_set_sha=self.feature_set_sha,
+        )
+
+
+def resolve_charge(
+    n_candidates: int,
+    *,
+    direction_search: bool = False,
+    external_search: int = 0,
+    synthesis: SynthesisSpec | None = None,
+) -> HonestTrials:
+    """Pick the honest charge for a campaign — the one place that decides selection vs
+    aggregation, so the distinction is enforced rather than merely available (qs-ijga).
+
+    Without ``synthesis`` this is :func:`charge_batch` verbatim: every pre-existing caller keeps
+    paying selection prices, unchanged.
+
+    With ``synthesis`` the campaign must produce exactly ONE result. Comparing two candidates is
+    a ``max`` over two results — selection — regardless of how many features each consumes, and
+    that is precisely the laundry an aggregation charge could otherwise enable. Refusing it here
+    is what makes :func:`charge_synthesis` a contract instead of a suggestion."""
+    if synthesis is None:
+        return charge_batch(
+            n_candidates, direction_search=direction_search, external_search=external_search
+        )
+    if n_candidates != 1:
+        raise ValueError(
+            f"aggregation charges a single result, got {n_candidates} candidates — "
+            "comparing candidates is selection; use charge_batch"
+        )
+    charge = synthesis.charge()
+    # external_search still applies: selection upstream of the feature set (screening a pool
+    # of factors before fixing it) is paid on top, and may only raise the charge.
+    return HonestTrials(max(int(charge), external_search))
+
+
+def synthesis_provenance(
+    hyperparam_grid: int, *, n_features: int, feature_set_sha: str
+) -> dict[str, Any]:
+    """Audit record for an aggregation charge, shaped for the ledger's schema-tolerant columns.
+
+    :data:`HonestTrials` is a ``NewType`` over ``int``, so a row charged 20 for a 154-factor
+    synthesiser is indistinguishable from a row charged 20 for a 20-candidate batch unless the
+    basis is written down. Emitting this alongside the charge is what lets a reviewer re-derive
+    whether the aggregation claim was honest."""
+    charge = charge_synthesis(
+        hyperparam_grid, n_features=n_features, feature_set_sha=feature_set_sha
+    )
+    return {
+        "charge_basis": "aggregation",
+        "n_features": int(n_features),
+        "hyperparam_grid": int(hyperparam_grid),
+        "feature_set_sha": feature_set_sha,
+        "n_trials_effective": int(charge),
+    }
+
+
 # ----------------------------------------------------------------- the orchestrator
 
 
