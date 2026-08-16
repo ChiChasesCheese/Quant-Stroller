@@ -1,0 +1,21 @@
+{
+  "exp_id": "synth_us_ta_equalweight",
+  "market": "us.stock",
+  "verdict": "REJECT",
+  "sharpe": -0.11811410017192985,
+  "n_features": 6,
+  "skipped": 0,
+  "charge_basis": "aggregation",
+  "hyperparam_grid": 1,
+  "feature_set_sha": "9576ea84f60528ce5734568806c96e1263dd881a74b18e9942c676b61d6349d0",
+  "n_trials_effective": 1,
+  "selection_charge_would_be": 12,
+  "features": [
+    "ta_momentum_awesome_oscillator",
+    "ta_momentum_kama",
+    "ta_momentum_ppo",
+    "ta_momentum_ppo_hist",
+    "ta_momentum_ppo_signal",
+    "ta_momentum_pvo"
+  ]
+}
