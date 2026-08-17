@@ -34,8 +34,6 @@ alpha	test_overnight_anomaly.py
 alpha	test_rolling_alpha_blend.py
 alpha	test_smallcap.py
 alpha	test_smallcap_xaxis_combo.py
-app	test_app_views.py
-app	test_dashboard.py
 backtest	test_backtest.py
 backtest	test_benchmark.py
 backtest	test_book_engine.py
@@ -98,7 +96,6 @@ data	test_funding_deribit.py
 data	test_health.py
 data	test_ingest.py
 data	test_insider_form4.py
-data	test_intraday_accumulate.py
 data	test_intraday_store.py
 data	test_layer_discipline.py
 data	test_liquidity.py
@@ -218,6 +215,7 @@ portfolio	test_portfolio.py
 portfolio	test_sizing.py
 portfolio	test_sleeves.py
 portfolio	test_turnover.py
+reports	test_reports_views.py
 review	test_review_coord.py
 review	test_review_hardening_ingest.py
 review	test_review_ingest.py

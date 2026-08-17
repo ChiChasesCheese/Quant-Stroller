@@ -372,31 +372,6 @@ def warehouse_report_cmd(
     )
 
 
-@click.command("intraday-accumulate")
-@click.option(
-    "--symbol",
-    "-s",
-    "symbols",
-    multiple=True,
-    required=True,
-    help="repeatable, e.g. -s crypto.spot.BTC/USDT",
-)
-@click.option("--timeframe", "-t", "timeframes", multiple=True, default=("5m",), show_default=True)
-@click.option(
-    "--lookback-days", default=None, type=int, help="override the per-timeframe request window"
-)
-def intraday_accumulate_cmd(
-    symbols: tuple[str, ...], timeframes: tuple[str, ...], lookback_days: int | None
-) -> None:
-    """Forward-accumulate intraday depth into the local IntradayStore (run on a schedule)."""
-    from quant.data.intraday_accumulate import accumulate
-
-    cov = accumulate(list(symbols), list(timeframes), lookback_days=lookback_days)
-    for c in cov:
-        span = f"{c.start.date()} -> {c.end.date()}" if c.start and c.end else "(empty)"
-        click.echo(f"  {c.symbol:24s} {c.timeframe:4s} {c.rows:>8d} bars  {span}")
-
-
 @click.group("openbb")
 def openbb_group() -> None:
     """OpenBB ODP facade — probe / discovery (never the warehouse SoT)."""
@@ -438,5 +413,4 @@ def register(cli: click.Group) -> None:
     cli.add_command(eodhd_health_cmd)
     cli.add_command(data_contracts_cmd)
     cli.add_command(warehouse_report_cmd)
-    cli.add_command(intraday_accumulate_cmd)
     cli.add_command(openbb_group)

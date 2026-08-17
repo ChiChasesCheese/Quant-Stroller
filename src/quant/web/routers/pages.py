@@ -1,7 +1,7 @@
 """研究结论 (findings) + 更新日志 (changelog) endpoints.
 
-Findings is a hardcoded 8-row table copied verbatim from the Streamlit ``tab_findings``
-block (``src/quant/app/dashboard.py``) — these are honest, already-gated research
+Findings is a hardcoded 8-row table (originally copied from the retired Streamlit
+``tab_findings`` block — qs-6yyk.6) — these are honest, already-gated research
 verdicts (purged/embargo OOS, net of cost), not a live query. Changelog reads the
 committed ``docs/changelog.md`` (single source of truth for capability/infra history);
 absent file degrades to an empty, ``present=False`` body — never a 500.

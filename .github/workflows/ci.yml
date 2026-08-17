@@ -105,13 +105,13 @@ jobs:
 
       - name: Sync dependencies
         if: steps.scope.outputs.core == 'true'
-        # All extras that ship pip wheels (no system libs): backtest/app/nautilus
-        # for the core suite (scipy/streamlit/NautilusTrader); alphas (ta_cn +
+        # All extras that ship pip wheels (no system libs): backtest/scheduler/nautilus
+        # for the core suite (scipy/prefect/NautilusTrader); alphas (ta_cn +
         # ta-lib 0.6, which bundles its C lib) and ta (freqtrade `technical`) so the
         # alpha-library and freqtrade-parity tests RUN instead of skipping — full
         # coverage, zero skips. options (vollib, pure Python ~1MB) keeps the crypto
         # options-book IV-inversion contract tests running rather than skipping.
-        run: uv sync --extra dev --extra backtest --extra app --extra nautilus --extra alphas --extra ta --extra web --extra options
+        run: uv sync --extra dev --extra backtest --extra scheduler --extra nautilus --extra alphas --extra ta --extra web --extra options
 
       - name: Ruff lint
         if: steps.scope.outputs.core == 'true'

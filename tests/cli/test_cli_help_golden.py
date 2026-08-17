@@ -46,17 +46,14 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 # this exact digest, so the two sides agree and the diff is only those two help strings.
 #   before #666 (and equal to the pre-refactor cli.py):
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
-#   after #666, before qs-6yyk.1:
-#     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
-# Regolded again in qs-6yyk.1 (codebase shrink): ``quant ingest`` lost its
-# ``--parquet / --no-parquet`` flag together with ``ParquetStore`` (zero production
-# consumers; IntradayStore already owns the parquet-on-disk role). Intended surface change.
-HELP_DIGEST = "7b0627b0f8d91a1645effd8ab363444f18d6bfc3aeb276ff4acca9a028f87589"
+HELP_DIGEST = "a8cc8d5eea12085f353010320141ebe26c42c66ab4ce064c1b2e70ace50c415f"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 38  # what `quant --help` lists: 36 commands + the 2 groups
-N_HELP_SCREENS = 44  # root + every command + every subcommand
+N_ROOT_ENTRIES = (
+    37  # what `quant --help` lists: 35 commands + the 2 groups (qs-6yyk.6: -intraday-accumulate)
+)
+N_HELP_SCREENS = 43  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
 # terminal width, so an unpinned width would make this golden machine-dependent.

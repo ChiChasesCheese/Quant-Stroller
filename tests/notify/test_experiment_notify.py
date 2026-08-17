@@ -2,7 +2,6 @@
 
 from __future__ import annotations
 
-import json
 from pathlib import Path
 
 import numpy as np
@@ -11,12 +10,9 @@ import pandas as pd
 from quant.experiment.harness import run_experiment
 from quant.experiment.promotion import Candidate, promote
 from quant.notify import (
-    ConsoleSink,
-    FileSink,
     Level,
     Notification,
     NotificationManager,
-    build_notify_manager,
     experiment_verdict,
     promotion_verdict,
 )
@@ -70,32 +66,6 @@ def test_promotion_verdict_maps_confirmed_and_rejected() -> None:
     assert "REJECTED" in bad.title
     assert bad.data["confirmed"] is False
     assert bad.data["execution_sharpe"] is None
-
-
-# ---- factory (default off = CI quiet) --------------------------------------
-
-
-def test_build_notify_manager_default_off() -> None:
-    assert build_notify_manager() is None
-
-
-def test_build_notify_manager_console_only() -> None:
-    mgr = build_notify_manager(console=True)
-    assert mgr is not None
-    assert len(mgr._sinks) == 1
-    assert isinstance(mgr._sinks[0], ConsoleSink)
-
-
-def test_build_notify_manager_file_jsonl(tmp_path: Path) -> None:
-    path = tmp_path / "experiment_alerts.jsonl"
-    mgr = build_notify_manager(path=path)
-    assert mgr is not None
-    assert isinstance(mgr._sinks[0], FileSink)
-    mgr.notify(experiment_verdict(exp_id="e", family="f", verdict="PASS", sharpe=1.0))
-    rows = [json.loads(line) for line in path.read_text().splitlines()]
-    assert len(rows) == 1
-    assert rows[0]["kind"] == "experiment"
-    assert "ts" in rows[0]
 
 
 # ---- run_experiment wiring -------------------------------------------------

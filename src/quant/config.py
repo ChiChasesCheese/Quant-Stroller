@@ -36,9 +36,9 @@ def _resolve_project_root(package_file: Path, cwd: Path) -> Path:
     """Repo root for committed-data paths (``market_data/``, ``config/``, ledgers).
 
     In a source checkout ``src/quant/config.py`` sits two parents below the repo root. When
-    the package is *pip-installed* (e.g. Streamlit Community Cloud installing ``.[app]``),
-    ``parents[2]`` lands in ``site-packages/../..`` where no repo markers exist — then fall
-    back to the process cwd, which on such hosts is the mounted repo checkout.
+    the package is *pip-installed* into a venv from a mounted repo checkout (a hosted-notebook
+    style deployment), ``parents[2]`` lands in ``site-packages/../..`` where no repo markers
+    exist — then fall back to the process cwd, which on such hosts is the mounted checkout.
     """
     candidate = package_file.resolve().parents[2]
     if (candidate / "pyproject.toml").is_file() or (candidate / "market_data").is_dir():

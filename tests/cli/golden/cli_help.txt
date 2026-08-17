@@ -19,7 +19,6 @@ Commands:
   factor-report         The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no...
   ingest                Fetch and persist historical bars.
   insights              按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
-  intraday-accumulate   Forward-accumulate intraday depth into the local IntradayStore (run on...
   jungle-autoloop       Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
   kill                  Kill switch: cancel every open order (and, with --flatten, close every...
   macro                 List the macro-series catalog and the committed local coverage of each.
@@ -258,19 +257,6 @@ Options:
                           全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点
   --root PATH             洞见根目录(默认 research/insights)
   --help                  Show this message and exit.
-
-==================================
-$ quant intraday-accumulate --help
-==================================
-Usage: quant intraday-accumulate [OPTIONS]
-
-  Forward-accumulate intraday depth into the local IntradayStore (run on a schedule).
-
-Options:
-  -s, --symbol TEXT        repeatable, e.g. -s crypto.spot.BTC/USDT  [required]
-  -t, --timeframe TEXT     [default: 5m]
-  --lookback-days INTEGER  override the per-timeframe request window
-  --help                   Show this message and exit.
 
 ==============================
 $ quant jungle-autoloop --help
