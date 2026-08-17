@@ -315,48 +315,6 @@ def scout_cmd(
         )
 
 
-@click.command("scout-post")
-@click.argument("url")
-@click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
-@click.option(
-    "--images-dir",
-    default=None,
-    help="下载帖子图片到该目录(图文笔记关键信息常只在图里,落盘后由 agent 视觉读图)",
-)
-def scout_post_cmd(url: str, as_json: bool, images_dir: str | None) -> None:
-    """Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
-
-    小红书走移动端 UA 的 SSR 抓取(xhslink.com 短链或完整笔记 URL,需保留
-    xsec_token 参数);X 走 api.fxtwitter.com 公开 JSON(长文 article 只能拿到
-    链接)。网络受限沙箱需 allowlist 对应主机。
-    """
-    import json as _json
-    from pathlib import Path
-
-    from quant.scout import download_images, fetch_post
-
-    post = fetch_post(url)
-    saved: list[str] = []
-    if images_dir and post.images:
-        saved = [str(p) for p in download_images(post, Path(images_dir))]
-    if as_json:
-        payload = post.to_dict() | {"saved_images": saved}
-        click.echo(_json.dumps(payload, indent=2, ensure_ascii=False))
-        return
-    click.echo(f"[{post.platform}] {post.title or post.url}")
-    click.echo(f"author: {post.author}  likes: {post.like_count}  comments: {post.comment_count}")
-    click.echo(post.text)
-    if post.tags:
-        click.echo("tags: " + ", ".join(post.tags))
-    if post.images:
-        click.echo(
-            f"images: {len(post.images)}"
-            + (f" -> {images_dir}" if saved else " (use --images-dir to download)")
-        )
-    for c in post.comments:
-        click.echo(f"  💬 {c}")
-
-
 @click.command("scout-video")
 @click.option("--channel", default=None, help="Channel handle (@QuantPy) or URL — list its videos")
 @click.option("--query", default=None, help="YouTube search query (ytsearch)")
@@ -538,6 +496,5 @@ def register(cli: click.Group) -> None:
     cli.add_command(triage_reconcile_cmd)
     cli.add_command(triage_run_cmd)
     cli.add_command(scout_cmd)
-    cli.add_command(scout_post_cmd)
     cli.add_command(scout_video_cmd)
     cli.add_command(video_insights_cmd)

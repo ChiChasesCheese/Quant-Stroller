@@ -63,56 +63,6 @@ class VideoTranscript:
 
 
 @dataclass(frozen=True, slots=True)
-class DouyinVideo:
-    """One Douyin video's metadata (from an Evil0ctal-style API instance).
-
-    ``audio_url`` is the direct media URL used only for local ASR transcription —
-    media is never redistributed (see research/video_scout/douyin-feasibility.md).
-    """
-
-    aweme_id: str
-    desc: str
-    url: str
-    author: str
-    sec_uid: str
-    duration_s: int | None
-    digg_count: int | None
-    play_count: int | None
-    create_time: int | None
-    audio_url: str = ""
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-@dataclass(frozen=True, slots=True)
-class SocialPost:
-    """One social post (小红书笔记 / X tweet) in a platform-agnostic shape.
-
-    ``images`` are direct CDN URLs — 小红书图文笔记的关键信息常常只在图里,
-    用 :func:`quant.scout.social.download_images` 落盘后由 agent 视觉读图蒸馏
-    (与 video scout 的「转写归模块、蒸馏归 agent」同一分工)。
-    """
-
-    platform: str  # "xhs" | "x"
-    post_id: str
-    url: str
-    title: str
-    text: str
-    author: str
-    images: tuple[str, ...] = field(default_factory=tuple)
-    tags: tuple[str, ...] = field(default_factory=tuple)
-    comments: tuple[str, ...] = field(default_factory=tuple)  # "author: text"
-    created_at: str = ""
-    like_count: int | None = None
-    comment_count: int | None = None
-    share_count: int | None = None
-
-    def to_dict(self) -> dict[str, Any]:
-        return asdict(self)
-
-
-@dataclass(frozen=True, slots=True)
 class GitHubRepo:
     """One GitHub repository from the search API."""
 

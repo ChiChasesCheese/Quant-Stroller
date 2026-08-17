@@ -35,7 +35,7 @@ from quant.scout.backlog import (
     _bd_runner,
 )
 from quant.scout.insights import classify
-from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
+from quant.scout.models import ArxivPaper, GitHubRepo, VideoItem
 
 _DEFAULT_ROOT = Path("research/ideas")
 _DECISIONS = ("accept", "reject", "hold")
@@ -51,7 +51,7 @@ class RawIdea:
     """一条规范化的原始想法(跨 scout 源统一形状),raw 事件日志的记录单元。"""
 
     idea_id: str
-    source: str  # "arxiv" | "github" | "video" | "xhs" | "x"
+    source: str  # "arxiv" | "github" | "video"(自由字符串:历史事件里的已退休源仍可读)
     title: str
     url: str
     summary: str
@@ -99,19 +99,6 @@ class RawIdea:
             bucket=classify(video.title, video.description),
             harvested_at=harvested_at,
             raw=video.to_dict(),
-        )
-
-    @classmethod
-    def from_social(cls, post: SocialPost, *, harvested_at: str = "") -> RawIdea:
-        return cls(
-            idea_id=_idea_id(post.platform, post.post_id),
-            source=post.platform,
-            title=post.title or post.text[:80],
-            url=post.url,
-            summary=post.text,
-            bucket=classify(post.title, post.text),
-            harvested_at=harvested_at,
-            raw=post.to_dict(),
         )
 
 

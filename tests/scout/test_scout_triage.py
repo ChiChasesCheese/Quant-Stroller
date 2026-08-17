@@ -13,7 +13,7 @@ from pathlib import Path
 
 import pytest
 
-from quant.scout.models import ArxivPaper, GitHubRepo, SocialPost, VideoItem
+from quant.scout.models import ArxivPaper, GitHubRepo, VideoItem
 from quant.scout.triage import (
     RawIdea,
     Verdict,
@@ -67,7 +67,7 @@ def test_distinct_sources_and_keys_get_distinct_ids() -> None:
     assert len({p.idea_id, q.idea_id, repo.idea_id}) == 3
 
 
-def test_normalizers_cover_video_and_social() -> None:
+def test_normalizers_cover_video() -> None:
     v = RawIdea.from_video(
         VideoItem(
             video_id="vid123",
@@ -81,19 +81,7 @@ def test_normalizers_cover_video_and_social() -> None:
         ),
         harvested_at="2026-07-14",
     )
-    s = RawIdea.from_social(
-        SocialPost(
-            platform="xhs",
-            post_id="note42",
-            url="http://xhslink.com/o/note42",
-            title="因子笔记",
-            text="记录一个横截面因子想法",
-            author="quant小红",
-        ),
-        harvested_at="2026-07-14",
-    )
     assert v.source == "video" and v.title.startswith("Walk-forward")
-    assert s.source == "xhs" and "因子" in s.summary
 
 
 # ── 2. raw 事件日志: append-only, 不可变 ────────────────────────────────────

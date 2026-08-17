@@ -46,12 +46,14 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 # this exact digest, so the two sides agree and the diff is only those two help strings.
 #   before #666 (and equal to the pre-refactor cli.py):
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
-HELP_DIGEST = "7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113"
+#   before qs-6yyk.7 (scout-post retired):
+#     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
+HELP_DIGEST = "74ac5a080085e6953c3fdbbf624045ac4e08439d5f7be51d2596d63246178c37"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 38  # what `quant --help` lists: 36 commands + the 2 groups
-N_HELP_SCREENS = 44  # root + every command + every subcommand
+N_ROOT_ENTRIES = 37  # what `quant --help` lists: 35 commands + the 2 groups
+N_HELP_SCREENS = 43  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
 # terminal width, so an unpinned width would make this golden machine-dependent.

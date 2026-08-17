@@ -98,7 +98,7 @@ LLM/cloud agent 仍可走同一 `apply_verdict` 缝替换 `judge`。
 |---|---|---|
 | arXiv | 直连可达 | export.arxiv.org 不被拦 |
 | GitHub | 注意:cron 空,**靠交互式 MCP 桥接** | 云端 egress 代理 403 掉 api.github.com 全站搜索(真实 PAT 也 403);唯一跨仓路径是 GitHub MCP `search_repositories`(走 Anthropic 服务器绕过容器代理),但 auth 常在 headless cron 失败。可靠入口 = 交互式/已鉴权会话(claude.ai)跑同一桥接、在 cron 之间给 `research/ideas` 补给。routine 每次会主动尝试桥接、失败则 arXiv-only 并如实报告 |
-| x.com / 小红书 | 非 discovery 源 | `scout-post` 是「给 URL 抽一条」,没有搜索端点,喂不进无人值守漏斗 |
+| x.com / 小红书 | 非 discovery 源(已退休,qs-6yyk.7) | 曾有的 `scout-post` 是「给 URL 抽一条」,没有搜索端点,喂不进无人值守漏斗;146 条 raw idea 中 0 条来自它,连同抖音源一起退休 |
 
 GitHub 桥接的具体实践:交互式会话里 `ToolSearch` 载入 `search_repositories` → 4-6 条精准
 quant 查询(topic/stars/pushed 过滤,跳过 awesome-list 与 SDK)→ 写 `{"items":[...]}` →
@@ -142,7 +142,7 @@ Cornell CFEM、QuantMinds + 种子五频道) |
 
 - [领域模型:两条分层轴](domain-model.md)——backlog 落账时挂到哪个 stack/layer,读这页先对齐术语
 - [多重检验](multiple-testing.md)——Scout 挖出的 family 候选进 `run_experiment` 后要过的门槛
-- 代码:`src/quant/scout/`(video/douyin/insights/backlog 四个模块)
+- 代码:`src/quant/scout/`(video/insights/backlog 三个模块;douyin 已退休,qs-6yyk.7)
 
 ## 相关页面
 

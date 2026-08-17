@@ -35,7 +35,6 @@ Commands:
   scoreboard            Print the honest research scoreboard: best Sharpe per family, what gate...
   scout                 Fetch real-time strategy ideas (arXiv q-fin + GitHub activity).
   scout-harvest         抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
-  scout-post            Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
   scout-video           Video-content scout: listings / search / transcripts / catalog harvest.
   shadow-diff           Divergence-rate REPORT between a shadow-recorded decision sequence and...
   show                  Show the last N bars for a symbol from DuckDB.
@@ -611,21 +610,6 @@ Options:
   --video-limit INTEGER   --include-video 时每频道最多拉多少条  [default: 20]
   --root PATH             想法漏斗根目录(默认 research/ideas)
   --help                  Show this message and exit.
-
-=========================
-$ quant scout-post --help
-=========================
-Usage: quant scout-post [OPTIONS] URL
-
-  Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
-
-  小红书走移动端 UA 的 SSR 抓取(xhslink.com 短链或完整笔记 URL,需保留 xsec_token 参数);X 走 api.fxtwitter.com 公开 JSON(长文
-  article 只能拿到 链接)。网络受限沙箱需 allowlist 对应主机。
-
-Options:
-  --json             Emit JSON (for agent consumption)
-  --images-dir TEXT  下载帖子图片到该目录(图文笔记关键信息常只在图里,落盘后由 agent 视觉读图)
-  --help             Show this message and exit.
 
 ==========================
 $ quant scout-video --help

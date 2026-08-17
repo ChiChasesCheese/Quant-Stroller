@@ -56,7 +56,7 @@ cd frontend && npm install && npm run dev   # :5173 → /api
 # Streamlit dashboard = legacy fallback: streamlit run src/quant/app/dashboard.py
 
 # Idea sourcing / labs (details in module docs, not here)
-# scout|insights|scout-video|video-insights|scout-post → quant.scout*
+# scout|insights|scout-video|video-insights → quant.scout*
 # macro|macro-ingest → quant.data.macro; qlib → qlib_lab/ (isolated uv project)
 # fornax heavy jobs: scripts/fornax / scripts/fornax_web / scripts/fornax-qlab
 #
