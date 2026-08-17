@@ -3,8 +3,8 @@
 ADR-0008 put the live path on Nautilus, but Nautilus ships native adapters for only some
 venues -- **no Alpaca, no Deribit**. Deribit is not a footnote: it is the venue the crypto
 sell-vol pod (qs-y1na) must trade on. Without this bridge our brokers and Nautilus are two
-execution paths that never meet, which is the silent-divergence hazard
-:func:`quant.strategy.event_window.verify_parity` exists to catch.
+execution paths that never meet, which is the silent-divergence hazard the v0.6
+event-window parity check (``verify_parity``, retired qs-6yyk.10) existed to catch.
 
 The load-bearing half of this seam is **reconciliation, not order forwarding**. Nautilus asks
 an execution client three questions at boot and on demand -- what orders rest at the venue,

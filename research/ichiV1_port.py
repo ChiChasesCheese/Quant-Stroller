@@ -4,7 +4,7 @@ freqtrade strategy (signal + Ichimoku/EMA/Heikin-Ashi indicators + its minimal_r
 
 Indicators via the [ta] extra (TA-Lib + technical), exactly as the original; exit
 management via quant.strategy.exits (ichiV1's ROI table + -27.5% stop); multi-pair
-via quant.backtest.exit_backtest.run_universe. Crypto 5m (24/7, so no market-
+via research.exit_backtest.run_universe. Crypto 5m (24/7, so no market-
 structure layer needed). Live fetch — needs EODHD_API_KEY + `brew install ta-lib`.
 
     uv run python research/ichiV1_port.py
@@ -20,12 +20,12 @@ import pandas as pd
 import talib
 import technical.indicators as ftt
 
-from quant.backtest.exit_backtest import run_universe
 from quant.core.symbols import Symbol
 from quant.data.ingest import load_bars
 from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource
 from quant.data.storage.intraday_store import IntradayStore
 from quant.strategy.exits import ExitPolicy
+from research.exit_backtest import run_universe
 
 PAIRS = ["crypto.spot.BTC/USDT", "crypto.spot.ETH/USDT", "crypto.spot.SOL/USDT"]
 DAYS = 180

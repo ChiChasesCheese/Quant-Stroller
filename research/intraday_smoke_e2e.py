@@ -18,9 +18,9 @@ from datetime import UTC, datetime, timedelta
 
 import pandas as pd
 
+from quant.backtest.costs import corwin_schultz_spread_bps, sqrt_impact_bps
 from quant.backtest.engine import VectorEngine
 from quant.backtest.nautilus_engine import NautilusEngine
-from quant.backtest.slippage import intraday_cost_bps
 from quant.core.clock import bars_per_year
 from quant.data.ingest import load_bars
 from quant.data.sources.eodhd_intraday_src import EODHDIntradaySource
@@ -28,6 +28,33 @@ from quant.data.storage.intraday_store import IntradayStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.strategy.sma_crossover import SmaCrossover
+
+
+def intraday_cost_bps(
+    bundle: dict[str, pd.DataFrame],
+    *,
+    aum: float = 1e6,
+    slippage_floor_bps: float = 2.0,
+    spread_window: int = 20,
+    adv_window: int = 60,
+    impact_coef: float = 0.1,
+) -> pd.DataFrame:
+    """Per-(bar, asset) one-way cost in bps for an intraday ``bundle``: Corwin-Schultz
+    half-spread + sqrt impact at *bar*-scale windows, floored at ``slippage_floor_bps``
+    (a minimum crossing cost / latency penalty the estimator cannot see). Formerly
+    ``quant.backtest.slippage.intraday_cost_bps`` — this smoke was its only caller
+    (qs-6yyk.10), so it lives with the script."""
+    missing = [k for k in ("high", "low", "close", "volume") if k not in bundle]
+    if missing:
+        raise ValueError(f"intraday_cost_bps needs panels {missing} in the bundle")
+    spread = corwin_schultz_spread_bps(
+        bundle["high"], bundle["low"], window=spread_window, min_bps=slippage_floor_bps
+    )
+    impact = sqrt_impact_bps(
+        bundle["close"], bundle["volume"], aum=aum, adv_window=adv_window, coef=impact_coef
+    ).fillna(0.0)
+    return (spread + impact).clip(lower=slippage_floor_bps)
+
 
 SYM = "crypto.spot.BTC/USDT"
 LEDGER = LedgerRoot.canonical()

@@ -17,7 +17,7 @@ ticket rather than being quietly declared done.
 :class:`~quant.broker.base.BaseBroker` implementations. Choosing between "wrap BaseBroker in a
 custom ExecutionClient" (one execution seam, we keep maintaining venue code) and "use
 Nautilus's native adapter" (reuse, but two execution paths that can silently diverge — the
-exact hazard :func:`quant.strategy.event_window.verify_parity` exists to catch) needs live
+exact hazard the v0.6 event-window parity check (``verify_parity``, retired qs-6yyk.10) existed to catch) needs live
 credentials to validate either way. Deciding it now, unvalidatable, would be speculation
 dressed as architecture.
 """

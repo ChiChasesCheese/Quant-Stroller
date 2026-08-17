@@ -15,8 +15,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.backtest.xs_exits import apply_exit_overlay, exit_overlay_signal
 from quant.strategy.exits import ExitPolicy
+from research.xs_exits import apply_exit_overlay, exit_overlay_signal
 
 
 def _bundle(close: pd.DataFrame, high: pd.DataFrame, low: pd.DataFrame) -> dict[str, pd.DataFrame]:

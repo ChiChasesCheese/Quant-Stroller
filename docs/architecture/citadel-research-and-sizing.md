@@ -110,7 +110,6 @@ flowchart LR
 | `mean_reversion_speed(signal)` | `float` | 信号的 OU/AR(1) 衰减率 `phi = -ln(rho)`;直接喂给 `gp_aim_scale(phi=…)`(估计 → 应用闭环) |
 | `half_life(signal)` | `float` | 衰减半衰期(周期数)`ln2/phi`;非均值回复/常数 → `inf` |
 | `ic_decay_profile(forecasts, returns, horizons, *, method="pearson")` | `pd.Series` | IC 随持有期 h 的衰减曲线(forecast vs h 步后收益的横截面 IC)→ 信号的自然持有期;按 horizon 索引 |
-| `portfolio_turnover(weights)` | `float` | 单边换手率(1.0=每期换满一遍);容量/衰减权衡的成本侧 |
 | `cost_drag(weights, *, cost_bps, periods_per_year=252)` | `float` | 按实际成交名义额年化的成本拖累 = `2·turnover·cost_bps/1e4·ppy` |
 | `gp_aim_scale(phi, gamma, lam, rho)` | `float` | G-P Prop.4 eq.15 的 alpha 衰减权重 `1/(1+φ·a/γ)`;持久信号权重更大 |
 | `gp_position_path(markowitz, *, gamma, lam, rho, decay=None)` | `pd.DataFrame` | 因果递归 `x_t=(1-rate)x_{t-1}+rate·aim_t` 向(可选衰减缩放的)目标部分成交 |

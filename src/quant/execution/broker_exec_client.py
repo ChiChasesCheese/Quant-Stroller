@@ -6,7 +6,7 @@ for okx / binance / bybit / interactive_brokers / polymarket -- but **not Alpaca
 Deribit**. Deribit is not an edge case: it is the venue the crypto sell-vol pod (qs-y1na) has
 to trade on. Without a bridge our brokers and Nautilus are two execution paths that never meet,
 so either the v0.6 Nautilus work is wasted or the two paths silently diverge -- the exact
-hazard :func:`quant.strategy.event_window.verify_parity` exists to catch.
+hazard the v0.6 event-window parity check (``verify_parity``, retired qs-6yyk.10) existed to catch.
 
 **The load-bearing half is reconciliation, not order forwarding.** Forwarding is a few lines.
 What decides whether a live book is safe is the three questions Nautilus asks a client at boot

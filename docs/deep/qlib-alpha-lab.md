@@ -105,7 +105,7 @@ truncation、成本全过,唯一拦下它的是 Deflated Sharpe:**31 次尝试�
 ## 两个"机制而非信号"的探针:止损 + 组合
 
 **出场管理救不了因子。** 常见质疑:"只横截面选股买入、没设止损止盈,是不是票砸手里拖累
-alpha?" 我们把止损/止盈/移动止损做成框架能力(`quant.backtest.xs_exits`),拿最强 lead
+alpha?" 我们把止损/止盈/移动止损做成研究 overlay(`research/xs_exits.py`,qs-6yyk.10 前在 backtest 包),拿最强 lead
 (guidance PEAD×动量)同一门禁对照——**baseline 持有到再平衡 0.52 是最好的,每一档出场都
 更差**(stop −8% 腰斩到 0.21 且左尾被锁死、skew 恶化;stop −15% 只砍灾难 0.46),而
 MaxDD 几乎没救(−0.53 → 最好 −0.49)。**止损是降险不是 alpha**:单票暴跌已被宽度稀释,真
@@ -158,7 +158,7 @@ MaxDD 几乎没救(−0.53 → 最好 −0.49)。**止损是降险不是 alpha**
   (网络调研因子)、`research/BACKLOG.md`(每轮 lead / 裁决的跨轮记忆)。
 - **代码**:`qlib_lab/`(实验室)、`quant.alpha.generator`(生成器)、`quant.alpha.providers`
   + `quant.experiment.alpha_queue`(解耦数据轴队列)、`quant.vault`(统一持久化)、
-  `quant.experiment.vault_gate`(回灌门禁)、`quant.backtest.xs_exits`(出场 overlay)。
+  `quant.experiment.vault_gate`(回灌门禁)、`research/xs_exits.py`(出场 overlay,qs-6yyk.10 自 `quant.backtest` 迁出)。
 - **设计 spec**:`docs/superpowers/specs/2026-07-04-qlib-alpha-lab-design.md`(仓库内路径,
   未发布到文档站)。
 
