@@ -1,0 +1,22 @@
+# research/logs — 本地运行产物,不提交(白名单除外)
+
+`research/README.md` 的分区表把本目录定为**本地运行产物**:tmux 日志、临时 ledger 根
+(`--ledger-root research/logs/...`)、探针 dump。`.gitignore` 现在把 `research/logs/*`
+整体忽略;CI runner 的 `git clean` 会清空这里(ADR-0009 的教训:判决要进 canonical ledger,
+不能落在这里)。
+
+**代码不住这里。** 出处脚本(cost_profiles 的实测、qs-3jxz 时间戳探针、baseline 重建)
+2026-08-16 起上提到 `research/probes/`(qs-6yyk.11)。
+
+## 白名单(唯一允许 git 跟踪的文件)
+
+被 `docs/research-log.md` / tests 点名的**收据**,`.gitignore` 里逐个 `!` 放行,
+`tests/probes/test_qs_6yyk_11.py` 钉住这份清单与 `git ls-files research/logs` 相等:
+
+| 文件 | 引用方 |
+|---|---|
+| `bond_recon_v3_20260809T124418Z.{json,txt}` | `docs/research-log.md` 2026-08-09(qs-sq7x 第三轮收据;v2 已被 v3 取代,已删) |
+| `bond_term_carry_prep_20260809T162754Z.{json,txt}` | `docs/research-log.md` 2026-08-09 |
+| `qs_e1nu7_fornax_equivalence.json` | `tests/probes/test_qs_e1nu_7.py`、`src/quant/data/cn_ashare.py`(生成器 `research/qs_e1nu7_fornax_equivalence.py`) |
+
+新增白名单项 = 同时改 `.gitignore`、本表、探针里的 `LOGS_WHITELIST` 三处;否则默认不提交。

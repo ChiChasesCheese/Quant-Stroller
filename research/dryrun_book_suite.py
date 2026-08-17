@@ -55,7 +55,7 @@ N_YEARS, N_HOLD = 4, 5
 #: passed clean locally and failed on the runner (qs-5lya notes it as a second
 #: self-consistency-check robustness data point, alongside the cadence dependency). Pinned to
 #: the exact 20 codes this suite is calibrated and known to run clean against; the CI baseline
-#: cache carries these 20 too (see `research/logs/qs3qyx_rebuild_baseline.py` and the fornax
+#: cache carries these 20 too (see `research/probes/qs3qyx_rebuild_baseline.py` and the fornax
 #: `~/workspace/zc/baseline_cache_shared` provisioning note in the qs-3qyx PR).
 SLEEVE_UNIVERSE = (
     "A",

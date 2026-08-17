@@ -103,7 +103,7 @@ def test_factor_lab_bundles_the_f1_f3_f4_f5_story() -> None:
 
 
 def test_factor_lab_includes_correlation_and_raw_attribution() -> None:
-    # research/backlog/risk.md P2 ticket: heatmap toggle (corr default, cov optional) +
+    # retired backlog/risk.md P2 ticket (now in bd): heatmap toggle (corr default, cov optional) +
     # neutralization on/off toggle on the attribution tab.
     close, volume = _panels()
     out = factor_lab(close, volume=volume, lookback=120)

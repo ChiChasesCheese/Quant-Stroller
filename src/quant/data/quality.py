@@ -516,7 +516,7 @@ def _check_ccxt_exchange_verified(
 ) -> Check | None:
     """qs-ip49: ccxt wraps 150+ exchanges with no universal candle-timestamp convention (ccxt's
     own issue tracker, #2206/#3034 — some stamp candle OPEN, others CLOSE). qs-3jxz verified
-    exactly one by live probe (okx — ``research/logs/qs-3jxz_okx_ts_probe.py``) and left every
+    exactly one by live probe (okx — ``research/probes/qs-3jxz_okx_ts_probe.py``) and left every
     other exchange unshifted/unverified rather than guess; this is the "audit_bars-level reject
     for non-whitelisted ccxt exchanges" that PR (#599) flagged as a recommended follow-up once
     a source-identity channel existed. The whitelist is

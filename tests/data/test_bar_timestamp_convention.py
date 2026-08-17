@@ -106,7 +106,7 @@ def _case_ccxt_okx() -> tuple[pd.Timestamp, str]:
         df = CCXTSource(exchange="okx").fetch_bars(
             Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END, timeframe="1d"
         )
-    # qs-3jxz: okx is empirically confirmed OPEN-stamped (research/logs/qs-3jxz_okx_ts_probe.*)
+    # qs-3jxz: okx is empirically confirmed OPEN-stamped (research/probes/qs-3jxz_okx_ts_probe.*)
     # and is a real registry default for crypto.perp (config/markets/crypto_perp.yaml), not an
     # opt-in convenience — so this adapter SHIFTS okx by one bar width (here: +1 day) rather
     # than excluding it. The fixture's raw vendor ts is 2024-01-02 00:00 UTC; the produced ts
@@ -169,7 +169,7 @@ def _case_eodhd_intraday() -> tuple[pd.Timestamp, str]:
         )
     # qs-3jxz FIXED a real misalignment here (was: identity passthrough of vendor unix
     # `timestamp`). Empirically confirmed OPEN-stamped via a volume-spike-at-session-open probe
-    # (research/logs/qs-3jxz_eodhd_intraday_probe.py/.json/.txt — the ~1.29M-share opening-
+    # (research/probes/qs-3jxz_eodhd_intraday_probe.py/.json/.txt — the ~1.29M-share opening-
     # auction print landed inside the bar timestamped 13:30:00 UTC, not 13:29:00, which is only
     # possible if the vendor labels a bar by its start). fetch_bars now shifts every ts by one
     # bar width (+1m here) to land on close.
