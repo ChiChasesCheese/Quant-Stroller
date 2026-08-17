@@ -1,4 +1,4 @@
-## 2026-08-16 · research/ 清杂:删 10 零引用脚本 + 归档 20 + logs/ 收编 + import 可解析闸(qs-6yyk.11,#682)
+## 2026-08-16 · research/ 清杂:删 10 零引用脚本 + 归档 20 + logs/ 收编 + import 可解析闸(qs-6yyk.11,#685)
 
 - **删除**:`research/` 根下 10 个全仓 `rg -w` 零命中、无 sibling 产物、无 ledger family/exp_id
   字面量的脚本(pm_probe_{favorite,reversal,sweep}、zz1000_positions、dryrun_us_momentum、
