@@ -27,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DS = os.path.expanduser(os.environ.get("FORNAX_DATASET", "~/dataset"))
+from quant.data.cn_ashare import cn_archive_root
 
 __all__ = [
     "cn_futures_continuous",
@@ -90,7 +90,7 @@ def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
     ``IF8888.CCFX``(沪深300,2010-04 起)/ ``IC8888.CCFX``(中证500)/ ``IM8888.CCFX``(中证1000)。
     单位改制断点前的历史置 NaN(见 :func:`_truncate_at_discontinuity`)。本机无数据抛
     ``FileNotFoundError``(fornax-gated)。"""
-    fp = f"{DS}/cn_futures/continuous/{code}.parquet"
+    fp = f"{cn_archive_root()}/cn_futures/continuous/{code}.parquet"
     if not os.path.exists(fp):
         raise FileNotFoundError(f"continuous futures not found (fornax-only): {fp}")
     s = pd.read_parquet(fp, columns=["date", "close"]).set_index("date")["close"]
@@ -106,7 +106,7 @@ def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
 
 def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[str, pd.DataFrame]:
     """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。"""
-    root = f"{DS}/cn_futures/continuous"
+    root = f"{cn_archive_root()}/cn_futures/continuous"
     fronts, vols, ois, idxs = {}, {}, {}, {}
     for f in sorted(glob.glob(f"{root}/*8888*.parquet")):
         prod = os.path.basename(f).split("8888")[0]
@@ -150,7 +150,7 @@ def cn_futures_member_positions(*, since: str | None = None) -> pd.DataFrame:
     ``member_rank`` 是一条**真实数据层**(21.5 年、每年 200 万行),不是某个实验的私有读法。
     """
     frames: list[pd.DataFrame] = []
-    for f in sorted(glob.glob(f"{DS}/cn_futures/member_rank/*.parquet")):
+    for f in sorted(glob.glob(f"{cn_archive_root()}/cn_futures/member_rank/*.parquet")):
         d = pd.read_parquet(f, columns=["day", "underlying_code", "rank_type", "indicator"])
         d = d[d["rank_type"].isin(("持买单量排名", "持卖单量排名"))]
         if d.empty:
@@ -182,18 +182,18 @@ def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str,
     daily = pd.concat(
         [
             pd.read_parquet(f, columns=["code", "date", "close", "exchange_code"])
-            for f in sorted(glob.glob(f"{DS}/cn_options/daily/*.parquet"))
+            for f in sorted(glob.glob(f"{cn_archive_root()}/cn_options/daily/*.parquet"))
         ],
         ignore_index=True,
     )
     greeks = pd.concat(
         [
             pd.read_parquet(f, columns=["code", "date", "delta"])
-            for f in sorted(glob.glob(f"{DS}/cn_options/greeks/*.parquet"))
+            for f in sorted(glob.glob(f"{cn_archive_root()}/cn_options/greeks/*.parquet"))
         ],
         ignore_index=True,
     )
-    info = pd.read_parquet(f"{DS}/cn_options/contract_info.parquet")
+    info = pd.read_parquet(f"{cn_archive_root()}/cn_options/contract_info.parquet")
     cols = set(info.columns)
     kcol = next((c for c in ("strike_price", "exercise_price", "strike") if c in cols), None)
     tcol = next((c for c in ("expire_date", "last_trade_date", "maturity_date") if c in cols), None)
@@ -233,7 +233,7 @@ def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str,
 def commodities_panel() -> dict[str, pd.DataFrame]:
     """多品种商品价(每文件单值序列 value)-> (date x 品种) close。"""
     cols = {}
-    for f in sorted(glob.glob(f"{DS}/commodities/*.parquet")):
+    for f in sorted(glob.glob(f"{cn_archive_root()}/commodities/*.parquet")):
         name = os.path.basename(f).replace(".parquet", "")
         d = pd.read_parquet(f)
         vc = "value" if "value" in d.columns else d.columns[-1]
@@ -263,7 +263,7 @@ def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
     npz 的另一条路),契约 ``config/data_contracts/global_equity.yaml``(``pit: false``);
     票 qs-5kkj / qs-e1nu.17。
     """
-    base = f"{DS}/stock_data/{country}"
+    base = f"{cn_archive_root()}/stock_data/{country}"
     out = {}
     for field, fn in [("close", "adjusted_close.npz"), ("volume", "volume.npz")]:
         p = f"{base}/{fn}"
@@ -287,7 +287,7 @@ def fx_panel() -> dict[str, pd.DataFrame]:
     见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
     ``config/data_contracts/fx_rates.yaml``;票 qs-5kkj / qs-e1nu.17。
     """
-    b = f"{DS}/fx_data"
+    b = f"{cn_archive_root()}/fx_data"
     return {"close": _npz_panel(f"{b}/close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")}
 
 
@@ -307,7 +307,7 @@ def crypto_panel(*, top: int = 150, since: str = "2019-01-01") -> dict[str, pd.D
     见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
     ``config/data_contracts/crypto_prices.yaml``;票 qs-5kkj / qs-e1nu.17。
     """
-    b = f"{DS}/crypto_data"
+    b = f"{cn_archive_root()}/crypto_data"
     cl = _npz_panel(f"{b}/adjusted_close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")
     vl = _npz_panel(f"{b}/volume.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy").reindex_like(cl)
     cl = cl.loc[cl.index >= since]

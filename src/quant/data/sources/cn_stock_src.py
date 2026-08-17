@@ -7,14 +7,14 @@ back-adjusted OHLC (``price * factor`` — the same adjustment the cn factor res
 suspended days (``paused != 0``) dropped, daily timestamps floored to UTC midnight so they
 key identically to the other daily sources.
 
-Root resolves from the ``root`` arg, else ``$CN_DATASET``, else ``~/dataset/cn_stock``. Built
-to run on fornax (where the data is); locally it returns empty for missing codes, and the
-unit tests drive it with a fixture parquet so the contract is exercised without the box.
+Root resolves from the ``root`` arg, else ``$CN_DATASET``, else ``~/dataset/cn_stock`` — via
+:func:`quant.data.cn_ashare.cn_root`, the single place that env key is read. Built to run on
+fornax (where the data is); locally it returns empty for missing codes, and the unit tests
+drive it with a fixture parquet so the contract is exercised without the box.
 """
 
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -33,9 +33,12 @@ class CNStockSource(DataSource):
     supported_markets = ("cn.stock",)
 
     def __init__(self, root: str | Path | None = None) -> None:
-        self.root = Path(
-            root or os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock"))
-        )
+        # Deferred import: quant.data.cn_ashare imports CNStockSource itself, so a
+        # module-level import here would be circular. cn_root() is the single place
+        # CN_DATASET is read (qs-6yyk.8).
+        from quant.data.cn_ashare import cn_root
+
+        self.root = cn_root(root)
 
     def _resolve(self, code: str) -> Path | None:
         """Find the parquet for a code, tolerating the exchange suffix in fornax filenames.
