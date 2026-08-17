@@ -68,7 +68,7 @@ uv run python -m quant.review plan --pr 42 --json
    `quant.docsgov.changelog`)  
 5. 低耦合:包顶层不 import 其他 `quant.*`(注入 seam / stdlib-only)
 
-qs-6yyk.4:本地 `quant review-rubric` / `quant.review.rubric` 因零消费者(未接入
+qs-6yyk.4:review 包里本地实现这条硬标准的 rubric 子命令 / 模块,因零消费者(未接入
 CI/pre-push,只有 review 自己的测试在跑它)已删除——这条硬标准仍然生效,靠
 `.cursor/BUGBOT.md`(Cloud Reviewer)+ `code-review-and-quality` skill 人工/agent
 复审执行,不再有独立 CLI 探针。
