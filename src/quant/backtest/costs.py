@@ -14,9 +14,14 @@ The explicit seam is :class:`CostModel` (``cost(weight_change, bars) -> Series``
 the sole **portfolio-drag** interface for VectorEngine / ``run_experiment``.
 Distinct from :mod:`quant.core.cost_model` (measurement SoT / CSV profiles).
 
-Adapters: :class:`FlatCost`, :class:`PanelCost`, :class:`RealisticCost`,
-:class:`ProfileCost` (wraps measured ``cost_profile``), :class:`ExecutionStyleCost`
-(wraps :class:`~quant.backtest.execution.ExecutionModel` signed bps).
+Adapters: exactly two shapes — :class:`FlatCost` (one bps for every name every bar) and
+:class:`PanelCost` (a per-(date, asset) bps panel). Everything else is a *factory* onto one
+of them: :func:`profile_cost` (the measured ``cost_profile`` → ``FlatCost``),
+``FlatCost(ExecutionModel.cost_bps())`` for a maker/taker style, and
+``PanelCost(realistic_cost_bps(...))`` for the Corwin-Schultz + sqrt-impact panel. The
+former ``ProfileCost`` / ``ExecutionStyleCost`` / ``RealisticCost`` classes were those same
+three factories written as classes (qs-6yyk.10 — byte-identical outputs, see
+``tests/backtest/test_cost_model_protocol.py``).
 ``run_experiment(..., cost_model=)`` or ``fee_bps=`` (lifted via :func:`as_cost_model`)
 both land here. Parameters are literature priors fixed up front — never tuned to a
 result.
@@ -41,9 +46,8 @@ class CostModel(Protocol):
     ``weight_change`` is already ``|Δw|`` (as produced by ``VectorEngine``). Return a
     Series aligned to its index: portfolio return subtraction for that bar.
 
-    Adapters today: :class:`FlatCost`, :class:`PanelCost`, :class:`RealisticCost`,
-    :class:`ProfileCost`, :class:`ExecutionStyleCost`.
-    Reserved future axis: HTB / borrow-fee (qs-1yp.12); crisis spread (qs-g7i).
+    Adapters today: :class:`FlatCost`, :class:`PanelCost` (+ the factories in the module
+    docstring). Reserved future axis: HTB / borrow-fee (qs-1yp.12); crisis spread (qs-g7i).
     """
 
     def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series: ...
@@ -75,79 +79,17 @@ class PanelCost:
         return (weight_change * fee).sum(axis=1)
 
 
-class RealisticCost:
-    """Corwin-Schultz half-spread + square-root impact, computed from OHLCV bars."""
-
-    def __init__(
-        self,
-        *,
-        aum: float = 1e7,
-        min_bps: float = 0.5,
-        impact_coef: float = 0.1,
-        spread_bps: float | None = None,
-    ) -> None:
-        self.aum = aum
-        self.min_bps = min_bps
-        self.impact_coef = impact_coef
-        self.spread_bps = spread_bps
-
-    def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
-        panel = realistic_cost_bps(
-            bars["high"],
-            bars["low"],
-            bars["close"],
-            bars["volume"],
-            aum=self.aum,
-            min_bps=self.min_bps,
-            impact_coef=self.impact_coef,
-            spread_bps=self.spread_bps,
-        )
-        fee = (
-            panel.reindex(index=weight_change.index, columns=weight_change.columns).fillna(0.0)
-            / 1e4
-        )
-        return (weight_change * fee).sum(axis=1)
-
-
-class ProfileCost:
-    """Adapter: :func:`quant.core.cost_model.cost_profile` → portfolio-drag :class:`CostModel`.
+def profile_cost(market: str, scenario: str = "central", *, cadence: str = "daily") -> FlatCost:
+    """The measured :func:`quant.core.cost_model.cost_profile` as a portfolio-drag :class:`CostModel`.
 
     Measurement SoT stays in ``core.cost_model``; this module is the research seam. ``cadence``
-    (default ``"daily"``, unchanged behavior) selects which execution-frequency calibration to
-    read — pass ``cadence="minute"`` for a minute-frequency book (qs-uci7); an unmeasured
-    ``(market, cadence)`` raises rather than silently reusing the daily numbers.
-    """
+    (default ``"daily"``) selects which execution-frequency calibration to read — pass
+    ``cadence="minute"`` for a minute-frequency book (qs-uci7); an unmeasured
+    ``(market, cadence)`` raises rather than silently reusing the daily numbers. Returns a
+    plain :class:`FlatCost` (the former ``ProfileCost`` class computed exactly this)."""
+    from quant.core.cost_model import cost_profile
 
-    def __init__(self, market: str, scenario: str = "central", *, cadence: str = "daily") -> None:
-        from quant.core.cost_model import cost_profile
-
-        self.market = market
-        self.scenario = scenario
-        self.cadence = cadence
-        self.bps = float(cost_profile(market, cadence=cadence).one_way_bps(scenario))
-
-    def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
-        del bars
-        return weight_change.sum(axis=1) * (self.bps / 1e4)
-
-
-class ExecutionStyleCost:
-    """Adapter: :class:`~quant.backtest.execution.ExecutionModel` → :class:`CostModel`.
-
-    Bridges maker/taker style pricing (signed bps) onto the portfolio-drag seam
-    without a third ``fee_bps=`` hand path. Prefer
-    ``ExecutionPolicy(...).to_execution_model(market)`` then wrap here.
-    """
-
-    def __init__(self, model: object) -> None:
-        cost_bps = getattr(model, "cost_bps", None)
-        if not callable(cost_bps):
-            raise TypeError("ExecutionStyleCost expects an ExecutionModel-like with cost_bps()")
-        self.bps = float(cost_bps())
-
-    def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
-        del bars
-        return weight_change.sum(axis=1) * (self.bps / 1e4)
+    return FlatCost(cost_profile(market, cadence=cadence).one_way_bps(scenario))
 
 
 def as_cost_model(fee_bps: float | pd.DataFrame) -> CostModel:

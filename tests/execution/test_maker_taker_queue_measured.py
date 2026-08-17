@@ -1,7 +1,8 @@
 """qs-yjt6: adjudicate qs-k0v's "post-only saves ~8bps/side" claim.
 
-#417 (qs-k0v) landed ``ExecutionPolicy.savings_bps()`` — a *formula*: taker cost
-minus maker cost assuming ``maker_fill_prob=1.0`` (full fill, no chase). #411's
+#417 (qs-k0v) landed a *formula* (then ``ExecutionPolicy.savings_bps()``, retired in
+qs-6yyk.10 — the arithmetic below is the same ``ExecutionModel`` seam it wrapped): taker
+cost minus maker cost assuming ``maker_fill_prob=1.0`` (full fill, no chase). #411's
 review flagged that ``PaperBroker`` had no queue-position model and no post-only
 reject-on-cross, so that 8bps figure was never actually verified against any
 simulated fill behavior — it was optimistic by construction.
@@ -13,7 +14,7 @@ orders are small enough to drain their queue before ``limit_expire_marks`` and f
 as genuine makers; larger orders do not and get chased to the market (taker) at
 expiry — so the *measured* maker-fill probability falls out of the simulation
 instead of being assumed. Feeding that measured probability back into the exact
-same ``ExecutionPolicy``/``ExecutionModel`` formula qs-k0v used answers the
+same ``ExecutionModel`` formula qs-k0v used answers the
 question honestly: does the 8-10bps claim hold up once fills are no longer 100%
 by assumption?
 """
@@ -23,8 +24,7 @@ from __future__ import annotations
 from quant.backtest.execution import ExecutionModel
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import OrderSide, OrderStatus
-from quant.execution.policy import ExecutionPolicy
+from quant.core.types import Order, OrderSide, OrderStatus, OrderType
 
 _MARKET = "crypto.perp"
 _SYMBOL = Symbol.parse("crypto.perp.BTC/USDT:USDT")
@@ -44,6 +44,32 @@ _MAKER_QTYS = [9.0] * 6
 _CHASED_QTYS = [21.0] * 4
 
 
+def _post_only_buy(client_id: str, qty: float, *, offset_bps: float) -> Order:
+    """A resting post-only BUY at ``ref * (1 + offset_bps/1e4)`` — buy above ref = more
+    aggressive join (what the retired ``ExecutionPolicy.plan_order`` produced)."""
+    limit = _REF_PRICE + _REF_PRICE * (offset_bps / 10_000.0)
+    return Order(
+        client_id=client_id,
+        symbol=_SYMBOL,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=qty,
+        limit_price=limit,
+        post_only=True,
+    )
+
+
+def _post_only_savings_bps(
+    market_full: str, *, maker_fill_prob: float, chase_unfilled: bool
+) -> float:
+    """One-way bps saved vs default taker: ``taker_cost - maker_cost`` on the same seam."""
+    taker = ExecutionModel.from_market(market_full, style="taker").cost_bps()
+    maker = ExecutionModel.from_market(
+        market_full, style="maker", maker_fill_prob=maker_fill_prob, chase_unfilled=chase_unfilled
+    ).cost_bps()
+    return taker - maker
+
+
 def _run_post_only_attempt(qty: float) -> tuple[OrderStatus, int]:
     """Submit one post-only resting BUY of size ``qty``; drive it through the
     fixed volume-per-tick schedule until it fills or expires/chases. Returns the
@@ -56,15 +82,7 @@ def _run_post_only_attempt(qty: float) -> tuple[OrderStatus, int]:
         chase_on_expire=True,
     )
     b.set_mark(_SYMBOL, _REF_PRICE)
-    policy = ExecutionPolicy(style="post_only", limit_offset_bps=_REST_OFFSET_BPS)
-    intent = policy.plan_order(
-        client_id="qty-probe",
-        symbol=_SYMBOL,
-        side=OrderSide.BUY,
-        qty=qty,
-        ref_price=_REF_PRICE,
-    )
-    order = b.submit(intent.to_order())
+    order = b.submit(_post_only_buy("qty-probe", qty, offset_bps=_REST_OFFSET_BPS))
     assert order.id is not None
     limit_price = order.limit_price
     assert limit_price is not None
@@ -83,11 +101,8 @@ def test_post_only_reject_on_cross_before_any_queue_simulation() -> None:
     ever consulted (a crossing order never gets a queue position at all)."""
     b = PaperBroker(initial_cash=10_000, slippage_bps=0.0, queue_ahead_multiple=1.0)
     b.set_mark(_SYMBOL, _REF_PRICE)
-    policy = ExecutionPolicy(style="post_only", limit_offset_bps=5.0)  # aggressive: crosses
-    intent = policy.plan_order(
-        client_id="cross-probe", symbol=_SYMBOL, side=OrderSide.BUY, qty=1.0, ref_price=_REF_PRICE
-    )
-    order = b.submit(intent.to_order())
+    # aggressive: +5bps above ref crosses the mark -> post-only must be refused
+    order = b.submit(_post_only_buy("cross-probe", 1.0, offset_bps=5.0))
     assert order.status == OrderStatus.REJECTED
 
 
@@ -121,21 +136,20 @@ def test_measured_maker_fill_rate_is_not_the_optimistic_constant_one() -> None:
 
 def test_qs_k0v_eight_bps_claim_is_optimistic_once_fills_are_measured() -> None:
     """Feed the MEASURED fill probability back into the exact formula qs-k0v used
-    (``ExecutionPolicy``/``ExecutionModel``) and compare against the assumed-100%
+    (``ExecutionModel``) and compare against the assumed-100%
     figure. Both numbers come from the same seam — only the fill-prob input
     differs (assumed vs. measured) — so this is an apples-to-apples adjudication.
     """
     results = [_run_post_only_attempt(q) for q in (*_MAKER_QTYS, *_CHASED_QTYS)]
     measured_fill_prob = sum(1 for _, ticks in results if ticks < _EXPIRE_TICKS) / len(results)
 
-    naive_policy = ExecutionPolicy(style="post_only")  # maker_fill_prob=1.0 default (qs-k0v)
-    naive_savings = naive_policy.savings_bps(_MARKET)
+    # maker_fill_prob=1.0 + chase was the qs-k0v default (chase is a no-op at full fill)
+    naive_savings = _post_only_savings_bps(_MARKET, maker_fill_prob=1.0, chase_unfilled=True)
     assert naive_savings == 8.0  # the ticket-cited claim, reproduced from the existing seam
 
-    measured_policy = ExecutionPolicy(
-        style="post_only", maker_fill_prob=measured_fill_prob, chase_unfilled=True
+    measured_savings = _post_only_savings_bps(
+        _MARKET, maker_fill_prob=measured_fill_prob, chase_unfilled=True
     )
-    measured_savings = measured_policy.savings_bps(_MARKET)
 
     taker_cost = ExecutionModel.from_market(_MARKET, style="taker").cost_bps()
     assert taker_cost == 10.0  # taker_bps(5) + slippage_bps(5)

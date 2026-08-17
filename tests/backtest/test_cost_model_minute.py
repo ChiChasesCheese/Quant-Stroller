@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from quant.backtest.costs import ProfileCost
+from quant.backtest.costs import profile_cost
 from quant.core.cost_model import cost_bps, cost_profile
 
 _MEASURED_MINUTE_MARKETS = ("us.stock", "crypto.spot")
@@ -82,10 +82,8 @@ def test_cost_bps_forwards_cadence() -> None:
 
 
 def test_profile_cost_adapter_defaults_to_daily_and_accepts_minute() -> None:
-    daily = ProfileCost(market="us.stock", scenario="central")
-    minute = ProfileCost(market="us.stock", scenario="central", cadence="minute")
-    assert daily.cadence == "daily"
-    assert minute.cadence == "minute"
+    daily = profile_cost("us.stock", "central")
+    minute = profile_cost("us.stock", "central", cadence="minute")
     assert minute.bps > daily.bps
     assert daily.bps == pytest.approx(cost_profile("us.stock").central.total_bps)
     assert minute.bps == pytest.approx(cost_profile("us.stock", cadence="minute").central.total_bps)

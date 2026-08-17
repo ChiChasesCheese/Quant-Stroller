@@ -37,10 +37,10 @@ def test_portfolio_public_api() -> None:
 def test_execution_public_api() -> None:
     pkg = importlib.import_module("quant.execution")
     expected = {
-        "optimal_execution_trajectory",
-        "ExecutionSchedule",
-        "AcBatchConfig",
         "LiveEngine",
+        "TickResult",
+        "ProtectionManager",
+        "BrokerRouter",
     }
     assert expected <= set(pkg.__all__)
     for name in expected:
