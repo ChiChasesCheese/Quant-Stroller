@@ -31,7 +31,7 @@ uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50        # 快慢均线
 
 ## 4. 带闸门的实验(正经研究入口)
 
-`quant backtest` 是简单入口。**严谨研究走 `run_experiment`**——自动跑前瞻检测 / 数据质量 / Deflated Sharpe / 拥挤度,给 PASS/REJECT 判决并落 ledger:
+`quant backtest` 是简单入口。**严谨研究走 `run_experiment`**——自动跑前瞻检测 / 数据质量 / Deflated Sharpe / 拥挤度,给 PASS/REJECT 判决并落 ledger(chokepoint 只有 Python 入口,原先的 experiment / book 玩具命令已于 qs-6yyk.3 删除):
 
 ```bash
 uv run quant scoreboard                        # 看历史实验的诚实判决记录
