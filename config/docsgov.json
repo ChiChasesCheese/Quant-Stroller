@@ -126,6 +126,8 @@
    "crypto_vrp": null,
    "xs_momentum": null,
    "xs_momentum_vt": null,
+   "xs_momentum_sized": null,
+   "xs_momentum_sweep": null,
    "xs_reversal": null,
    "edgar_bulk_pead": "docs/ideas/edgar-bulk-pead.md",
    "finra_short": "docs/ideas/finra-short-data.md",

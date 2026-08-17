@@ -83,6 +83,8 @@ PROBES = (
 LOGS_WHITELIST = frozenset(
     {
         "research/logs/README.md",
+        "research/logs/bond_recon_v2_20260809T074559Z.json",
+        "research/logs/bond_recon_v2_20260809T074559Z.txt",
         "research/logs/bond_recon_v3_20260809T124418Z.json",
         "research/logs/bond_recon_v3_20260809T124418Z.txt",
         "research/logs/bond_term_carry_prep_20260809T162754Z.json",

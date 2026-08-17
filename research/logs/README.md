@@ -15,7 +15,8 @@
 
 | 文件 | 引用方 |
 |---|---|
-| `bond_recon_v3_20260809T124418Z.{json,txt}` | `docs/research-log.md` 2026-08-09(qs-sq7x 第三轮收据;v2 已被 v3 取代,已删) |
+| `bond_recon_v2_20260809T074559Z.{json,txt}` | `docs/research-log.md` / `docs/ideas/global-bond-term-carry.md` 2026-08-09(qs-sq7x 第二轮收据;虽被 v3 取代,但被讲解页点名 → ADR-0012 引用存在即不删) |
+| `bond_recon_v3_20260809T124418Z.{json,txt}` | `docs/research-log.md` 2026-08-09(qs-sq7x 第三轮收据) |
 | `bond_term_carry_prep_20260809T162754Z.{json,txt}` | `docs/research-log.md` 2026-08-09 |
 | `qs_e1nu7_fornax_equivalence.json` | `tests/probes/test_qs_e1nu_7.py`、`src/quant/data/cn_ashare.py`(生成器 `research/qs_e1nu7_fornax_equivalence.py`) |
 
