@@ -1,7 +1,7 @@
 # 8 · 框架蓝图 PRD（Citadel 式）
 
 !!! note "落地状态（2026-07-19 与 `src/quant` 核对）"
-    **核心 epic 与扩展均已落地：** 中央风控/资金 `quant.portfolio.allocation`（`pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate`）、因子中和 `quant.portfolio.factor_risk`、书级闸门 `quant.experiment.book.gate_book`、对账 `quant.experiment.reconcile`、Kelly `quant.portfolio.kelly`、VaR/ES `quant.portfolio.risk_metrics`、CPCV/折价 `quant.experiment.{splits,stats}`、执行 `quant.execution.optimal_execution` + `quant.portfolio.dynamic_trading`（**标量** G-P）。
+    **核心 epic 与扩展均已落地：** 中央风控/资金 `quant.portfolio.allocation`（`pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `allocate`）、因子中和 `quant.portfolio.factor_risk`、书级闸门 `quant.experiment.book.gate_book`、对账 `quant.experiment.reconcile`、Kelly `quant.portfolio.kelly`、VaR/ES `quant.portfolio.risk_metrics`、CPCV/折价 `quant.experiment.{splits,stats}`、执行 `quant.portfolio.dynamic_trading`（**标量** G-P;Almgren-Chriss 单大单调度 `optimal_execution` 已于 qs-6yyk.10 退役,Nautilus `ExecAlgorithm`/TWAP 顶替）。
     **超出原 epic、亦已落地：** 完整因子风险层 `quant.risk`（`FactorModel` / `factor_neutralize` / `attribute_pnl` / `optimize_portfolio` POCS）、可部署性 `quant.experiment.capacity`、信号集成 `quant.model`、CLI `quant factor-report`、衰减侧车 `DecayMonitor`、整书执行闸 `book_e2e`。
     **仍未落地（beads，勿当现状）：** 连续上新 pod 顶替 kill（`relock` 只是单槽近似）；`reconcile → ledger` 自动告警（`qs-av1`，堵在 live/paper feed）；因子暴露**预算 cap**（`qs-2xm`，测量+完全中和已有）；G-P 多资产矩阵 Riccati（`qs-tnc`）；换手约束 MV（`qs-l5z`）；跨 config CPCV-PBO（`qs-2al`）；慢+快日内分层（`qs-w3l`）。
 
@@ -103,7 +103,7 @@
 - **验证：** CPCV、`breakeven_sharpe` / `max_trials` / `minimum_backtest_length`、`haircut_sharpe`
 - **入口：** `quant book` CLI；集成测 `tests/integration/test_alpha_to_book_integration.py`
 
-实现模块（tests-as-spec）：`quant.alpha.breadth` · `portfolio.allocation` · `portfolio.construction` · `portfolio.kelly` · `portfolio.dynamic_trading` · `portfolio.factor_risk` · `portfolio.risk_metrics` · `experiment.book` · `experiment.reconcile` · `experiment.stats` · `experiment.splits` · `backtest.regime.stress_report` · `execution.optimal_execution`。
+实现模块（tests-as-spec）：`quant.alpha.breadth` · `portfolio.allocation` · `portfolio.construction` · `portfolio.kelly` · `portfolio.dynamic_trading` · `portfolio.factor_risk` · `portfolio.risk_metrics` · `experiment.book` · `experiment.reconcile` · `experiment.stats` · `experiment.splits` · `backtest.regime.stress_report`。
 
 ## 7. 非目标
 

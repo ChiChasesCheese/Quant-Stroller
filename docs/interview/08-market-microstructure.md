@@ -173,9 +173,9 @@ class CostModel(Protocol):
              bars: dict[str, pd.DataFrame]) -> pd.Series: ...
 ```
 
-`weight_change` 已经是 `|Δw|`,返回值是当期要从组合收益里扣掉的比例。适配体有五个:`FlatCost`(常数 bps)、`PanelCost`(预算好的逐日逐票面板)、`RealisticCost`、`ProfileCost`(包住实测的 `cost_profile`)、`ExecutionStyleCost`。
+`weight_change` 已经是 `|Δw|`,返回值是当期要从组合收益里扣掉的比例。适配体只有两个形状:`FlatCost`(常数 bps)、`PanelCost`(预算好的逐日逐票面板);实测 `cost_profile` 走 `profile_cost()` 工厂,Corwin-Schultz+冲击走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 前它们是五个类,数值逐字相同)。
 
-`RealisticCost` 值得单独讲,因为它把 8.2 前两小节的理论直接落成了代码:
+`realistic_cost_bps` 值得单独讲,因为它把 8.2 前两小节的理论直接落成了代码:
 
 - **价差**用 Corwin-Schultz (2012) 高-低价估计量——只用日线的 high/low 就能反推价差,不需要逐笔报价;
 - **冲击**用平方根律(Almgren / Bouchaud / Kyle 一脉),参与率 = 订单金额 / 日均成交额。

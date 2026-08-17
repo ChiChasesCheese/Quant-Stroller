@@ -63,7 +63,7 @@ DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache
 
 源码:[`src/quant/backtest/costs.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/backtest/costs.py)
 
-`CostModel.cost(weight_change, bars) -> Series`;适配器 `FlatCost` / `PanelCost` / `RealisticCost`。
+`CostModel.cost(weight_change, bars) -> Series`;适配器只有两个形状 `FlatCost` / `PanelCost`,其余是工厂(`profile_cost` / `PanelCost(realistic_cost_bps(...))`,qs-6yyk.10)。
 `run_experiment(cost_model=)` 或遗留 `fee_bps=`(经 `as_cost_model` 提拔)。`VectorEngine` 不再
 `isinstance` 分叉。HTB/borrow 轴预留(qs-1yp.12)。
 ## `Strategy` —— 健康;研究主路径另有 `signal_fn`
@@ -99,7 +99,7 @@ Paper / Alpaca / CCXT;`BrokerRouter.for_symbol`。实盘细节(精度/限频)仍
 | DataSource / BarStore / BaseBroker | 深真缝 |
 | TickLobSource | 可选微结构缝;**非 SoT**、不进默认 ingest |
 | FundamentalSource | 深、适配器偏少 |
-| CostModel | **显式真缝**(Protocol + FlatCost/RealisticCost) |
+| CostModel | **显式真缝**(Protocol + FlatCost/PanelCost + 工厂) |
 | Strategy + adapter | 健康;研究主路径可桥 |
 | Factor | 浅;用 `features` |
 | registry | **已接线** |
