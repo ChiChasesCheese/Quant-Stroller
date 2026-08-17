@@ -161,45 +161,6 @@ def test_factor_report_ensemble_flag() -> None:
     assert "sum(w)" in result.output
 
 
-@pytest.mark.baseline_data
-def test_experiment_end_to_end_on_baseline_data() -> None:
-    # Runs the built-in 12-1 momentum signal through run_experiment on the research
-    # baseline (the vendor-provisioned local cache — see quant.data.provision) and
-    # renders the report.
-    runner = CliRunner()
-    result = runner.invoke(cli, ["experiment"])
-    assert result.exit_code == 0, result.output
-    assert "Verdict" in result.output
-    assert "OOS Sharpe" in result.output
-    assert "cli_momentum" in result.output
-
-
-@pytest.mark.baseline_data
-def test_book_end_to_end_on_baseline_data() -> None:
-    # Runs the Citadel-style pod book (3 hedged sleeves -> allocate -> gate_book) on the
-    # research baseline (the vendor-provisioned local cache) and prints a verdict + each gate.
-    runner = CliRunner()
-    result = runner.invoke(cli, ["book"])
-    assert result.exit_code == 0, result.output
-    assert "BOOK verdict:" in result.output
-    assert "deflated_sharpe" in result.output
-    assert "diversification" in result.output
-
-
-def test_experiment_with_synthetic_panel_and_flags() -> None:
-    # Patch the panel loader to a tiny synthetic panel: exercises the flags and the
-    # full render path quickly, independent of the committed data's magnitude.
-    runner = CliRunner()
-    with patch("quant.experiment.commands.load_us_stock_panels", return_value=_fake_panels()):
-        result = runner.invoke(
-            cli,
-            ["experiment", "--lookback", "20", "--holding", "5", "--top-frac", "0.5"],
-        )
-    assert result.exit_code == 0, result.output
-    assert "Verdict" in result.output
-    assert "OOS Sharpe" in result.output
-
-
 def test_parse_date_is_utc() -> None:
     from quant.data.commands import parse_date
 

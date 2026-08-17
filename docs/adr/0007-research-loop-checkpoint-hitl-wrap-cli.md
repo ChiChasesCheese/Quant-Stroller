@@ -1,3 +1,5 @@
+> **Status: superseded 2026-08-16 (qs-6yyk.3)** — `quant.experiment.research_loop` 与 CLI `research-loop` 组已删除(零消费者:默认 checkpoint 从未存在、routine/skills/CI 零引用);本文保留为决策记录。
+
 # 研究状态机:包现有 CLI 的 checkpoint / HITL / 回放(非 LangGraph 重写)
 
 2026-07-20。对标 2026 生产默认的 LangGraph 式状态机(显式边、checkpoint、HITL、可回放),

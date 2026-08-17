@@ -94,11 +94,6 @@ class Settings(BaseSettings):
     # sentiment stay committed under market_data/.
     quant_data_cache: Path = Field(default_factory=lambda: PROJECT_ROOT / ".baseline_cache")
 
-    # Experiment-tracking sidecar (ADR-0004): ledger parquet stays the write-model SoT;
-    # MLflow / W&B are derived projections only. "null" (default) = no-op; the mlflow/wandb
-    # backends need their optional extras installed (never forced into the main env).
-    tracking_backend: Literal["null", "mlflow", "wandb"] = "null"
-
 
 @lru_cache(maxsize=1)
 def settings() -> Settings:

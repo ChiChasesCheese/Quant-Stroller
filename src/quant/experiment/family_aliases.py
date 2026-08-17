@@ -1,7 +1,7 @@
 """Family alias registry — one research direction, one canonical name.
 
-Shared by ``xref`` (integrity gate) and ``ledger.scoreboard`` / ``family_history``
-(aggregation). Config SOT: ``config/family_aliases.json``. Does not rewrite ledger
+Used by ``ledger.scoreboard`` / ``family_history`` (aggregation) and the ledger's
+n_trials alias merge. Config SOT: ``config/family_aliases.json``. Does not rewrite ledger
 parquet rows; callers map at read time.
 """
 
@@ -59,15 +59,6 @@ def names_for_family(name: str, *, path: Path | None = None) -> frozenset[str]:
     members.add(text)
     members.add(canon)
     return frozenset(members)
-
-
-def registered_alias_pairs(path: Path | None = None) -> set[frozenset[str]]:
-    """Pairs ``{canonical, alias}`` for xref integrity checks."""
-    pairs: set[frozenset[str]] = set()
-    for group in load_alias_groups(path):
-        for alias in group.aliases:
-            pairs.add(frozenset((group.canonical, alias)))
-    return pairs
 
 
 @lru_cache(maxsize=8)

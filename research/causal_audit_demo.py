@@ -5,7 +5,7 @@ Non-Interference..."): a differential lookahead probe truncates a bundle's histo
 cutoff date, reruns the signal function, and diffs the output on shared dates against the
 full-data run — any divergence proves the function peeked into the future.
 
-This is NOT a gate (see `src/quant/experiment/causal_audit.py` docstring — wiring it into
+This is NOT a gate (see `research/causal_audit.py` docstring — wiring it into
 the mandatory `run_experiment` gate chain is a separate, undecided call). Here it is run
 purely diagnostically against two real signal functions already in this repo, to show the
 checker validates against known-good code, not just synthetic fixtures: this repo has been
@@ -21,9 +21,8 @@ import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
-from quant.experiment.causal_audit import CausalAuditResult, audit_causality
-
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+from causal_audit import CausalAuditResult, audit_causality  # type: ignore[import-not-found]
 from kama_trend_e2e import kama_trend, ma200_trend  # type: ignore[import-not-found]
 from vrp_timing_e2e import _bundle as _vrp_bundle  # type: ignore[import-not-found]
 from vrp_timing_e2e import vrp_positive  # type: ignore[import-not-found]
