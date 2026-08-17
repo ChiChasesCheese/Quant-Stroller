@@ -101,7 +101,7 @@
 - **风险：** `relock`、`cap_weights`、`risk_metrics`、`stress_report`、多因子 `factor_exposures`、`quant.risk.optimize_portfolio`
 - **执行：** Almgren-Chriss；G-P **标量**路径（矩阵版 `qs-tnc`）
 - **验证：** CPCV、`breakeven_sharpe` / `max_trials` / `minimum_backtest_length`、`haircut_sharpe`
-- **入口：** `quant book` CLI；集成测 `tests/integration/test_alpha_to_book_integration.py`
+- **入口：** Python `gate_book`（原 quant-book 玩具 CLI 已于 qs-6yyk.3 删除）；集成测 `tests/integration/test_alpha_to_book_integration.py`
 
 实现模块（tests-as-spec）：`quant.alpha.breadth` · `portfolio.allocation` · `portfolio.construction` · `portfolio.kelly` · `portfolio.dynamic_trading` · `portfolio.factor_risk` · `portfolio.risk_metrics` · `experiment.book` · `experiment.reconcile` · `experiment.stats` · `experiment.splits` · `backtest.regime.stress_report` · `execution.optimal_execution`。
 
