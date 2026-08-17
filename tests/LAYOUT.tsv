@@ -115,7 +115,6 @@ data	test_polymarket_panel.py
 data	test_polymarket_source.py
 data	test_provision.py
 data	test_quality.py
-data	test_r2_artifacts.py
 data	test_raw.py
 data	test_raw_basket_golden.py
 data	test_reference.py
@@ -126,12 +125,10 @@ data	test_source_eodhd_intraday.py
 data	test_source_raw.py
 data	test_source_swap_equivalence.py
 data	test_source_yahoo_chart.py
-data	test_source_yfinance.py
 data	test_spliced_cn_src.py
 data	test_storage.py
 data	test_universe.py
 data	test_universe_panel.py
-data	test_universe_pipeline.py
 data	test_us_ohlcv_panels.py
 architecture	test_import_linter_contract.py
 docsgov	test_check_docs_sync.py

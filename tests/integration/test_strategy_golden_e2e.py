@@ -265,19 +265,17 @@ def test_gate_report_golden(tmp_path: Path) -> None:
     assert got == want, f"gate report changed: {got}{REGOLD}"
 
 
-@pytest.mark.parametrize("backend", ["duckdb", "parquet"])
+@pytest.mark.parametrize("backend", ["duckdb", "csv"])
 def test_store_backend_must_not_change_the_report(tmp_path: Path, backend: str) -> None:
     """Round-tripping bars through any storage backend must be invisible downstream:
     same bars frame, same strategy report. Catches store-layer normalization drift
     (this matrix is what surfaced the DuckDB local-tz and volume-dtype bugs)."""
-    from quant.data.storage.parquet_store import ParquetStore
-
     sym = Symbol.parse("us.stock.SPY")
     csv_bars = _bars("SPY")
     store = (
         DuckDBStore(path=tmp_path / "golden.duckdb")
         if backend == "duckdb"
-        else ParquetStore(root=tmp_path / "pq")
+        else CsvBarStore(root=tmp_path / "csv")
     )
     store.write_bars(sym, "1d", csv_bars)
     rt_bars = store.read_bars(sym, "1d")

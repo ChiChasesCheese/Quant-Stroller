@@ -17,7 +17,7 @@ is for:
 * ``ohlcv_panels`` — the canonical cross-sectional entry.
 * ``audit_bars`` / ``audit_universe`` / ``DataQualityReport`` / ``DataQualityError`` —
   run before any backtest.
-* ``CsvBarStore`` / ``DuckDBStore`` / ``ParquetStore`` — the stores callers pass to
+* ``CsvBarStore`` / ``DuckDBStore`` — the stores callers pass to
   ``load_bars``.
 * ``RawSource`` / ``RawUnavailableError`` — default source for us/fx/crypto; raises
   off-host rather than silently falling back to a vendor.
@@ -43,7 +43,6 @@ from quant.data.quality import (
 from quant.data.sources.raw_src import RawSource, RawUnavailableError
 from quant.data.storage.csv_store import CsvBarStore
 from quant.data.storage.duckdb_store import DuckDBStore
-from quant.data.storage.parquet_store import ParquetStore
 from quant.data.universe import SP500Universe
 
 # Sorted, not grouped (RUF022). The grouping is in the docstring above.
@@ -53,7 +52,6 @@ __all__ = [
     "DataQualityReport",
     "DataSource",
     "DuckDBStore",
-    "ParquetStore",
     "RawSource",
     "RawUnavailableError",
     "SP500Universe",

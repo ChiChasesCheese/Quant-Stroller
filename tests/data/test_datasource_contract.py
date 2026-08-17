@@ -16,7 +16,7 @@ in_the_contract_registry`, which walks ``quant.data`` for :class:`DataSource` su
 fails if one is missing here. Adding a vendor without adding a case is therefore a test failure,
 not a silent hole. Zero network: every adapter is driven through its own injection seam (the
 same seams its per-adapter test uses — ``fetch_fn=``/``hist_fn=``/``client=``, a patched
-``requests.get``/``ccxt.<exchange>``/``yfinance.download``, or a tmp_path fixture file).
+``requests.get``/``ccxt.<exchange>``, or a tmp_path fixture file).
 
 **What a shared contract turned up.** The universal assertions below (column order, tz-aware
 UTC, numeric OHLCV, an empty frame instead of a raise for a dataless symbol, a clean RangeIndex,
@@ -71,7 +71,6 @@ from types import SimpleNamespace
 from typing import Any
 from unittest.mock import MagicMock, Mock, patch
 
-import httpx
 import numpy as np
 import pandas as pd
 import pytest
@@ -105,28 +104,6 @@ _VOL = 1000
 # with one bar per date in ``dates`` — and with ``dates=()`` produces that adapter's natural
 # "vendor has nothing for this symbol" answer, which is what the empty-frame assertions use.
 # ---------------------------------------------------------------------------
-
-
-def _yfinance(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
-    from quant.data.sources.yfinance_src import YFinanceSource
-
-    n = len(dates)
-    payload = (
-        pd.DataFrame()
-        if not n
-        else pd.DataFrame(
-            {
-                "Open": [1.0] * n,
-                "High": [2.0] * n,
-                "Low": [0.5] * n,
-                "Close": [1.5] * n,
-                "Volume": [_VOL] * n,
-            },
-            index=pd.DatetimeIndex(pd.to_datetime(list(dates)), name="Date"),
-        )
-    )
-    with patch("yfinance.download", return_value=payload):
-        return YFinanceSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
 
 
 def _ccxt(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
@@ -179,19 +156,6 @@ def _eodhd_intraday(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
             datetime(2024, 1, 5, tzinfo=UTC),
             timeframe="1m",
         )
-
-
-def _gecko(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
-    from quant.data.sources.gecko_src import GeckoTerminalSource
-
-    payload = {
-        "data": {
-            "attributes": {"ohlcv_list": [[_secs(d), 1.0, 2.0, 0.5, 1.5, _VOL] for d in dates]}
-        }
-    }
-    return GeckoTerminalSource(
-        network="solana", pool_address="So1111", client=_mock_httpx(payload)
-    ).fetch_bars(Symbol.parse("crypto.spot.SOL/USDC"), _START, _END)
 
 
 def _yahoo_chart(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
@@ -404,14 +368,6 @@ class Adapter:
 
 SOURCES: list[Adapter] = [
     Adapter(
-        id="yfinance",
-        cls_path="quant.data.sources.yfinance_src.YFinanceSource",
-        make=lambda _t: _cls("quant.data.sources.yfinance_src.YFinanceSource")(),
-        bars=_yfinance,
-        symbol="us.stock.AAPL",
-        off_market="cn.stock.000001",
-    ),
-    Adapter(
         id="ccxt",
         cls_path="quant.data.sources.ccxt_src.CCXTSource",
         make=lambda _t: _make_ccxt(),
@@ -436,16 +392,6 @@ SOURCES: list[Adapter] = [
         bars=_eodhd_intraday,
         symbol="us.stock.AAPL",
         off_market="cn.stock.000001",
-    ),
-    Adapter(
-        id="gecko",
-        cls_path="quant.data.sources.gecko_src.GeckoTerminalSource",
-        make=lambda _t: _cls("quant.data.sources.gecko_src.GeckoTerminalSource")(
-            pool_address="So1111"
-        ),
-        bars=_gecko,
-        symbol="crypto.spot.SOL/USDC",
-        off_market="us.stock.AAPL",
     ),
     Adapter(
         id="yahoo_chart",
@@ -615,7 +561,7 @@ def test_volume_dtype(adapter: Adapter, tmp_path: Path) -> None:
     """Given an INTEGER vendor volume, does the adapter cast to float64 or pass int64 through?
 
     The fixtures all hand over ``int`` volumes precisely so "float64" here means the adapter
-    cast, not that it was handed floats — which matters, because the ccxt/gecko fixtures a
+    cast, not that it was handed floats — which matters, because the ccxt fixtures a
     reader would write by hand carry float volumes and would hide the difference. That is the
     whole reason this test is not tautological, so do not "simplify" ``_VOL`` to a float.
 
@@ -755,9 +701,9 @@ def test_every_datasource_subclass_is_in_the_contract_registry() -> None:
         "to SOURCES with a hermetic fixture (no network) — a new vendor must enter the contract."
     )
     assert not stale, f"SOURCES names classes that no longer exist: {stale}"
-    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 16th
+    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 14th
     # adapter is a real event someone should notice, not a number that drifts quietly.
-    assert len(SOURCES) == len(discovered) == 15, (
+    assert len(SOURCES) == len(discovered) == 13, (
         f"the adapter fleet changed size: {len(SOURCES)} registry cases vs {len(discovered)} "
         "discovered subclasses. If the two lists above already agree, nothing is broken — a "
         "vendor was legitimately added or removed, and this literal just needs bumping."
@@ -861,32 +807,6 @@ def test_eodhd_intraday_dedups_the_bar_repeated_across_a_chunk_boundary() -> Non
     # ts is shifted +1 bar width (open -> close, qs-3jxz), so 14:31 lands at 14:32.
     kept = df.loc[df["ts"] == pd.Timestamp("2024-01-02 14:32", tz="UTC"), "volume"]
     assert kept.tolist() == [222], "keep='last' — the later chunk's revision must win"
-
-
-def test_gecko_dedups_repeated_rows_within_one_response() -> None:
-    """GeckoTerminal answers with a single capped ``ohlcv_list`` rather than pages, so its
-    duplicate risk is intra-response (the pool endpoint repeats a bucket when a pool is thin).
-    ``drop_duplicates("ts")`` after the window filter is what covers it."""
-    from quant.data.sources.gecko_src import GeckoTerminalSource
-
-    payload = {
-        "data": {
-            "attributes": {
-                "ohlcv_list": [
-                    [_secs("2024-01-03"), 1.0, 2.0, 0.5, 1.5, 11],
-                    [_secs("2024-01-03"), 1.0, 2.0, 0.5, 1.5, 11],
-                    [_secs("2024-01-02"), 1.0, 2.0, 0.5, 1.5, 10],
-                ]
-            }
-        }
-    }
-    df = GeckoTerminalSource(pool_address="So1111", client=_mock_httpx(payload)).fetch_bars(
-        Symbol.parse("crypto.spot.SOL/USDC"), _START, _END
-    )
-    assert df["ts"].tolist() == [
-        pd.Timestamp("2024-01-02", tz="UTC"),
-        pd.Timestamp("2024-01-03", tz="UTC"),
-    ]
 
 
 def test_yahoo_chart_dedups_the_duplicate_its_own_daily_normalization_creates() -> None:
@@ -1006,12 +926,6 @@ def _json_response(payload: object) -> Mock:
     resp.json.return_value = payload
     resp.raise_for_status.return_value = None
     return resp
-
-
-def _mock_httpx(payload: object) -> httpx.Client:
-    return httpx.Client(
-        transport=httpx.MockTransport(lambda _req: httpx.Response(200, json=payload))
-    )
 
 
 def _yahoo_payload(timestamps: list[int]) -> dict[str, Any]:

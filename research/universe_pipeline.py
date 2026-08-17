@@ -1,6 +1,10 @@
 """Composable point-in-time universe selection — a cross-sectional analog of
 freqtrade's pairlist pipeline.
 
+Research-zone module (qs-6yyk.1): moved here from ``quant.data.universe_pipeline`` because
+``research/universe_pipeline_demo.py`` was its only consumer. Import as a sibling
+(``from universe_pipeline import ...``) when running ``python research/<script>.py``.
+
 freqtrade chains pairlist *handlers* (a VolumePairList generator + AgeFilter /
 PriceFilter / SpreadFilter / VolatilityFilter ...) so "which pairs may I trade
 today" is a declarative, reorderable pipeline.  We do the same, but panel-native
