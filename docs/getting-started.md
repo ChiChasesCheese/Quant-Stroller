@@ -19,7 +19,7 @@ uv run quant symbols                                               # 本地有�
 uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 ```
 
-**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
+**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。`quant ingest` 日线只落 DuckDB(旧 `--parquet` 归档开关已于 qs-6yyk.1 移除;日内 `-t 1m` 走 `IntradayStore` parquet)。详见 [当前架构与数据流](architecture/data-flow.md)。
 
 ## 3. 回测(执行保真闸)
 
