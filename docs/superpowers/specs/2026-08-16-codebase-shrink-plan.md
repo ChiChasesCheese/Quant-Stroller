@@ -31,6 +31,22 @@
 | 横切 | — | dedup | Sharpe 12 处、cummax 9、atomic-write 8、`_utc` 10;`import quant.experiment.ledger` 拉 100 模块 ~1s;5 零消费依赖 |
 | research/ | 55,752 | DELETE 10 (1,324) / ARCHIVE 20 (2,632) | 229 根平铺;logs 21 文件违规被跟踪;ledger 无 source_script 列 |
 
+## 2026-08-18 判据修正(用户裁决,覆盖上文「零消费者」口径)
+
+上文审计的「零生产调用」= 静态 importer 计数 + ledger family 字面量 + 生产入口运行时载入探针。用户指出其盲区:
+**本仓大量工作由 agent 临场完成——`import` 一个工具模块取结果、不留档代码**,这类用法不会出现在 importer 图里,
+静态「零消费者」会把**能力型工具**误判为死代码。据此:
+
+- 收缩/删除的合法理由只有三类:**RETIRED**(ADR/文档判退役、引擎或数据源已死、被另一实现取代)、
+  **OUTDATED**(指向已死基础设施、一次性迁移已完成)、**DUPLICATE**(同概念 src 另有一份且数值等价)。
+- 「零 importer + 但它是能拿来取结果的工具」= **CAPABILITY**,不删不迁,应在模块地图里登记(见 `docs/architecture/module-map.md`)。
+- 迁到 `research/` 也算移出 `quant.*` 命名空间,只对 REJECT 家族 / legacy 策略适用;工具箱(优化器、Grinold、执行策略、面板原语、探针脚本)不迁。
+- demo/玩具命令是灰区:默认删,报告单列供翻回。
+
+复核结果:撤回 #682(.7 scout social/douyin)、#691(.15 优化器 zoo);部分回退 #684 / #686 / #687 / #689 / #683 / #685 / #690 / #698 / #696
+(恢复项见各 PR body 与 bd 备注);维持 #688 / #692 / #693 / #694 / #695 / #697 / #699。灰区(demo 命令、exit_backtest/xs_exits、
+策略 zoo、`data.feed`、`positions.py`)保留删除/迁移但单列。
+
 ## 票据映射(epic qs-6yyk)
 
 | 波 | 票 | 内容 | 效力 |
