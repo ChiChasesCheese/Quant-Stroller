@@ -33,6 +33,7 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from uuid import uuid4
 
+from quant.broker._position_math import apply_fill
 from quant.broker.base import BaseBroker
 from quant.broker.order_state import TERMINAL, ensure_mutable, transition
 from quant.core.symbols import Symbol
@@ -307,30 +308,13 @@ class PaperBroker(BaseBroker):
                 symbol=symbol, qty=qty_delta, avg_price=fill_price, market_price=mark
             )
             return
-        new_qty = existing.qty + qty_delta
-        if abs(new_qty) < 1e-12:
+        # Weighted-average / reduce / flip-through-zero math lives in one place now
+        # (qs-6yyk.16, `quant.broker._position_math.apply_fill`) — see its docstring
+        # for the qs-7hjy discriminant (magnitude, not sign) this used to duplicate.
+        new_qty, avg = apply_fill(existing.qty, existing.avg_price, qty_delta, fill_price)
+        if new_qty == 0.0:
             self._positions.pop(key, None)
             return
-        if existing.qty * qty_delta < 0:
-            # Opposite signs alone do NOT mean "shrinking" (qs-7hjy). An opposite-sign
-            # fill either *reduces* the existing leg or *flips past flat*, and the two
-            # carry different cost bases — so the discriminant is magnitude, not sign.
-            #
-            # Reversal: the old leg is fully closed and a brand-new leg opens at this
-            # fill, so the new position's cost IS the fill. Carrying the old average
-            # forward would hand it a price this venue never quoted for it.
-            # Reduction: the surviving leg's cost basis is untouched by closing part
-            # of it, so the old average stands.
-            #
-            # This is the rule the resident keeper already applies (its "flipped past
-            # flat" branch — quant.execution.positions.PositionState.apply), which is
-            # why a reversal through paper used to reconcile against it as a price
-            # break. `abs(qty_delta) == abs(existing.qty)` cannot reach here: it means
-            # `new_qty == 0.0` exactly, popped as flat above.
-            reverses = abs(qty_delta) > abs(existing.qty)
-            avg = fill_price if reverses else existing.avg_price
-        else:
-            avg = (existing.avg_price * existing.qty + fill_price * qty_delta) / new_qty
         self._positions[key] = Position(
             symbol=symbol, qty=new_qty, avg_price=avg, market_price=mark
         )
