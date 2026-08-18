@@ -1,4 +1,4 @@
-## 2026-08-17 · 小研究包迁出 src:sit / sentiment / Grinold 四模块(qs-6yyk.13,#0)
+## 2026-08-17 · 小研究包迁出 src:sit / sentiment / Grinold 四模块(qs-6yyk.13,#690)
 
 - **迁移**:`quant.sit`(876 LOC,7 文件,torch 在 src 里唯一的落点)迁到
   `research/sit_reproduction/sit/`,作为 `reproduce.py` 的同级包(相对导入)。ledger
@@ -17,4 +17,4 @@
   移除对应再导出;两个集成测(`test_full_pipeline_integration.py` /
   `test_alpha_to_book_integration.py`,后者是 `docs/reference/glossary.md` 里 TC
   实测结论的出处)改从 `research.*` 导入,断言原样保留,不是删测试换绿灯。
-- **新增**:`tests/probes/test_qs_6yyk_13.py` —— 三组迁移的永久回归探针(#0)。
+- **新增**:`tests/probes/test_qs_6yyk_13.py` —— 三组迁移的永久回归探针(#690)。
