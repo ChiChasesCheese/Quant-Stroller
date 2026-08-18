@@ -49,8 +49,8 @@ is that each-green gates can still fail together, so an integration loop guards 
 | `tests/execution/test_risk_trading_state.py` | qs-lve.4 | kill-switch / reduce-only / breaker / limits / rate |
 | `tests/execution/test_trade_db.py` | qs-lve.5 | monotonic order state machine + idempotent replay |
 | `tests/backtest/test_nautilus_engine.py` | qs-lve.7 | backtest↔live parity (`incremental` vs `precompute`) |
-| `tests/data/feed/` | qs-lve.10 | live L1 feed: TICK_COLS/LOB_COLS round-trip, out-of-order/duplicate drop policy, staleness + sequence gaps, disconnect→backoff→resubscribe→gap marker, stale-mark refusal, and a `ReplayFeed`→marks→`LiveHeartbeat`→paper-broker e2e |
-| **`tests/execution/test_live_dry_run_e2e.py`** | **qs-lve.16** | **the above COMPOSED**: hermetic paper closed loop + kill-switch + a network-guarded sandbox e2e scaffold (skips without testnet creds — no CI network dependency) |
+| ~~`tests/data/feed/`~~ | qs-lve.10 | retired (qs-6yyk.2): zero vendor transport, zero src consumers — L1 feed handler is now Nautilus `DataClient` (ADR-0008) |
+| **`tests/execution/test_live_dry_run_e2e.py`** | **qs-lve.16** | hermetic paper closed loop + kill-switch + a network-guarded sandbox e2e scaffold (skips without testnet creds — no CI network dependency) |
 
 The sandbox test runs only when `OKX_API_KEY`/`ALPACA_API_KEY` are set; wiring a real
 `TradingNode` socket round-trip is the follow-up qs-lve.17.
