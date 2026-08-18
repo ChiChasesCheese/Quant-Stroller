@@ -115,9 +115,11 @@ def test_record_still_takes_the_price_of_a_forward_message(tmp_path: Path) -> No
 def test_record_does_not_write_a_fill_for_an_order_it_ruled_canceled(tmp_path: Path) -> None:
     """The fills row follows the MERGED status, not the message's own.
 
-    PositionKeeper.sync_from_trade_db rebuilds the whole book from fills() on crash
-    recovery, so a fill row contradicting its own orders row resurrects a position for
-    an order this journal says was canceled."""
+    The now-retired resident position keeper (PositionKeeper.sync_from_trade_db,
+    qs-lve.14, retired qs-6yyk.16) used to rebuild the whole book from fills() on
+    crash recovery, so a fill row contradicting its own orders row would have
+    resurrected a position for an order this journal says was canceled — this is
+    the journal's own invariant, kept regardless of who reads fills() next."""
     db = TradeDB(tmp_path / "t.db")
     db.record(_msg(OrderStatus.CANCELED, filled=0.0, price=None))
     db.record(_msg(OrderStatus.FILLED, filled=10.0, price=100.0))  # late, loses to CANCELED
