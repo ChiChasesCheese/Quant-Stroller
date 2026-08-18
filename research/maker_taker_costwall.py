@@ -33,10 +33,11 @@ LIVE-CRYPTO VARIANT (needs network / ccxt, not committed data — left as a comm
 this file stays runnable offline). Swap the US baseline for a liquidity-ranked crypto
 universe and price the cost wall off the crypto.spot yaml:
 
-    from quant.data.crypto_universe import crypto_top_n, crypto_panel
+    from quant.data.crypto_universe import crypto_top_n
+    from quant.data.panel import ohlcv_panels
     syms = crypto_top_n(30, quote="USDT", exchange="okx")          # ranks live tickers
-    panel = crypto_panel(syms, start, end)                          # cache-first load_bars
-    bundle = {"close": panel.close}                                 # Panel → cross_section/bundle
+    panels = ohlcv_panels("crypto.spot", start, end, codes=syms)    # cache-first load_bars
+    bundle = {"close": panels["close"]}                             # aligned close panel
     taker = ExecutionModel.from_market("crypto.spot", style="taker").cost_bps()   # 15 bps
     maker = ExecutionModel.from_market("crypto.spot", style="maker").cost_bps()   # 10 bps
     # ... same run_experiment loop below. Crypto's 15 bps taker wall is brutal for reversal.

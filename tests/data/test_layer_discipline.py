@@ -128,7 +128,7 @@ def test_research_reads_l2_not_l0() -> None:
         REPO / "research", skip=LEGACY_RAW_READERS | DATA_LAYER_TOOLS | INTRADAY_RAW_READERS
     )
     assert not hits, (
-        "research scripts must read L2 panels (cn_ashare.cn_panel / UniversePanel / "
+        "research scripts must read L2 panels (cn_ashare.cn_panel / panel.ohlcv_panels / "
         "load_bars), never raw vendor files. New L0 access:\n" + "\n".join(hits)
     )
 
