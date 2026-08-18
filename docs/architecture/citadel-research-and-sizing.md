@@ -1,7 +1,7 @@
 # 7 · 研究纪律 + 资金分配
 
 !!! note "落地状态(与当前分支代码核对)"
-    **本页所有函数/类均已落地**(纯函数、因果、`mypy --strict`/`ruff`/TDD 绿)。但下方 API 表按"研究纪律链"分段,**段标题里的模块名是概念归类、不是真实 import 路径** —— 已按代码逐一订正到真实模块(见每段标题的括注)。没有路线图/未落地项。
+    **本页所有函数/类均已落地**(纯函数、因果、`mypy --strict`/`ruff`/TDD 绿)。但下方 API 表按"研究纪律链"分段,**段标题里的模块名是概念归类、不是真实 import 路径** —— 已按代码逐一订正到真实模块(见每段标题的括注)。没有路线图/未落地项。**qs-6yyk.15(2026-08)**:Kelly / HRP / min-variance / max-diversification / risk-budget / bounded-regression alpha blend / Black-Litterman / GP dynamic trading 0 src 调用方(仅 `quant.portfolio.__init__` 再导出),已迁 `research/portfolio_lab/`;仍在 `quant.portfolio` 的只有 `vol_target`/`risk_parity`/`mean_variance`/`turnover_blend`/`cap_weights` 等,见各段标题括注。
 
 > 本页把本仓库「信号 → 检验真伪 → 增长最优定杠杆 → 成本感知交易」这条 Citadel 式研究纪律链
 > 的**设计图 + API 签名 + 类定义**集中到一处。它和 [Pod book(中央风控+资金分配)](citadel-pod-book.md)
@@ -65,7 +65,7 @@ flowchart LR
 
 ## API 参考
 
-### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `quant.alpha.breadth`;`grinold_forecast` 在 `quant.alpha.forecast`;`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 在 `quant.alpha.orthogonalize`;`implied_equilibrium_returns`/`black_litterman` 在 `quant.portfolio.black_litterman`)
+### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `quant.alpha.breadth`;`grinold_forecast` 在 `quant.alpha.forecast`;`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 在 `quant.alpha.orthogonalize`;`implied_equilibrium_returns`/`black_litterman` 0 src 调用方,已迁 `research.portfolio_lab.black_litterman`,qs-6yyk.15)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -78,7 +78,7 @@ flowchart LR
 | `symmetric_orthogonalize(signals)` | `pd.DataFrame` | Löwdin/ZCA 对称正交化:`Σ⁻¹/²` 白化,输出协方差=I,顺序无关、最贴近原信号;退化方向归零不放大 |
 | `gram_schmidt_orthogonalize(signals)` | `pd.DataFrame` | Gram-Schmidt 逐列残差化:留第一个信号、把它从后续投影掉,列间正交;顺序相关 |
 
-### 增长最优定杠杆(`quant.portfolio.kelly`)
+### 增长最优定杠杆(0 src 调用方,已迁 `research.portfolio_lab.kelly`,qs-6yyk.15)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -103,7 +103,7 @@ flowchart LR
 | `diversification_ratio(weights, cov)` | `float` | 加权平均波动 / 组合波动(≥1,越高越分散) |
 | `rolling_alpha_blend(returns, *, window, max_weight=1.0, long_only=True, shrinkage=True, rebalance=21)` | `pd.Series` | 因果 bounded max-Sharpe alpha 融合 |
 
-### 成本感知交易(`gp_*` 在 `quant.portfolio.dynamic_trading`,`optimal_execution_trajectory` 在 `quant.execution.optimal_execution`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `quant.alpha.decay`;`portfolio_turnover`/`cost_drag` 在 `quant.backtest.turnover`)
+### 成本感知交易(`gp_*` 0 src 调用方,已迁 `research.portfolio_lab.dynamic_trading`(qs-6yyk.15);`optimal_execution_trajectory` 在 `quant.execution.optimal_execution`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `quant.alpha.decay`;`portfolio_turnover`/`cost_drag` 在 `quant.backtest.turnover`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -203,5 +203,5 @@ minimum_backtest_length / haircut_sharpe`。该测还钉住一个实测发现:�
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [能力速查](../reference/capabilities.md) · [实验框架 API](../reference/experiment-framework.md)
-- **源码:** [`alpha/breadth.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/breadth.py) · [`portfolio/kelly.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/portfolio/kelly.py) · [`experiment/stats.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/stats.py) · 集成测 `tests/integration/test_alpha_to_book_integration.py`
+- **源码:** [`alpha/breadth.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/breadth.py) · [`portfolio_lab/kelly.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/portfolio_lab/kelly.py) · [`experiment/stats.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/stats.py) · 集成测 `tests/integration/test_alpha_to_book_integration.py`
 - **外部:** Grinold-Kahn Fundamental Law; Kelly 原式与分数 Kelly 实务

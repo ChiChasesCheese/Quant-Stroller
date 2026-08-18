@@ -23,7 +23,7 @@
 4. **ML 模型库**:`model/combine.py` 有 IC 加权 / rolling ridge(CLI `factor-report` 驱动),但**没有 qlib 式 GBDT/NN 模型库 + 训练/推理 pipeline**。
 5. **多资产复杂度**:期权/期货/多腿、大规模公司行动、交易日历框架 —— LEAN/zipline 成熟,我们浅。
 
-> **近期已补齐**(曾在此清单):**风险模型层**(`risk/factor_model.py` BARRA 式因子协方差 Σ=BFB'+D、`risk/attribution.py` 因子/特异 PnL 归因、`risk/neutralize.py` 多因子中性作为 `construct=` 钩子);**组合优化器**(`portfolio/construction.py` 解析 mean-variance / min-variance / risk_parity / risk_budget + `risk/optimize.py` 风险模型感知优化);**因子库**(`alpha/library.py` 把 WorldQuant 101 + GTJA 191 收进一个 `FactorSpec` 注册表,`alpha/operators.py` 算子词汇,`alpha/features.py` 深 Feature 模块)。缺口从"完全没有"收窄为"不如 LEAN/qlib 重"。
+> **近期已补齐**(曾在此清单):**风险模型层**(`risk/factor_model.py` BARRA 式因子协方差 Σ=BFB'+D、`risk/attribution.py` 因子/特异 PnL 归因、`risk/neutralize.py` 多因子中性作为 `construct=` 钩子);**组合优化器**(`portfolio/construction.py` 解析 mean-variance / risk_parity + `risk/optimize.py` 风险模型感知优化;min-variance / risk_budget 0 src 调用方已迁 `research/portfolio_lab/`,qs-6yyk.15);**因子库**(`alpha/library.py` 把 WorldQuant 101 + GTJA 191 收进一个 `FactorSpec` 注册表,`alpha/operators.py` 算子词汇,`alpha/features.py` 深 Feature 模块)。缺口从"完全没有"收窄为"不如 LEAN/qlib 重"。
 
 ## 我们**有**、主流大多**没有**的(差异化)
 

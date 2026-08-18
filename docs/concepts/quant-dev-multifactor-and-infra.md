@@ -216,7 +216,7 @@ Spark 的三个关键特性:
 | 风险模型(共同因子 + 因子协方差压缩问题) | `risk/factor_model.py`——Barra 式 Σ=BFB'+D 因子协方差模型,`factor-report --fit gls` 驱动;这正是视频"98万 vs 2千"那个压缩问题的落地版 |
 | PnL 归因(拆因子收益 vs 特异收益) | `risk/attribution.py` 因子/特异 PnL 归因,`quant.experiment.idiosyncratic` 研究体 |
 | 中性化(剔除不想要的因子暴露) | `risk/neutralize.py`,作为 `construct=` 钩子接入闸门 |
-| 组合构建/优化器 | `portfolio/construction.py`(mean-variance/min-variance/risk_parity/risk_budget)+ `risk/optimize.py` |
+| 组合构建/优化器 | `portfolio/construction.py`(mean-variance/risk_parity;min-variance/risk_budget 0 src 调用方已迁 `research/portfolio_lab/`,qs-6yyk.15)+ `risk/optimize.py` |
 | Pod 式多策略拼组合、中央风控 | `quant.portfolio.allocation.allocate`(回撤止损 + 夏普加权 + 去相关 + 封顶)、`factor_risk.beta_hedge`,详见 [多策略平台](citadel-multi-pod-platform.md) |
 | 交易成本(spread/impact/commission) | `backtest/costs.py`(Corwin-Schultz 半价差 + sqrt 冲击模型)、`backtest/slippage.py`、`NautilusEngine(commission_bps=, prob_slippage=)` |
 | 数据审计(供应商数据质量报警) | `quant.data.quality.audit_bars` / `audit_universe`——schema/OHLC 合理性/样本量/日历缺口/异常值/生存者偏差,FAIL 即拒绝下游使用 |
