@@ -65,7 +65,7 @@ flowchart LR
 
 ## API 参考
 
-### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `quant.alpha.breadth`;`grinold_forecast` 在 `quant.alpha.forecast`;`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 在 `research/orthogonalize.py`(2026-08 qs-6yyk.12 迁出 src,已无生产消费者);`implied_equilibrium_returns`/`black_litterman` 在 `quant.portfolio.black_litterman`)
+### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `quant.alpha.breadth`;`grinold_forecast` 在 `quant.alpha.forecast`;`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 在 `quant.alpha.orthogonalize`;`implied_equilibrium_returns`/`black_litterman` 在 `quant.portfolio.black_litterman`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|

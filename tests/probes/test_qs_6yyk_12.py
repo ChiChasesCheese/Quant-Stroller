@@ -1,18 +1,25 @@
 """已 REJECT 的 pod 因子模块迁出 src/quant/alpha(qs-6yyk.12,收缩 epic qs-6yyk)。
 
-证据(审计 A1,AST 入向普查):18 个模块在 ``src`` 里的唯一入边是 ``alpha/__init__.py`` 的
-再导出(仅 ``orthogonalize`` 两个符号)和彼此之间的互相引用;真正的消费方只有
-``research/pods/pod*/eval.py`` 及各自的 tests —— 每一个都已在 ``research/pods/BATCH_REPORT.md``
-或对应 ledger 里判过 REJECT。18 个模块= 17 个 pod 因子(``earnings_preannouncement`` 系列算
-三个文件)+ ``orthogonalize``(2026-08-17 supervisor note:``earnings_preannouncement_v2`` 是它
-在 src 里最后一个消费者,随后者一起迁出后它也失去了 src 消费者)。
+证据(审计 A1,AST 入向普查):17 个模块在 ``src`` 里的唯一入边是彼此之间的互相引用;真正的
+消费方只有 ``research/pods/pod*/eval.py`` 及各自的 tests —— 每一个都已在
+``research/pods/BATCH_REPORT.md`` 或对应 ledger 里判过 REJECT。17 个模块 = 15 个 pod 因子家族
+(``earnings_preannouncement`` 系列算三个文件)。
+
+**2026-08-18 用户判据收窄:** 静态「零 importer」≠ 没用 —— 收缩只准删 RETIRED / OUTDATED /
+DUPLICATE,不是工具箱函数。``orthogonalize.py``(``gram_schmidt_orthogonalize`` /
+``symmetric_orthogonalize``,通用的信号正交化工具函数,不是某个 REJECT 因子的私有实现)因此
+**留在** ``src/quant/alpha``,不随 pod 因子模块迁出 —— 尽管它当时唯一的 src 消费者
+(``earnings_preannouncement_v2``)一起搬去了 research/。``research/pods/podF2_preannounce_neutral/
+earnings_preannouncement_v2.py`` 照常 ``from quant.alpha.orthogonalize import
+gram_schmidt_orthogonalize``(research/pods 里的模块本来就允许 import ``quant.*``)。
 
 这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,所以**不带** xfail 标记 —— 它的角色
 是永久回归守卫(有人再把这些模块加回 ``src/quant/alpha`` 会立刻红)。
 
-阳性对照钉住的是「探针测的是这 18 个模块,不是 alpha 包整体」:``features``/``providers``/
-``cn_option_variance``/``deribit_variance``/``combo``/``catalog`` 这些仍在 src 里被真消费的模块
-必须仍可 import;``python -m quant.probes`` 必须仍能跑通并且 ``test_qs_e1nu_7``(改了 import 后
+阳性对照钉住的是「探针测的是这 17 个模块,不是 alpha 包整体」:``features``/``providers``/
+``cn_option_variance``/``deribit_variance``/``combo``/``catalog`` 这些仍在 src 里被真消费的模块,
+以及 ``orthogonalize``(留在 src 的工具箱函数,连同它在 ``alpha/__init__.py`` 里的再导出)必须
+仍可 import;``python -m quant.probes`` 必须仍能跑通并且 ``test_qs_e1nu_7``(改了 import 后
 仍应保持登记、仍是绿的)不受影响。
 """
 
@@ -29,9 +36,8 @@ import quant.alpha as alpha
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-#: 17 个已 REJECT 的 pod 因子模块(``earnings_preannouncement`` 系列算三个)+ ``orthogonalize`` ——
-#: 后者在 ``earnings_preannouncement_v2`` 一起迁出后失去了它在 src 里最后一个消费者(supervisor
-#: note on qs-6yyk.12)。
+#: 17 个已 REJECT 的 pod 因子模块(``earnings_preannouncement`` 系列算三个)。``orthogonalize``
+#: 不在这里 —— 它是通用工具箱函数,留在 src(2026-08-18 用户判据)。
 RETIRED_MODULES = (
     "quant.alpha.cn_lockup_supply",
     "quant.alpha.cn_futures_member",
@@ -50,10 +56,10 @@ RETIRED_MODULES = (
     "quant.alpha.directional_change",
     "quant.alpha.intraday",
     "quant.alpha.expiry_calendar",
-    "quant.alpha.orthogonalize",
 )
 
-#: 阳性对照:仍在 src 里被真消费(或本身就是核心横截面算子/大 provider)的模块,必须仍然可 import。
+#: 阳性对照:仍在 src 里被真消费(或本身就是核心横截面算子/大 provider/通用工具箱)的模块,
+#: 必须仍然可 import。``orthogonalize`` 是本票唯一一个"曾经差点被迁走,判定该留下"的模块。
 SURVIVING_MODULES = (
     "quant.alpha.features",
     "quant.alpha.providers",
@@ -61,6 +67,7 @@ SURVIVING_MODULES = (
     "quant.alpha.deribit_variance",
     "quant.alpha.combo",
     "quant.alpha.catalog",
+    "quant.alpha.orthogonalize",
 )
 
 #: 每个退休模块在 ``research/pods/`` 下的新家 —— 迁移不是删除,是搬家。
@@ -86,7 +93,6 @@ NEW_HOMES = {
     "directional_change": "research/pods/_shared/directional_change.py",
     "intraday": "research/pods/_shared/intraday.py",
     "expiry_calendar": "research/pods/_shared/expiry_calendar.py",
-    "orthogonalize": "research/orthogonalize.py",
 }
 
 
@@ -103,12 +109,14 @@ def test_retired_pod_modules_moved_not_deleted(module: str) -> None:
     assert dest.is_file(), f"{module} 应已迁到 {dest.relative_to(REPO_ROOT)}"
 
 
-def test_alpha_all_no_longer_lists_retired_symbols() -> None:
-    """``orthogonalize`` 是这 18 个模块里唯一曾被 ``alpha/__init__.py`` 再导出的
-    (``gram_schmidt_orthogonalize``/``symmetric_orthogonalize``);其余 17 个从未上过 ``__all__``。"""
-    retired_symbols = {"gram_schmidt_orthogonalize", "symmetric_orthogonalize"}
-    assert retired_symbols.isdisjoint(alpha.__all__)
-    assert not any(hasattr(alpha, name) for name in retired_symbols)
+def test_orthogonalize_stays_in_src_and_alpha_all_positive_control() -> None:
+    """阳性对照:``orthogonalize`` 是工具箱函数(不是某个 REJECT 因子的私有实现),
+    2026-08-18 判据收窄后留在 src——``alpha/__init__.py`` 的再导出必须还在,证明本票没有
+    误伤它。"""
+    assert find_spec("quant.alpha.orthogonalize") is not None
+    surviving_symbols = {"gram_schmidt_orthogonalize", "symmetric_orthogonalize"}
+    assert surviving_symbols.issubset(alpha.__all__)
+    assert all(hasattr(alpha, name) for name in surviving_symbols)
 
 
 @pytest.mark.parametrize("module", SURVIVING_MODULES)

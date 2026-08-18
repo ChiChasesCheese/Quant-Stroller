@@ -29,6 +29,7 @@ alpha	test_ic_decay_profile.py
 alpha	test_idiosyncratic_study.py
 alpha	test_indicators_smoke.py
 alpha	test_margin_billboard_providers.py
+alpha	test_orthogonalize.py
 alpha	test_overnight_anomaly.py
 alpha	test_rolling_alpha_blend.py
 alpha	test_smallcap.py
