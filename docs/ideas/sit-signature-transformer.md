@@ -2,7 +2,8 @@
 
 > Hwang & Zohren (Oxford), *Signature-Informed Transformer for Asset Allocation*,
 > 2025-10。官方 PyTorch 代码 MIT 开源(含数据集),我们做了忠实复现:
-> `src/quant/sit/` + `research/sit_reproduction/`。
+> `research/sit_reproduction/sit/` + `research/sit_reproduction/reproduce.py`
+> (qs-6yyk.13 迁出 `src/`——0 个 src 消费方,三池全 REJECT,只剩 research 自用)。
 
 ## 一句话
 
@@ -26,7 +27,7 @@
 直观含义是"j 先动、k 后动"的领先-滞后(lead-lag)信息。签名的卖点:对时间
 重参数化不变、天然编码路径几何、低阶截断就有很强的表达力。**本文只用到二阶截断**
 ——每只股票每窗口 2 个数 + 每对股票 1 个数,不需要 signatory 之类的专用库,
-官方实现就是手写的离散求和(我们的 `quant.sit.signature` 与之逐位等价,但向量化了)。
+官方实现就是手写的离散求和(我们的 `sit.signature` 与之逐位等价,但向量化了)。
 
 **CVaR(条件在险价值/期望损失)。** `VaR_α` 是损失分布的 α 分位数;
 `CVaR_α = VaR + 超出部分的均值/(1-α)`,即"最糟的那 (1-α) 尾巴平均亏多少"。
@@ -109,7 +110,8 @@ H×D 个 token 上做全注意力是 O((HD)²);SIT 拆成两步:先沿时间轴�
 - 路径签名入门: Chevyrev & Kormilitzin, *A Primer on the Signature Method* (arXiv:1603.03788)
 - 端到端组合优化同族: Zhang, Zohren & Roberts, *Deep Learning for Portfolio Optimization* (JFDS 2020)
 - 仓库内同类先例: [Alpha-Jungle(LLM+MCTS)](alpha-jungle-llm-mcts.md) — 同样"论文提议、闸门裁决"
-- 模块 API: `src/quant/sit/`(signature/dataset/model/loss/train/backtest 六件套)
+- 模块 API: `research/sit_reproduction/sit/`(signature/dataset/model/loss/train/backtest 六件套,
+  qs-6yyk.13 迁出 `src/`)
 
 ## 相关页面
 

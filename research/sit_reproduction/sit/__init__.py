@@ -12,18 +12,18 @@ portfolio return itself, not a prediction error.
 The package splits along the paper's seams, torch kept behind a boundary so the
 feature/backtest layers stay importable without the ``ml`` extra:
 
-* :mod:`~quant.sit.signature` — depth-2 path-signature and cross-signature window
+* :mod:`~sit.signature` — depth-2 path-signature and cross-signature window
   features, vectorised numpy (equivalent to the official per-sample loops, computed
   once per window instead of once per (sample, horizon-step)).
-* :mod:`~quant.sit.dataset` — rolling-window sample construction, the official
+* :mod:`~sit.dataset` — rolling-window sample construction, the official
   per-flattened-position feature scaler, and the close-panel adapter for
   ``ohlcv_panels`` output.
-* :mod:`~quant.sit.model` — the factored (time-axis then asset-axis) transformer
+* :mod:`~sit.model` — the factored (time-axis then asset-axis) transformer
   with the signature-informed attention bias (``ml`` extra).
-* :mod:`~quant.sit.loss` — decision-focused CVaR loss over softmax weights.
-* :mod:`~quant.sit.train` — the official training loop (Adam, halving LR schedule,
+* :mod:`~sit.loss` — decision-focused CVaR loss over softmax weights.
+* :mod:`~sit.train` — the official training loop (Adam, halving LR schedule,
   early stopping on validation CVaR).
-* :mod:`~quant.sit.backtest` — the paper's evaluation protocol (first-occurrence
+* :mod:`~sit.backtest` — the paper's evaluation protocol (first-occurrence
   weight table, ~monthly rebalance schedule, turnover cost, metrics table) plus a
   daily-weights frame for the repo's ``run_experiment`` research gate.
 
@@ -31,9 +31,9 @@ Division of labour with the rest of the repo: SIT proposes weights; verdicts com
 from ``run_experiment`` (purged-CV / DSR / PBO), never from the paper's own metrics.
 """
 
-from quant.sit.backtest import BacktestResult, rebalance_schedule, run_paper_backtest
-from quant.sit.dataset import SigScaler, SitSamples, build_samples, prices_from_panels
-from quant.sit.signature import window_signatures
+from .backtest import BacktestResult, rebalance_schedule, run_paper_backtest
+from .dataset import SigScaler, SitSamples, build_samples, prices_from_panels
+from .signature import window_signatures
 
 __all__ = [
     "BacktestResult",

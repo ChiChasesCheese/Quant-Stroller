@@ -20,7 +20,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from quant.sit.signature import window_signatures
+from .signature import window_signatures
 
 FloatArray = NDArray[np.float64]
 Float32Array = NDArray[np.float32]

@@ -32,7 +32,7 @@ from quant.data.macro.store import MacroStore
 from quant.data.sentiment.ingest import load_sentiment
 from quant.data.sentiment.store import SentimentStore
 from quant.experiment.harness import run_experiment
-from quant.sentiment.indicators import fear_greed_from_macro
+from quant.macro.indicators import fear_greed_from_macro
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
 LEDGER = Path(tempfile.mkdtemp(prefix="sentiment_ledger_"))

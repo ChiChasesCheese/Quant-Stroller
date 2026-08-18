@@ -16,9 +16,9 @@ from typing import Any
 import numpy as np
 import torch
 
-from quant.sit.dataset import SitSamples
-from quant.sit.loss import cvar_loss, portfolio_weights
-from quant.sit.model import SIT, SITConfig
+from .dataset import SitSamples
+from .loss import cvar_loss, portfolio_weights
+from .model import SIT, SITConfig
 
 
 @dataclass(frozen=True)

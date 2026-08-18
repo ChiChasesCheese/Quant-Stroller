@@ -5,8 +5,8 @@ end to end on the committed ``market_data/`` US-equity baseline (no network), ex
 modules added in this initiative together:
 
     cross-sectional momentum score
-      -> information_coefficient (skill)
-      -> grinold_forecast  (alpha = vol . IC . score)        [quant.alpha.forecast]
+      -> information_coefficient (skill)                     [research.grinold_breadth]
+      -> grinold_forecast  (alpha = vol . IC . score)         [research.grinold_forecast]
       -> a causal long/short book (demeaned forecast, lag-1)
       -> factor_model_covariance + factor_risk_decomposition  [quant.portfolio]
       -> the HONESTY battery on the realized return stream:
@@ -24,8 +24,6 @@ import math
 import numpy as np
 import pandas as pd
 
-from quant.alpha.breadth import information_coefficient
-from quant.alpha.forecast import grinold_forecast
 from quant.backtest.metrics import martin_ratio, ulcer_index
 from quant.core.symbols import Symbol
 from quant.data.liquidity import amihud_illiquidity
@@ -37,6 +35,8 @@ from quant.experiment.stats import (
     probabilistic_sharpe_ratio,
 )
 from quant.portfolio.factor_risk import factor_risk_decomposition, fit_factor_risk_model
+from research.grinold_breadth import information_coefficient
+from research.grinold_forecast import grinold_forecast
 
 START = pd.Timestamp("2008-01-01", tz="UTC")
 END = pd.Timestamp("2022-12-31", tz="UTC")

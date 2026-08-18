@@ -65,7 +65,7 @@ flowchart LR
 
 ## API 参考
 
-### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `quant.alpha.breadth`;`grinold_forecast` 在 `quant.alpha.forecast`;`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 在 `quant.alpha.orthogonalize`;`implied_equilibrium_returns`/`black_litterman` 在 `quant.portfolio.black_litterman`)
+### 信号工程(真实模块:`information_coefficient`/`transfer_coefficient`/`fundamental_law` 在 `research.grinold_breadth`;`grinold_forecast` 在 `research.grinold_forecast`;三者 qs-6yyk.13 迁出 src(0 src 消费方);`symmetric_orthogonalize`/`gram_schmidt_orthogonalize` 仍在 `quant.alpha.orthogonalize`(`gram_schmidt_orthogonalize` 有真实 src 消费方 `alpha.earnings_preannouncement_v2`,未迁);`implied_equilibrium_returns`/`black_litterman` 在 `quant.portfolio.black_litterman`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -103,7 +103,7 @@ flowchart LR
 | `diversification_ratio(weights, cov)` | `float` | 加权平均波动 / 组合波动(≥1,越高越分散) |
 | `rolling_alpha_blend(returns, *, window, max_weight=1.0, long_only=True, shrinkage=True, rebalance=21)` | `pd.Series` | 因果 bounded max-Sharpe alpha 融合 |
 
-### 成本感知交易(`gp_*` 在 `quant.portfolio.dynamic_trading`,`optimal_execution_trajectory` 在 `quant.execution.optimal_execution`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `quant.alpha.decay`;`portfolio_turnover`/`cost_drag` 在 `quant.backtest.turnover`)
+### 成本感知交易(`gp_*` 在 `quant.portfolio.dynamic_trading`,`optimal_execution_trajectory` 在 `quant.execution.optimal_execution`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `research.grinold_decay`(qs-6yyk.13 迁出 src,0 src 消费方);`portfolio_turnover`/`cost_drag` 在 `quant.backtest.turnover`)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -203,5 +203,5 @@ minimum_backtest_length / haircut_sharpe`。该测还钉住一个实测发现:�
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [能力速查](../reference/capabilities.md) · [实验框架 API](../reference/experiment-framework.md)
-- **源码:** [`alpha/breadth.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/breadth.py) · [`portfolio/kelly.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/portfolio/kelly.py) · [`experiment/stats.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/stats.py) · 集成测 `tests/integration/test_alpha_to_book_integration.py`
+- **源码:** [`research/grinold_breadth.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/grinold_breadth.py) · [`portfolio/kelly.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/portfolio/kelly.py) · [`experiment/stats.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/stats.py) · 集成测 `tests/integration/test_alpha_to_book_integration.py`
 - **外部:** Grinold-Kahn Fundamental Law; Kelly 原式与分数 Kelly 实务

@@ -29,7 +29,7 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | `tests/review/` | `quant.review` | Cloud Review Loop / Bugbot coord |
 | `tests/scheduler/` | `quant.scheduler` | |
 | `tests/scout/` | `quant.scout` | |
-| `tests/sentiment/` | `quant.sentiment` | |
+| `tests/sentiment/` | `quant.data.sentiment` | indicators merged into `quant.macro.indicators` (qs-6yyk.13) |
 | `tests/strategy/` | `quant.strategy` | exits, protections, adapters |
 | `tests/vault/` | `quant.vault` | |
 | `tests/web/` | `quant.web` | already packaged (unchanged) |

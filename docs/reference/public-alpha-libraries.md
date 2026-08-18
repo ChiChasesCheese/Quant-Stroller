@@ -53,7 +53,7 @@
 2. **先去冗余**:191 个高度共线(有效独立维度大概 10–30)。用 [`alpha/orthogonalize.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/orthogonalize.py) 或 PCA/聚类砍掉重复,估**有效 breadth**。
 3. **因果 ML 集成**:[`model/combine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/model/combine.py)(`rolling_ridge` / `ic_weight`)把 N 个 alpha 压成**一个**横截面分数——**验证这个集成,不是每个 alpha**,`n_trials` = 模型/特征搜索的真实次数。
 4. **CPCV 出分布**:[`experiment/splits.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/splits.py) combinatorial purged CV → 集成 OOS Sharpe 的**分布**(PBO/DSR 要的就是它);跨配置见 `cpcv_pbo`。
-5. **可解释性**:IC 衰减([`alpha/decay.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/decay.py))+ 特征重要性,确认钱来自哪些 alpha、经济上是否讲得通。
+5. **可解释性**:IC 衰减([`research/grinold_decay.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/grinold_decay.py))+ 特征重要性,确认钱来自哪些 alpha、经济上是否讲得通。
 6. **当一条 breadth sleeve 进 Pod book**:与正交凸性腿拼——宽 breadth 横截面 + 危机凸性腿,才是 hedge-fund 结构。勿复活已证伪单因子 lead。
 
 **差异化**:所有人都建 alpha 动物园,几乎没人**诚实验证**。我们有 PIT + 生存者无偏数据 + 反自欺闸门(DSR/PBO/CPCV/MinTRL)——能分清集成是真 alpha 还是过拟合。闸门为何必要:[为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md)。
