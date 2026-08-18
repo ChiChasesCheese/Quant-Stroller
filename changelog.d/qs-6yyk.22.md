@@ -16,3 +16,9 @@
 - **变更**:`crypto_universe.crypto_panel`(与 `ohlcv_panels("crypto.spot", codes=…)`
   重复的面板构造器)、`panel.sp500_panel`(0 调用)、`Panel`/`UniversePanel` Protocol
   (0 nominal 实现)一并删除;`crypto_top_n` 保留。
+- **变更**:`data/reconcile.py` 里 qs-thq 遗留的一次性 NVDA adj 诊断函数
+  (`diagnose_adj_divergence`/`check_split_boundary`/`ohlc_close_adj_consistency`,
+  ≈280 行,`src/` 消费者 0)迁到 `research/adj_diagnostics.py`;`_to_close_returns`
+  与 `health._to_returns` 重复,改为直接导入后者,不再各留一份。
+  `reconcile_domain`/`SourceRef`(真正的多源对账引擎,`xsource_us_eod_reconcile.py`
+  在用)不动。

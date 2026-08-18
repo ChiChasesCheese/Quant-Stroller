@@ -10,7 +10,7 @@ Three modes, honest about data availability:
 3. **live** (``--live``): same fetchers as ``xsource_us_eod_reconcile.py`` — needs
    ``EODHD_API_KEY`` + network + OpenBB FMP key. Skip cleanly when missing.
 
-All three-source modes also run :func:`quant.data.reconcile.check_split_boundary` against
+All three-source modes also run :func:`adj_diagnostics.check_split_boundary` against
 each vendor's own series for NVDA's two known splits (2021-07-20 4:1, 2024-06-10 10:1) —
 a ground-truth check against a public fact, independent of vendor agreement, that a real
 split-misadjustment bug would show as a phantom one-day jump right at the effective date.
@@ -36,14 +36,13 @@ from pathlib import Path
 from typing import Any
 
 import pandas as pd
-
-from quant.data.reconcile import (
-    SourceRef,
+from adj_diagnostics import (
     check_split_boundary,
     diagnose_adj_divergence,
     ohlc_close_adj_consistency,
-    reconcile_domain,
 )
+
+from quant.data.reconcile import SourceRef, reconcile_domain
 
 SYMBOL = "NVDA"
 FORNAX_LAKE = Path.home() / "workspace/zc/data_lake"
