@@ -1,0 +1,35 @@
+{
+  "idea_id": "6556ec798309",
+  "source": "github",
+  "title": "iAmGiG/gex-llm-patterns",
+  "url": "https://github.com/iAmGiG/gex-llm-patterns",
+  "summary": "LLM structural reasoning validation via gamma exposure analysis in options markets. Papers 1 & 2 complete. Digital Finance (Springer) submission in progress.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-18",
+  "raw": {
+    "full_name": "iAmGiG/gex-llm-patterns",
+    "description": "LLM structural reasoning validation via gamma exposure analysis in options markets. Papers 1 & 2 complete. Digital Finance (Springer) submission in progress.",
+    "url": "https://github.com/iAmGiG/gex-llm-patterns",
+    "stars": 26,
+    "pushed_at": "2026-08-07T15:59:12Z",
+    "language": "Python",
+    "topics": [
+      "academic-research",
+      "dealer-hedging",
+      "finance",
+      "financial-markets",
+      "gamma-exposure",
+      "gpt-4o-mini",
+      "gpt-o3",
+      "llm",
+      "machine-learning",
+      "market-microstructure",
+      "obfuscation-testing",
+      "options-data",
+      "options-trading",
+      "pattern-detection",
+      "phd-research",
+      "validation-framework"
+    ]
+  }
+}

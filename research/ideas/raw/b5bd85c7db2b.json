@@ -1,0 +1,29 @@
+{
+  "idea_id": "b5bd85c7db2b",
+  "source": "github",
+  "title": "wangpage/quant-ashare",
+  "url": "https://github.com/wangpage/quant-ashare",
+  "summary": "机构级 A股量化系统 - Hermes 多智能体 + Barra 中性化 + Level2 微结构 + 15 个圈内 tricks 完整实现",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-18",
+  "raw": {
+    "full_name": "wangpage/quant-ashare",
+    "description": "机构级 A股量化系统 - Hermes 多智能体 + Barra 中性化 + Level2 微结构 + 15 个圈内 tricks 完整实现",
+    "url": "https://github.com/wangpage/quant-ashare",
+    "stars": 21,
+    "pushed_at": "2026-08-13T16:35:51Z",
+    "language": "Python",
+    "topics": [
+      "a-share",
+      "algorithmic-trading",
+      "barra",
+      "level2",
+      "llm-agents",
+      "market-microstructure",
+      "multi-agent",
+      "python",
+      "qlib",
+      "quantitative-trading"
+    ]
+  }
+}

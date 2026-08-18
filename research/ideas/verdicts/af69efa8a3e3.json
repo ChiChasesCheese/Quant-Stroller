@@ -1,0 +1,11 @@
+{
+  "idea_id": "af69efa8a3e3",
+  "decision": "reject",
+  "rationale": "Protocol-level MEV/censorship validator game theory (Ethereum/Solana whale-minnow equilibrium); not a market/trading signal, out of scope for this repo.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-18",
+  "ticket_id": ""
+}

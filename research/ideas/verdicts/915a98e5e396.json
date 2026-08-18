@@ -1,0 +1,11 @@
+{
+  "idea_id": "915a98e5e396",
+  "decision": "reject",
+  "rationale": "94-firm-characteristic panel data path already declined in this repo (qs-aec: no PIT-complete OSAP/Chen-Zimmermann loader — 'would fake without full PIT field coverage'); this is a general NN-architecture paper (MFCF+HNN), not a specific alpha; sample ends 2016 (stale).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-18",
+  "ticket_id": ""
+}
