@@ -394,16 +394,14 @@ _Avoid_: 让延迟到达的 OPEN 把 FILLED 退回未成交
 而是在**消费方**声明一个 `@runtime_checkable class _XxxLike(Protocol)`,只列出自己实际读取的
 字段/方法(结构类型,不是名义类型),真实具体类型(通常是某个 `frozen dataclass`)天然满足它,
 不需要显式声明实现、不需要任何 import。字段一律 `@property`(只读),因为 `frozen` dataclass
-的字段在 mypy 眼里是只读的,一个可写属性声明反而会被结构化拒绝。已用同一模式(各自
+的字段在 mypy 眼里是只读的,一个可写属性声明反而会被结构化拒绝。四处已用同一模式(各自
 docstring 引用本条,不重复论证):
 `quant.strategy.contract.TradableBook` / `quant.strategy.book_strategy._TokenSpec`(避免
 `quant.strategy` 反向 import `quant.papertrack.spec.BookSpec`)、
 `quant.experiment.replay_decisions.ReplayableBook`(同一问题,`quant.experiment` 侧)、
-`quant.backtest.book_engine.RiskGate`(避免
+`quant.data.panel_view._MomentLike`(避免 `quant.data` 反向 import
+`quant.strategy.contract.DecisionMoment`)、`quant.backtest.book_engine.RiskGate`(避免
 `quant.backtest` 反向 import `quant.execution.risk.RiskManager`)。
-（``panel_view`` 模块里曾有第四例 ``_MomentLike`` ——``panel_view`` 本身零生产调用,qs-6yyk.22
-连同该 Protocol 一并折叠,设计记录留在
-`docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`。）
 _Avoid_: 为了避环而改用 `Any`(丢类型检查);把两个协议字段集强行合并成一个「万能 Protocol」
 (各消费方只该声明自己真正读的字段);当作可以脱离"哪条边被 import-linter 禁止"这个具体理由
 凭空使用的通用花活

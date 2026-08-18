@@ -1,26 +1,16 @@
 """cadence-invariance CI matrix — book x cadence-pair x hermetic sample (qs-uou4).
 
 Design: ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`` §4. This is
-T7 of that spec's §7 dependency graph: for a registered book, replaying the SAME
-:class:`~quant.papertrack.spec.BookSpec` off (a) native daily bars and (b) finer-cadence
-("1m"-shaped) bars whose per-day aggregate EQUALS those same daily bars must produce
-**bit-identical decision sequences** (:func:`~quant.experiment.replay_decisions.replay_decisions`
-/ :func:`~quant.experiment.replay_decisions.diff_sequences`, ``weight_atol=0.0`` — qs-x8s7,
-reused, not reimplemented).
-
-**qs-6yyk.22 note.** The shared cadence-generic primitive this file originally validated
-(``quant.data.panel_view.panel_view``, qs-v1nr/#584) was retired — zero production callers ever
-wired to it, only this file and its own unit tests exercised it (see the spec doc, kept as the
-design record). This file's real value was never "does panel_view exist" but "do REAL registered
-papertrack books (``us_diversified``/``overnight_etf``) replay identically regardless of the
-input bar granularity" — a genuine cross-seam regression guard over
-``quant.papertrack.books``/``quant.experiment.replay_decisions``. So instead of deleting the
-suite, :func:`_local_panel_view` below reproduces panel_view's exact as-of construction
-(day-grid + governing-moment + last-bar-at-or-before-instant) as a test-local fixture helper —
-same data shape/index/tz fed downstream, just no longer a shared ``src/`` primitive. No test
-case here was deleted: none of them asserted on panel_view's own implementation as their
-subject — they all assert on book/replay-decision behavior, which panel_view was only ever
-plumbing for.
+T7 of that spec's §7 dependency graph, the first place the contract's own claim actually runs
+red/green: for a registered book, replaying the SAME :class:`~quant.papertrack.spec.BookSpec`
+off (a) native daily bars and (b) finer-cadence ("1m"-shaped) bars whose per-day aggregate
+EQUALS those same daily bars must produce **bit-identical decision sequences**
+(:func:`~quant.experiment.replay_decisions.replay_decisions` /
+:func:`~quant.experiment.replay_decisions.diff_sequences`, ``weight_atol=0.0`` — qs-x8s7,
+reused, not reimplemented). ``panel_view`` (qs-v1nr, #584) IS the aggregation here: per its own
+docstring, feeding it bars at a finer cadence than the book's decision moments already performs
+"1m aggregated to daily" through its as-of rule (§3) — no separate bar-to-bar rollup function is
+needed or exists for this comparison.
 
 **The three rows** (§4.1):
 
@@ -42,7 +32,7 @@ use; (2) even setting that aside, both registered books only decide at SESSION-B
 (``us_diversified``: close only; ``overnight_etf``: open + close) — never mid-session. §2.3's
 ambiguity is specifically about a moment landing INTRADAY on the ex-date itself (no intraday-
 resolution adjustment table exists to answer "which factor applies at 10:30 on split day");
-``tests/integration/test_v07_pipeline_e2e.py`` already demonstrates a real 2:1 split
+``tests/data/test_panel_view_adjustment_scale.py`` already demonstrates a real 2:1 split
 comparing bit-identical at daily cadence for exactly this reason (per-trading-day scale lookup,
 single CLOSE moment). A future book with an intraday ``PeriodicMoment`` schedule crossing an
 ex-date is where a REAL entry would first appear — the table format matches
@@ -68,11 +58,11 @@ from dataclasses import dataclass
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pandas as pd
 import pytest
 
 from quant.core.symbols import Symbol
+from quant.data.panel_view import panel_view
 from quant.data.quality import audit_panels
 from quant.data.raw import ex_date_free_window
 from quant.experiment.replay_decisions import SequenceDiff, diff_sequences, replay_decisions
@@ -146,10 +136,10 @@ def _trading_days(n_days: int, start: str = "2024-01-02") -> pd.DatetimeIndex:
 
 
 def _instant(day: pd.Timestamp, at: dt.time, tz: ZoneInfo) -> pd.Timestamp:
-    """The same construction :func:`_project_instants` (below) uses internally for one day's
-    governing-moment instant — mirrored here (not re-derived via a different pandas path) so a
-    fine-bar "real" row's ``ts`` lands EXACTLY on the instant :func:`_local_panel_view` will
-    query for, with no risk of an independent tz-conversion path drifting by a nanosecond."""
+    """The same construction :func:`quant.data.panel_view._project_instants` uses internally for one
+    day's governing-moment instant — mirrored here (not re-derived via a different pandas path)
+    so a fine-bar "real" row's ``ts`` lands EXACTLY on the instant panel_view will query for,
+    with no risk of an independent tz-conversion path drifting by a nanosecond."""
     local = dt.datetime.combine(day.date(), at).replace(tzinfo=tz)
     return pd.Timestamp(local.astimezone(dt.UTC))
 
@@ -157,93 +147,6 @@ def _instant(day: pd.Timestamp, at: dt.time, tz: ZoneInfo) -> pd.Timestamp:
 def _offset_time(at: dt.time, minutes: int) -> dt.time:
     base = dt.datetime.combine(dt.date.today(), at) - dt.timedelta(minutes=minutes)
     return base.time()
-
-
-# ------------------------------------------------------------------------ panel construction
-#
-# The retired ``quant.data.panel_view.panel_view`` (qs-6yyk.22) as-of algorithm, reproduced here
-# as a test-local fixture helper — see the module docstring's "qs-6yyk.22 note" for why this file
-# still needs it (real cross-seam coverage of papertrack books + replay_decisions) even though
-# the shared src primitive is gone. No ``adjustment_scale`` support: this file never used it.
-
-
-def _day_grid(bars: Mapping[Symbol, pd.DataFrame]) -> pd.DatetimeIndex:
-    """Every calendar day any symbol has a bar on, sorted — the panel's row axis."""
-    days: set[pd.Timestamp] = set()
-    for frame in bars.values():
-        if frame.empty:
-            continue
-        days.update(pd.DatetimeIndex(frame["ts"]).normalize())
-    return pd.DatetimeIndex(sorted(days), name="ts")
-
-
-def _governing_moment_for(
-    moments: tuple[DecisionMoment, ...], fields: tuple[str, ...]
-) -> dict[str, DecisionMoment]:
-    """Which declared moment materializes each requested field (see the retired panel_view's own
-    docstring, quoted in its design spec, for the full ambiguity rule this mirrors)."""
-    if len(moments) == 1:
-        return {f: moments[0] for f in fields}
-    by_field = {m.field: m for m in moments}
-    return {f: by_field[f] for f in fields}
-
-
-def _project_instants(days: pd.DatetimeIndex, moment: DecisionMoment) -> pd.DatetimeIndex:
-    """The concrete UTC instant ``moment`` occurs at, on each day in ``days`` — same construction
-    :func:`_instant` (above) uses for one day at a time."""
-    instants = [
-        dt.datetime.combine(day.date(), moment.at).replace(tzinfo=moment.tz).astimezone(dt.UTC)
-        for day in days
-    ]
-    return pd.DatetimeIndex(instants)
-
-
-def _asof_series(
-    days: pd.DatetimeIndex, instants: pd.DatetimeIndex, frame: pd.DataFrame, field: str
-) -> pd.Series:
-    """The value of ``field`` visible at each ``instants[i]`` — the last bar with
-    ``ts <= instants[i]``; ``NaN`` where no bar has closed yet by that instant."""
-    ts_index = pd.DatetimeIndex(frame["ts"])
-    pos = ts_index.searchsorted(instants, side="right") - 1
-    values = frame[field].to_numpy()
-    out = np.full(len(days), np.nan, dtype="float64")
-    visible = pos >= 0
-    out[visible] = values[pos[visible]]
-    return pd.Series(out, index=days)
-
-
-def _local_panel_view(
-    bars: Mapping[Symbol, pd.DataFrame],
-    moments: tuple[DecisionMoment, ...],
-    fields: tuple[str, ...],
-) -> dict[str, pd.DataFrame]:
-    """Test-local stand-in for the retired ``panel_view`` — one row per day any symbol has a bar
-    on, one column per symbol, each cell the last bar's ``field`` value at or before that day's
-    governing-moment instant. Same day-grid/as-of semantics, same output shape, just no longer a
-    shared ``src/`` primitive (qs-6yyk.22)."""
-    if not moments:
-        raise ValueError("needs at least one moment")
-    if not fields:
-        raise ValueError("needs at least one field")
-    governing = _governing_moment_for(moments, fields)
-    days = _day_grid(bars)
-    if days.empty:
-        return {f: pd.DataFrame() for f in fields}
-    codes = sorted(bars, key=str)
-    sorted_bars = {
-        sym: frame.sort_values("ts").reset_index(drop=True) for sym, frame in bars.items()
-    }
-    instants_cache: dict[int, pd.DatetimeIndex] = {}
-    out: dict[str, pd.DataFrame] = {}
-    for field in fields:
-        moment = governing[field]
-        key = id(moment)
-        if key not in instants_cache:
-            instants_cache[key] = _project_instants(days, moment)
-        instants = instants_cache[key]
-        columns = {sym.code: _asof_series(days, instants, sorted_bars[sym], field) for sym in codes}
-        out[field] = pd.DataFrame(columns, index=days)
-    return out
 
 
 @dataclass(frozen=True)
@@ -260,15 +163,16 @@ def _synth_bars(
     """One symbol's (native-daily, 1m-shaped-fine) bar pair for a cadence-invariance comparison.
 
     **Daily**: one row/day, ``ts`` at UTC midnight (the repo's established daily-bar test
-    convention — the actual ``raw_bars``/EODHD-derived shape: the vendor date carries no
-    time-of-day). Every requested field's value for that day is written into this one row.
+    convention — ``tests/data/test_panel_view.py``'s ``_daily_bars`` helper, and the actual
+    ``raw_bars``/EODHD-derived shape per that file's own comment: "the vendor date carries no
+    time-of-day"). Every requested field's value for that day is written into this one row.
 
     **Fine**: for EACH governed field and EACH day, two rows — a DECOY strictly ``minutes``
     before the field's own governing instant (an intentionally WRONG value, proof the as-of
-    read is not "whatever row happens to be near this field") and the REAL row exactly at the
-    governing instant (built via :func:`_instant`, so :func:`_local_panel_view`'s
-    ``ts <= moment`` as-of rule picks it as the LAST eligible row for that field's own query —
-    see the module docstring for why a different field's rows
+    read is not "whatever row happens to be near this field," see qs-6vwx's as-of canary for
+    the property itself) and the REAL row exactly at the governing instant (built via
+    :func:`_instant`, so panel_view's ``ts <= moment`` as-of rule picks it as the LAST eligible
+    row for that field's own query — see the module docstring for why a different field's rows
     on the same or adjacent days cannot interfere: each field's query only ever considers rows
     with ``ts`` at or before ITS OWN instant, and within a day the real row is always the latest
     such row).
@@ -423,12 +327,12 @@ def _cadence_diff(
     daily_bars: dict[Symbol, pd.DataFrame],
     fine_bars: dict[Symbol, pd.DataFrame],
 ) -> SequenceDiff:
-    """§4.3: build both cadence's field-panels via the SAME ``_local_panel_view`` call shape, gate both
+    """§4.3: build both cadence's field-panels via the SAME ``panel_view`` call shape, gate both
     on the unwaivable §2.4 basis-consistency audit, replay the SAME spec on each, and diff the
     decision sequences — no new comparator, ``replay_decisions``/``diff_sequences`` (qs-x8s7)
     exactly as delivered."""
-    daily_panel = _local_panel_view(daily_bars, moments, fields)
-    fine_panel = _local_panel_view(fine_bars, moments, fields)
+    daily_panel = panel_view(daily_bars, moments, fields)
+    fine_panel = panel_view(fine_bars, moments, fields)
     audit_panels(daily_panel).raise_if_failed()
     audit_panels(fine_panel).raise_if_failed()
     seq_daily = replay_decisions(spec, daily_panel)
@@ -484,14 +388,14 @@ def test_stock_rows_produce_real_non_warmup_decisions() -> None:
     field always returns ``{}`` by design — flatten before the session — a REAL decision, just
     never the momentum-gated one; the ``close`` field is where the gated logic lives)."""
     spec, moments, fields, daily_bars, _fine_bars = _us_diversified_fixture()
-    panel = _local_panel_view(daily_bars, moments, fields)
+    panel = panel_view(daily_bars, moments, fields)
     seq = replay_decisions(spec, panel)
     assert any(d.weights for d in seq.decisions), (
         "us_diversified: no real (non-empty) decision fired"
     )
 
     spec, moments, fields, daily_bars, _fine_bars = _overnight_etf_fixture()
-    panel = _local_panel_view(daily_bars, moments, fields)
+    panel = panel_view(daily_bars, moments, fields)
     seq = replay_decisions(spec, panel)
     assert any(d.weights is not None for d in seq.decisions), (
         "overnight_etf: every decision was None (warm-up never completed)"

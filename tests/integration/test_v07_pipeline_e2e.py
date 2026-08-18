@@ -1,13 +1,14 @@
 """v0.7 full-chain acceptance e2e — one synthetic universe through every seam landed today.
 
-Each seam already has its own unit tests (``tests/experiment/test_cadence_invariance.py``,
-``tests/backtest/test_cost_model_minute.py``, ``tests/execution/test_risk_trading_state.py``,
-``tests/risk/test_risk_router.py``, ...). This file does NOT re-litigate any of those — it wires
-the SAME primitives together on one hermetic synthetic universe and asserts the seams AGREE WITH
-EACH OTHER, the thing no single unit test can see:
+Each seam already has its own unit tests (``tests/data/test_panel_view_adjustment_scale.py``,
+``tests/experiment/test_cadence_invariance.py``, ``tests/backtest/test_cost_model_minute.py``,
+``tests/execution/test_risk_trading_state.py``, ``tests/risk/test_risk_router.py``, ...). This
+file does NOT re-litigate any of those — it wires the SAME primitives together on one hermetic
+synthetic universe and asserts the seams AGREE WITH EACH OTHER, the thing no single unit test can
+see:
 
     synthetic raw bars (fine "1m"-shaped cadence, one real 2:1 split)
-      -> panel construction (daily view, adjustment_scale via #587's raw_adjustment_scale lookup)
+      -> panel_view (daily view, adjustment_scale via #587's raw_adjustment_scale lookup)
       -> audit_panels (must pass; the un-adjusted panel must FAIL — proves the fixture is real)
       -> BookSpec (moments declared directly, #589) + certify_book (test-local sanctioned table)
       -> replay_decisions x2 (determinism) + daily-native vs 1m-aggregated diff (#588, on a real
@@ -26,21 +27,6 @@ BarStore or the fornax lake.
 
 Any assertion below that fails is a REAL cross-seam finding, not a fixture bug to paper over —
 per the acceptance mandate, a discovered inconsistency gets reported, not massaged into passing.
-
-**qs-6yyk.22 note.** The panel-construction step above used to be a single call into the shared
-cadence-generic primitive ``quant.data.panel_view.panel_view`` (+ its
-``eodhd_adjustment_scale`` helper). That primitive was retired — zero production callers ever
-wired to it (design record: ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract
-.md``). This file's actual claim was never "panel_view exists" — it is that
-``audit_panels``/``BookSpec``/``replay_decisions``/``run_track``/``RiskManager``/``cost_bps``
-agree with each other on one real, adjusted, cross-cadence-consistent panel, which is still true
-and still worth guarding. So :func:`_local_panel_view` / :func:`_local_adjustment_scale` below
-reproduce the same as-of + scale-lookup + rescale computation as test-local fixture helpers,
-composed from the ``src/`` primitives that DID survive the retirement
-(``quant.data.raw.raw_adjustment_scale`` for the lookup, ``quant.data.panel._rescale_prices`` for
-the rescale) — same data shape/index/tz fed downstream. No test case here was deleted: every one
-of them asserts on a still-live seam (audit_panels / certify_book / replay_decisions / run_track
-/ RiskManager / cost_bps), never on panel_view's own retired implementation.
 """
 
 from __future__ import annotations
@@ -50,7 +36,6 @@ import math
 from pathlib import Path
 from zoneinfo import ZoneInfo
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -58,9 +43,8 @@ from quant.core.cadence import Cadence
 from quant.core.cost_model import cost_bps
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType, Position
-from quant.data.panel import _rescale_prices
+from quant.data.panel_view import eodhd_adjustment_scale, panel_view
 from quant.data.quality import Severity, audit_panels
-from quant.data.raw import raw_adjustment_scale
 from quant.execution.risk import RiskManager, TradingState
 from quant.experiment.replay_decisions import diff_sequences, replay_decisions
 from quant.papertrack.spec import BookSpec, Schedule
@@ -98,8 +82,10 @@ def _trend(seed: int, base: float, n: int) -> list[float]:
 def _splitco_raw_close(n: int) -> list[float]:
     """SPLITCO's AS-TRADED close: a smooth economic trend, scaled up by ``_SPLIT_RATIO`` before
     the split, effective at ``_SPLIT_IDX`` — the vendor ``adjusted_close/close`` ratio the #587
-    lookup returns is ``1/_SPLIT_RATIO`` pre-split / 1.0 post-split (see ``_SPLIT_RATIO``'s own
-    comment for why a continuously-trending price needs a hair over the textbook 2:1)."""
+    lookup returns is ``1/_SPLIT_RATIO`` pre-split / 1.0 post-split, same convention as
+    ``tests/data/test_panel_view_adjustment_scale.py``'s SPLITCO fixture (that fixture's static
+    entries have no drift to dilute the ratio; see ``_SPLIT_RATIO``'s own comment for why this
+    one, built off a continuously-trending price, needs a hair over the textbook 2:1)."""
     adj = _trend(seed=0, base=60.0, n=n)
     return [v * (_SPLIT_RATIO if t < _SPLIT_IDX else 1.0) for t, v in enumerate(adj)]
 
@@ -109,10 +95,9 @@ def _splitco_raw_close(n: int) -> list[float]:
 
 def _instant(day: pd.Timestamp, at: dt.time, tz: ZoneInfo) -> pd.Timestamp:
     """The exact UTC instant a session moment occurs on ``day`` — same construction
-    :func:`_project_instants` (below) uses internally, mirrored here (not imported: a test
+    ``quant.data.panel_view._project_instants`` uses internally, mirrored here (not imported: a test
     module reaching into another test module's private helpers is more fragile than four lines
-    of timestamp arithmetic) so a fine-bar "real" row lands exactly on
-    :func:`_local_panel_view`'s own query."""
+    of timestamp arithmetic) so a fine-bar "real" row lands exactly on panel_view's own query."""
     local = dt.datetime.combine(day.date(), at).replace(tzinfo=tz)
     return pd.Timestamp(local.astimezone(dt.UTC))
 
@@ -126,116 +111,6 @@ def _trading_days(n_days: int, start: str = "2024-01-02") -> pd.DatetimeIndex:
     return pd.date_range(start, periods=n_days, freq="D")
 
 
-# ------------------------------------------------------------------------ panel construction
-#
-# The retired ``quant.data.panel_view`` module's as-of + adjustment-scale algorithm, reproduced
-# here as test-local fixture helpers — see the module docstring's "qs-6yyk.22 note" for why.
-# Composed from the two ``src/`` primitives that survived the retirement: the scale LOOKUP
-# (``quant.data.raw.raw_adjustment_scale``) and the price RESCALE
-# (``quant.data.panel._rescale_prices``, still used in production by
-# ``quant.data.panel.us_ohlcv_panels``/``_raw_basket_panels``).
-
-
-def _day_grid(bars: dict[Symbol, pd.DataFrame]) -> pd.DatetimeIndex:
-    """Every calendar day any symbol has a bar on, sorted — the panel's row axis."""
-    days: set[pd.Timestamp] = set()
-    for frame in bars.values():
-        if frame.empty:
-            continue
-        days.update(pd.DatetimeIndex(frame["ts"]).normalize())
-    return pd.DatetimeIndex(sorted(days), name="ts")
-
-
-def _project_instants(days: pd.DatetimeIndex, moment: SessionMoment) -> pd.DatetimeIndex:
-    """The concrete UTC instant ``moment`` occurs at, on each day in ``days``."""
-    instants = [
-        dt.datetime.combine(day.date(), moment.at).replace(tzinfo=moment.tz).astimezone(dt.UTC)
-        for day in days
-    ]
-    return pd.DatetimeIndex(instants)
-
-
-def _asof_series(
-    days: pd.DatetimeIndex, instants: pd.DatetimeIndex, frame: pd.DataFrame, field: str
-) -> pd.Series:
-    """The value of ``field`` visible at each ``instants[i]`` — the last bar with
-    ``ts <= instants[i]``; ``NaN`` where no bar has closed yet by that instant."""
-    ts_index = pd.DatetimeIndex(frame["ts"])
-    pos = ts_index.searchsorted(instants, side="right") - 1
-    values = frame[field].to_numpy()
-    out = np.full(len(days), np.nan, dtype="float64")
-    visible = pos >= 0
-    out[visible] = values[pos[visible]]
-    return pd.Series(out, index=days)
-
-
-def _scale_frame(
-    adjustment_scale: dict[Symbol, pd.Series], days: pd.DatetimeIndex, codes: list[Symbol]
-) -> pd.DataFrame:
-    """Reshape the per-symbol ``adjustment_scale`` series into the (day x code) frame
-    :func:`quant.data.panel._rescale_prices` expects."""
-    columns: dict[str, pd.Series] = {}
-    for sym in codes:
-        series = adjustment_scale.get(sym)
-        if series is None:
-            continue
-        idx = pd.DatetimeIndex(series.index)
-        idx = idx.tz_localize("UTC") if idx.tz is None else idx.tz_convert("UTC")
-        columns[sym.code] = pd.Series(series.to_numpy(), index=idx.normalize())
-    if not columns:
-        return pd.DataFrame(index=days)
-    return pd.DataFrame(columns).reindex(index=days)
-
-
-def _local_panel_view(
-    bars: dict[Symbol, pd.DataFrame],
-    moments: tuple[SessionMoment, ...],
-    fields: tuple[str, ...],
-    *,
-    adjustment_scale: dict[Symbol, pd.Series] | None = None,
-) -> dict[str, pd.DataFrame]:
-    """Test-local stand-in for the retired ``panel_view`` — one row per day any symbol has a bar
-    on, one column per symbol, each cell the last bar's ``field`` value at or before that day's
-    governing-moment instant; optionally rescaled by a per-(symbol, trading day) adjustment
-    factor. Same construction, same output shape (qs-6yyk.22) — this fixture's book only ever
-    declares a single CLOSE moment, so (unlike the retired primitive) there is no multi-moment
-    field-to-moment routing to reproduce."""
-    assert len(moments) == 1, "this fixture's book declares a single CLOSE moment"
-    moment = moments[0]
-    days = _day_grid(bars)
-    if days.empty:
-        return {f: pd.DataFrame() for f in fields}
-    codes = sorted(bars, key=str)
-    sorted_bars = {
-        sym: frame.sort_values("ts").reset_index(drop=True) for sym, frame in bars.items()
-    }
-    instants = _project_instants(days, moment)
-    out: dict[str, pd.DataFrame] = {
-        field: pd.DataFrame(
-            {sym.code: _asof_series(days, instants, sorted_bars[sym], field) for sym in codes},
-            index=days,
-        )
-        for field in fields
-    }
-    if adjustment_scale is not None:
-        scale = _scale_frame(adjustment_scale, days, codes)
-        out = {field: _rescale_prices(out[field], scale, field) for field in out}
-    return out
-
-
-def _local_adjustment_scale(
-    symbols: list[Symbol], *, exchange: str = "US", root: Path | str | None = None
-) -> dict[Symbol, pd.Series]:
-    """Test-local stand-in for the retired ``eodhd_adjustment_scale`` — a thin per-symbol wrapper
-    over the still-live ``quant.data.raw.raw_adjustment_scale`` lookup."""
-    out: dict[Symbol, pd.Series] = {}
-    for sym in symbols:
-        scale = raw_adjustment_scale(exchange, sym.code, root=root)
-        if not scale.empty:
-            out[sym] = scale
-    return out
-
-
 def _symbol_bars(
     days: pd.DatetimeIndex, moment: SessionMoment, raw_close: list[float]
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -245,9 +120,9 @@ def _symbol_bars(
     moment governs every field, so open==close and the panel-level basis-consistency audit never
     flags a phantom overnight gap — the only thing under test here is the split, not basis drift).
     Fine: two rows/day — a DECOY a few minutes before the moment's own instant (a distinctly
-    wrong value) and the REAL row exactly at it — proving the daily VIEW :func:`_local_panel_view`
-    builds off these fine bars reads the as-of rule correctly rather than "whatever row is nearby"
-    (same discipline tests/experiment/test_cadence_invariance.py's ``_synth_bars`` established).
+    wrong value) and the REAL row exactly at it — proving the daily VIEW panel_view builds off
+    these fine bars reads the as-of rule correctly rather than "whatever row is nearby" (same
+    discipline tests/experiment/test_cadence_invariance.py's ``_synth_bars`` established).
     """
     daily_rows: list[dict[str, object]] = []
     fine_rows: list[dict[str, object]] = []
@@ -277,8 +152,9 @@ def _symbol_bars(
 def _build_lake(tmp_path: Path, days: pd.DatetimeIndex, series: dict[str, list[float]]) -> Path:
     """A minimal EODHD-shaped raw lake — just enough for #587's ``raw_adjustment_scale`` (the
     daily ``adjusted_close/close`` table LOOKUP) to resolve each code's per-trading-day scale.
-    The OHLC/volume columns here are unused by the lookup (only ``close``/``adjusted_close``
-    matter) so they are filled from the same raw close for simplicity."""
+    Same parquet shape ``tests/data/test_panel_view_adjustment_scale.py``'s ``lake`` fixture
+    writes; the OHLC/volume columns here are unused by the lookup (only ``close``/
+    ``adjusted_close`` matter) so they are filled from the same raw close for simplicity."""
     eod = tmp_path / "raw" / "eodhd" / "eod" / "US"
     eod.mkdir(parents=True)
     dates = [d.date().isoformat() for d in days]
@@ -382,12 +258,12 @@ def chain(tmp_path: Path):
         daily_bars[sym] = d
         fine_bars[sym] = f
 
-    scale = _local_adjustment_scale(list(symbols.values()), exchange="US", root=lake)
+    scale = eodhd_adjustment_scale(list(symbols.values()), exchange="US", root=lake)
     assert set(scale) == set(symbols.values()), "every code archived a vendor scale to look up"
 
     fields = ("open", "high", "low", "close", "volume")
-    daily_panel = _local_panel_view(daily_bars, spec.moments, fields, adjustment_scale=scale)
-    fine_panel = _local_panel_view(fine_bars, spec.moments, fields, adjustment_scale=scale)
+    daily_panel = panel_view(daily_bars, spec.moments, fields, adjustment_scale=scale)
+    fine_panel = panel_view(fine_bars, spec.moments, fields, adjustment_scale=scale)
 
     return {
         "spec": spec,
@@ -401,7 +277,7 @@ def chain(tmp_path: Path):
     }
 
 
-# --------------------------------------------------------------- 1. panel construction + audit
+# ------------------------------------------------------------------- 1. panel_view + audit_panels
 
 
 def test_unadjusted_panel_shows_the_phantom_split_audit_panels_catches(chain) -> None:
@@ -409,7 +285,7 @@ def test_unadjusted_panel_shows_the_phantom_split_audit_panels_catches(chain) ->
     ``audit_panels`` (the default read path's gate) really catches it, BEFORE trusting the
     positive result below. Without this, a passing adjusted-panel test could just mean the
     fixture never had a split to begin with."""
-    unadjusted = _local_panel_view(chain["daily_bars"], chain["spec"].moments, ("close", "volume"))
+    unadjusted = panel_view(chain["daily_bars"], chain["spec"].moments, ("close", "volume"))
     report = audit_panels(unadjusted)
     fails = {c.name for c in report.checks if c.severity is Severity.FAIL}
     assert "panel_phantom_move" in fails, (
@@ -418,8 +294,8 @@ def test_unadjusted_panel_shows_the_phantom_split_audit_panels_catches(chain) ->
 
 
 def test_adjustment_scale_lookup_makes_the_daily_view_panel_pass_audit(chain) -> None:
-    """The positive claim (#587): the ``adjustment_scale`` fed into panel construction (#587's
-    ``raw_adjustment_scale`` lookup + ``_rescale_prices``) undoes the split, so the SAME
+    """The positive claim (#587): panel_view's ``adjustment_scale`` (fed by #587's
+    ``raw_adjustment_scale``/``eodhd_adjustment_scale`` lookup) undoes the split, so the SAME
     panel_field_basis + phantom-move gate that failed above now passes clean."""
     report = audit_panels(chain["daily_panel"])
     report.raise_if_failed()  # a FAIL here is the real assertion — message is the diagnosis
@@ -427,9 +303,9 @@ def test_adjustment_scale_lookup_makes_the_daily_view_panel_pass_audit(chain) ->
 
 
 def test_fine_cadence_view_also_passes_audit(chain) -> None:
-    """The SAME adjustment_scale table, applied to the fine ("1m"-shaped) panel read instead of
-    the daily-native one, must also pass — the scale lookup is per TRADING DAY, not per input
-    cadence."""
+    """The SAME adjustment_scale table, applied to the fine ("1m"-shaped) panel_view read
+    instead of the daily-native one, must also pass — the scale lookup is per TRADING DAY, not
+    per input cadence."""
     audit_panels(chain["fine_panel"]).raise_if_failed()
 
 
@@ -467,8 +343,8 @@ def test_composed_book_produces_real_non_warmup_decisions(chain) -> None:
 
 def test_daily_native_and_1m_aggregated_decisions_match_bit_for_bit(chain) -> None:
     """#588's property, re-run on a real composed book (not the registry's own us_diversified/
-    overnight_etf fixtures): replaying off native daily bars vs off the fine "1m"-shaped bars'
-    aggregate must produce IDENTICAL decision sequences, split included."""
+    overnight_etf fixtures): replaying off native daily bars vs off panel_view's aggregate of the
+    fine "1m"-shaped bars must produce IDENTICAL decision sequences, split included."""
     spec = chain["spec"]
     seq_daily = replay_decisions(spec, chain["daily_panel"])
     seq_fine = replay_decisions(spec, chain["fine_panel"])

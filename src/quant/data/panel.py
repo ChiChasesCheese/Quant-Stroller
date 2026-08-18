@@ -6,12 +6,21 @@ all call it, so they share one universe per market. The per-market builders
 for FX/crypto) do the market-specific dirty work (jqdata pre_close adjustment vs EODHD, PIT
 membership masking, artifact repair) behind that one seam.
 
-A cadence-generic primitive that generalized this (``panel_view``, design:
-``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``) was retired at
-qs-6yyk.22 — zero production callers ever wired to it (only its own test suite exercised it);
-the design record stays as-is and the primitive is revivable from it if a real caller shows up.
-``_rescale_prices`` is the one piece of it this module actually needs (``_raw_basket_panels`` and
-:func:`us_ohlcv_panels` carried it since qs-yhs1) and lives here now as a private helper.
+**panel_view (qs-v1nr) vs ohlcv_panels/us_ohlcv_panels — which to call.**
+:func:`quant.data.panel_view.panel_view` is the cadence-generic primitive (design:
+``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`` §1.1): given
+native-cadence per-symbol ``bars`` (daily, 1m, tick — whatever the source hands over) and a
+declared set of decision ``moments``, it produces the SAME ``field -> (moment x code)`` panel
+shape either engine consumes, without caring what cadence the input arrived at.
+``ohlcv_panels``/``us_ohlcv_panels`` (this module) are NOT superseded by it and are not rewritten
+here — they remain the batch, US-market, daily-only, PIT-masked + artifact-repaired entry point
+every existing caller (qlib mining, ``run_experiment`` gating, deployment) already uses. Call
+``ohlcv_panels`` for the batch US/CN/basket research path unchanged; reach for ``panel_view``
+when a caller (a finer-cadence VectorEngine window, or a live BookStrategy/papertrack replay)
+needs the same field-panel CONTRACT off bars that are not already at the book's decision
+cadence — see ``quant.data.panel_view.panel_view``'s own docstring for the full contract.
+``_rescale_prices`` (``_raw_basket_panels``/:func:`us_ohlcv_panels` carry it since qs-yhs1) is
+imported from :mod:`quant.data.panel_view` — one implementation, two callers, not a fork.
 """
 
 from __future__ import annotations
@@ -23,21 +32,12 @@ from typing import TYPE_CHECKING
 
 import pandas as pd
 
+from quant.data.panel_view import _rescale_prices
+
 if TYPE_CHECKING:
     from quant.data.universe import SP500Universe
 
 _OHLCV = ["open", "high", "low", "close", "volume"]
-
-
-def _rescale_prices(field: pd.DataFrame, scale: pd.DataFrame, name: str) -> pd.DataFrame:
-    """Apply the artifact repair's price multiplier to a *price* field (qs-yhs1).
-
-    ``open/high/low`` must be back-adjusted by the same factor as ``close``, else a rescaled
-    close would sit outside its own unrescaled high/low. ``volume`` is a share count, not a
-    price, and is left alone (the repaired cells are NaN'd by the shared cell mask anyway)."""
-    if name == "volume" or scale.empty:
-        return field
-    return field * scale.reindex(index=field.index, columns=field.columns)
 
 
 def ohlcv_panels(

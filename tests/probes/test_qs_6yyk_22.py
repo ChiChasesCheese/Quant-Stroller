@@ -1,13 +1,17 @@
 """data 缝收缩(qs-6yyk.22,收缩 epic qs-6yyk)。
 
-审计 D3/D4/D9/D11(PROBED/READ)。四组独立折叠,均在 ``src/quant/data/``:
+审计 D3/D4/D9/D11(PROBED/READ)。原计划四组独立折叠,均在 ``src/quant/data/``——
+用户新判据(2026-08-18)后收窄为三组 A/C/D,B 组(panel_view)回退保留:
 
 A. 五条单适配器 alt-data ABC(``InsiderSource`` / ``IPOCalendarSource`` /
    ``IssuanceSource`` / ``TrendSource`` / ``SentimentSource``)各自只有一个同包
    具体子类;折叠进具体 ``source.py``(sentiment 折进
    ``sentiment/sources/alt_me_fng_src.py``,唯一具体源所在文件),``base.py`` 删除。
-B. ``data/panel_view.py``(自称 "not-yet-wired-to-a-production-caller") 只剩
-   ``_rescale_prices`` 有生产调用者(``panel.py``)——搬进 ``panel.py`` 后整个模块删除。
+B. **保留,不删**。``data/panel_view.py`` 是 qs-v1nr 设计的 cadence-generic 面板原语
+   (design: ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``)。
+   静态「零 importer」不等于没用——agent/研究者常临场调用取结果、不留 import 痕迹;
+   收缩只删 RETIRED / OUTDATED / DUPLICATE,panel_view 是能力型原语(cadence 泛化
+   能力,`_rescale_prices` 仍是 panel.py 的真实生产依赖),不属于这三类,保留。
 C. ``crypto_universe.crypto_panel`` 与 ``panel.sp500_panel`` 都是 0 生产调用 /
    与 ``ohlcv_panels`` 重复的面板构造器,删除。``Panel``/``UniversePanel`` Protocol
    零 nominal 实现,删除。
@@ -19,7 +23,7 @@ D. ``data/reconcile.py`` 里的一次性 adj 诊断函数
 这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,不带 xfail —— 它是永久回归
 守卫。阳性对照钉住探针测的是"这些符号"而不是拼写:``quant.data.macro.base.MacroSource``
 (12 适配器的真实缝)必须仍是 ABC;``ohlcv_panels`` / ``reconcile_domain`` /
-``crypto_top_n`` 必须仍可导入。
+``crypto_top_n`` / ``panel_view`` 必须仍可导入。
 """
 
 from __future__ import annotations
@@ -65,10 +69,6 @@ def test_alt_data_concrete_sources_still_carry_column_contracts() -> None:
     assert sentiment_mod.AlternativeMeCryptoFngSource().name == "alternative_me_fng"
 
 
-def test_panel_view_module_is_gone() -> None:
-    assert find_spec("quant.data.panel_view") is None
-
-
 def test_panel_keeps_rescale_prices_helper() -> None:
     import quant.data.panel as panel
 
@@ -109,3 +109,14 @@ def test_surviving_data_symbols_still_importable_positive_control() -> None:
 
     assert callable(ohlcv_panels)
     assert callable(reconcile_domain)
+
+
+def test_panel_view_kept_as_capability_primitive_positive_control() -> None:
+    """B 组回退(用户新判据 2026-08-18):静态零 importer 不等于没用,panel_view 是能力型
+    cadence 泛化原语(design: docs/superpowers/specs/2026-07-28-cadence-invariant-panel-
+    contract.md),不是 RETIRED/OUTDATED/DUPLICATE,不删。panel.py 的 ``_rescale_prices``
+    仍从这里回导(一份实现,两个调用方,不是 fork)。"""
+    from quant.data.panel_view import _rescale_prices, panel_view
+
+    assert callable(panel_view)
+    assert callable(_rescale_prices)
