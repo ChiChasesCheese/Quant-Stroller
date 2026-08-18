@@ -16,8 +16,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.data.insider.base import RECORD_COLS
-from quant.data.insider.source import parse_form345_zip
+from quant.data.insider.source import RECORD_COLS, parse_form345_zip
 
 # ---- synthetic quarterly zip ------------------------------------------------
 
@@ -434,7 +433,7 @@ def test_net_buyer_ratio_ignores_non_open_market_codes() -> None:
 
 def test_contract_declares_pit_and_validates_synthetic_sample() -> None:
     from quant.data.contract import load_contract, validate_contract
-    from quant.data.insider.base import RECORD_COLS as COLS
+    from quant.data.insider.source import RECORD_COLS as COLS
     from quant.data.quality import Severity
 
     contract = load_contract(

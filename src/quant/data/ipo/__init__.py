@@ -10,7 +10,6 @@ Archive it with ``uv run python scripts/ipo_archive.py`` (calendar + post-listin
 the gitignored ``data/ipo/``). Contract: ``config/data_contracts/us_ipo.yaml``.
 """
 
-from quant.data.ipo.base import RECORD_COLS, IPOCalendarSource, empty_records, is_spac
 from quant.data.ipo.pit import (
     cohort_close,
     event_age,
@@ -18,12 +17,17 @@ from quant.data.ipo.pit import (
     listing_intensity,
     listings,
 )
-from quant.data.ipo.source import StockAnalysisIPOSource, parse_ipo_payload
+from quant.data.ipo.source import (
+    RECORD_COLS,
+    StockAnalysisIPOSource,
+    empty_records,
+    is_spac,
+    parse_ipo_payload,
+)
 from quant.data.ipo.store import IPOCalendarStore
 
 __all__ = [
     "RECORD_COLS",
-    "IPOCalendarSource",
     "IPOCalendarStore",
     "StockAnalysisIPOSource",
     "cohort_close",
