@@ -93,7 +93,7 @@ export interface paths {
         };
         /**
          * Desk Health
-         * @description 24h health bar: aggregate decay + calibration + routine alert trails via DeskProjection.
+         * @description 24h health bar: aggregate decay + calibration + routine alert trails via the projection.
          */
         get: operations["desk_health_api_reports_desk_health_get"];
         put?: never;
