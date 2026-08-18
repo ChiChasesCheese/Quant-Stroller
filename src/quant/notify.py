@@ -143,6 +143,20 @@ def experiment_verdict(*, exp_id: str, family: str, verdict: str, sharpe: float)
     )
 
 
+def data_quality_alert(*, symbol: str, status: str, detail: str) -> Notification:
+    level = Level.ERROR if status.lower() == "fail" else Level.WARN
+    return Notification(
+        kind="data_quality",
+        title=f"data quality {status.upper()} — {symbol}",
+        body=detail,
+        level=level,
+        data={"symbol": symbol, "status": status},
+    )
+
+
+DEFAULT_EXPERIMENT_ALERT_PATH = Path("research/ops/experiment_alerts.jsonl")
+
+
 def promotion_verdict(
     *,
     name: str,
@@ -169,6 +183,29 @@ def promotion_verdict(
             "execution_sharpe": execution_sharpe,
         },
     )
+
+
+def build_notify_manager(
+    *,
+    console: bool = False,
+    path: Path | str | None = None,
+    webhook_url: str | None = None,
+) -> NotificationManager | None:
+    """Optional notify outlet for experiment/promote.
+
+    Default (no args) returns ``None`` — CI stays quiet. Pass ``console=True`` and/or
+    ``path=`` (FileSink JSONL) and/or ``webhook_url=`` to enable channels.
+    """
+    sinks: list[NotificationSink] = []
+    if console:
+        sinks.append(ConsoleSink(min_level=Level.INFO))
+    if path is not None:
+        sinks.append(FileSink(Path(path)))
+    if webhook_url:
+        sinks.append(WebhookSink(url=webhook_url))
+    if not sinks:
+        return None
+    return NotificationManager(sinks)
 
 
 def emit_notify(manager: NotificationManager | None, event: Notification) -> int:

@@ -1,4 +1,4 @@
-## 2026-08-17 · 表面层零消费者清理:Streamlit dashboard / intraday-accumulate / 5 个一次性脚本 / notify 死符号(qs-6yyk.6,#689)
+## 2026-08-17 · 表面层零消费者清理:Streamlit dashboard / intraday-accumulate / 2 个 OUTDATED 一次性脚本(qs-6yyk.6,#689)
 
 - **删除**:`src/quant/app/`(Streamlit legacy dashboard,422 行)+ `tests/app/test_dashboard.py`。
   web 控制台 23 个 `/api` 端点已镜像全部 6 个 dashboard tab,是唯一看板;`[app]` extra
@@ -9,13 +9,16 @@
 - **删除**:`quant.data.intraday_accumulate`(71 行)+ CLI `intraday-accumulate` + 其测试
   ——唯一源 EODHD 1m 已死,零文档/routine/CLI 测试引用。`tests/cli/golden/cli_help.txt`
   重新生成(37 顶层入口,43 屏)。
-- **删除**:5 个一次性脚本(`ingest_top_crypto.py` / `migrate_ledger.py` /
-  `seed_crypto_options_tickets.sh` / `seed_sentiment_data.py` / `video_harvest_batch.sh`)
-  ——docs/CI/CLAUDE/routine/src/tests 里除脚本自身与 ADR/spec 历史叙事外零命中。
-- **删除**:`quant.notify.data_quality_alert` / `build_notify_manager` /
-  `DEFAULT_EXPERIMENT_ALERT_PATH`(src 零消费者,仅 tests + `research/notify_demo.py`,
-  195 行,一并退休)。notify 其余 7 个活消费者(`NotificationManager`/
-  `experiment_verdict`/`promotion_verdict`/`emit_notify`/三个 sink)不动。
-- 新增探针 `tests/probes/test_qs_6yyk_6.py`(RED→GREEN,永久回归守卫,阳性对照钉住
-  web 23 端点 / `NotificationManager` / `data-health` / `scripts/resolve_market_configs.py`
-  均须保持在)。见 #689。
+- **删除**:2 个 OUTDATED 一次性脚本 `migrate_ledger.py`(ADR-0009 一次性迁移已完成)、
+  `seed_crypto_options_tickets.sh`(票已建完)。
+- **回退(用户判据 2026-08-18)**:静态「零 importer」≠ 没用——agent 常临场用工具取结果
+  不留档,收缩只准删 RETIRED / OUTDATED / DUPLICATE,能力型工具不删。原提案里的
+  `scripts/video_harvest_batch.sh`(视频线去留待 qs-6yyk.26 裁决)、
+  `scripts/ingest_top_crypto.py`(取数工具)、`scripts/seed_sentiment_data.py`
+  (数据种子工具)、`quant.notify` 的 `data_quality_alert` / `build_notify_manager` /
+  `DEFAULT_EXPERIMENT_ALERT_PATH` 及其测试、`research/notify_demo.py` 全部恢复,与
+  `origin/main` 逐字节一致。
+- 探针 `tests/probes/test_qs_6yyk_6.py`(RED→GREEN,永久回归守卫)只钉住实际保留删除的
+  四项(`quant.app`/`[app]` extra、`intraday-accumulate`、两个 OUTDATED 脚本);阳性对照
+  钉住 web 23 端点 / `NotificationManager` / `data-health` / `scripts/resolve_market_configs.py`
+  / 四个回退文件均须保持在。见 #689。

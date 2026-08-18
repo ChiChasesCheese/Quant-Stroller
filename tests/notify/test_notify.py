@@ -11,6 +11,7 @@ from quant.notify import (
     NotificationManager,
     WebhookSink,
     _default_transport,
+    data_quality_alert,
     experiment_verdict,
 )
 
@@ -169,3 +170,11 @@ def test_experiment_verdict_helper() -> None:
 
     passed = experiment_verdict(exp_id="e2", family="value", verdict="PASS", sharpe=1.4)
     assert passed.level is Level.INFO  # PASS -> INFO
+
+
+def test_data_quality_alert_helper() -> None:
+    n = data_quality_alert(symbol="us.stock.AAPL", status="fail", detail="ohlc violations")
+    assert n.kind == "data_quality"
+    assert n.level is Level.ERROR  # fail -> ERROR
+    warn = data_quality_alert(symbol="x", status="warn", detail="staleness")
+    assert warn.level is Level.WARN

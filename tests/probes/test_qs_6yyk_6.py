@@ -1,29 +1,34 @@
-"""表面层零消费者清理(qs-6yyk.6,收缩 epic qs-6yyk)。
+"""表面层零消费者清理(qs-6yyk.6,收缩 epic qs-6yyk)——narrowed 2026-08-18。
 
-审计(S1/S7/S11/S12,A 级探针:import 图 + 端点对照 + 引用扫描)四组均确认零消费者:
+审计(S1/S7/S11/S12,A 级探针:import 图 + 端点对照 + 引用扫描)最初判四组零消费者,
+但用户判据 2026-08-18 收紧了收缩范围:**静态「零 importer」≠ 没用**——agent 常临场用
+工具取结果不留档,收缩只准删 RETIRED / OUTDATED / DUPLICATE,能力型工具不删。据此
+本票**部分回退**,只保留真正 OUTDATED/DUPLICATE 的四项:
 
-* Streamlit legacy dashboard ``quant.app``(``dashboard.py`` 422 行)——唯一 import 自身;
-  web 控制台 23 个 ``/api`` 端点全部被前端消费,与六 tab 一一对应(routers 文档串 "Mirrors
-  the Streamlit tab_*"),web 已是唯一看板。``tests/app/test_app_views.py`` 测的是
-  UI 无关的 ``quant.reports`` 计算层(非 dashboard 本身),搬到 ``tests/reports/``。
-* ``quant.data.intraday_accumulate``(71 行 + CLI ``intraday-accumulate``):唯一源
-  EODHD 1m 已死,0 文档/0 routine/0 CLI 测试引用。
-* 5 个一次性脚本(``ingest_top_crypto.py`` / ``migrate_ledger.py`` /
-  ``seed_crypto_options_tickets.sh`` / ``seed_sentiment_data.py`` /
-  ``video_harvest_batch.sh``):文件名词干在 docs/CI/CLAUDE/routine/src/tests 里
-  除脚本自身与 ADR/spec 历史叙事外零命中。
+* Streamlit legacy dashboard ``quant.app``(``dashboard.py`` 422 行,DUPLICATE)——web
+  控制台 23 个 ``/api`` 端点已镜像全部六 tab,是唯一看板。``[app]`` extra 改名
+  ``[scheduler]``(``prefect`` 是 ``quant.scheduler.flows.*`` 的活依赖,streamlit/
+  plotly/redis 才是死重)。
+* ``quant.data.intraday_accumulate``(71 行 + CLI ``intraday-accumulate``,OUTDATED)——
+  唯一源 EODHD 1m 已死。
+* ``scripts/migrate_ledger.py``(OUTDATED,ADR-0009 一次性迁移已完成)。
+* ``scripts/seed_crypto_options_tickets.sh``(OUTDATED,票已建完)。
+
+**已回退、与 origin/main 逐字节一致**(能力型工具,不是 RETIRED/OUTDATED/DUPLICATE):
+
+* ``scripts/video_harvest_batch.sh``——视频线去留待 qs-6yyk.26 裁决,不在本票范围内抢先删。
+* ``scripts/ingest_top_crypto.py``——取数工具,agent 临场调用不留 importer 痕迹。
+* ``scripts/seed_sentiment_data.py``——数据种子工具,同上。
 * ``quant.notify`` 的 ``data_quality_alert`` / ``build_notify_manager`` /
-  ``DEFAULT_EXPERIMENT_ALERT_PATH``:src 零消费者(仅 tests/研究 demo);
-  ``research/notify_demo.py``(195 行)一并退休。notify 其余 7 个活消费者
-  (``Notification``/``NotificationManager``/``experiment_verdict``/``promotion_verdict``/
-  ``emit_notify`` 等)不动。
+  ``DEFAULT_EXPERIMENT_ALERT_PATH`` 及其测试、``research/notify_demo.py``——notify
+  是能力型 outbound-alert 工具集,静态零 importer 不代表没用。
 
 这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,所以**不带** xfail 标记 ——
-它的角色是永久回归守卫(有人再把这些表面加回来会立刻红)。
+它的角色是永久回归守卫(有人再把保留删除的这四项加回来会立刻红)。
 
-阳性对照钉住的是「探针测的是这四组表面,不是整个模块/包」:``quant.web``、
-``quant.notify.NotificationManager``、``quant --help`` 的 ``data-health``、
-``scripts/resolve_market_configs.py`` 均须保持在。
+阳性对照钉住的是「探针测的是保留删除的这四项,不是整个模块/包,也不是被回退的能力型工具」:
+``quant.web``、``quant.notify`` 的活/回退符号、``quant --help`` 的 ``data-health``、
+``scripts/resolve_market_configs.py``、四个回退文件均须保持在。
 """
 
 from __future__ import annotations
@@ -46,7 +51,7 @@ def _root_help() -> str:
     return result.output
 
 
-# ---- A. Streamlit legacy dashboard -----------------------------------------
+# ---- A. Streamlit legacy dashboard (DUPLICATE — kept deleted) --------------
 
 
 def test_quant_app_is_gone() -> None:
@@ -59,7 +64,7 @@ def test_pyproject_has_no_app_extra() -> None:
     assert "app" not in extras, "[app] extra(streamlit/plotly/redis)应已删除"
 
 
-# ---- B. intraday-accumulate -------------------------------------------------
+# ---- B. intraday-accumulate (OUTDATED — kept deleted) ----------------------
 
 
 def test_intraday_accumulate_module_is_gone() -> None:
@@ -72,36 +77,23 @@ def test_intraday_accumulate_command_is_gone_from_cli_help() -> None:
     assert "intraday-accumulate" not in _root_help()
 
 
-# ---- C. 5 个一次性脚本 -------------------------------------------------------
+# ---- C. 2 个 OUTDATED 一次性脚本(kept deleted) -----------------------------
 
 
 @pytest.mark.parametrize(
     "rel_path",
     [
-        "scripts/ingest_top_crypto.py",
         "scripts/migrate_ledger.py",
         "scripts/seed_crypto_options_tickets.sh",
-        "scripts/seed_sentiment_data.py",
-        "scripts/video_harvest_batch.sh",
     ],
 )
-def test_one_off_script_is_gone(rel_path: str) -> None:
-    assert not (_REPO_ROOT / rel_path).exists(), f"{rel_path} 应已退休(零活引用,仅剩历史叙事)"
+def test_outdated_one_off_script_is_gone(rel_path: str) -> None:
+    assert not (_REPO_ROOT / rel_path).exists(), (
+        f"{rel_path} 应已退休(OUTDATED,一次性迁移/建票已完成)"
+    )
 
 
-# ---- D. notify 零消费辅助符号 -------------------------------------------------
-
-
-def test_notify_zero_consumer_helpers_are_gone() -> None:
-    import quant.notify as notify
-
-    assert not hasattr(notify, "data_quality_alert")
-    assert not hasattr(notify, "build_notify_manager")
-    assert not hasattr(notify, "DEFAULT_EXPERIMENT_ALERT_PATH")
-
-
-def test_notify_demo_script_is_gone() -> None:
-    assert not (_REPO_ROOT / "research" / "notify_demo.py").exists()
+# ---- D. notify 零消费辅助符号 — 阳性对照见下(用户判据后回退,不再删除) -------
 
 
 # ---- 阳性对照 -----------------------------------------------------------------
@@ -127,3 +119,26 @@ def test_data_health_command_still_in_cli_help_positive_control() -> None:
 
 def test_kept_script_still_exists_positive_control() -> None:
     assert (_REPO_ROOT / "scripts" / "resolve_market_configs.py").exists()
+
+
+def test_notify_restored_helpers_still_present_positive_control() -> None:
+    """阳性对照:用户判据回退了这三个符号——能力型工具,静态零 importer 不代表没用。"""
+    import quant.notify as notify
+
+    assert hasattr(notify, "data_quality_alert")
+    assert hasattr(notify, "build_notify_manager")
+    assert hasattr(notify, "DEFAULT_EXPERIMENT_ALERT_PATH")
+
+
+@pytest.mark.parametrize(
+    "rel_path",
+    [
+        "scripts/video_harvest_batch.sh",
+        "scripts/ingest_top_crypto.py",
+        "scripts/seed_sentiment_data.py",
+        "research/notify_demo.py",
+    ],
+)
+def test_restored_capability_tool_still_exists_positive_control(rel_path: str) -> None:
+    """阳性对照:用户判据回退了这四个文件——能力型工具,不是 RETIRED/OUTDATED/DUPLICATE。"""
+    assert (_REPO_ROOT / rel_path).exists(), f"{rel_path} 应与 origin/main 一致地保留"
