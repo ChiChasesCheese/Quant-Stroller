@@ -7,6 +7,7 @@ from quant.portfolio.sizing import (
     cap_gross,
     cap_position,
     max_positions,
+    scale_to_gross,
 )
 
 
@@ -92,6 +93,37 @@ def test_cap_gross_nan_safe_and_idempotent() -> None:
     assert np.allclose(cap_gross(out, max_gross=1.0).to_numpy(), out.to_numpy())
 
 
+# --------------------------------------------------------------------------- scale_to_gross
+
+
+def test_scale_to_gross_hits_target_l1() -> None:
+    w = _weights([[0.4, -0.4], [0.1, 0.1]])  # gross 0.8 then 0.2
+    out = scale_to_gross(w, gross=1.0)
+    assert np.allclose(out.abs().sum(axis=1).to_numpy(), [1.0, 1.0])
+
+
+def test_scale_to_gross_zero_row_stays_zero() -> None:
+    w = _weights([[0.0, 0.0], [0.5, 0.5]])
+    out = scale_to_gross(w, gross=1.0)
+    assert np.allclose(out.iloc[0].to_numpy(), [0.0, 0.0])  # all-zero stays zero
+    assert np.isclose(out.abs().sum(axis=1).iloc[1], 1.0)
+
+
+def test_scale_to_gross_custom_target() -> None:
+    w = _weights([[0.4, -0.4]])
+    out = scale_to_gross(w, gross=2.0)
+    assert np.isclose(out.abs().sum(axis=1).iloc[0], 2.0)
+    assert np.allclose(out.iloc[0].to_numpy(), [1.0, -1.0])  # direction preserved
+
+
+def test_scale_to_gross_nan_safe_and_idempotent() -> None:
+    w = _weights([[np.nan, 0.5]])
+    out = scale_to_gross(w, gross=1.0)
+    assert not np.isnan(out.to_numpy()).any()
+    assert np.isclose(out.abs().sum(axis=1).iloc[0], 1.0)
+    assert np.allclose(scale_to_gross(out, gross=1.0).to_numpy(), out.to_numpy())
+
+
 # --------------------------------------------------------------------------- max_positions
 
 
@@ -145,7 +177,7 @@ def test_all_sizers_are_causal() -> None:
     base = _weights([[0.4, -0.3, 0.2], [0.1, 0.5, 0.05], [0.6, 0.2, 0.1]])
     bumped = base.copy()
     bumped.iloc[-1] = [9.0, -9.0, 9.0]
-    for fn in (cap_position, cap_gross, max_positions):
+    for fn in (cap_position, cap_gross, scale_to_gross, max_positions):
         b = fn(base)
         u = fn(bumped)
         assert np.allclose(b.iloc[:-1].to_numpy(), u.iloc[:-1].to_numpy()), fn.__name__

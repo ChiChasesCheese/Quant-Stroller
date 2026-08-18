@@ -1,13 +1,18 @@
-"""CostModel Protocol seam — FlatCost / PanelCost lift the isinstance fee fork.
+"""CostModel Protocol seam — FlatCost / PanelCost / ExecutionStyleCost lift the isinstance
+fee fork.
 
 Mirror: tests/backtest/test_costs.py + tests/backtest/test_engine.py.
 Hermetic; no network. Ticket qs-1yp.19 / advanced.md candidate 3.
 
-qs-6yyk.10 collapsed the five adapters to these two + factories. The ``*_reproduces_old_*``
-tests below are the numeric-parity guard: each spells out the retired class's ``cost``
-body verbatim (``ProfileCost`` / ``ExecutionStyleCost`` / ``RealisticCost``) and asserts the
-factory path is byte-identical (``check_exact=True``, i.e. atol=0) — the same check the
-pre-deletion probe ran (``np.array_equal`` True on us/cn/crypto x three scenarios).
+qs-6yyk.10 collapsed ``ProfileCost`` / ``RealisticCost`` — which were exactly the
+``profile_cost`` factory and ``PanelCost(realistic_cost_bps(...))`` written out as classes —
+onto those two factory calls. ``ExecutionStyleCost`` stayed: it wraps a real capability
+(maker/taker :class:`~quant.backtest.execution.ExecutionModel` style), not a duplicate seam.
+The ``*_reproduces_old_*`` tests below are the numeric-parity guard for the two that were
+collapsed: each spells out the retired class's ``cost`` body verbatim (``ProfileCost`` /
+``RealisticCost``) and asserts the factory path is byte-identical (``check_exact=True``,
+i.e. atol=0) — the same check the pre-deletion probe ran (``np.array_equal`` True on
+us/cn/crypto x three scenarios).
 """
 
 from __future__ import annotations
@@ -18,6 +23,7 @@ import pytest
 
 from quant.backtest.costs import (
     CostModel,
+    ExecutionStyleCost,
     FlatCost,
     PanelCost,
     as_cost_model,
@@ -215,17 +221,15 @@ def test_profile_cost_factory_reads_the_cadence_axis() -> None:
 @pytest.mark.parametrize(
     ("style", "fill", "chase"), [("taker", 1.0, False), ("maker", 0.6, True), ("maker", 1.0, False)]
 )
-def test_flat_of_execution_model_reproduces_old_execution_style_cost(
-    style: str, fill: float, chase: bool
-) -> None:
-    """``FlatCost(em.cost_bps())`` == the retired ``ExecutionStyleCost(em)``, atol=0."""
+def test_execution_style_cost_wraps_execution_model(style: str, fill: float, chase: bool) -> None:
+    """``ExecutionStyleCost`` is a live capability (maker/taker style), not a duplicate —
+    kept as a class through qs-6yyk.10. Matches the manual ``em.cost_bps()`` formula, atol=0."""
     _, _, close, _ = _bars()
     dw = _dw(close)
     em = ExecutionModel.from_market(
         "crypto.perp", style=style, maker_fill_prob=fill, chase_unfilled=chase
     )
-    got = FlatCost(em.cost_bps()).cost(dw, {"close": close})
-    # -- verbatim ExecutionStyleCost: self.bps = float(model.cost_bps()); sum * bps/1e4
-    old_bps = float(em.cost_bps())
-    expected = dw.sum(axis=1) * (old_bps / 1e4)
+    model: CostModel = ExecutionStyleCost(em)
+    got = model.cost(dw, {"close": close})
+    expected = dw.sum(axis=1) * (em.cost_bps() / 1e4)
     pd.testing.assert_series_equal(got, expected, check_exact=True)

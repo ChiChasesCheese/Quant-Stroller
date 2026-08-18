@@ -24,6 +24,11 @@ The outer while/cron heartbeat + fill journal live in
 ``quant.execution.heartbeat.LiveHeartbeat`` / ``quant.execution.trade_db.TradeDB``;
 this class remains the one honest tick.
 
+Optional ``AcBatchConfig`` wires the orphan Almgren-Chriss schedule
+(``optimal_execution_trajectory``) so a large |delta| becomes multi-tick child
+orders (slice sum = parent delta; risk-neutral ≈ TWAP). Distinct from qs-lop
+(TCA three-price fill → cost_profiles).
+
 Sizing/cost enforcement (qs-6b3): every target is rounded to the market's board
 lot (``quant.portfolio.sizing.target_shares``, ``lot`` from ``instrument_spec`` —
 A-share ``cn.stock`` = 100) and every fill is charged the market's measured
@@ -49,6 +54,8 @@ from loguru import logger
 from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderStatus, OrderType
 from quant.execution.boot_reconcile import BootClearance
+from quant.execution.optimal_execution import optimal_execution_trajectory
+from quant.execution.policy import ExecutionPolicy
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 from quant.execution.tca import FillTCA
@@ -115,6 +122,29 @@ def _resolve_cost_bps(
         return 0.0
 
 
+@dataclass(frozen=True)
+class AcBatchConfig:
+    """When |delta| notional exceeds ``large_notional``, slice via Almgren-Chriss.
+
+    Child sizes come from ``optimal_execution_trajectory``; risk_aversion=0 → TWAP.
+    Remaining slices are drained on subsequent ``tick`` calls for the same symbol.
+    """
+
+    large_notional: float
+    n_periods: int = 5
+    volatility: float = 0.02
+    temporary_impact: float = 1e-6
+    risk_aversion: float = 0.0
+    horizon: float = 1.0
+
+
+@dataclass
+class _PendingChildren:
+    """Remaining AC child qtys for one symbol (signed: +buy / -sell)."""
+
+    slices: list[float]
+
+
 @dataclass
 class TickResult:
     """Outcome of one reconcile tick."""
@@ -140,10 +170,11 @@ class LiveEngine:
     skipped, so tiny weight drift does not churn the book (freqtrade avoids this
     via order minimums + ``adjust_trade_position``; we do it with one band).
 
-    Orders are always MARKET: the maker/taker style seam (``ExecutionPolicy``) and the
-    Almgren-Chriss child-order batching (``AcBatchConfig``) were retired in qs-6yyk.10 —
-    no production caller ever passed either, and Nautilus carries ``ExecAlgorithm`` /
-    ``TWAPExecAlgorithm`` for the day a schedule is needed.
+    Optional ``policy`` (:class:`ExecutionPolicy`) plans MARKET vs LIMIT via
+    ``plan_order`` — default None keeps legacy MARKET-only ticks.
+
+    ``ac_batch`` (optional): large |delta| → Almgren-Chriss schedule → one child
+    order per tick until drained.
 
     ``tick(..., scenario=, fee_bps=)`` (qs-6b3): every target is rounded to the
     symbol's market board lot and every fill is charged the market's measured cost
@@ -172,6 +203,9 @@ class LiveEngine:
     risk: RiskManager
     clearance: BootClearance = field(kw_only=True)
     min_trade_notional: float = 0.0
+    policy: ExecutionPolicy | None = None
+    ac_batch: AcBatchConfig | None = None
+    _pending: dict[str, _PendingChildren] = field(default_factory=dict, repr=False)
 
     def tick(
         self,
@@ -215,10 +249,25 @@ class LiveEngine:
             cur = current_qty.get(key, 0.0)
             lot = _lot_size(sym.market_full)
             target_qty = target_shares(equity, weight, mark, lot=lot)
-            trade_delta = target_qty - cur
+            residual = target_qty - cur
 
-            # The rebalance band: deltas below it are drift, not trades.
-            if abs(trade_delta) < _QTY_EPS or abs(trade_delta) * mark < self.min_trade_notional:
+            # The rebalance band gates *starting* a trade, not each already-committed
+            # AC child: once a schedule is in flight the remaining residual naturally
+            # shrinks tick by tick down to the size of the final slice, so re-applying
+            # the band per-tick would silently orphan the tail of every batch (or, if
+            # applied to the child qty instead, could drop an in-flight slice outright)
+            # — either way breaking slice-sum == parent-delta with no error signal.
+            pending = self._pending.get(key)
+            in_flight = pending is not None and bool(pending.slices)
+            if not in_flight and (
+                abs(residual) < _QTY_EPS or abs(residual) * mark < self.min_trade_notional
+            ):
+                result.skipped.append(key)
+                continue
+
+            # In-flight AC children: drain next slice unless target flipped sign.
+            trade_delta = self._next_trade_delta(key, residual, mark)
+            if abs(trade_delta) < _QTY_EPS:
                 result.skipped.append(key)
                 continue
 
@@ -249,14 +298,24 @@ class LiveEngine:
                 if qty <= _QTY_EPS:
                     result.skipped.append(key)
                     continue
-            order = Order(
-                client_id=f"live-{key}",
-                symbol=sym,
-                side=side,
-                type=OrderType.MARKET,
-                qty=qty,
-            )
-            # TCA decision price = mark at reconcile decision (qs-lop three-price contract).
+            if self.policy is not None:
+                order = self.policy.plan_order(
+                    client_id=f"live-{key}",
+                    symbol=sym,
+                    side=side,
+                    qty=qty,
+                    ref_price=mark,
+                ).to_order()
+            else:
+                order = Order(
+                    client_id=f"live-{key}",
+                    symbol=sym,
+                    side=side,
+                    type=OrderType.MARKET,
+                    qty=qty,
+                )
+            # TCA decision price = mark at reconcile decision, on BOTH the policy
+            # and legacy paths (qs-lop three-price contract).
             order.decision_price = float(mark)
             check = self.risk.check(order, account, mark, now=now)
             if not check.ok:
@@ -297,6 +356,51 @@ class LiveEngine:
         charge_fee = getattr(self.router.for_symbol(sym), "charge_fee", None)
         if callable(charge_fee):
             charge_fee(sym, fee)
+
+    def _next_trade_delta(self, key: str, residual: float, mark: float) -> float:
+        """Pick this tick's signed delta: next AC child, or (re)batch residual, or dump."""
+        pending = self._pending.get(key)
+        if pending is not None and pending.slices:
+            nxt = pending.slices[0]
+            # Target flipped vs scheduled direction → drop schedule, replan from residual.
+            if abs(residual) > _QTY_EPS and nxt * residual < 0:
+                self._pending.pop(key, None)
+            else:
+                child = pending.slices.pop(0)
+                if not pending.slices:
+                    self._pending.pop(key, None)
+                return child
+
+        if abs(residual) < _QTY_EPS:
+            self._pending.pop(key, None)
+            return 0.0
+
+        return self._maybe_batch(key, residual, mark)
+
+    def _maybe_batch(self, key: str, delta: float, mark: float) -> float:
+        """Return this tick's (possibly sliced) signed delta; stash remaining children."""
+        cfg = self.ac_batch
+        if cfg is None or abs(delta) * mark < cfg.large_notional or cfg.n_periods <= 1:
+            return delta
+
+        sched = optimal_execution_trajectory(
+            abs(delta),
+            n_periods=cfg.n_periods,
+            volatility=cfg.volatility,
+            temporary_impact=cfg.temporary_impact,
+            risk_aversion=cfg.risk_aversion,
+            horizon=cfg.horizon,
+        )
+        sign = 1.0 if delta > 0 else -1.0
+        signed = [sign * float(t) for t in sched.trades]
+        # Pin last slice so float drift cannot break slice-sum = parent delta.
+        signed[-1] = delta - sum(signed[:-1])
+        first, rest = signed[0], signed[1:]
+        if rest:
+            self._pending[key] = _PendingChildren(slices=rest)
+        else:
+            self._pending.pop(key, None)
+        return first
 
 
 def _fill_tca(order: Order, *, scenario: str, now: datetime | None) -> FillTCA | None:

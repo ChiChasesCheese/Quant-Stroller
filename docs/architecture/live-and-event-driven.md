@@ -62,7 +62,7 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
-| TWAP/VWAP 调度算法 | [SCALE] | ❌(AC 轨迹 `optimal_execution` 已于 qs-6yyk.10 退役,零调用) | ✅ TWAP 内置 + ExecAlgorithm 扩展 | ✅ |
+| TWAP/VWAP 调度算法 | [SCALE] | 🟡 AC 轨迹(`optimal_execution`) | ✅ TWAP 内置 + ExecAlgorithm 扩展 | ✅ |
 | POV / IS | [SCALE] | ❌ | 🟡 可扩展 | ✅ |
 | 智能路由 SOR(多 venue) | [SCALE]/[LAT] | ❌ | 🟡 多 venue 但非竞速 SOR | ✅ |
 | TCA(实测成本 vs 到达价) | [NN]-诚实 | 🟡 FillTCA 三价缝(`qs-lop`) | 🟡 事件可算 | ✅ |

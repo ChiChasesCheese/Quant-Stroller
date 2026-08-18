@@ -39,6 +39,7 @@ flowchart TD
   VAL --> MBT["minimum_backtest_length<br/>需要多少年回测"]
 
   VAL -->|存活| EXEC["落地交易"]
+  EXEC --> AC["optimal_execution_trajectory<br/>Almgren-Chriss(单大单)"]
   EXEC --> GP["gp_position_path<br/>Gârleanu-Pedersen(多期组合)"]
 ```
 
@@ -102,7 +103,7 @@ flowchart LR
 | `diversification_ratio(weights, cov)` | `float` | 加权平均波动 / 组合波动(≥1,越高越分散) |
 | `rolling_alpha_blend(returns, *, window, max_weight=1.0, long_only=True, shrinkage=True, rebalance=21)` | `pd.Series` | 因果 bounded max-Sharpe alpha 融合 |
 
-### 成本感知交易(`gp_*` 在 `quant.portfolio.dynamic_trading`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `quant.alpha.decay`;`cost_drag` 在 `quant.backtest.turnover`;Almgren-Chriss `optimal_execution_trajectory` 与 `portfolio_turnover` 已于 qs-6yyk.10 退役)
+### 成本感知交易(`gp_*` 在 `quant.portfolio.dynamic_trading`,`optimal_execution_trajectory` 在 `quant.execution.optimal_execution`;`mean_reversion_speed`/`half_life`/`ic_decay_profile` 在 `quant.alpha.decay`;`cost_drag` 在 `quant.backtest.turnover`;`portfolio_turnover` 已于 qs-6yyk.10 退役)
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
@@ -113,6 +114,7 @@ flowchart LR
 | `cost_drag(weights, *, cost_bps, periods_per_year=252)` | `float` | 按实际成交名义额年化的成本拖累 = `2·turnover·cost_bps/1e4·ppy` |
 | `gp_aim_scale(phi, gamma, lam, rho)` | `float` | G-P Prop.4 eq.15 的 alpha 衰减权重 `1/(1+φ·a/γ)`;持久信号权重更大 |
 | `gp_position_path(markowitz, *, gamma, lam, rho, decay=None)` | `pd.DataFrame` | 因果递归 `x_t=(1-rate)x_{t-1}+rate·aim_t` 向(可选衰减缩放的)目标部分成交 |
+| `optimal_execution_trajectory(total_shares, *, n_periods, volatility, temporary_impact, risk_aversion=0.0, horizon=1.0)` | `ExecutionSchedule` | Almgren-Chriss 单大单最优拆分;风险中性→TWAP、风险厌恶→前置;各 slice 之和 = `total_shares` |
 
 ### 反自欺统计(`quant.experiment.stats` / `quant.experiment.splits`)
 
@@ -161,6 +163,13 @@ flowchart LR
 
 `FactorRiskModel`:`loadings`(B,资产×因子)/ `factor_cov`(Σ_F)/ `specific_var`(对角 D);`.covariance()` 拼出结构化 Σ。
 `FactorRiskDecomposition`:`total_variance`=`factor_variance`+`specific_variance`;`factor_fraction`=系统性占比;`factor_contributions`(每因子贡献,和=`factor_variance`)。
+
+### `ExecutionSchedule`(dataclass,`quant.execution.optimal_execution`)
+
+| 字段 | 类型 | 含义 |
+|---|---|---|
+| `holdings` | `np.ndarray` | `n_periods+1` 个网格点上的剩余持仓(`holdings[0]`=满仓,`holdings[-1]`=0) |
+| `trades` | `np.ndarray` | 每个区间要成交的股数(`trades[j]=holdings[j]-holdings[j+1]`,之和=总量) |
 
 > `PodRiskLimits` / `AllocationResult` / `BookResult` 的类定义见 [Pod book 页](citadel-pod-book.md)。
 

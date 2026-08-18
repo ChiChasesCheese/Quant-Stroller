@@ -2,8 +2,8 @@
 
 These are the cross-sectional analogue of freqtrade's stake sizing and
 ``max_open_trades``: pure, *causal* weight -> weight transforms that clip per-name
-exposure (``cap_position``), bound a date's gross book (``cap_gross``, in
-``quant.portfolio.allocation``), and cap the number of concurrent positions (``max_positions``).
+exposure (``cap_position``), bound or fix a date's gross book (``cap_gross`` /
+``scale_to_gross``), and cap the number of concurrent positions (``max_positions``).
 
 Each acts independently per date (no cross-time leakage, so they never look ahead),
 is NaN-safe (a missing name is treated as a flat 0 position), and is idempotent where
@@ -80,6 +80,20 @@ def cap_gross(weights: pd.DataFrame, *, max_gross: float = 1.0) -> pd.DataFrame:
     w = weights.fillna(0.0)
     gross = w.abs().sum(axis=1)
     scale = (max_gross / gross.where(gross > 0.0)).clip(upper=1.0).fillna(1.0)
+    return w.mul(scale, axis=0)
+
+
+def scale_to_gross(weights: pd.DataFrame, *, gross: float = 1.0) -> pd.DataFrame:
+    """Scale each date to exactly ``gross`` L1 exposure; all-zero rows stay zero.
+
+    Unlike :func:`cap_gross` this both levers up and trims down — every non-zero date ends
+    with Σ|w| == ``gross``, preserving the relative weights (direction) within the date.
+    A date with no position (all zeros) has no exposure to normalise and is left at zero.
+    Per-date (causal) and idempotent. Usable as ``construct=lambda w, b: scale_to_gross(w)``.
+    """
+    w = weights.fillna(0.0)
+    l1 = w.abs().sum(axis=1)
+    scale = (gross / l1.where(l1 > 0.0)).fillna(0.0)
     return w.mul(scale, axis=0)
 
 

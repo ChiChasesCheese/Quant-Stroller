@@ -173,7 +173,7 @@ class CostModel(Protocol):
              bars: dict[str, pd.DataFrame]) -> pd.Series: ...
 ```
 
-`weight_change` 已经是 `|Δw|`,返回值是当期要从组合收益里扣掉的比例。适配体只有两个形状:`FlatCost`(常数 bps)、`PanelCost`(预算好的逐日逐票面板);实测 `cost_profile` 走 `profile_cost()` 工厂,Corwin-Schultz+冲击走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 前它们是五个类,数值逐字相同)。
+`weight_change` 已经是 `|Δw|`,返回值是当期要从组合收益里扣掉的比例。适配体:`FlatCost`(常数 bps)、`PanelCost`(预算好的逐日逐票面板)、`ExecutionStyleCost`(包 maker/taker `ExecutionModel`,真能力非重复);实测 `cost_profile` 走 `profile_cost()` 工厂,Corwin-Schultz+冲击走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 折叠 `ProfileCost`/`RealisticCost` 这两个类,数值逐字相同)。
 
 `realistic_cost_bps` 值得单独讲,因为它把 8.2 前两小节的理论直接落成了代码:
 

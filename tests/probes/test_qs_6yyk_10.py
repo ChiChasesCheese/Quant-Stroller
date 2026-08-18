@@ -1,21 +1,26 @@
 """qs-6yyk.10 — backtest/execution 零调用收缩的可执行形式(ADR-0012)。
 
-审计(T5/T7/T8/T13)主张四组东西在生产路径上零调用:
+**2026-08-18 用户规则收窄**:静态"0 调用者"≠未用 —— agent 也会临时 import 工具模块,shrink
+只能删 RETIRED / OUTDATED / DUPLICATE,能力模块(capability)留下。据此复核四组主张:
 
 * (a) ``quant.execution.policy`` / ``quant.execution.optimal_execution`` 与 ``LiveEngine`` 的
-  ``policy`` / ``ac_batch`` 分支 —— 生产 ``LiveEngine(...)`` 四处(daily.py 三处、track.py)从不传;
-* (b) ``quant.backtest.costs`` 的五个 CostModel 适配器里 ``ProfileCost`` / ``ExecutionStyleCost`` /
-  ``RealisticCost`` 与 ``FlatCost(bps)`` 数值同构(``np.allclose``),harness 只经
-  ``as_cost_model`` → Flat/Panel;
-* (c) ``quant.backtest.exit_backtest`` / ``quant.backtest.xs_exits`` 只剩 research 消费者;
-* (d) ``quant.backtest.slippage`` / ``quant.strategy.event_window`` 等小件零调用。
+  ``policy`` / ``ac_batch`` 分支、``costs.ExecutionStyleCost`` —— **误判,已恢复**:执行风格
+  (maker/taker、AC 分批)是能力,不是 Nautilus ``ExecAlgorithm`` 在我们 ``LiveEngine`` 路径里的
+  重复实现;
+* (b) ``quant.backtest.costs`` 的 ``ProfileCost`` / ``RealisticCost`` 与 ``FlatCost(bps)`` /
+  ``PanelCost(realistic_cost_bps(...))`` 数值同构(``np.allclose``)——**确认是重复**,折叠为
+  ``profile_cost`` 工厂,``ExecutionStyleCost`` 因为是能力而非重复,单独保留;
+* (c) ``quant.backtest.exit_backtest`` / ``quant.backtest.xs_exits`` 只剩 research 消费者 ——
+  **确认是 OUTDATED**,迁 ``research/``;
+* (d) ``quant.backtest.slippage``(内联进消费者)、``quant.backtest.turnover.portfolio_turnover``
+  (真零调用重复)——**确认收缩**;``quant.strategy.event_window``(qs-lve.13 batch/bar-by-bar
+  parity prover)、``quant.portfolio.sizing.scale_to_gross`` —— **误判,已恢复**:都是 agent 可能
+  临时调用的工具/能力模块,不是废弃件。
 
-这是 task 票而非 bug 票,所以**不**用 strict-xfail:探针在收缩前红、收缩后绿,并从此作为
-回归守卫 —— 谁把 ``ExecutionPolicy`` 或 AC 分批再接回 ``LiveEngine``,这里先响。
-
-阳性对照钉住「删的是零调用件,不是缝本身」:``LiveEngine.tick`` / ``ProtectionManager`` /
+阳性对照钉住「删的是真重复,不是缝本身」:``LiveEngine.tick`` / ``ProtectionManager`` /
 ``corwin_schultz_spread_bps``(cost_profile 测量管线出处)/ ``ExecutionModel``
-(``research/maker_taker_costwall.py`` 用)必须还在。
+(``research/maker_taker_costwall.py`` 用)/ 恢复的 policy·optimal_execution·event_window·
+ExecutionStyleCost·scale_to_gross 必须还在。
 """
 
 from __future__ import annotations
@@ -26,13 +31,11 @@ from importlib.util import find_spec
 
 import pytest
 
+# Still RETIRED (OUTDATED/DUPLICATE, not a capability agents reach for ad hoc).
 _RETIRED_MODULES = (
-    "quant.execution.policy",
-    "quant.execution.optimal_execution",
     "quant.backtest.exit_backtest",
     "quant.backtest.xs_exits",
     "quant.backtest.slippage",
-    "quant.strategy.event_window",
 )
 
 
@@ -41,31 +44,89 @@ def test_retired_module_is_gone(module: str) -> None:
     assert find_spec(module) is None, f"{module} 仍可导入 —— qs-6yyk.10 收缩未落地"
 
 
-def test_live_engine_has_no_policy_or_ac_batch_knobs() -> None:
-    from quant.execution.engine import LiveEngine
+def test_turnover_module_has_no_portfolio_turnover_duplicate() -> None:
+    """``portfolio_turnover`` was a true zero-call duplicate of ``cost_drag``'s traded-notional
+    math — stays retired. The ``turnover`` module itself (with ``cost_drag``) is not."""
+    turnover = importlib.import_module("quant.backtest.turnover")
+    assert not hasattr(turnover, "portfolio_turnover")
+    assert callable(turnover.cost_drag)
 
-    params = inspect.signature(LiveEngine.__init__).parameters
-    assert "policy" not in params
-    assert "ac_batch" not in params
-    assert not hasattr(importlib.import_module("quant.execution.engine"), "AcBatchConfig")
 
-
-def test_costs_module_has_only_flat_and_panel_adapters() -> None:
+def test_costs_module_collapsed_profile_and_realistic_but_kept_execution_style() -> None:
+    """``ProfileCost``/``RealisticCost`` were the ``profile_cost`` factory and
+    ``PanelCost(realistic_cost_bps(...))`` written out as classes — true duplicates, gone.
+    ``ExecutionStyleCost`` wraps a real capability (maker/taker style) and stays a class."""
     costs = importlib.import_module("quant.backtest.costs")
-    for gone in ("ExecutionStyleCost", "ProfileCost", "RealisticCost"):
+    for gone in ("ProfileCost", "RealisticCost"):
         assert not hasattr(costs, gone), f"quant.backtest.costs.{gone} 仍在"
-    # cost_profile 驱动的工厂顶替 ProfileCost —— 同一个 seam,不再是第三个类
     assert callable(costs.profile_cost)
-
-
-def test_execution_package_no_longer_exports_the_retired_names() -> None:
-    execution = importlib.import_module("quant.execution")
-    for gone in ("ExecutionPolicy", "OrderIntent", "AcBatchConfig", "optimal_execution_trajectory"):
-        assert gone not in execution.__all__
-        assert not hasattr(execution, gone)
+    assert inspect.isclass(costs.ExecutionStyleCost)
 
 
 # --------------------------------------------------------------------------- positive controls
+# (a) policy / optimal_execution / AC batching / ExecutionStyleCost — capability, not duplicate.
+
+
+def test_execution_policy_module_survives_positive_control() -> None:
+    assert find_spec("quant.execution.policy") is not None
+    from quant.execution.policy import ExecutionPolicy, OrderIntent
+
+    assert inspect.isclass(ExecutionPolicy) and inspect.isclass(OrderIntent)
+
+
+def test_optimal_execution_module_survives_positive_control() -> None:
+    assert find_spec("quant.execution.optimal_execution") is not None
+    from quant.execution.optimal_execution import ExecutionSchedule, optimal_execution_trajectory
+
+    assert callable(optimal_execution_trajectory)
+    assert inspect.isclass(ExecutionSchedule)
+
+
+def test_live_engine_still_has_policy_and_ac_batch_knobs() -> None:
+    from quant.execution.engine import AcBatchConfig, LiveEngine
+
+    params = inspect.signature(LiveEngine.__init__).parameters
+    assert "policy" in params
+    assert "ac_batch" in params
+    assert inspect.isclass(AcBatchConfig)
+
+
+def test_execution_package_still_exports_the_policy_and_ac_names() -> None:
+    execution = importlib.import_module("quant.execution")
+    for kept in ("ExecutionPolicy", "OrderIntent", "AcBatchConfig", "optimal_execution_trajectory"):
+        assert kept in execution.__all__
+        assert getattr(execution, kept) is not None
+
+
+def test_execution_style_cost_survives_positive_control() -> None:
+    from quant.backtest.costs import ExecutionStyleCost
+
+    assert inspect.isclass(ExecutionStyleCost)
+
+
+# --------------------------------------------------------------------------- positive controls
+# (item 2) event_window — qs-lve.13 batch-vs-bar-by-bar parity prover.
+
+
+def test_event_window_module_survives_positive_control() -> None:
+    assert find_spec("quant.strategy.event_window") is not None
+    from quant.strategy.event_window import verify_parity
+
+    assert callable(verify_parity)
+
+
+# --------------------------------------------------------------------------- positive controls
+# (item 3) sizing.scale_to_gross
+
+
+def test_scale_to_gross_survives_positive_control() -> None:
+    from quant.portfolio.sizing import scale_to_gross
+
+    assert callable(scale_to_gross)
+
+
+# --------------------------------------------------------------------------- positive controls
+# (kept from the original probe — never in question)
 
 
 def test_the_live_tick_seam_survives_positive_control() -> None:

@@ -141,6 +141,7 @@ docsgov	test_docsgov_module.py
 docsgov	test_docsgov_refs.py
 execution	test_execution.py
 execution	test_live_engine.py
+execution	test_optimal_execution.py
 execution	test_reconcile.py
 experiment	test_book_e2e.py
 experiment	test_causal_audit.py

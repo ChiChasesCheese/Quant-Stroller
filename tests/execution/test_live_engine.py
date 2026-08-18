@@ -181,6 +181,25 @@ def test_locked_symbol_cannot_increase_existing_position() -> None:
     assert str(AAPL) in res.locked
 
 
+def test_tick_optional_taker_policy_plans_market() -> None:
+    """ExecutionPolicy seam: taker style still submits MARKET (legacy-compatible)."""
+    from quant.execution.policy import ExecutionPolicy
+
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
+    engine = LiveEngine(router, risk, policy=ExecutionPolicy(style="taker"), clearance=_CLEARANCE)
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    assert len(res.submitted) == 1
+    assert res.submitted[0].type == OrderType.MARKET
+    assert res.submitted[0].qty == 100.0
+    # qs-lop three-price contract must survive the policy path: decision price
+    # stamped on the planned order, so the TCA fill is still produced.
+    assert res.submitted[0].decision_price == pytest.approx(100.0)
+    assert len(res.fills) == 1
+    assert res.fills[0].decision_price == pytest.approx(100.0)
+
+
 CN_STOCK = Symbol.parse("cn.stock.000001")
 
 
@@ -234,6 +253,28 @@ def test_tick_explicit_fee_bps_zero_is_frictionless_by_choice() -> None:
     res = engine.tick({AAPL: 100.0}, {AAPL: 0.10}, fee_bps=0.0)
     assert len(res.submitted) == 1
     assert broker.account().cash == pytest.approx(100_000.0 - 100.0 * 100.0)
+
+
+def test_tick_maker_policy_plans_limit_in_flight() -> None:
+    """Maker policy → LIMIT enters SUBMITTED (qs-8ps in-flight); no silent fill,
+    decision price still stamped for TCA when it eventually fills."""
+    from quant.core.types import OrderStatus
+    from quant.execution.policy import ExecutionPolicy
+
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    router = BrokerRouter([broker])
+    risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
+    engine = LiveEngine(
+        router, risk, policy=ExecutionPolicy(style="post_only"), clearance=_CLEARANCE
+    )
+    res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    assert len(res.submitted) == 1
+    o = res.submitted[0]
+    assert o.type == OrderType.LIMIT
+    assert o.post_only is True
+    assert o.status == OrderStatus.SUBMITTED  # awaiting ack; caller owns acknowledge
+    assert o.decision_price == pytest.approx(100.0)
+    assert res.fills == []  # honest: no fill claimed while in-flight
 
 
 def test_no_dry_run_flag_the_broker_behind_the_router_is_the_only_seam() -> None:

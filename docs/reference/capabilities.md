@@ -53,7 +53,7 @@
 | `risk.optimize` / `risk.robust` | **换手约束 MV**(QP · `constrained_mean_variance`)+ **mean-CVaR**(Rockafellar-Uryasev · `mean_cvar_portfolio`) | `constrained_mean_variance` / `mean_cvar_portfolio` |
 | `portfolio.construction`(风险分解+分散度) | **风险贡献分解**(每仓位占组合方差%,加总=1)+ **分散度量化**("分散才是产品":有效独立下注数 + 分散比率) | `risk_contributions` / `effective_number_of_bets` / `diversification_ratio` |
 | `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |
-| `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价);`scale_to_gross` 零调用已退役(qs-6yyk.10) | `cap_position` / `cap_gross` / `max_positions` / `lot_allocate` |
+| `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` / `lot_allocate` |
 | `macro.overlay` | **宏观仓位层**:risk-off 降险 gate / **前瞻式 vol target**(实测胜反应式) | `MacroRegimeOverlay` / `MacroVolTarget` |
 
 > 上面的构造器/sizing(含 `macro.overlay`)都可直接作为 `run_experiment(..., construct=...)` 钩子使用,与 signal 复合后**截断闸门自动验因果**。宏观结论:**用于仓位 sizing(`MacroVolTarget`),不用于牛熊收益择时** —— 见 `research/macro_indicators.md`。
@@ -66,8 +66,9 @@
 | `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine);换手对**跨折结转的账本**计量 —— 第 1 折从现金建仓、后续折按上一折收盘仓位换手,**没有免费入场**(qs-pbbj) | `VectorEngine` / `session_returns` |
 | `backtest.metrics` | 收益/风险/回撤指标 + **Ulcer 指数**(回撤"深度×持续时间"RMS,比单点 maxdd 更贴合按回撤止损的风控)+ **Martin 比率**(CAGR/Ulcer,Calmar 的全路径版) | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day)/ `ulcer_index` / `martin_ratio` |
 | `backtest.trades` | 交易质量指标 + **交易序列 Monte Carlo 报告层**(circular block-bootstrap → 回撤分位/破产概率;非闸门);再导出 `portfolio.core.trades_from_weights` | `trade_stats` / `monte_carlo_trade_paths` / `experiment.report.monte_carlo_section` / `trades_from_weights`(re-export) |
-| `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost 两个形状 + 工厂; `run_experiment(cost_model=)`; HTB/borrow 轴预留)。`profile_cost()` 接 `core.cost_model.cost_profile` 的 **cadence 轴**(默认 `"daily"`;`cadence="minute"` 读分钟档,qs-uci7);Corwin-Schultz+冲击面板走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 收缩自五适配器)| `CostModel` / `FlatCost` / `PanelCost` / `realistic_cost_bps` / `profile_cost(cadence=)` |
+| `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost/ExecutionStyleCost + 工厂; `run_experiment(cost_model=)`; HTB/borrow 轴预留)。`profile_cost()` 接 `core.cost_model.cost_profile` 的 **cadence 轴**(默认 `"daily"`;`cadence="minute"` 读分钟档,qs-uci7);Corwin-Schultz+冲击面板走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 把 `ProfileCost`/`RealisticCost` 折叠进工厂,`ExecutionStyleCost` 保留)| `CostModel` / `FlatCost` / `PanelCost` / `ExecutionStyleCost` / `realistic_cost_bps` / `profile_cost(cadence=)` |
 | `backtest.turnover` | **成本拖累**(容量/衰减权衡的成本侧):按实际成交名义额年化的回撤拖累(= 2·单边换手·成本;`portfolio_turnover` 零调用已退役,qs-6yyk.10)。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `cost_drag` |
+| `execution.optimal_execution` | **最优执行调度**(Almgren-Chriss):大单按"冲击 vs 时机风险"均值方差最优拆分,风险中性→TWAP、风险厌恶→前置 | `optimal_execution_trajectory` / `ExecutionSchedule` |
 | `portfolio.dynamic_trading` | **Garleanu-Pedersen 动态交易**(JF 2013):成本感知的「瞄准目标前方 + 部分成交」——单资产闭式 + **多资产矩阵 Riccati**;aim 按 alpha 衰减给持久信号更多权重。是 `turnover_blend` 的有原则版本 | `gp_trade_rate` / `gp_aim_scale` / `gp_position_path` / `gp_trade_matrix` / `gp_aim_matrix` |
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
 | `risk.crisis_cost` | **危机成本压力档**(报表非闸门):点差乘数平静 1×/警戒 3×/危机 10× × 因果 `macro_risk_off_score`,重估 promoted book 换手拖累 | `crisis_cost_stress_report` / `crisis_spread_multiplier` / `CRISIS_SPREAD_MULTIPLIERS` |

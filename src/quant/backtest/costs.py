@@ -14,13 +14,13 @@ The explicit seam is :class:`CostModel` (``cost(weight_change, bars) -> Series``
 the sole **portfolio-drag** interface for VectorEngine / ``run_experiment``.
 Distinct from :mod:`quant.core.cost_model` (measurement SoT / CSV profiles).
 
-Adapters: exactly two shapes — :class:`FlatCost` (one bps for every name every bar) and
-:class:`PanelCost` (a per-(date, asset) bps panel). Everything else is a *factory* onto one
-of them: :func:`profile_cost` (the measured ``cost_profile`` → ``FlatCost``),
-``FlatCost(ExecutionModel.cost_bps())`` for a maker/taker style, and
-``PanelCost(realistic_cost_bps(...))`` for the Corwin-Schultz + sqrt-impact panel. The
-former ``ProfileCost`` / ``ExecutionStyleCost`` / ``RealisticCost`` classes were those same
-three factories written as classes (qs-6yyk.10 — byte-identical outputs, see
+Adapters: :class:`FlatCost`, :class:`PanelCost`, :class:`ExecutionStyleCost` (wraps
+:class:`~quant.backtest.execution.ExecutionModel` signed bps — a real capability, the
+maker/taker execution style, not a duplicate). Everything else is a *factory* onto
+``FlatCost``/``PanelCost``: :func:`profile_cost` (the measured ``cost_profile`` →
+``FlatCost``) and ``PanelCost(realistic_cost_bps(...))`` for the Corwin-Schultz +
+sqrt-impact panel. The former ``ProfileCost`` / ``RealisticCost`` classes were those same
+two factories written as classes (qs-6yyk.10 — byte-identical outputs, see
 ``tests/backtest/test_cost_model_protocol.py``).
 ``run_experiment(..., cost_model=)`` or ``fee_bps=`` (lifted via :func:`as_cost_model`)
 both land here. Parameters are literature priors fixed up front — never tuned to a
@@ -46,8 +46,9 @@ class CostModel(Protocol):
     ``weight_change`` is already ``|Δw|`` (as produced by ``VectorEngine``). Return a
     Series aligned to its index: portfolio return subtraction for that bar.
 
-    Adapters today: :class:`FlatCost`, :class:`PanelCost` (+ the factories in the module
-    docstring). Reserved future axis: HTB / borrow-fee (qs-1yp.12); crisis spread (qs-g7i).
+    Adapters today: :class:`FlatCost`, :class:`PanelCost`, :class:`ExecutionStyleCost`
+    (+ the factories in the module docstring). Reserved future axis: HTB / borrow-fee
+    (qs-1yp.12); crisis spread (qs-g7i).
     """
 
     def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series: ...
@@ -77,6 +78,25 @@ class PanelCost:
             / 1e4
         )
         return (weight_change * fee).sum(axis=1)
+
+
+class ExecutionStyleCost:
+    """Adapter: :class:`~quant.backtest.execution.ExecutionModel` → :class:`CostModel`.
+
+    Bridges maker/taker style pricing (signed bps) onto the portfolio-drag seam
+    without a third ``fee_bps=`` hand path. Prefer
+    ``ExecutionPolicy(...).to_execution_model(market)`` then wrap here.
+    """
+
+    def __init__(self, model: object) -> None:
+        cost_bps = getattr(model, "cost_bps", None)
+        if not callable(cost_bps):
+            raise TypeError("ExecutionStyleCost expects an ExecutionModel-like with cost_bps()")
+        self.bps = float(cost_bps())
+
+    def cost(self, weight_change: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> pd.Series:
+        del bars
+        return weight_change.sum(axis=1) * (self.bps / 1e4)
 
 
 def profile_cost(market: str, scenario: str = "central", *, cadence: str = "daily") -> FlatCost:
