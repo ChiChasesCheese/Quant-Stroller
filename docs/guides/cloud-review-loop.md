@@ -55,9 +55,19 @@ uv run python -m quant.review sync --pr 42 --json
 # 只读 inbox / 重算计划
 uv run python -m quant.review inbox --pr 42 --json
 uv run python -m quant.review plan --pr 42 --json
+
+# 本地结构闸(新模块:设计文档/测试/文档页/changelog/耦合)
+uv run python -m quant.review rubric \
+  --changed-file src/quant/newmod/__init__.py \
+  --changed-file docs/changelog.md \
+  --json
+
+# push 后阻塞轮询:预期检查(默认 lint · type · test)N 分钟内没出现就报警退出非 0
+# (0=已派发/仍在等待,1=从未派发的真告警,2=conflicting/dirty——先 rebase)
+uv run python -m quant.review check-guard --pr 42 --timeout-minutes 10 --json
 ```
 
-## 新模块硬标准(与 Bugbot 同款,BUGBOT.md 落地)
+## 新模块硬标准(rubric = Bugbot 同款)
 
 新增 `src/quant/<pkg>/` 时必须同时具备:
 
@@ -68,10 +78,7 @@ uv run python -m quant.review plan --pr 42 --json
    `quant.docsgov.changelog`)  
 5. 低耦合:包顶层不 import 其他 `quant.*`(注入 seam / stdlib-only)
 
-qs-6yyk.4:review 包里本地实现这条硬标准的 rubric 子命令 / 模块,因零消费者(未接入
-CI/pre-push,只有 review 自己的测试在跑它)已删除——这条硬标准仍然生效,靠
-`.cursor/BUGBOT.md`(Cloud Reviewer)+ `code-review-and-quality` skill 人工/agent
-复审执行,不再有独立 CLI 探针。
+机器入口:`quant.review.rubric.check_rubric` / `python -m quant.review rubric`。
 
 ## 合并纪律:Bugbot 永不挡合并
 
@@ -155,11 +162,10 @@ JSON
 404,并实测一次 `gh pr merge <N> --auto --squash` 在一张真实 PR 上确实排队等待而不是
 报 "not required to be up to date / no required checks" 之类的错误。
 
-配套曾有 `quant.review check-guard --pr N`(qs-cdk7 item 4)在**必需检查本身迟迟不出现**
-时告警——分支保护解决的是"检查存在但还没等到"的竞态,check-guard 解决的是"检查从没被
-调度过"这个更危险、界面上完全看不出区别的失效模式。qs-6yyk.4:实测零消费者(未接入 CI/
-pre-push/skills,只有它自己的测试在跑)后已删除;分支保护本身(上面的配置)仍是覆盖
-这个失效模式的主要手段。
+配套:`python -m quant.review check-guard --pr N`(qs-cdk7 item 4)在**必需检查本身迟迟
+不出现**时告警——分支保护解决的是"检查存在但还没等到"的竞态,check-guard 解决的是
+"检查从没被调度过"这个更危险、界面上完全看不出区别的失效模式,两者互补,见上方「命令」
+小节。
 
 ## Prop-shop 过滤(对冲基金级噪声控制)
 

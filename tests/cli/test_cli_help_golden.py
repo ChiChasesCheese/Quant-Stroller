@@ -53,7 +53,7 @@ HELP_DIGEST = "63e8e076162995a3f24f875e7e1c1b010d4ea6daf7e385d83c654211e273200d"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 33  # what `quant --help` lists: 31 commands + the 2 groups
+N_ROOT_ENTRIES = 32  # what `quant --help` lists: 31 commands + the 2 groups
 N_HELP_SCREENS = 38  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the

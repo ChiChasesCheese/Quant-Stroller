@@ -1,15 +1,17 @@
 """qs-6yyk.4 — review 包收敛前置探针(ADR-0012 style,mechanical task, no xfail needed:
 the ticket itself is the "make it pass" checklist, not a bug claim under investigation).
 
-RED now (click 转发层 / check_guard / rubric / review.bd_cli 都还在):
-- ``quant.review.commands`` / ``quant.review.check_guard`` / ``quant.review.rubric`` /
-  ``quant.review.bd_cli`` still importable
+RED now (click 转发层 / review.bd_cli 都还在):
+- ``quant.review.commands`` / ``quant.review.bd_cli`` still importable
 - ``quant.review.commands`` still registered in ``quant.cli.COMMAND_MODULES``
 - ``quant --help`` still lists ``review-sync``
 
-GREEN after the three deletions (A/B/C) land. Positive controls pin that the surviving
-argparse front door (``python -m quant.review``), ``quant.core.bd_cli``, and
-``quant.scout.rubric`` (a different module — must NOT be swept up) keep working.
+GREEN after Step A(单前门)+ Step C(bd_cli 去重)落地。
+
+2026-08-18 收窄(用户新判据):静态零 importer 不等于没用——agent 常临场用工具取结果不
+留档,收缩只删 RETIRED/OUTDATED/DUPLICATE,不删能力型工具。Step B(删 check_guard/
+rubric)已回退——两者与 main 一致地保留,下面把对应断言改成阳性对照:模块仍可 import,
+子命令仍能跑。``quant.scout.rubric``(不同模块,一直未受影响)也保留阳性对照。
 """
 
 from __future__ import annotations
@@ -26,14 +28,6 @@ from quant.cli import cli
 
 def test_review_commands_click_shim_is_gone() -> None:
     assert importlib.util.find_spec("quant.review.commands") is None
-
-
-def test_review_check_guard_is_gone() -> None:
-    assert importlib.util.find_spec("quant.review.check_guard") is None
-
-
-def test_review_rubric_is_gone() -> None:
-    assert importlib.util.find_spec("quant.review.rubric") is None
 
 
 def test_review_bd_cli_is_gone() -> None:
@@ -66,7 +60,7 @@ def test_argparse_front_door_help_positive_control() -> None:
         check=False,
     )
     assert proc.returncode == 0, proc.stderr
-    for sub in ("sync", "plan", "merge-gate"):
+    for sub in ("sync", "plan", "merge-gate", "rubric", "check-guard"):
         assert sub in proc.stdout, f"{sub!r} missing from `python -m quant.review --help`"
 
 
@@ -81,3 +75,32 @@ def test_scout_rubric_untouched_positive_control() -> None:
     from quant.scout.rubric import score_idea
 
     assert callable(score_idea)
+
+
+def test_review_check_guard_module_still_importable_positive_control() -> None:
+    """2026-08-18: capability tools are kept — see module docstring."""
+    assert importlib.util.find_spec("quant.review.check_guard") is not None
+
+
+def test_review_rubric_module_still_importable_positive_control() -> None:
+    assert importlib.util.find_spec("quant.review.rubric") is not None
+
+
+def test_review_check_guard_subcommand_runs_positive_control() -> None:
+    proc = subprocess.run(
+        [sys.executable, "-m", "quant.review", "check-guard", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
+
+
+def test_review_rubric_subcommand_runs_positive_control() -> None:
+    proc = subprocess.run(
+        [sys.executable, "-m", "quant.review", "rubric", "--help"],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+    assert proc.returncode == 0, proc.stderr
