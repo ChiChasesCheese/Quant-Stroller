@@ -57,16 +57,26 @@ def jungle_autoloop_cmd(
     """
     import json as _json
 
-    from quant.experiment.alpha_queue import SameFamilyParallelError
-    from quant.scheduler.flows.jungle_autoloop import DEFAULT_LEDGER, jungle_autoloop_flow
+    from loguru import logger
 
+    from quant.alpha.jungle.proposer import MutationProposer
+    from quant.experiment.alpha_queue import SameFamilyParallelError
+    from quant.experiment.jungle_autoloop import (
+        DEFAULT_LEDGER,
+        AutoloopConfig,
+        default_providers,
+        run_autoloop,
+    )
+
+    root = ledger_root or DEFAULT_LEDGER
+    root.mkdir(parents=True, exist_ok=True)
     try:
-        report = jungle_autoloop_flow(
-            market=market,
-            batch_size=batch_size,
-            seed=seed,
+        report = run_autoloop(
+            providers=default_providers(market),
+            ledger_root=root,
+            proposer=MutationProposer(seed=seed),
+            config=AutoloopConfig(market=market, batch_size=batch_size, seed=seed),
             dry_run=dry_run,
-            ledger_root=ledger_root or DEFAULT_LEDGER,
             n_jobs=n_jobs,
         )
     except SameFamilyParallelError as exc:
@@ -74,6 +84,7 @@ def jungle_autoloop_cmd(
         # existed) — kept as defensive rendering only, so IF anything ever raises this
         # specific type again it surfaces as a clean CLI error, not a traceback.
         raise click.ClickException(str(exc)) from exc
+    logger.info(report.summary_line())
     if as_json:
         click.echo(
             _json.dumps(

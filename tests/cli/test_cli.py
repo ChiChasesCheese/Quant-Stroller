@@ -383,28 +383,28 @@ def test_the_truncated_ledger_fixture_really_bites_positive_control(tmp_path) ->
 
 
 def test_jungle_autoloop_cli_forwards_n_jobs(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """qs-nglo: ``--n-jobs`` reaches the flow (which hands it to ``run_queue``)."""
-    with patch("quant.scheduler.flows.jungle_autoloop.jungle_autoloop_flow") as flow:
-        flow.return_value.summary_line.return_value = "ok"
-        flow.return_value.proposed = ()
+    """qs-nglo: ``--n-jobs`` reaches ``run_autoloop`` (which hands it to ``run_queue``)."""
+    with patch("quant.experiment.jungle_autoloop.run_autoloop") as autoloop:
+        autoloop.return_value.summary_line.return_value = "ok"
+        autoloop.return_value.proposed = ()
         result = CliRunner().invoke(
             cli,
             ["jungle-autoloop", "--dry-run", "--n-jobs", "4", "--ledger-root", str(tmp_path)],
         )
     assert result.exit_code == 0, result.output
-    assert flow.call_args.kwargs["n_jobs"] == 4
+    assert autoloop.call_args.kwargs["n_jobs"] == 4
 
 
 def test_jungle_autoloop_cli_defaults_to_serial(tmp_path) -> None:  # type: ignore[no-untyped-def]
     """Default is serial — opting into loky processes is always explicit."""
-    with patch("quant.scheduler.flows.jungle_autoloop.jungle_autoloop_flow") as flow:
-        flow.return_value.summary_line.return_value = "ok"
-        flow.return_value.proposed = ()
+    with patch("quant.experiment.jungle_autoloop.run_autoloop") as autoloop:
+        autoloop.return_value.summary_line.return_value = "ok"
+        autoloop.return_value.proposed = ()
         result = CliRunner().invoke(
             cli, ["jungle-autoloop", "--dry-run", "--ledger-root", str(tmp_path)]
         )
     assert result.exit_code == 0, result.output
-    assert flow.call_args.kwargs["n_jobs"] == 1
+    assert autoloop.call_args.kwargs["n_jobs"] == 1
 
 
 def test_jungle_autoloop_cli_renders_same_family_parallel_error_cleanly(

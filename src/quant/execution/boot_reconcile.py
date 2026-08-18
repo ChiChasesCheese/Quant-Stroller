@@ -255,8 +255,10 @@ class BootClearance:
         it would be a tautology dressed as a check, which is worse than an exemption that
         says so out loud.
 
-        All FIVE production users, and what actually guarantees "paper" at each — the two
-        strengths are not the same and the difference is not decoration:
+        All FOUR production users (qs-6yyk.5 retired the fifth — ``daily.place_paper_orders``,
+        the NON-PROD SMA demo — outright, not merely its exemption use), and what actually
+        guarantees "paper" at each — the strengths are not the same and the difference is not
+        decoration:
 
         - ``papertrack.track._replay`` — hard gate: raises ``LiveBrokerConfigError`` unless
           ``isinstance(broker, PaperBroker)``.
@@ -264,10 +266,6 @@ class BootClearance:
         - ``daily.rebalance_book`` (caller-supplied broker branch) — runtime paper-venue
           check in ``daily._venue_clearance``; a non-paper broker there takes
           :func:`require_reconciled` instead of this exemption (qs-e1nu.8).
-        - ``daily.place_paper_orders`` — NON-PROD SMA demo; runtime
-          ``isinstance(broker, PaperBroker)`` since qs-e1nu.8 (it was an annotation only,
-          i.e. the weakest of the five, until the venue switch reached this path too), and
-          its caller resolves the broker through ``daily.demo_broker``.
         - ``daily._run_book_path`` in ``paper`` venue_mode — the broker comes from
           ``resolve_brokers(..., mode='paper')``, which by construction returns a paper
           venue; ``sandbox``/``live`` take the REAL gate at that site instead (qs-e1nu.8).
