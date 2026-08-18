@@ -155,6 +155,36 @@ def _case_eodhd_intraday() -> tuple[pd.Timestamp, str]:
     )
 
 
+def _case_gecko() -> tuple[pd.Timestamp, str]:
+    import httpx
+
+    from quant.data.sources.gecko_src import GeckoTerminalSource
+
+    ts_s = int(pd.Timestamp("2024-01-02", tz="UTC").timestamp())
+    payload = {"data": {"attributes": {"ohlcv_list": [[ts_s, 1.0, 1.2, 0.9, 1.1, 1000.0]]}}}
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        return httpx.Response(200, json=payload)
+
+    src = GeckoTerminalSource(
+        network="solana",
+        pool_address="So11111111111111111111111111111111111111112",
+        client=httpx.Client(transport=httpx.MockTransport(handler)),
+    )
+    df = src.fetch_bars(Symbol.parse("crypto.spot.SOL/USDC"), _START, _END)
+    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized. GeckoTerminal's own API docs
+    # are not reproduced/cited anywhere in this adapter, and verifying them was not worth the
+    # cost here: the module docstring already states "Not SoT" / "Not registered in
+    # ingest._SOURCE_BUILDERS" / ``is_sot: ClassVar[bool] = False`` -- structurally excluded
+    # from every market's registry default already, so exclusion is free (no yaml references
+    # it). Left unverified+excluded rather than assumed-consistent.
+    return (
+        df["ts"].iloc[0],
+        "gecko: identity passthrough, vendor semantics UNVERIFIED -- DECISION: excluded "
+        "(is_sot=False, never a registry default; module docstring states this explicitly)",
+    )
+
+
 def _case_yahoo_chart_daily() -> tuple[pd.Timestamp, str]:
     from quant.data.sources.yahoo_chart_src import YahooChartSource
 
@@ -430,6 +460,7 @@ CASES: list[tuple[str, object]] = [
     ("ccxt_okx", _case_ccxt_okx),
     ("eodhd_eod", _case_eodhd_eod),
     ("eodhd_intraday", _case_eodhd_intraday),
+    ("gecko", _case_gecko),
     ("yahoo_chart_daily", _case_yahoo_chart_daily),
     ("yahoo_chart_intraday", _case_yahoo_chart_intraday),
     ("ib_source", _case_ib_source),

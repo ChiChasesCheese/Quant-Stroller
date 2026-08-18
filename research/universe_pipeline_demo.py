@@ -1,7 +1,6 @@
 """End-to-end demo of the point-in-time universe-selection pipeline.
 
-Exercises ``research/universe_pipeline.py`` (the freqtrade-pairlist analog; moved out of
-``quant.data`` in qs-6yyk.1 because this demo was its only consumer) all the
+Exercises ``quant.data.universe_pipeline`` (the freqtrade-pairlist analog) all the
 way through the mandatory ``run_experiment`` chokepoint, fully OFFLINE: it loads
 the committed daily baseline in ``market_data/`` via ``CsvBarStore`` (cache-first,
 zero network), builds a tradable-universe mask with a composable filter pipeline,
@@ -21,17 +20,17 @@ from pathlib import Path
 
 import numpy as np
 import pandas as pd
-from universe_pipeline import (  # sibling module in research/ (flat code zone)
+
+from quant.core.symbols import Symbol
+from quant.data.ingest import load_bars
+from quant.data.storage.csv_store import CsvBarStore
+from quant.data.universe_pipeline import (
     AgeFilter,
     LiquidityFilter,
     PriceFilter,
     build_universe,
     summarize_universe,
 )
-
-from quant.core.symbols import Symbol
-from quant.data.ingest import load_bars
-from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 
 # US large-cap baseline (no ETFs) committed under market_data/, ~2004 -> present.

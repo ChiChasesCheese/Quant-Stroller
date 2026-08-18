@@ -16,12 +16,11 @@ Assess GeckoTerminal public API as a **chain DEX OHLCV** axis for Solana pools
 | Survivorship | Dead pools vanish; no free survivorship-free universe | Hard for long history |
 | Paid tier | Not required for stub/eval; do not block CI on paid key | Soft |
 
-## Seam shipped (later retired)
+## Seam shipped
 
-- A `GeckoTerminalSource` `DataSource` stub (`is_sot=False`, injectable `httpx.Client`,
-  **never** registered in `ingest._SOURCE_BUILDERS`) shipped with this eval and was
-  **removed in qs-6yyk.1** (codebase shrink 2026-08) as a zero-consumer module. The eval
-  conclusions above stand on their own; the stub lives in git history if the line is revived.
+- `quant.data.sources.gecko_src.GeckoTerminalSource` — `DataSource` stub, `is_sot=False`
+- Inject `httpx.Client` (`MockTransport`) for hermetic tests
+- **Not** registered in `ingest._SOURCE_BUILDERS`
 
 ## Blockers (honest)
 

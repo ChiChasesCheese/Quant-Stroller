@@ -19,7 +19,7 @@
 |---|---|---|
 | §3 实盘环 / LiveEngine("搭好零件没接环") | ✅ **已实现** | `execution/engine.py`(`LiveEngine` —— 一次 reconcile tick,dry-run=换 PaperBroker) |
 | §5 `registry` 孤儿(0 调用者) | ✅ 已接上 | `data/registry.py` 接进 `ingest.register_default_sources` |
-| §7 Pairlist 可组合管线 | ✅ **已实现**(研究区) | `research/universe_pipeline.py`(qs-6yyk.1 自 `data/` 迁出;`UniverseFilter` Protocol + Membership/Price/Age/Liquidity/TopN/Volatility filters + `build_universe`;底层 ADV 在 `data/liquidity.py`) |
+| §7 Pairlist 可组合管线 | ✅ **已实现** | `data/universe_pipeline.py`(`UniverseFilter` Protocol + Membership/Price/Age/Liquidity/TopN/Volatility filters + `build_universe`;底层 ADV 在 `data/liquidity.py`) |
 | §8 Protections("触发后锁定"状态机) | ✅ **已实现** | `execution/protections.py`(CooldownPeriod / MaxDrawdown / StoplossGuard) |
 | §11 FreqAI / `Model` 缝(ML 沉淀) | ✅ 部分 | `model/combine.py`(IC 加权 / rolling ridge,OOS 因果) |
 | §12 Edge / PortfolioConstructor(按期望值定仓) | ✅ | `portfolio/construction.py`(含 `expectancy_weight`)+ `sizing.py` + `sleeves.py` |
@@ -146,12 +146,12 @@ freqtrade 的每个设计选择都从**"它要 7×24 实盘"**推出来:
 
 **freqtrade**:Pairlist 是**可链式的过滤器管线**:第一个是 generator(`StaticPairList` 或 `VolumePairList` 按成交量排序选 top-N),后面接一串 filter——`AgeFilter`(上市够久)、`PriceFilter`(剔过低价)、`SpreadFilter`(剔买卖价差过大)、`VolatilityFilter`、`ShuffleFilter`、`PerformanceFilter`(按近期表现排序)、`RangeStabilityFilter`……配置里按顺序声明,数据**流过**这条链。这是一个**漂亮的管线抽象**:每个 filter 同一接口、可任意组合、可换序。
 
-**我们**:选 universe 走 `data/universe.SP500Universe`(PIT 成员,含退市死票,verified)+ `quality.audit_bars/audit_universe`(schema/OHLC/样本量/staleness/异常值,verified)。**我们的 PIT + 去幸存者比 freqtrade 强得多**(它没有 PIT 成员概念)。原来这些选择/过滤逻辑**不是一条可组合管线**(成员/质量各自分立),**现已抽成** `research/universe_pipeline.py` 的可链式 `UniverseFilter`(见下;qs-6yyk.1 自 `src/quant/data/` 迁至研究区,因唯一消费者是 `research/universe_pipeline_demo.py`)。
+**我们**:选 universe 走 `data/universe.SP500Universe`(PIT 成员,含退市死票,verified)+ `quality.audit_bars/audit_universe`(schema/OHLC/样本量/staleness/异常值,verified)。**我们的 PIT + 去幸存者比 freqtrade 强得多**(它没有 PIT 成员概念)。原来这些选择/过滤逻辑**不是一条可组合管线**(成员/质量各自分立),**现已抽成** `data/universe_pipeline.py` 的可链式 `UniverseFilter`(见下)。
 
-**已落地(A,Strong ⭐):`research/universe_pipeline.py` 的 `UniverseFilter` 管线缝。** 这是 freqtrade 最值得学的结构,我们装上了更好的料:
+**已落地(A,Strong ⭐):`data/universe_pipeline.py` 的 `UniverseFilter` 管线缝。** 这是 freqtrade 最值得学的结构,我们装上了更好的料:
 
 ```python
-# research/universe_pipeline.py —— 现有代码(签名抄自源文件;原 data/universe_pipeline.py)
+# data/universe_pipeline.py —— 现有代码(签名抄自源文件)
 @runtime_checkable
 class UniverseFilter(Protocol):
     name: str
@@ -171,7 +171,7 @@ def build_universe(filters: list[UniverseFilter], ...) -> pd.DataFrame   # 依�
 def summarize_universe(mask) -> dict                                     # 覆盖度统计
 ```
 
-**为什么是好缝**:把"谁能进这次研究的票池"这件**曾散在每个脚本里手搓**的事,集中到一条窄管线后面(数据流过 mask,单调收窄);新增过滤规则=加一个 filter,不改调用点(开闭)。**删除测试**:删掉它,选池逻辑散回每个 `research/*.py` → 它集中复杂度(qs-6yyk.1 起模块与 demo 同住研究区,原 data 层单测随迁移退役)。**locality 高、和我们的 PIT/去幸存者差异化完美契合**——"用 freqtrade 的好结构,装我们更好的料"。(注:质量闸不做成 filter,`audit_bars` 仍单独调用。)
+**为什么是好缝**:把"谁能进这次研究的票池"这件**曾散在每个脚本里手搓**的事,集中到一条窄管线后面(数据流过 mask,单调收窄);新增过滤规则=加一个 filter,不改调用点(开闭)。**删除测试**(`test_universe_pipeline.py`):删掉它,选池逻辑散回每个 `research/*.py` → 它集中复杂度。**locality 高、和我们的 PIT/去幸存者差异化完美契合**——"用 freqtrade 的好结构,装我们更好的料"。(注:质量闸不做成 filter,`audit_bars` 仍单独调用。)
 
 ---
 
@@ -292,7 +292,7 @@ freqtrade 那套单标的绘图 CLI。
 | # | 状态 | 建议 | 落地于 / 对应缝 |
 |---|---|---|---|
 | A1 | ✅ | **`trades_from_weights`**:从权重派生逐笔→胜率/盈亏比/期望值/持仓时长 | `backtest/trades.py`,接进 `run_experiment`([borrowing ①](borrowing-from-freqtrade.md)) |
-| A2 | ✅ | **`UniverseFilter` 管线**:PIT 成员/流动性/年龄/波动做成可组合过滤链 | `research/universe_pipeline.py`(§7) |
+| A2 | ✅ | **`UniverseFilter` 管线**:PIT 成员/流动性/年龄/波动做成可组合过滤链 | `data/universe_pipeline.py`(§7) |
 | A3 | ✅ | **深 `Feature` 模块**:集中 zscore/rank/neutralize/lag,因果内建 | `alpha/features.py`([候选 2](advanced.md)) |
 | A4 | ✅ | **接上 `registry`**:加新源=注册一行 | `default_source_for` 走注册表([候选 4](advanced.md)) |
 | A5 | ✅ | **`Model` 缝**:IC 加权/ridge 做成适配器,预测仍过闸门 | `model/combine.py`(§11) |
@@ -351,5 +351,5 @@ flowchart LR
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** 本页已按 2026-07-19 对账:`LiveEngine` / `protections` / `registry` 为**现状**,非常驻 Worker 仍薄
-- **源码:** [`execution/engine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) · [`execution/protections.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/protections.py) · [`research/universe_pipeline.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/universe_pipeline.py)
+- **源码:** [`execution/engine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) · [`execution/protections.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/protections.py) · [`data/universe_pipeline.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/universe_pipeline.py)
 - **外部:** freqtrade GitHub `freqtrade/plugins/protections`
