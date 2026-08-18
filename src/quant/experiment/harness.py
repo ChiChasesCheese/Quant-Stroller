@@ -14,6 +14,7 @@ under-charge the old ``SameFamilyParallelError`` guardrail used to refuse outrig
 from __future__ import annotations
 
 import math
+import sys
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -25,7 +26,7 @@ import pandas as pd
 from quant.backtest.engine import BacktestEngine, SignalFn, VectorEngine
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
-from quant.config import market_config
+from quant.config import PROJECT_ROOT, market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
 from quant.core.financing import FinancingCharge, financing_charge
@@ -81,6 +82,40 @@ _DEFAULT_ENGINE: BacktestEngine = VectorEngine()
 #: appends the named market's own enforcement after the caller's (qs-e1nu.2) — so a caller who
 #: wants two shaping steps should not have to hand-compose them (and get the order wrong).
 ConstructArg = ConstructFn | Sequence[ConstructFn] | None
+
+
+def _resolve_source_script() -> str | None:
+    """Best-effort path of the top-level script that called :func:`run_experiment`, relative to
+    the repo root (qs-6yyk.25).
+
+    The clutter audit (R5/R6) found that NOTHING in the ledger row ties a verdict back to the
+    script that produced it — 33 research scripts survived only because their ``exp_id``/
+    ``family`` string literals happened to still be grep-able in ``research/**/*.py``. That is
+    a fragile, manual reconstruction; this makes the link automatic and queryable.
+
+    Prefers ``__main__.__file__`` (set for both ``python foo.py`` and ``python -m pkg.mod``);
+    falls back to ``sys.argv[0]``. **Under pytest this is never the individual test file** —
+    Python does not expose the running test module as ``__main__``; the value pytest's own
+    entry point resolves to. Measured (qs-6yyk.25, pinned in
+    ``tests/experiment/test_ledger_source_script.py``): whether that lands as a repo-relative
+    path or ``None`` depends on where the interpreter's ``bin/pytest`` console script lives —
+    inside the checkout's own ``.venv`` (the common case: ``uv run pytest``) it resolves to
+    something like ``.venv/bin/pytest``; from a global/outside-repo interpreter it resolves to
+    ``None`` (outside :data:`quant.config.PROJECT_ROOT`). Neither is a research script, but
+    that is honest — a stack-walking guess at "the test file that called this" would attribute
+    rows to whichever caller ran first, which is not meaningfully more honest.
+    """
+    import __main__
+
+    candidate: str | None = getattr(__main__, "__file__", None)
+    if not candidate and sys.argv and sys.argv[0]:
+        candidate = sys.argv[0]
+    if not candidate:
+        return None
+    try:
+        return str(Path(candidate).resolve().relative_to(PROJECT_ROOT))
+    except ValueError:
+        return None  # outside the repo (installed console script, frozen build, ...)
 
 
 def _normalize_construct(construct: ConstructArg) -> ConstructFn | None:
@@ -761,6 +796,7 @@ def finish_experiment(
     ledger_root: Path,
     use_ledger_trials: bool = True,
     notify: NotificationManager | None = None,
+    source_script: str | None = None,
 ) -> ExperimentResult:
     """Stage B (qs-u201): family_history charge, DSR/net-gain gate, ledger write.
 
@@ -773,6 +809,12 @@ def finish_experiment(
     need parallelism (``quant.experiment.alpha_queue.run_queue``) run
     :func:`precompute_experiment` in a worker pool and then call THIS function from the main
     process, one candidate at a time, in the batch's declared order.
+
+    ``source_script`` (qs-6yyk.25): the repo-relative path of the top-level script attributed
+    to this run, or ``None`` — see :func:`_resolve_source_script`. Only :func:`run_experiment`
+    fills this in automatically; callers that split the stages themselves (``run_queue``) get
+    ``None`` unless they pass it explicitly, since a batch runner's "caller script" is a
+    judgment call this function should not make on their behalf.
     """
     exp_id = pre.exp_id
     family = pre.family
@@ -872,6 +914,10 @@ def finish_experiment(
     ledger_row: dict[str, Any] = {
         "exp_id": exp_id,
         "family": family,
+        # qs-6yyk.25: which script produced this row, or None when not attributable — see
+        # _resolve_source_script. Schema-tolerant (union_by_name), so pre-existing rows read
+        # NULL here, same pattern as turnover_ann/ts_* above.
+        "source_script": source_script,
         "stack": pre.stack,
         "arm": pre.arm,
         "overlay_claim": pre.overlay_claim,
@@ -1074,5 +1120,9 @@ def run_experiment(
         target_events=target_events,
     )
     return finish_experiment(
-        pre, ledger_root=ledger_root, use_ledger_trials=use_ledger_trials, notify=notify
+        pre,
+        ledger_root=ledger_root,
+        use_ledger_trials=use_ledger_trials,
+        notify=notify,
+        source_script=_resolve_source_script(),
     )
