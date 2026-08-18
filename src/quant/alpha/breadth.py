@@ -13,9 +13,6 @@ signals (the Citadel / WorldQuant breadth philosophy). Three pieces:
 
 This is the *theoretical* decomposition; the *realized* tracking-error IR lives in
 ``backtest.benchmark.information_ratio``.
-
-Formerly ``quant.alpha.breadth`` — moved out of ``src/`` in qs-6yyk.13 (0 src importers, only
-consumer is ``research/grinold_pipeline_e2e.py``, no ledger family).
 """
 
 from __future__ import annotations

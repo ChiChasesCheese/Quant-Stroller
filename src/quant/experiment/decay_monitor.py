@@ -10,7 +10,7 @@ web 健康条 / notify **共享同一判决**。
 
 边界(**零新数学**,只组合现有函数):
 
-- 不重写信号衰减物理(``research.grinold_decay``,qs-6yyk.13 迁出 src);本模块是 **book 健康**。
+- 不重写 ``alpha.decay``(那是信号物理);本模块是 **book 健康**。
 - 不把 capacity(F4) 变成杀闸(propshop:capacity 只报上界)。
 - 不在 monitor 里拉 ``DataSource`` / 跑回测——调用方喂 Series。
 

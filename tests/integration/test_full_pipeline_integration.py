@@ -15,6 +15,9 @@ import math
 import numpy as np
 import pandas as pd
 
+from quant.alpha.breadth import information_coefficient
+from quant.alpha.decay import half_life
+from quant.alpha.forecast import grinold_forecast
 from quant.alpha.orthogonalize import symmetric_orthogonalize
 from quant.backtest.turnover import cost_drag, portfolio_turnover
 from quant.experiment.splits import (
@@ -36,9 +39,6 @@ from quant.portfolio.construction import (
 )
 from quant.portfolio.covariance import factor_model_covariance, portfolio_vol
 from quant.portfolio.kelly import kelly_weights
-from research.grinold_breadth import information_coefficient
-from research.grinold_decay import half_life
-from research.grinold_forecast import grinold_forecast
 
 
 def _factor_world() -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:

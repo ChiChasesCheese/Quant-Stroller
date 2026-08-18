@@ -6,13 +6,10 @@ refined forecast of residual return is
     alpha_i = vol_i · IC · z_i
 
 where ``z`` is the cross-sectionally standardized signal (unit dispersion), ``IC`` the
-forecasting skill (see :func:`research.grinold_breadth.information_coefficient`), and ``vol`` the
+forecasting skill (see :func:`quant.alpha.breadth.information_coefficient`), and ``vol`` the
 asset's volatility. It is the bridge from a raw score to a return forecast a mean-variance or
 Kelly optimizer can consume: skill (IC) and volatility scale the bet, the standardized score
 sets the cross-sectional tilt. With ``IC = 0`` the forecast is flat — no skill, no view.
-
-Formerly ``quant.alpha.forecast`` — moved out of ``src/`` in qs-6yyk.13 (0 src importers, only
-consumer is ``research/grinold_pipeline_e2e.py``, no ledger family).
 """
 
 from __future__ import annotations

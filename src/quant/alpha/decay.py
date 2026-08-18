@@ -15,9 +15,6 @@ own one-period lag to get the persistence ``rho``, then
 
 Both are defined for a persistent signal (``0 < rho < 1``); a non-mean-reverting series
 (``rho >= 1``, e.g. a random walk) or a constant one has no finite half-life (``inf``, speed 0).
-
-Formerly ``quant.alpha.decay`` — moved out of ``src/`` in qs-6yyk.13 (0 src importers, only
-consumer is ``research/grinold_pipeline_e2e.py``, no ledger family).
 """
 
 from __future__ import annotations
@@ -27,7 +24,7 @@ from collections.abc import Sequence
 import numpy as np
 import pandas as pd
 
-from research.grinold_breadth import information_coefficient
+from quant.alpha.breadth import information_coefficient
 
 _EPS = 1e-12
 

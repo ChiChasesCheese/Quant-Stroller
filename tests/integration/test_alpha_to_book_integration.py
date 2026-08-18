@@ -22,6 +22,11 @@ import math
 import numpy as np
 import pandas as pd
 
+from quant.alpha.breadth import (
+    fundamental_law,
+    information_coefficient,
+    transfer_coefficient,
+)
 from quant.experiment.splits import combinatorial_purged_split, n_backtest_paths
 from quant.experiment.stats import haircut_sharpe, minimum_backtest_length
 from quant.portfolio.construction import (
@@ -33,11 +38,6 @@ from quant.portfolio.construction import (
 )
 from quant.portfolio.covariance import sample_cov
 from quant.portfolio.kelly import kelly_growth_rate, kelly_weights
-from research.grinold_breadth import (
-    fundamental_law,
-    information_coefficient,
-    transfer_coefficient,
-)
 
 
 def _skillful_panel() -> tuple[pd.DataFrame, pd.DataFrame]:

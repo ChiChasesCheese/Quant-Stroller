@@ -1,6 +1,6 @@
 """Book turnover and its cost drag — the cost side of the capacity / decay tradeoff.
 
-A fast-decaying signal (see :func:`research.grinold_decay.ic_decay_profile`) has to be re-traded
+A fast-decaying signal (see :func:`quant.alpha.decay.ic_decay_profile`) has to be re-traded
 often, and turnover times the per-unit cost is the drag that eats the edge — the reason elite
 shops prize signals whose returns scale with volatility rather than turnover. This module
 quantifies that side of the tradeoff:

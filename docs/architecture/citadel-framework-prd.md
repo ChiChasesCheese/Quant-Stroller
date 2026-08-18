@@ -77,7 +77,7 @@
 - **B1** `rolling_sharpe_weights`（因果 lag-1，Sharpe≤0 → 0 资本）
 - **B2** `correlation_penalty` + `allocate(decorrelate=True)`
 - **B3** `allocate(...)` → `AllocationResult`
-- **B4** 广度可观测：`research.grinold_breadth`（关闭 G5；qs-6yyk.13 迁出 src，0 src 消费方，仍由 `tests/integration/test_alpha_to_book_integration.py` 钉死）
+- **B4** 广度可观测：`quant.alpha.breadth`（关闭 G5）
 
 ### EPIC C — 书 → 闸门 · 已交付
 
@@ -103,7 +103,7 @@
 - **验证：** CPCV、`breakeven_sharpe` / `max_trials` / `minimum_backtest_length`、`haircut_sharpe`
 - **入口：** `quant book` CLI；集成测 `tests/integration/test_alpha_to_book_integration.py`
 
-实现模块（tests-as-spec）：`research.grinold_breadth` · `portfolio.allocation` · `portfolio.construction` · `portfolio.kelly` · `portfolio.dynamic_trading` · `portfolio.factor_risk` · `portfolio.risk_metrics` · `experiment.book` · `experiment.reconcile` · `experiment.stats` · `experiment.splits` · `backtest.regime.stress_report` · `execution.optimal_execution`。
+实现模块（tests-as-spec）：`quant.alpha.breadth` · `portfolio.allocation` · `portfolio.construction` · `portfolio.kelly` · `portfolio.dynamic_trading` · `portfolio.factor_risk` · `portfolio.risk_metrics` · `experiment.book` · `experiment.reconcile` · `experiment.stats` · `experiment.splits` · `backtest.regime.stress_report` · `execution.optimal_execution`。
 
 ## 7. 非目标
 

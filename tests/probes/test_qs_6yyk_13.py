@@ -1,25 +1,31 @@
 """小研究包迁出 src(qs-6yyk.13,收缩 epic qs-6yyk)。
 
-三组迁移,共同证据: 0 个 src 消费方(除下述例外),ledger/审计已裁决(REJECT 或无 family)。
+范围收窄(用户新判据,2026-08-18):静态「零 importer」不等于「没用」——agent 常临场用工具
+取结果、不留档式 import,收缩只准删 RETIRED / OUTDATED / DUPLICATE,工具箱模块不迁出
+``quant.*`` 命名空间。因此本票最终只做两组迁移:
 
 * ``quant.sit``(876 LOC,7 文件): 唯一消费方 ``research/sit_reproduction/reproduce.py``;
-  ledger family ``sit`` 3 REJECT;``rg -l "import torch" src/quant`` 只命中 sit/*。迁到
-  ``research/sit_reproduction/sit/``(仍是包,供 ``reproduce.py`` 相对导入)。
+  ledger family ``sit`` 3 REJECT(REJECT 复现包,而非工具箱)。``rg -l "import torch"
+  src/quant`` 只命中 sit/*。迁到 ``research/sit_reproduction/sit/``(仍是包,供
+  ``reproduce.py`` 相对导入)。
 * ``quant.sentiment``(126 LOC): 0 src 消费方,自身 ``from quant.macro.indicators import
-  rolling_z``。4 个纯函数并入 ``quant.macro.indicators``,包删除。
-* Grinold 四模块 ``quant.alpha.{decay,orthogonalize,breadth,forecast}``(287 LOC):审计原判
-  0 src 消费方,但复核发现 ``quant.alpha.orthogonalize.gram_schmidt_orthogonalize`` 有一个
-  真实 src 消费方(``quant.alpha.earnings_preannouncement_v2``,非 docstring)—— **因此
-  orthogonalize.py 不迁,只迁 decay/breadth/forecast** 三个(至 research/grinold_*.py,扁平,
-  research/README 的代码区约定)。``backtest/turnover.py`` 里的 3 处提及确认是 docstring。
+  rolling_z``——4 个纯函数与其目标模块本就是同一族(去重,而非"没用"),并入
+  ``quant.macro.indicators``,包删除。
 
-这是收尾探针,不是 bug 探针: 同一 PR 内先红后绿,不带 xfail —— 永久回归守卫(有人再把这些
-模块加回 src 会立刻红)。
+Grinold 四模块 ``quant.alpha.{decay,orthogonalize,breadth,forecast}``(287 LOC)**回退**:
+最初审计判定 0 src 消费方(把 ``orthogonalize`` 也算了进去,后来发现
+``gram_schmidt_orthogonalize`` 有真实 src 消费方 ``quant.alpha.earnings_preannouncement_v2``,
+未迁);但 decay/breadth/forecast 属于研究工具箱(信号衰减/广度定律/Grinold 精化规则),
+按新判据不因静态零 importer 而迁出——原样留在 ``quant.alpha``,不做任何改动。
+
+这是收尾探针,不是 bug 探针: 同一 PR 内先红后绿,不带 xfail —— 永久回归守卫(有人再把
+sit/sentiment 加回 src,或把 Grinold 四模块误迁出 src,会立刻红)。
 
 阳性对照钉住「探针测的是这些模块,不是拼写」: ``quant.macro.overlay``(VRP regime 门,唯一
-PASS 行)、``quant.model.ensemble``(5 src 消费方)、``quant.alpha.orthogonalize``(真实
-src 消费方)、``quant.data.sentiment``(另一个同名前缀但不同的包,数据层,不在本票范围)
-均须仍可 import;merged 后的 4 个 sentiment 函数名须已出现在 ``quant.macro.indicators``。
+PASS 行)、``quant.model.ensemble``(5 src 消费方)、``quant.data.sentiment``(另一个同名
+前缀但不同的包,数据层,不在本票范围)均须仍可 import;merged 后的 4 个 sentiment 函数名
+须已出现在 ``quant.macro.indicators``;Grinold 四模块(含 ``orthogonalize``)须仍在
+``quant.alpha`` 且 ``__all__`` 未变。
 """
 
 from __future__ import annotations
@@ -77,17 +83,24 @@ def test_macro_indicators_rolling_z_still_importable_positive_control() -> None:
     assert callable(rolling_z)
 
 
-# --- Grinold four: decay / breadth / forecast move, orthogonalize stays ----------------
+# --- Grinold four: reverted to src, positive controls only -----------------------------
 
 
 @pytest.mark.parametrize(
-    "module", ["quant.alpha.decay", "quant.alpha.breadth", "quant.alpha.forecast"]
+    "module",
+    [
+        "quant.alpha.decay",
+        "quant.alpha.breadth",
+        "quant.alpha.forecast",
+        "quant.alpha.orthogonalize",
+    ],
 )
-def test_moved_grinold_modules_are_gone_from_src(module: str) -> None:
-    assert find_spec(module) is None, f"{module} 应已迁出 src(0 src 消费方,无 ledger family)"
+def test_grinold_modules_stay_in_src_positive_control(module: str) -> None:
+    """工具箱模块不因静态零 importer 迁出 quant.* 命名空间(用户判据,2026-08-18)。"""
+    assert find_spec(module) is not None, f"{module} 应仍在 src(工具箱,不是 RETIRED/OUTDATED)"
 
 
-def test_grinold_alpha_dunder_all_shrinks() -> None:
+def test_grinold_alpha_dunder_all_is_unchanged() -> None:
     import quant.alpha as alpha
 
     for name in (
@@ -98,27 +111,21 @@ def test_grinold_alpha_dunder_all_shrinks() -> None:
         "fundamental_law",
         "transfer_coefficient",
         "grinold_forecast",
+        "gram_schmidt_orthogonalize",
+        "symmetric_orthogonalize",
     ):
-        assert name not in alpha.__all__, f"{name} 的再导出应已从 quant.alpha.__all__ 移除"
-        assert not hasattr(alpha, name)
+        assert name in alpha.__all__, f"{name} 的再导出应仍在 quant.alpha.__all__"
+        assert callable(getattr(alpha, name))
 
 
-def test_grinold_research_home_exists() -> None:
+def test_no_grinold_research_home_leftover() -> None:
+    """Grinold 四模块的 research/ 副本(此前迁移的产物)必须已清理,不留 orphan 文件。"""
     for stem in ("grinold_decay", "grinold_breadth", "grinold_forecast"):
-        assert (REPO / "research" / f"{stem}.py").exists()
+        assert not (REPO / "research" / f"{stem}.py").exists()
 
 
-def test_orthogonalize_stays_in_src_positive_control() -> None:
-    """orthogonalize.py 不迁:gram_schmidt_orthogonalize 有真实 src 消费方(非 docstring)。"""
-    assert find_spec("quant.alpha.orthogonalize") is not None
-
-    from quant.alpha import gram_schmidt_orthogonalize, symmetric_orthogonalize
-
-    assert callable(gram_schmidt_orthogonalize)
-    assert callable(symmetric_orthogonalize)
-
-    # earnings_preannouncement_v2 must still import & call it — the real consumer that
-    # blocks the move.
+def test_earnings_preannouncement_v2_still_imports_orthogonalize_from_src() -> None:
+    """真实消费方(orthogonalize 不迁的原因)必须仍走 quant.alpha.orthogonalize。"""
     text = (REPO / "src" / "quant" / "alpha" / "earnings_preannouncement_v2.py").read_text(
         encoding="utf-8"
     )
