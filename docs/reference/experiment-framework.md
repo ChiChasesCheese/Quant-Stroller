@@ -51,6 +51,16 @@ DSR/net-gain 闸、`crowding_warn`、tearsheet、落 ledger,串行、廉价)。�
 相同(此前并行会读到空/旧 ledger,少计 `n_trials`、且不可复现——PR #558 的
 `SameFamilyParallelError` 止血护栏因此不再需要触发,类保留但不再被构造)。
 
+**script↔判决的关联不再只靠字面量反查(qs-6yyk.25)**:`run_experiment` 现在把调用方脚本
+自动写进 ledger 行的 `source_script`(`__main__.__file__`/`sys.argv[0]` 相对仓根解析,解不出
+或不在仓内时为 `None`)——此前**没有任何一列**记录「这行是哪个脚本产出的」,反查只能靠
+`exp_id`/`family` 字面量在 `research/**/*.py` 里 grep,一次清杂审计的 33 个脚本仅靠这条
+脆弱链路才保住 attribution。段 B `finish_experiment` 新增可选形参 `source_script=`
+(schema-tolerant,老行读 `NULL`);只有 `run_experiment` 自动填——直接调用 `finish_experiment`
+的批跑路径(`alpha_queue.run_queue`)默认为 `None`,除非显式传入,因为「批跑的调用方脚本是
+谁」不该由这个函数替调用方猜。一次性回填脚本见 `scripts/backfill_ledger_source_script.py`
+(AST 匹配 `family`/`exp_id` 字面量,存量 449 行里 251 填上、36 歧义、162 未匹配)。
+
 **评分区间恒入账(qs-qqk)**:`purged_embargo_split` 的测试折按设计只铺后半段,所以
 **面板跨度 ≠ 评分跨度**(2004→2026 的面板,OOS 实为 2015→2026)。`run_experiment` 现在无条件
 把 `oos_start` / `oos_end` / `oos_n_bars` 写进 ledger 行和 `detail["oos_coverage"]`;声明了
