@@ -56,6 +56,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -63,7 +64,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.earnings_preannouncement_tail import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "podF2_preannounce_neutral"))
+
+from earnings_preannouncement_tail import (
     apply_drawdown_guard,
     apply_position_stop,
     apply_regime_gate,
@@ -73,12 +77,13 @@ from quant.alpha.earnings_preannouncement_tail import (
     confirmed_surprise,
     market_index,
 )
-from quant.alpha.earnings_preannouncement_v2 import (
+from earnings_preannouncement_v2 import (
     big_surprise_panel,
     preannounce_panel,
     preannounce_surprise,
     xs_weights,
 )
+
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.core.market_structure import ConstructFn, MarketStructure

@@ -31,11 +31,17 @@ truncation-invariance tests and by the harness's ``truncation_invariance_gate`` 
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from quant.alpha.fundamental_events import pit_event_panel
-from quant.alpha.orthogonalize import gram_schmidt_orthogonalize
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_shared"))
+sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
+
+from fundamental_events import pit_event_panel
+from orthogonalize import gram_schmidt_orthogonalize
 
 # Minimal columns of the fornax fin_forecast frame. ``pub_date`` is the PIT instant; ``end_date``
 # (the report PERIOD) is deliberately never read — reading it would back-fill history from the future.

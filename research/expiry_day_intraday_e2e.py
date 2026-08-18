@@ -17,11 +17,15 @@ from __future__ import annotations
 
 import json
 import os
+import sys
 from pathlib import Path
 
 import pandas as pd
 
-from quant.alpha.expiry_calendar import expiry_days
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from expiry_calendar import expiry_days
+
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 

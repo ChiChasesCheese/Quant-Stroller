@@ -53,8 +53,11 @@ from pathlib import Path
 
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from net_share_issuance import net_issuance_score
+
 from quant.alpha.cross_section import momentum_score
-from quant.alpha.net_share_issuance import net_issuance_score
 from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.data.fundamentals.bulk import (

@@ -60,6 +60,7 @@ import pandas as pd
 # Sibling research scripts import each other by module name (the top_overlay_e2e precedent),
 # so the script's own directory has to be importable before the import below runs.
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
 
 from ipo_first_month_e2e import (
     AUM,
@@ -130,7 +131,7 @@ def features(bundle: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
     panels give ~12 names per date, which is what the estimators below need. Every value
     is still strictly causal: at age ``a`` it reads the offer price and bars up to ``a``.
     """
-    from quant.alpha.ipo_event import discount_to_offer, drift, pop, turnover_decay
+    from ipo_event import discount_to_offer, drift, pop, turnover_decay
 
     close, age = bundle["close"], bundle["age"]
     high, low, volume = bundle["high"], bundle["low"], bundle["volume"]

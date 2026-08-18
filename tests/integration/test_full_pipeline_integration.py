@@ -6,6 +6,11 @@ factor-model covariance is accepted everywhere a covariance is, and that grinold
 the sizers — and to surface contract mismatches the unit tests don't reach.
 
 Deterministic, network-free; runs in the normal suite.
+
+**2026-08 (qs-6yyk.12):** ``orthogonalize`` moved ``quant.alpha.orthogonalize`` ->
+``research/orthogonalize.py`` — it had no remaining ``src`` consumer once the last REJECTed pod
+factor that used it (``earnings_preannouncement_v2``) moved out too. The composition this file
+proves is unchanged; only the import path is.
 """
 
 from __future__ import annotations
@@ -18,7 +23,6 @@ import pandas as pd
 from quant.alpha.breadth import information_coefficient
 from quant.alpha.decay import half_life
 from quant.alpha.forecast import grinold_forecast
-from quant.alpha.orthogonalize import symmetric_orthogonalize
 from quant.backtest.turnover import cost_drag, portfolio_turnover
 from quant.experiment.splits import (
     combinatorial_purged_split,
@@ -39,6 +43,7 @@ from quant.portfolio.construction import (
 )
 from quant.portfolio.covariance import factor_model_covariance, portfolio_vol
 from quant.portfolio.kelly import kelly_weights
+from research.orthogonalize import symmetric_orthogonalize
 
 
 def _factor_world() -> tuple[pd.DataFrame, pd.DataFrame, np.ndarray]:

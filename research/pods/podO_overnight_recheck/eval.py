@@ -68,6 +68,7 @@ from __future__ import annotations
 import argparse
 import json
 import subprocess
+import sys
 from datetime import UTC, datetime
 from io import StringIO
 from itertools import pairwise
@@ -77,7 +78,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.overnight_execution import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from overnight_execution import (
     SHAPES,
     ExecutionShape,
     adjustment_audit,
@@ -87,6 +90,7 @@ from quant.alpha.overnight_execution import (
     session_returns,
     shape_book,
 )
+
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import cost_bps

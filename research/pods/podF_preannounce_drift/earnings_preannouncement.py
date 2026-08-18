@@ -20,10 +20,16 @@ seen on *d-1*.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import pandas as pd
 
 from quant.alpha.base import Factor
-from quant.alpha.fundamental_events import pit_event_panel
+
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_shared"))
+
+from fundamental_events import pit_event_panel
 
 # Minimal columns of the fornax fin_forecast frame this module reads. ``pub_date`` is the PIT
 # instant (announcement day); ``end_date`` (report period) is deliberately NOT used — reading it

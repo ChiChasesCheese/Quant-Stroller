@@ -30,6 +30,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections.abc import Callable
 from pathlib import Path
 from typing import Any
@@ -37,7 +38,10 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.index_reconstitution import index_flow_signal, membership_panel
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from index_reconstitution import index_flow_signal, membership_panel
+
 from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.backtest.regime import regime_breakdown

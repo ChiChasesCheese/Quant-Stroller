@@ -115,7 +115,7 @@ excess-over-EW **1.054**、2× 成本 **0.865**、参数稳定,**唯一血栓是
 **这条线就此封存。** 翻案的触发条件必须是**新机制**(例如接入真实分析师预期修正数据、或把
 `confirm_entry` 换成能同时保留漂移的构造),而不是"再试一个尾部层"。
 
-代码:`research/pods/podL_preannounce_tail/`、`src/quant/alpha/earnings_preannouncement_tail.py`;
+代码:`research/pods/podL_preannounce_tail/`(含 `earnings_preannouncement_tail.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);
 收据 `results_cn_preannounce.json`。
 
 ## 延伸

@@ -61,13 +61,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.cn_lockup_supply import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cn_lockup_supply import (
     annualized_turnover,
     avoid_screen_weights,
     avoid_spread_weights,
@@ -81,6 +84,7 @@ from quant.alpha.cn_lockup_supply import (
     unlock_matrix,
     window_pressure,
 )
+
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.data.cn_ashare import (

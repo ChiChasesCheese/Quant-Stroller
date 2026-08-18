@@ -11,7 +11,11 @@
 #   qs-5aq  DONE — GateResult(+Severity) sank to core.audit (#410); ignore removed.
 #   qs-8sq  DONE — SignalFn + purged_embargo_split sank to core.research (#421); ignores removed.
 #   qs-2ql  DONE — trades_from_weights sank to portfolio.core; ignores removed.
-# Pre-existing FAS edges below (config_markets/data/macro, alpha↔risk) are also
+#   qs-6yyk.12 DONE — quant.alpha.margin_flow -> quant.risk.neutralize ignore removed: the
+#     module moved to research/pods/podD_margin_flow/margin_flow.py (REJECTed pod factor, no
+#     src consumer left), so the edge no longer exists in src at all (helps qs-e1nu.12's
+#     alpha<->risk FAS cycle — one edge gone for free).
+# Pre-existing FAS edges below (config_markets/data/macro) are also
 # shrink-only — do not add new ignores without a ticket.
 
 [importlinter]
@@ -136,7 +140,6 @@ ancestors =
 depth = 0
 ignore_imports =
     # Pre-existing FAS (shrink-only; not epic qs-9i7 children yet).
-    quant.alpha.margin_flow -> quant.risk.neutralize
     quant.config_markets -> quant.data.ingest
     quant.data.options.signals -> quant.macro.overlay
     quant.data.options.signals -> quant.macro.indicators

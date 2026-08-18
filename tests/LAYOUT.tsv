@@ -20,7 +20,6 @@ alpha	test_breadth_law.py
 alpha	test_cn_pead_book.py
 alpha	test_cross_section.py
 alpha	test_crossasset.py
-alpha	test_directional_change.py
 alpha	test_features.py
 alpha	test_field_catalog.py
 alpha	test_formulaic.py
@@ -29,9 +28,7 @@ alpha	test_guidance_provider.py
 alpha	test_ic_decay_profile.py
 alpha	test_idiosyncratic_study.py
 alpha	test_indicators_smoke.py
-alpha	test_intraday_alpha.py
 alpha	test_margin_billboard_providers.py
-alpha	test_orthogonalize.py
 alpha	test_overnight_anomaly.py
 alpha	test_rolling_alpha_blend.py
 alpha	test_smallcap.py
@@ -89,7 +86,6 @@ data	test_edgar_bulk_parse.py
 data	test_factor_jkp_source.py
 data	test_factor_returns_source.py
 data	test_finra_shortdata.py
-data	test_fundamental_events.py
 data	test_fundamentals_base.py
 data	test_fundamentals_edgar.py
 data	test_fundamentals_ingest.py

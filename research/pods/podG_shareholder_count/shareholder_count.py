@@ -28,10 +28,15 @@ and the eval reports residualized vs raw side by side.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
 import numpy as np
 import pandas as pd
 
-from quant.alpha.fundamental_events import pit_event_panel
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "_shared"))
+
+from fundamental_events import pit_event_panel
 
 # jqdata ``finance_extra/holder_num.parquet`` columns we depend on.
 HOLDER_COL = "share_holders"
