@@ -70,7 +70,7 @@ uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODH
 uv run quant macro                   # 宏观数据目录 + 覆盖(--root 的相对路径锚在**仓根**、不随 cwd,qs-e1nu.31)
 uv run quant macro-ingest -s UST3M --start 2004-01-01  # 单序列 cache-first 补数;同样仓根锚定,且这条是**写**路径
 uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
-uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感(社交/抖音源已退休,qs-6yyk.7)
+uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感(小红书/X 社交源已退休,qs-6yyk.7;抖音适配器保留)
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
 uv run quant scout-harvest --include-video  # 同上 + 视频 discovery(catalog 新增 only → triage;逐频道先落 raw 再推进去重,崩溃可重采不丢)
 uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)

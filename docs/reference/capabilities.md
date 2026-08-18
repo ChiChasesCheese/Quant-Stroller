@@ -129,7 +129,7 @@ import(jao4/#575 清单遗漏)已提到模块顶层(qs-6y5a,纯形态迁移,零�
 | `quant eodhd-health` | data warehouse 治理的 cron 半边(`quant.data.archive_health`):按契约审计归档器 `_state` 的新鲜度/完整性/覆盖漂移 + failures,`--apply-repairs` 做幂等修复(删坏 parquet+清 done key 重抓)。摄取归 orchestrator 长跑 |
 | `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(主界面)**:研究台中栏(`/reports/desk` — DecayReport 三字段 + 24h `decay`/`routine` 健康条 + ReportCard)/研究 OS 漏斗(`/reports/research-os` — triage 队列深度 + jungle/`aq_*` 最近跑 + promote 漏斗计数;**只读**,不调用 `promote`/`triage-apply`/`run_queue`)/行情回测与数据健康/因子风险实验室/因子库/Scout 洞见(`load_insights` 读 `research/insights/items/` + legacy 日文件;**只读**——curated `next_action` 与已建 `ticket_id` 展示,建票只走 agent/CLI 的 triage 漏斗)/信号集成优化器/研究记分板/宏观层/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页 |
 | `streamlit run src/quant/app/dashboard.py` | 仪表盘(legacy,迁移前的离线备用界面) |
-| `quant.scout` | 实时 arXiv/GitHub 思路采集(社交/抖音源与 `scout-post` 已退休:146 条 raw idea 中 0 条来自它们,qs-6yyk.7) |
+| `quant.scout` | 实时 arXiv/GitHub 思路采集(小红书/X 社交源与 `scout-post` 已退休:146 条 raw idea 中 0 条来自它,qs-6yyk.7;抖音适配器保留,待 qs-6yyk.26 视频线裁决) |
 | `quant.scout.triage` | 想法漏斗:raw idea 事件日志 + agent 复审 → bd 票/reject(ADR-0005) |
 | `quant.review` | PR 评审回流任意 coding agent(Bugbot ↔ Cloud/本地/fornax) |
 

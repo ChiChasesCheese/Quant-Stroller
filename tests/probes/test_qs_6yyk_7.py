@@ -1,24 +1,25 @@
-"""scout 社交/抖音源已退休(qs-6yyk.7,收缩 epic qs-6yyk)。
+"""scout 社交源(小红书 / X)已退休(qs-6yyk.7,收缩 epic qs-6yyk)。
 
 证据(审计 S2,事件日志聚合):``research/ideas/raw`` 146 条 raw idea → arxiv 124 / github 19 /
-video 3 / **social 0 / douyin 0**。``quant.scout.social``(232 LOC)+ ``quant.scout.douyin``
-(175 LOC)+ CLI ``scout-post`` + ``SocialPost``/``DouyinVideo`` 模型在 src/ 里没有任何
-CLI 之外的消费者;ADR-0005 把 scout 定义为「事件日志 + agent 复审」,不是多源框架 ——
-零转化源退休。
+video 3 / **social 0**。``quant.scout.social``(232 LOC)+ CLI ``scout-post`` + ``SocialPost``
+模型 + ``RawIdea.from_social`` 在 src/ 里没有任何 CLI 之外的消费者;ADR-0005 把 scout 定义为
+「事件日志 + agent 复审」,不是多源框架 —— 零转化源退休。
+
+**抖音适配器刻意保留**(用户裁决):``quant.scout.douyin`` 是视频管线的入口能力(未来研究抖音
+视频算法思路),不是零产出的「源」;它的去留归 qs-6yyk.26 视频线裁决。本探针把它钉成阳性对照。
 
 这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,所以**不带** xfail 标记 ——
 它的角色是永久回归守卫(有人再把 social/douyin 加回来会立刻红)。
 
-阳性对照钉住的是「探针测的是这两个模块,不是 scout 包整体」:arxiv/github 源仍可 import,
-``quant --help`` 仍列出 ``scout`` / ``insights``。视频线(video.py 等)刻意不在本探针范围
-—— 它的去留归 qs-6yyk.26 裁决。
+阳性对照钉住的是「探针测的是 social 这一个模块,不是 scout 包整体」:arxiv/github 源与
+douyin 适配器仍可 import,``quant --help`` 仍列出 ``scout`` / ``insights``。视频线(video.py 等)
+刻意不在本探针范围 —— 它的去留归 qs-6yyk.26 裁决。
 """
 
 from __future__ import annotations
 
 from importlib.util import find_spec
 
-import pytest
 from click.testing import CliRunner
 
 from quant.cli import cli
@@ -30,31 +31,22 @@ def _root_help() -> str:
     return result.output
 
 
-@pytest.mark.parametrize("module", ["quant.scout.social", "quant.scout.douyin"])
-def test_retired_scout_modules_are_gone(module: str) -> None:
-    assert find_spec(module) is None, f"{module} 应已退休(146 条 raw idea 中 0 条来自它)"
+def test_retired_social_module_is_gone() -> None:
+    assert find_spec("quant.scout.social") is None, (
+        "quant.scout.social 应已退休(146 条 raw idea 中 0 条来自它)"
+    )
 
 
-def test_retired_models_are_gone_from_scout_models() -> None:
+def test_retired_social_model_is_gone_from_scout_models() -> None:
     import quant.scout.models as models
 
     assert not hasattr(models, "SocialPost")
-    assert not hasattr(models, "DouyinVideo")
 
 
-def test_scout_package_no_longer_exports_social_or_douyin() -> None:
+def test_scout_package_no_longer_exports_social() -> None:
     import quant.scout as scout
 
-    retired = {
-        "SocialPost",
-        "DouyinVideo",
-        "DouyinClient",
-        "douyin_transcript",
-        "download_images",
-        "fetch_post",
-        "fetch_x_post",
-        "fetch_xhs_note",
-    }
+    retired = {"SocialPost", "download_images", "fetch_post", "fetch_x_post", "fetch_xhs_note"}
     assert retired.isdisjoint(scout.__all__)
     assert not any(hasattr(scout, name) for name in retired)
 
@@ -74,6 +66,21 @@ def test_surviving_scout_sources_still_importable_positive_control() -> None:
     assert callable(arxiv_recent) and callable(github_search)
     assert ArxivPaper is not None and GitHubRepo is not None
     assert hasattr(RawIdea, "from_arxiv") and hasattr(RawIdea, "from_repo")
+
+
+def test_douyin_adapter_is_kept_positive_control() -> None:
+    """用户裁决:抖音适配器是视频管线入口能力,保留(去留归 qs-6yyk.26)。
+
+    与 social 同一次收缩审计里出现、却走向相反 —— 正好证明探针测的是「哪个模块」,
+    不是「scout 包里所有非 arxiv/github 的东西」。
+    """
+    assert find_spec("quant.scout.douyin") is not None
+
+    from quant.scout import DouyinClient, DouyinVideo, douyin_transcript
+    from quant.scout.models import DouyinVideo as ModelDouyinVideo
+
+    assert DouyinVideo is ModelDouyinVideo
+    assert callable(douyin_transcript) and DouyinClient is not None
 
 
 def test_surviving_scout_commands_still_in_cli_help_positive_control() -> None:

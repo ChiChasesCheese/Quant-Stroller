@@ -16,8 +16,10 @@ Also exposed as ``quant scout`` / ``quant scout-video`` on the CLI. The video
 fetchers need the optional ``[video]`` extra (yt-dlp + youtube-transcript-api).
 """
 
+from quant.scout.douyin import DouyinClient, douyin_transcript
 from quant.scout.models import (
     ArxivPaper,
+    DouyinVideo,
     GitHubRepo,
     VideoItem,
     VideoTranscript,
@@ -46,6 +48,8 @@ __all__ = [
     "DEFAULT_GITHUB_QUERY",
     "DEFAULT_TRANSCRIPT_LANGUAGES",
     "ArxivPaper",
+    "DouyinClient",
+    "DouyinVideo",
     "GitHubRepo",
     "ScoutDependencyError",
     "ScoutNetworkError",
@@ -55,6 +59,7 @@ __all__ = [
     "VideoTranscript",
     "arxiv_recent",
     "channel_videos",
+    "douyin_transcript",
     "github_repos_from_payload",
     "github_search",
     "scout",
