@@ -23,17 +23,24 @@ _REPO = Path(__file__).resolve().parents[2]
 _RESEARCH = _REPO / "research"
 
 #: 零引用 + 无 sibling 产物 + 无 ledger family/exp_id 字面量 → 删。
+#: 2026-08-18 用户规则收窄:静态「零引用」≠ 未用 —— agent 常临时跑 probe 脚本、不留痕迹;
+#: 只有 RETIRED / OUTDATED / DUPLICATE 才可删,单纯的可复用 probe/tool 脚本不算。
+#: 因此 pm_probe_{favorite,reversal,sweep}(Polymarket 探针)与 xs_exit_overlay_probe(探针)
+#: 从这份名单移出、从 origin/main 原样恢复 —— 见下方 RESTORED_PROBE_TOOLS。
 DELETED_SCRIPTS = (
-    "pm_probe_favorite.py",
-    "pm_probe_reversal.py",
-    "pm_probe_sweep.py",
     "zz1000_positions.py",
     "dryrun_us_momentum.py",
     "xsource_funding_reconcile.py",
     "causal_audit_demo.py",
     "risk_gateway_demo.py",
-    "xs_exit_overlay_probe.py",
     "scoreboard_e2e.py",
+)
+#: 收窄后保留的可复用 probe/tool 脚本 —— 阳性对照:必须原样在 research/ 根下(未删/未归档)。
+RESTORED_PROBE_TOOLS = (
+    "pm_probe_favorite.py",
+    "pm_probe_reversal.py",
+    "pm_probe_sweep.py",
+    "xs_exit_overlay_probe.py",
 )
 #: alpha-jungle 中间产物(无消费者)+ 孤儿 worktree ledger 打包(10 条判决已补入主账后删)。
 DELETED_DATA = (
@@ -116,6 +123,14 @@ def _tracked(rel: str) -> list[str]:
 def test_zero_reference_scripts_are_gone() -> None:
     still = [n for n in DELETED_SCRIPTS if (_RESEARCH / n).exists()]
     assert not still, f"零引用脚本仍在: {still}"
+
+
+def test_restored_probe_tools_are_present() -> None:
+    """阳性对照:收窄后这四个 probe/tool 脚本必须原样在 research/ 根下(未删/未归档)。"""
+    missing = [n for n in RESTORED_PROBE_TOOLS if not (_RESEARCH / n).exists()]
+    assert not missing, f"应保留的 probe/tool 脚本不在: {missing}"
+    archived = [n for n in RESTORED_PROBE_TOOLS if (_RESEARCH / "archive" / n).exists()]
+    assert not archived, f"probe/tool 脚本不该被归档: {archived}"
 
 
 def test_orphan_data_blobs_are_gone() -> None:
