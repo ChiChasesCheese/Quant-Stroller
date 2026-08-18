@@ -3,13 +3,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.strategy.adapter import (
-    portfolio_signal_fn,
-    position_from_signal,
-    strategy_signal_fn,
-)
+from quant.strategy.adapter import position_from_signal, strategy_signal_fn
 from quant.strategy.base import Signal, Strategy
-from quant.strategy.portfolio_base import PortfolioStrategy
 
 
 def _bools(n: int, true_at: list[int]) -> pd.Series:
@@ -123,67 +118,7 @@ def test_strategy_signal_fn_passes_truncation_gate() -> None:
     assert gate.severity is Severity.OK
 
 
-# --- PortfolioStrategy -> SignalFn bridge -------------------------------------------------
-
-
-def _close_panel(n: int = 60, cols: int = 5, seed: int = 0) -> pd.DataFrame:
-    idx = pd.date_range("2021-01-04", periods=n, freq="B", tz="UTC")
-    rng = np.random.default_rng(seed)
-    return pd.DataFrame(
-        100 * np.cumprod(1 + rng.normal(0.0005, 0.02, (n, cols)), axis=0),
-        index=idx,
-        columns=[f"A{i}" for i in range(cols)],
-    )
-
-
-class _TopReturnPortfolio(PortfolioStrategy):
-    """Tiny causal multi-asset strategy: equal-weight the 2 highest trailing-5d-return names."""
-
-    name = "topret"
-
-    def target_weights(self, close: pd.DataFrame) -> pd.DataFrame:
-        r = close.pct_change(5, fill_method=None)
-        top = (r.rank(axis=1, ascending=False) <= 2).astype(float)
-        return top.div(top.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
-
-
-def test_portfolio_signal_fn_returns_target_weights() -> None:
-    close = _close_panel()
-    fn = portfolio_signal_fn(_TopReturnPortfolio())
-    w = fn({"close": close})
-    pd.testing.assert_frame_equal(w, _TopReturnPortfolio().target_weights(close))
-
-
-def test_portfolio_signal_fn_is_causal_under_truncation() -> None:
-    close = _close_panel()
-    fn = portfolio_signal_fn(_TopReturnPortfolio())
-    full = fn({"close": close})
-    trunc = fn({"close": close.iloc[:-5]})
-    pd.testing.assert_frame_equal(full.loc[trunc.index], trunc)
-
-
-def test_portfolio_signal_fn_passes_truncation_gate() -> None:
-    from quant.data.quality import Severity
-    from quant.experiment.gates import truncation_invariance_gate
-
-    fn = portfolio_signal_fn(_TopReturnPortfolio())
-    gate = truncation_invariance_gate(fn, {"close": _close_panel()})
-    assert gate.severity is Severity.OK
-
-
-def test_portfolio_signal_fn_flows_through_run_experiment(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # The whole point: a multi-asset PortfolioStrategy now reaches the four robustness gates,
-    # the same way a single-asset Strategy does via strategy_signal_fn.
-    from quant.experiment.harness import ExperimentResult, run_experiment
-
-    res = run_experiment(
-        portfolio_signal_fn(_TopReturnPortfolio()),
-        {"close": _close_panel(n=400)},
-        family="port",
-        lookback=5,
-        holding=5,
-        n_trials=3,
-        ledger_root=tmp_path,
-    )
-    assert isinstance(res, ExperimentResult)
-    assert res.verdict in {"PASS", "REJECT"}
+# The PortfolioStrategy -> SignalFn bridge (``portfolio_signal_fn``) moved to
+# ``research/strategies/adapter.py`` with the rest of the PortfolioStrategy zoo
+# (qs-6yyk.14) -- research code is untested by convention, so its tests moved with it
+# (deleted here, not mirrored).

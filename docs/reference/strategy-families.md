@@ -85,7 +85,7 @@
 
 ## 8. Bollinger 均值回归(BB-Reversion)已落地
 
-**机制**:价格触下轨(均线 − k×σ)买入、**回到中轨**或满 `max_hold` 退出,赌回归中轨。配 200 日均线 regime 滤波(Connors-Alvarez:只在上升趋势里抄底)。已在 main(PR #1),走 `NautilusEngine` 或经 `strategy_signal_fn` 进 `run_experiment`。
+**机制**:价格触下轨(均线 − k×σ)买入、**回到中轨**或满 `max_hold` 退出,赌回归中轨。配 200 日均线 regime 滤波(Connors-Alvarez:只在上升趋势里抄底)。已在 main(PR #1,REJECT×1 后随策略 zoo 迁 `research/strategies/bb_reversion.py`,见 qs-6yyk.14),走 `NautilusEngine` 或经 `strategy_signal_fn` 进 `run_experiment`。
 
 ---
 

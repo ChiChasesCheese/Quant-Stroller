@@ -88,7 +88,6 @@ CLAUDE/ADR 正典四 ABC:
 | 缝 | 文件 | 说明 |
 |---|---|---|
 | `BarStore` Protocol | `data/storage/base.py` | DuckDB / CSV / Parquet |
-| `PortfolioStrategy` | `strategy/portfolio_base.py` | 横截面 `target_weights` |
 | `BacktestEngine` | `backtest/engine.py` | 默认 `VectorEngine` |
 | `FundamentalSource` | `data/fundamentals/base.py` | EDGAR PIT(适配器数少,底座对) |
 
@@ -148,7 +147,7 @@ flowchart TB
 | 包 | 职责 | 入口 |
 |---|---|---|
 | `alpha/` | 特征/算子/公开库/jungle DSL | `features` · `operators` · `library` |
-| `strategy/` | Strategy / PortfolioStrategy / exits / adapter | `strategy_signal_fn` |
+| `strategy/` | Strategy / exits / adapter(`PortfolioStrategy` 迁 `research/strategies/`,qs-6yyk.14) | `strategy_signal_fn` |
 | `macro/` | 宏观指标 + 降险 overlay | `MacroVolTarget` |
 | `model/` | 弱信号集成 | `ic_weight` / ensemble |
 | `sentiment/` · `sit/` · `factortiming/` | 情绪轴 / 签名 Transformer / 因子择时 | 各包 `__init__` |

@@ -22,7 +22,7 @@ flowchart LR
 |---|---|---|
 | `DataSource` | `data/base.py` | 拉 K 线 → bars |
 | `Factor` | `alpha/base.py` | bars → 一列(浅;新研究多用 features) |
-| `Strategy` / `PortfolioStrategy` | `strategy/base.py` | 信号 → 决策 |
+| `Strategy` | `strategy/base.py` | 信号 → 决策 |
 | `BaseBroker` | `broker/base.py` | 下单/查仓 |
 
 `BarStore` 是存储 Protocol(旁路真缝)。逐缝:[3 · 扩展缝](../architecture/seams.md)。

@@ -41,7 +41,7 @@
 防止重复（在 beads / research-log 之外的补充检查）：
 - `git log --oneline -50` 看主分支已落地什么
 - `git branch -a | grep agent/` 看在跑/未合并的并行工作（分支不会 merge；**记忆在 bd + research-log + ledger**）
-- 已在主分支的 12 个策略：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, sma_crossover, grid, bb_reversion。不要做变体除非修 bug。
+- 已在 `research/strategies/`（未过闸/已 REJECT，src 精简迁出见 qs-6yyk.14）的 11 个策略：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, grid, bb_reversion；`sma_crossover` 仍在 `src/quant/strategy/` 生产路径。不要做变体除非修 bug。
 
 ========== 【CRITICAL — 市场选择纪律】 ==========
 
