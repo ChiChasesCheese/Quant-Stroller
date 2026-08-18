@@ -11,7 +11,7 @@
 ## 白名单(唯一允许 git 跟踪的文件)
 
 被 `docs/research-log.md` / tests 点名的**收据**,`.gitignore` 里逐个 `!` 放行,
-`tests/probes/test_qs_6yyk_11.py` 钉住这份清单与 `git ls-files research/logs` 相等:
+`tests/probes/test_qs_6yyk_11.py` 钉住清理掉的 13 个代码/日志路径不再被跟踪(否定集;新收据只需加 `.gitignore` `!` 行 + 本表):
 
 | 文件 | 引用方 |
 |---|---|
@@ -20,4 +20,6 @@
 | `bond_term_carry_prep_20260809T162754Z.{json,txt}` | `docs/research-log.md` 2026-08-09 |
 | `qs_e1nu7_fornax_equivalence.json` | `tests/probes/test_qs_e1nu_7.py`、`src/quant/data/cn_ashare.py`(生成器 `research/qs_e1nu7_fornax_equivalence.py`) |
 
-新增白名单项 = 同时改 `.gitignore`、本表、探针里的 `LOGS_WHITELIST` 三处;否则默认不提交。
+新增白名单项 = 同时改 `.gitignore`(`!` 行)与本表;否则默认不提交。
+
+2026-08-16 后由别的在途票直推的收据(`charge_sweep_analytic.json`、`synthesis_arm_us.json`、`zz1000_tail_width.json`)已加 `!` 放行,请票主补本表引用方。

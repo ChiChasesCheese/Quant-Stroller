@@ -173,4 +173,7 @@ research/logs/*
 !research/logs/bond_term_carry_prep_20260809T162754Z.json
 !research/logs/bond_term_carry_prep_20260809T162754Z.txt
 !research/logs/qs_e1nu7_fornax_equivalence.json
+!research/logs/charge_sweep_analytic.json
+!research/logs/synthesis_arm_us.json
+!research/logs/zz1000_tail_width.json
 research/fx_replay/clean_fx.npz

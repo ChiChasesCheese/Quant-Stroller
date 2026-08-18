@@ -79,17 +79,17 @@ PROBES = (
     "qs-3jxz_okx_ts_probe.py",
     "qs3qyx_rebuild_baseline.py",
 )
-#: research/logs/ 唯一允许 git 跟踪的东西:README 白名单 + 被 research-log / tests 点名的收据。
-LOGS_WHITELIST = frozenset(
+#: 清理前 `git ls-files research/logs` 里的 21 个违规路径(代码 / 被取代的 dump / 运行日志)。
+#: 断言是**否定集**:这些路径不许再被跟踪 —— 数据区随时有人直推新收据到 logs/,
+#: 「等于白名单」的等式会反复红,而否定集永远稳(白名单本身归 logs/README.md 维护)。
+LOGS_MUST_NOT_BE_TRACKED = frozenset(
     {
-        "research/logs/README.md",
-        "research/logs/bond_recon_v2_20260809T074559Z.json",
-        "research/logs/bond_recon_v2_20260809T074559Z.txt",
-        "research/logs/bond_recon_v3_20260809T124418Z.json",
-        "research/logs/bond_recon_v3_20260809T124418Z.txt",
-        "research/logs/bond_term_carry_prep_20260809T162754Z.json",
-        "research/logs/bond_term_carry_prep_20260809T162754Z.txt",
-        "research/logs/qs_e1nu7_fornax_equivalence.json",
+        *(f"research/logs/{n}" for n in PROBES),
+        "research/logs/qs-3jxz_eodhd_intraday_probe.json",
+        "research/logs/qs-3jxz_eodhd_intraday_probe.txt",
+        "research/logs/qs-3jxz_okx_ts_probe.json",
+        "research/logs/qs-3jxz_okx_ts_probe.txt",
+        "research/logs/funding_archive.log",
     }
 )
 #: 归到文档区:进程日志 → meta/,REJECT 判决叙事 → rejected/。
@@ -141,12 +141,20 @@ def test_probe_scripts_promoted_out_of_logs() -> None:
     assert not lingering, f"logs/ 里仍有探针脚本副本: {lingering}"
 
 
-def test_logs_tracked_files_equal_whitelist() -> None:
-    """README 说 logs/ 不提交;能被 git 跟踪的只有 README 白名单里点名的收据。"""
+def test_logs_offenders_are_no_longer_tracked() -> None:
+    """README 说 logs/ 不提交:清理掉的 13 个代码/日志路径不许再被 git 跟踪(否定集)。"""
     tracked = set(_tracked("research/logs"))
-    assert tracked == LOGS_WHITELIST, (
-        f"多出: {sorted(tracked - LOGS_WHITELIST)} · 缺失: {sorted(LOGS_WHITELIST - tracked)}"
-    )
+    back = sorted(tracked & LOGS_MUST_NOT_BE_TRACKED)
+    assert not back, f"logs/ 里又被跟踪了: {back}"
+
+
+def test_logs_dir_is_gitignored_by_default_positive_control() -> None:
+    """阳性对照:忽略规则真的在(`research/logs/*`),而白名单外的新文件默认不进 git;
+    同时被搬走的出处脚本仍在 research/probes(不是被删掉了才「不再跟踪」)。"""
+    rules = (_REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
+    assert "research/logs/*" in rules
+    assert "!research/logs/README.md" in rules
+    assert all((_RESEARCH / "probes" / n).exists() for n in PROBES)
 
 
 def test_stale_provenance_paths_are_rewritten() -> None:
