@@ -11,7 +11,7 @@ DSR 0.92<0.95 REJECT(试验数累计惩罚)。本轮只跑票面预注册的三�
    主力 = 当日 OI 最大合约;远月 = 到期晚于主力且 OI>0 的全部合约;斜率 =
    sum(OI_i*[(P_i/P_dom - 1)*12/dM_i])/sum(OI_i),>0=contango)。窗口沿用一轮(2016→),
    隔离"定义变化"这一个变量。
-③ tranche:一轮信号月内重叠 tranche 化(quant.portfolio.timing_luck.tranche_weights,
+③ tranche:一轮信号月内重叠 tranche 化(research.portfolio_lab.timing_luck.tranche_weights,
    K=4,offsets=(0,5,10,15)),窗口沿用一轮。timing-luck 消解不消耗额外选择自由度。
 
 纪律:
@@ -31,6 +31,7 @@ import glob
 import json
 import os
 import re
+import sys
 from pathlib import Path
 from typing import Any
 
@@ -43,7 +44,11 @@ from quant.data.quality import Severity, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.experiment.splits import purged_embargo_split
-from quant.portfolio.timing_luck import tranche_weights
+
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))  # make `research.portfolio_lab` importable when run as a script
+
+from research.portfolio_lab.timing_luck import tranche_weights  # noqa: E402
 
 LEDGER = LedgerRoot.canonical()
 OUT_JSON = Path("research/cn_fut_round2_results.json")

@@ -2,8 +2,9 @@
 
 The OU / AR(1) half-life: regress a signal on its own lag, recover the persistence rho, and
 report the half-life (periods for the signal to decay halfway) and the continuous decay rate
-phi = -ln(rho). This closes the loop with the Garleanu-Pedersen trader, whose gp_aim_scale(phi)
-*consumes* exactly this decay rate — slower-decaying (more persistent) signals get more weight.
+phi = -ln(rho). This closes the loop with the Garleanu-Pedersen trader
+(`research.portfolio_lab.dynamic_trading.gp_aim_scale`), whose `phi` argument is exactly this
+decay rate — slower-decaying (more persistent) signals get more weight.
 Verified by recovering the half-life of synthetic AR(1) series with known rho.
 """
 
@@ -15,7 +16,6 @@ import numpy as np
 import pandas as pd
 
 from quant.alpha.decay import half_life, mean_reversion_speed
-from quant.portfolio.dynamic_trading import gp_aim_scale
 
 
 def _ar1(rho: float, n: int = 40000, seed: int = 0) -> pd.Series:
@@ -52,16 +52,6 @@ def test_mean_reversion_speed_is_consistent_with_half_life() -> None:
     phi = mean_reversion_speed(s)
     assert phi > 0.0
     assert abs(half_life(s) - math.log(2) / phi) < 1e-9  # half_life == ln(2)/phi exactly
-
-
-def test_speed_feeds_the_garleanu_pedersen_aim_weight() -> None:
-    # a persistent signal (slow decay, small phi) keeps more aim weight than a fleeting one
-    phi_slow = mean_reversion_speed(_ar1(0.95))
-    phi_fast = mean_reversion_speed(_ar1(0.5))
-    assert phi_slow < phi_fast  # higher rho -> slower decay -> smaller phi
-    w_slow = gp_aim_scale(phi_slow, gamma=0.5, lam=2.0, rho=0.05)
-    w_fast = gp_aim_scale(phi_fast, gamma=0.5, lam=2.0, rho=0.05)
-    assert w_slow > w_fast  # the persistent signal is traded more aggressively
 
 
 def test_constant_signal_does_not_crash() -> None:

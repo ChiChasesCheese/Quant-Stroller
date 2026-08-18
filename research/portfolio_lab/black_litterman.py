@@ -6,7 +6,7 @@ fixes both: anchor on the returns the *market* is implicitly forecasting — rev
 cap-weighted book, ``Pi = delta * Sigma * w_mkt`` — then tilt toward your views in proportion to
 their confidence. The posterior expected returns are a precision-weighted blend of prior and
 views, and they feed straight into :func:`quant.portfolio.construction.mean_variance` /
-:func:`quant.portfolio.kelly.kelly_weights`.
+:func:`research.portfolio_lab.kelly.kelly_weights`.
 
 - :func:`implied_equilibrium_returns` — the reverse-optimization prior ``Pi``.
 - :func:`black_litterman` — the posterior mean and its covariance from ``Pi``, the views

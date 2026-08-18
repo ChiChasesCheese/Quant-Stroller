@@ -12,7 +12,6 @@ import numpy as np
 import pandas as pd
 
 from quant.experiment.stats import breakeven_sharpe
-from quant.portfolio.construction import _cluster_var, hierarchical_risk_parity
 from quant.portfolio.factor_risk import factor_exposures
 
 
@@ -21,25 +20,6 @@ def test_breakeven_sharpe_returns_inf_instead_of_crashing_on_tiny_sample() -> No
     # Expected: inf ("no Sharpe clears the gate at this sample"), not an uncaught ValueError.
     assert breakeven_sharpe(1, 2) == float("inf")
     assert breakeven_sharpe(100, 3) == float("inf") or math.isfinite(breakeven_sharpe(100, 3))
-
-
-def test_hrp_survives_a_zero_variance_asset() -> None:
-    # HRP's docstring promises stability on singular inputs; a halted/constant name (zero
-    # variance) must not crash the correlation / inverse-variance steps.
-    cols = ["A", "B", "C"]
-    cov = pd.DataFrame(
-        [[0.04, 0.01, 0.0], [0.01, 0.09, 0.0], [0.0, 0.0, 0.0]], index=cols, columns=cols
-    )
-    w = hierarchical_risk_parity(cov)
-    assert np.isfinite(w.to_numpy()).all()
-    assert abs(w.sum() - 1.0) < 1e-9  # still a valid, fully-invested book
-    assert w["C"] == 0.0  # the degenerate (riskless/halted) name is dropped to zero weight
-
-
-def test_cluster_var_is_finite_with_a_zero_variance_name() -> None:
-    cov = pd.DataFrame([[0.04, 0.0], [0.0, 0.0]], index=["A", "B"], columns=["A", "B"])
-    v = _cluster_var(cov, ["A", "B"])
-    assert math.isfinite(v) and v >= 0.0
 
 
 def test_factor_exposures_r_squared_stays_in_unit_interval_for_constant_returns() -> None:

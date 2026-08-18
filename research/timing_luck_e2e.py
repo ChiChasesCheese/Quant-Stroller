@@ -16,11 +16,15 @@ tranche 取均值,看时点方差被削掉多少。合成数据(种子固定)、
 from __future__ import annotations
 
 import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from quant.portfolio.timing_luck import (
+ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT))  # make `research.portfolio_lab` importable when run as a script
+
+from research.portfolio_lab.timing_luck import (  # noqa: E402
     book_sharpe,
     rebalance_on_offset,
     timing_luck_bandwidth,

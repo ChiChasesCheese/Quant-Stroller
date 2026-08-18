@@ -1,6 +1,5 @@
 alpha	test_alpha.py
 alpha	test_alpha101.py
-alpha	test_alpha_blend.py
 alpha	test_alpha_catalog.py
 alpha	test_alpha_combo.py
 alpha	test_alpha_decay.py
@@ -33,7 +32,6 @@ alpha	test_intraday_alpha.py
 alpha	test_margin_billboard_providers.py
 alpha	test_orthogonalize.py
 alpha	test_overnight_anomaly.py
-alpha	test_rolling_alpha_blend.py
 alpha	test_smallcap.py
 alpha	test_smallcap_xaxis_combo.py
 app	test_app_views.py
@@ -52,7 +50,6 @@ backtest	test_metrics_riskfree.py
 backtest	test_nautilus_engine.py
 backtest	test_regime.py
 backtest	test_report.py
-backtest	test_timing_luck.py
 backtest	test_trades.py
 backtest	test_ulcer.py
 broker	test_broker_adapters.py
@@ -178,7 +175,6 @@ experiment	test_scoreboard.py
 experiment	test_search.py
 experiment	test_stack_dimension.py
 factortiming	test_factor_timing_engine.py
-factortiming	test_gp_dynamic_trading.py
 integration	test_alpha_to_book_integration.py
 integration	test_citadel_book_integration.py
 integration	test_data_misuse_invariants.py
@@ -208,15 +204,10 @@ portfolio	test_allocation.py
 portfolio	test_allocation_decorrelate.py
 portfolio	test_allocation_full_stack.py
 portfolio	test_allocation_relock.py
-portfolio	test_black_litterman.py
 portfolio	test_book.py
 portfolio	test_cap_weights.py
-portfolio	test_construction.py
 portfolio	test_diversification_metrics.py
 portfolio	test_erc_weights.py
-portfolio	test_frontier_portfolios.py
-portfolio	test_hrp.py
-portfolio	test_kelly.py
 portfolio	test_lot_allocate.py
 portfolio	test_market_neutral.py
 portfolio	test_portfolio.py
@@ -242,7 +233,6 @@ risk	test_factor_risk.py
 risk	test_factor_risk_model.py
 risk	test_market_risk.py
 risk	test_risk_attribution.py
-risk	test_risk_budget.py
 risk	test_risk_calibration.py
 risk	test_risk_contributions.py
 risk	test_risk_exposures.py

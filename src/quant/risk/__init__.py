@@ -21,7 +21,6 @@ from quant.risk.factor_model import FactorModel
 from quant.risk.market import market_exposures, risk_config
 from quant.risk.neutralize import factor_neutralize, neutralize_panel
 from quant.risk.optimize import constrained_mean_variance, optimize_portfolio
-from quant.risk.robust import long_only_min_variance, mean_cvar_portfolio, resampled_frontier
 from quant.risk.spanning import SpanningResult, spanning_regression
 from quant.risk.transient import TransientFactor, propose_transient_factor, residual_returns
 
@@ -39,13 +38,10 @@ __all__ = [
     "crisis_spread_multiplier",
     "crisis_spread_tier",
     "factor_neutralize",
-    "long_only_min_variance",
     "market_exposures",
-    "mean_cvar_portfolio",
     "neutralize_panel",
     "optimize_portfolio",
     "propose_transient_factor",
-    "resampled_frontier",
     "residual_returns",
     "risk_config",
     "sector_dummies",

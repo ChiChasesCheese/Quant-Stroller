@@ -1,8 +1,9 @@
 """Import-discipline for the ``trades_from_weights`` foundation seam (qs-2ql).
 
 ``trades_from_weights`` used to live in ``quant.backtest.trades``, but portfolio
-construction (Edge sizing, :func:`quant.portfolio.construction.expectancy_weight`)
-needs the same pure weight→trade transform — importing it created a real
+construction (Edge sizing, formerly ``quant.portfolio.construction.expectancy_weight``,
+now ``research.portfolio_lab.construction_lab.expectancy_weight`` — qs-6yyk.15) needs the
+same pure weight→trade transform — importing it created a real
 ``portfolio.construction -> backtest.trades`` edge. Combined with the pre-existing
 ``backtest.regime -> portfolio.risk_metrics`` edge, that closed a
 ``portfolio ↔ backtest`` cycle. The transform touches no backtest engine/cost
@@ -51,10 +52,16 @@ def test_portfolio_package_never_imports_backtest() -> None:
     assert not offenders, "portfolio must not import backtest:\n" + "\n".join(offenders)
 
 
-def test_construction_imports_portfolio_core_not_backtest_trades() -> None:
+def test_construction_does_not_import_backtest_trades() -> None:
+    """DoD (qs-2ql): construction.py must never re-introduce the portfolio->backtest cycle.
+
+    ``expectancy_weight`` (the only reason construction.py used to need
+    ``trades_from_weights``) moved to ``research/portfolio_lab/construction_lab.py``
+    (qs-6yyk.15), so construction.py no longer imports ``quant.portfolio.core`` either —
+    only the "never backtest.trades" half of the original DoD still applies here.
+    """
     path = PORTFOLIO / "construction.py"
     mods = _imports_of(path)
-    assert "quant.portfolio.core" in mods
     assert not any(m == "quant.backtest.trades" for m in mods)
 
 

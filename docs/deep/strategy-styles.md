@@ -260,6 +260,6 @@ $$\text{ROE} = \underbrace{\frac{\text{净利}}{\text{营收}}}_{\text{利润率
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [playbook](../playbook.md) · [多资产 book](../ideas/multi-asset-book.md) · [能力速查](../reference/capabilities.md)
-  (freqtrade Edge 式"按名字自己的历史胜率/盈亏比 sizing" —— `portfolio.construction.expectancy_weight`,
-  其逐笔交易清单原语 `trades_from_weights` 住在 `portfolio.core`,qs-2ql)
+  (freqtrade Edge 式"按名字自己的历史胜率/盈亏比 sizing" —— `research.portfolio_lab.construction_lab.expectancy_weight`
+  (qs-6yyk.15,0 src 调用方已迁出),其逐笔交易清单原语 `trades_from_weights` 仍住在 `portfolio.core`,qs-2ql)
 - **外部:** Asness et al. 风格溢价综述; Moskowitz-Ooi-Pedersen 时间序列动量

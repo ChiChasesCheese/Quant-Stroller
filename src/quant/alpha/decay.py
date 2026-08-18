@@ -2,8 +2,9 @@
 
 A trading signal mean-reverts: today's value carries less and less information about the
 future the longer you wait. Estimating that decay tells you the optimal holding period and —
-crucially — feeds the Garleanu-Pedersen trader, whose :func:`quant.portfolio.dynamic_trading.gp_aim_scale`
-weights each signal by its decay rate ``phi`` (persistent signals get more aim weight).
+crucially — feeds the Garleanu-Pedersen trader, whose
+:func:`research.portfolio_lab.dynamic_trading.gp_aim_scale` weights each signal by its decay
+rate ``phi`` (persistent signals get more aim weight).
 
 The estimator is the canonical Ornstein-Uhlenbeck / AR(1) half-life: regress the signal on its
 own one-period lag to get the persistence ``rho``, then

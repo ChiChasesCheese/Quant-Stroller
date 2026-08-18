@@ -5,7 +5,7 @@ covariance matrices. No look-ahead: every estimate at date t uses only data <= t
 
 - `covariance`: sample / Ledoit-Wolf shrinkage covariance, portfolio volatility.
 - `construction`: vol-targeting, risk parity, mean-variance, turnover blending, the
-  bounded-weight concentration cap + the bounded-regression alpha blend (static & rolling).
+  bounded-weight concentration cap.
 - `allocation`: the central two-tier risk + dynamic capital-allocation "pod book"
   (`allocate`) — per-pod drawdown stop-out (with `relock` replacement), Sharpe-keyed +
   de-correlated capital, optional F4 capacity upper-bound scale (`apply_capacity_bounds`),
@@ -13,11 +13,11 @@ covariance matrices. No look-ahead: every estimate at date t uses only data <= t
 - `factor_risk`: factor/beta neutralization (`beta_hedge`) — keep the idiosyncratic return —
   plus the factor exposure *budget* cap (`factor_budget_cap` / `factor_budget`): bound
   ``|B'w|`` per factor instead of fully neutralizing.
-- `kelly`: growth-optimal (Kelly) leverage — `f* = Σ⁻¹μ`, fractional Kelly for drawdown
-  control, and the achievable log-growth rate itself.
-- `dynamic_trading`: Garleanu-Pedersen cost-aware trading — the derived trade rate, the
-  alpha-decay aim scaling, and the "aim in front, trade partially" position recursion;
-  plus the multi-asset matrix solution (Riccati trade-rate matrix + matrix aim operator).
+
+The wider optimizer zoo (HRP, min-variance, max-diversification, risk-budget, the
+bounded-regression alpha blend, Black-Litterman, Kelly, Garleanu-Pedersen dynamic trading,
+timing-luck, robust/CVaR optimizers) had 0 src callers beyond this package's own re-exports
+and moved to `research/portfolio_lab/` (qs-6yyk.15).
 """
 
 from quant.portfolio.allocation import (
@@ -41,24 +41,13 @@ from quant.portfolio.attribution import (
     marginal_contribution_report,
     marginal_contribution_summary,
 )
-from quant.portfolio.black_litterman import (
-    BlackLittermanResult,
-    black_litterman,
-    implied_equilibrium_returns,
-)
 from quant.portfolio.construction import (
-    bounded_max_sharpe,
     cap_weights,
     diversification_ratio,
     effective_number_of_bets,
-    hierarchical_risk_parity,
-    maximum_diversification,
     mean_variance,
-    minimum_variance,
-    risk_budget,
     risk_contributions,
     risk_parity,
-    rolling_alpha_blend,
     turnover_blend,
     vol_target,
 )
@@ -67,14 +56,6 @@ from quant.portfolio.covariance import (
     ledoit_wolf_cov,
     portfolio_vol,
     sample_cov,
-)
-from quant.portfolio.dynamic_trading import (
-    gp_aim_matrix,
-    gp_aim_scale,
-    gp_position_path,
-    gp_position_path_matrix,
-    gp_trade_matrix,
-    gp_trade_rate,
 )
 from quant.portfolio.factor_risk import (
     FactorExposure,
@@ -89,13 +70,11 @@ from quant.portfolio.factor_risk import (
     fit_factor_risk_model,
     rolling_beta,
 )
-from quant.portfolio.kelly import kelly_fraction, kelly_growth_rate, kelly_weights
 from quant.portfolio.risk_metrics import expected_shortfall, value_at_risk
 from quant.portfolio.sizing import LotAllocation, lot_allocate
 
 __all__ = [
     "AllocationResult",
-    "BlackLittermanResult",
     "FactorExposure",
     "FactorRiskDecomposition",
     "FactorRiskModel",
@@ -105,8 +84,6 @@ __all__ = [
     "allocate",
     "apply_capacity_bounds",
     "beta_hedge",
-    "black_litterman",
-    "bounded_max_sharpe",
     "candidate_marginal_contributions",
     "cap_gross",
     "cap_weights",
@@ -123,33 +100,18 @@ __all__ = [
     "factor_neutralize",
     "factor_risk_decomposition",
     "fit_factor_risk_model",
-    "gp_aim_matrix",
-    "gp_aim_scale",
-    "gp_position_path",
-    "gp_position_path_matrix",
-    "gp_trade_matrix",
-    "gp_trade_rate",
     "gross_exposure",
-    "hierarchical_risk_parity",
-    "implied_equilibrium_returns",
-    "kelly_fraction",
-    "kelly_growth_rate",
-    "kelly_weights",
     "ledoit_wolf_cov",
     "lot_allocate",
     "marginal_contribution",
     "marginal_contribution_report",
     "marginal_contribution_summary",
-    "maximum_diversification",
     "mean_variance",
-    "minimum_variance",
     "net_exposure",
     "pod_stopout",
     "portfolio_vol",
-    "risk_budget",
     "risk_contributions",
     "risk_parity",
-    "rolling_alpha_blend",
     "rolling_beta",
     "rolling_sharpe_weights",
     "sample_cov",

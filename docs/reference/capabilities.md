@@ -45,12 +45,10 @@
 |---|---|---|
 | `portfolio.core` | 权重→**逐笔交易清单**(纯变换;`portfolio ↛ backtest`,qs-2ql) | `trades_from_weights` |
 | `portfolio.covariance` | 协方差估计:样本 / **Ledoit-Wolf 收缩** / **因子模型结构化**(Barra 式 `Σ=B·Σ_F·B'+D`,低秩因子+对角特异风险,name≈obs 时远比样本协方差良态) | `sample_cov` / `ledoit_wolf_cov` / `factor_model_covariance` / `portfolio_vol` |
-| `portfolio.construction` | 权重构造 + **bounded-regression alpha blend** + **HRP** + **前沿组合**(全局最小方差 `Σ⁻¹1`、最大分散 `Σ⁻¹σ`,均不需收益预测)+ **风险预算**(Roncalli,risk parity 的一般化:RC_i ∝ 给定预算) | `vol_target` / `risk_parity` / `risk_budget` / `mean_variance` / `minimum_variance` / `maximum_diversification` / `hierarchical_risk_parity` / `turnover_blend` / `cap_weights` / `bounded_max_sharpe` / `rolling_alpha_blend` |
-| `portfolio.black_litterman` | **Black-Litterman**:用市场均衡先验(反向优化 `Π=δΣw`)+ 主动观点(`P/Q/Ω`)贝叶斯融合出后验预期收益,再喂优化器。无观点→先验;确定观点→观点精确成立 | `implied_equilibrium_returns` / `black_litterman` |
+| `portfolio.construction` | 权重构造(vol targeting/risk parity/mean-variance/turnover blend + 单名权重帽);更宽的优化器 zoo(HRP/前沿组合/风险预算/bounded-regression alpha blend)0 src 调用方,已迁 `research/portfolio_lab/construction_lab.py`(qs-6yyk.15) | `vol_target` / `risk_parity` / `mean_variance` / `turnover_blend` / `cap_weights` |
 | `portfolio.allocation` | **中央两层风控 + 动态资金分配(pod book)**:每 pod 回撤止损(`relock` 换 pod)+ 按夏普分配 + 去相关 + 每 pod/全书封顶 | `allocate` / `PodRiskLimits` / `pod_stopout` / `rolling_sharpe_weights` / `correlation_penalty` / `cap_gross` |
-| `portfolio.kelly` | **增长最优(Kelly)杠杆**:`f* = Σ⁻¹μ`,最大化对数增长;分数 Kelly 用增长换回撤(半 Kelly 保 75% 增长、1/4 方差),过度下注反而降增长——满 Kelly 是峰不是底。还报可达对数增长率本身 | `kelly_fraction` / `kelly_weights` / `kelly_growth_rate` |
 | `portfolio.factor_risk` | **因子/beta 中和** + 多因子风险分解 + 整书归因 + **硬中性 `B'w=0`** + **暴露预算帽 `|B'w|≤c`**(`factor_budget_cap` / `factor_budget`) | `rolling_beta` / `beta_hedge` / `factor_exposures` / `fit_factor_risk_model` / `factor_risk_decomposition` / `factor_neutralize` / `factor_budget_cap` |
-| `risk.optimize` / `risk.robust` | **换手约束 MV**(QP · `constrained_mean_variance`)+ **mean-CVaR**(Rockafellar-Uryasev · `mean_cvar_portfolio`) | `constrained_mean_variance` / `mean_cvar_portfolio` |
+| `risk.optimize` | **换手约束 MV**(QP · `constrained_mean_variance`);mean-CVaR(`risk.robust`)0 src 调用方,已迁 `research/portfolio_lab/robust.py`(qs-6yyk.15) | `constrained_mean_variance` |
 | `portfolio.construction`(风险分解+分散度) | **风险贡献分解**(每仓位占组合方差%,加总=1)+ **分散度量化**("分散才是产品":有效独立下注数 + 分散比率) | `risk_contributions` / `effective_number_of_bets` / `diversification_ratio` |
 | `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |
 | `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
@@ -70,7 +68,6 @@
 | `backtest.turnover` | **换手与成本拖累**(容量/衰减权衡的成本侧):单边换手率(1.0=每期换满一遍)+ 按实际成交名义额年化的回撤拖累。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `portfolio_turnover` / `cost_drag` |
 | `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |
 | `execution.optimal_execution` | **最优执行调度**(Almgren-Chriss):大单按"冲击 vs 时机风险"均值方差最优拆分,风险中性→TWAP、风险厌恶→前置 | `optimal_execution_trajectory` / `ExecutionSchedule` |
-| `portfolio.dynamic_trading` | **Garleanu-Pedersen 动态交易**(JF 2013):成本感知的「瞄准目标前方 + 部分成交」——单资产闭式 + **多资产矩阵 Riccati**;aim 按 alpha 衰减给持久信号更多权重。是 `turnover_blend` 的有原则版本 | `gp_trade_rate` / `gp_aim_scale` / `gp_position_path` / `gp_trade_matrix` / `gp_aim_matrix` |
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
 | `risk.crisis_cost` | **危机成本压力档**(报表非闸门):点差乘数平静 1×/警戒 3×/危机 10× × 因果 `macro_risk_off_score`,重估 promoted book 换手拖累 | `crisis_cost_stress_report` / `crisis_spread_multiplier` / `CRISIS_SPREAD_MULTIPLIERS` |
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |

@@ -5,14 +5,17 @@ output:
 
     forecast skill (information_coefficient)
       -> achievable IR (fundamental_law, discounted by the transfer_coefficient)
-      -> growth-optimal sizing (kelly_weights / kelly_growth_rate) as the *ideal* book
+      -> analytic max-Sharpe sizing (mean_variance) as the *ideal*, unconstrained book
       -> real-world constraints cost alpha (transfer_coefficient: ideal vs long-only book)
-      -> diversification accounting (risk_contributions / ENB / diversification_ratio, HRP)
+      -> diversification accounting (risk_contributions / ENB / diversification_ratio)
       -> validation as a distribution, not a point (combinatorial_purged_split / n_backtest_paths)
       -> the multiple-testing reality checks (minimum_backtest_length, haircut_sharpe)
 
 Deterministic (seeded), network-free; runs in the normal suite as a robustness proof that
-the modules added this session actually interoperate.
+the modules added this session actually interoperate. (Kelly sizing / HRP used to sit in
+this pipeline too; both moved to `research/portfolio_lab/` as 0-src-caller optimizer-zoo
+members — qs-6yyk.15 — so this test now sources its "ideal" book from `mean_variance`,
+which stays in `quant.portfolio.construction`.)
 """
 
 from __future__ import annotations
@@ -32,12 +35,11 @@ from quant.experiment.stats import haircut_sharpe, minimum_backtest_length
 from quant.portfolio.construction import (
     diversification_ratio,
     effective_number_of_bets,
-    hierarchical_risk_parity,
+    mean_variance,
     risk_contributions,
     risk_parity,
 )
 from quant.portfolio.covariance import sample_cov
-from quant.portfolio.kelly import kelly_growth_rate, kelly_weights
 
 
 def _skillful_panel() -> tuple[pd.DataFrame, pd.DataFrame]:
@@ -68,12 +70,9 @@ def test_alpha_to_book_pipeline_composes() -> None:
     cov = sample_cov(realized)
     mean = realized.mean()
 
-    # 3) growth-optimal (ideal, unconstrained) book + its achievable log-growth
-    ideal = kelly_weights(mean, cov)
+    # 3) analytic max-Sharpe (tangency) book as the *ideal*, unconstrained reference
+    ideal = mean_variance(mean, cov)
     assert np.isfinite(ideal.to_numpy()).all()
-    g_full = kelly_growth_rate(mean, cov, fraction=1.0)
-    g_half = kelly_growth_rate(mean, cov, fraction=0.5)
-    assert g_full > 0.0 and abs(g_half / g_full - 0.75) < 1e-9  # the half-Kelly law holds here
 
     # 4) real-world constraints cost alpha. A sign-preserving magnitude cap (a position limit)
     # is a mild drag: it stays aligned with the ideal, so 0 < TC < 1. Zeroing the short legs of
@@ -101,18 +100,14 @@ def test_alpha_to_book_pipeline_composes() -> None:
     assert 1.0 < enb <= len(names) + 1e-6  # risk parity spreads risk across many bets
     assert diversification_ratio(rp, cov) > 1.0  # a diversified book beats its weighted-avg vol
 
-    # 7) HRP is a drop-in alternative construction on the same covariance
-    hrp = hierarchical_risk_parity(cov)
-    assert abs(hrp.sum() - 1.0) < 1e-9 and (hrp >= -1e-9).all()
-
-    # 8) validate as a distribution of paths, not one fragile number (CPCV)
+    # 7) validate as a distribution of paths, not one fragile number (CPCV)
     splits = combinatorial_purged_split(realized.index, n_groups=6, n_test_groups=2, embargo=5)
     assert len(splits) == math.comb(6, 2)
     assert n_backtest_paths(6, 2) == math.comb(5, 1)
     for s in splits:  # the split contract the rest of the pipeline relies on
         assert set(s.train).isdisjoint(set(s.test))
 
-    # 9) the multiple-testing reality checks on the realized book Sharpe
+    # 8) the multiple-testing reality checks on the realized book Sharpe
     firm = (rp.reindex(realized.columns).fillna(0.0) * realized).sum(axis=1)
     ann_sharpe = float(firm.mean() / firm.std() * math.sqrt(252))
     n_trials = 50
