@@ -58,6 +58,7 @@ backtest	test_ulcer.py
 broker	test_broker_adapters.py
 broker	test_broker_paper.py
 cli	test_cli.py
+cli	test_research_loop_cli.py
 cli	test_intraday_cli.py
 cli	test_macro_cli.py
 core	test_clock.py
@@ -170,6 +171,7 @@ experiment	test_promotion.py
 experiment	test_promotion_honesty.py
 experiment	test_promotion_incubation.py
 experiment	test_report_card.py
+experiment	test_research_loop.py
 experiment	test_review_hardening.py
 experiment	test_review_hardening_2.py
 experiment	test_scoreboard.py

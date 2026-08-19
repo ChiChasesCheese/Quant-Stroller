@@ -51,12 +51,12 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 # Regolded again by qs-6yyk.3 (codebase shrink 2026-08): the ``experiment`` / ``book`` toy
 # commands and the whole ``research-loop`` group (4 subcommands) were REMOVED as zero-consumer
 # surface — an intended change, so 3 root entries and 7 screens leave the snapshot.
-HELP_DIGEST = "3e2745960f6ef1e79c559da37a6c879b774eae328b9e1208be57d82b879fc670"
+HELP_DIGEST = "52c80c4e33ca0f5fd97c81d6637b273791b848ab03fbf7a519ef29a2bd9e42e8"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 35  # what `quant --help` lists: 34 commands + the 1 group
-N_HELP_SCREENS = 37  # root + every command + every subcommand
+N_ROOT_ENTRIES = 36  # what `quant --help` lists: 34 commands + the 2 groups
+N_HELP_SCREENS = 42  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
 # terminal width, so an unpinned width would make this golden machine-dependent.

@@ -24,6 +24,7 @@ Commands:
   macro-ingest          Cache-first fetch of one macro series (EODHD primary, Yahoo fallback)...
   openbb                OpenBB ODP facade — probe / discovery (never the warehouse SoT).
   replay-decisions      Replay a registered book's decision sequence; diff it against a...
+  research-loop         研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
   review-check-guard    Alert if the expected check-suite never appears within a timeout...
   review-inbox          Read the persisted review inbox for a PR (cross-platform agent handoff).
   review-merge-gate     Repo-CI merge gate — ignores Cursor Bugbot (usage limits must never...
@@ -379,6 +380,72 @@ Options:
   --end TEXT           YYYY-MM-DD (default: now); ignored with --against golden
   --weight-atol FLOAT  [default: 0.0]
   --help               Show this message and exit.
+
+============================
+$ quant research-loop --help
+============================
+Usage: quant research-loop [OPTIONS] COMMAND [ARGS]...
+
+  研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+
+  漏斗:harvest → triage → propose → gate → promote → patrol。 判决仍只走 ``run_experiment`` / ledger /
+  ``promote``;本命令只编排与持久化。
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  approve  HITL: approve current phase and advance.
+  replay   Replay append-only phase history from the checkpoint.
+  status   Show durable research-loop phase + status.
+  tick     Run current phase once (CLI wrap or park at HITL).
+
+====================================
+$ quant research-loop approve --help
+====================================
+Usage: quant research-loop approve [OPTIONS]
+
+  HITL: approve current phase and advance.
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --note TEXT        HITL note (why approved / what ran externally)
+  --help             Show this message and exit.
+
+===================================
+$ quant research-loop replay --help
+===================================
+Usage: quant research-loop replay [OPTIONS]
+
+  Replay append-only phase history from the checkpoint.
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --json             Emit history JSON
+  --help             Show this message and exit.
+
+===================================
+$ quant research-loop status --help
+===================================
+Usage: quant research-loop status [OPTIONS]
+
+  Show durable research-loop phase + status.
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --json             Emit checkpoint JSON
+  --help             Show this message and exit.
+
+=================================
+$ quant research-loop tick --help
+=================================
+Usage: quant research-loop tick [OPTIONS]
+
+  Run current phase once (CLI wrap or park at HITL).
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --help             Show this message and exit.
 
 =================================
 $ quant review-check-guard --help
