@@ -770,6 +770,10 @@
    {
     "path": "docs/ideas/post-ipo-first-month.md",
     "last_reviewed": "2026-08-15"
+   },
+   {
+    "path": "docs/architecture/module-map.md",
+    "last_reviewed": "2026-08-18"
    }
   ]
  },
@@ -836,6 +840,10 @@
     "type": "architecture"
    },
    "docs/architecture/module-graph.md": {
+    "owner": "infra",
+    "type": "architecture"
+   },
+   "docs/architecture/module-map.md": {
     "owner": "infra",
     "type": "architecture"
    },

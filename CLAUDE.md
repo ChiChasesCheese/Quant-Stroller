@@ -87,6 +87,9 @@ Extension points = four ABCs (swap impl, leave upper layers alone):
 **Symbol** (`us.stock.AAPL`, `crypto.spot.BTC/USDT`) is the universal key — brokers via
 `BrokerRouter.for_symbol()`, sources via `ingest.default_source_for()`.
 
+Per-module role/owner before deleting or moving anything: `docs/architecture/module-map.md`
+(`tool` role = zero static importers but still a real capability, not dead code).
+
 ```
 CLI / Web / Prefect
   → Strategy → Factor → DataSource → BarStore (DuckDB / CsvBarStore / …)
