@@ -35,10 +35,7 @@ DEFAULT_PHASE_CLI: Mapping[PhaseName, tuple[str, ...]] = {
     "harvest": ("scout-harvest",),
     "triage": ("triage-queue",),
     "propose": (),  # jungle proposer — no dedicated CLI yet; complete via HITL
-    # run_experiment (sole research verdict path) has no CLI verb — the toy `quant
-    # experiment` command was removed as zero-consumer surface (qs-6yyk.3); complete
-    # via HITL like the other Python-only phases (qs-fgat, reopened).
-    "gate": (),
+    "gate": ("experiment",),  # → run_experiment (sole research verdict path)
     "promote": (),  # promote() dual-gate — record completion via HITL
     "patrol": (),  # DecayMonitor daily patrol — record completion via HITL
 }

@@ -1,7 +1,7 @@
 """experiment 零消费者清理(qs-6yyk.3,收缩 epic qs-6yyk)—— 收窄复核(2026-08-18)。
 
 用户规则(2026-08-18):静态「0 importers」≠ 未用 —— agent 会临时 import 工具模块、不留代码
-痕迹;shrink 只能删 RETIRED / OUTDATED / DUPLICATE,能力模块要留。据此复核原票四项删除:
+痕迹;shrink 只能删 RETIRED / OUTDATED / DUPLICATE,能力模块要留。据此复核原票删除项:
 
 - ``quant.experiment.alpha_league``:**恢复**。Alpha League 是能力模块(vault 相关矩阵 →
   ensemble/gate_book 入口),不是废弃代码,即使 research/scripts 目前零消费者。
@@ -12,12 +12,18 @@
 - ``quant.experiment.xref``:**恢复**。``check_xref`` 是完整性检测能力(接 ledger 家族名与
   ``family_aliases`` 注册表的交叉引用),不是 demo;``family_aliases.registered_alias_pairs``
   随之恢复(xref 唯一消费者)。
-- CLI ``experiment`` / ``book`` 玩具命令:**维持删除**。硬编码信号写 ``cli_momentum``/
-  ``cli_book`` 家族,ledger_root=tempfile,是 demo 不是能力,符合 RETIRED/OUTDATED 判据——
-  这两个才是本票唯一站得住的删除。
+- CLI ``experiment`` / ``book`` 命令:**恢复**。原判「demo、非能力」不成立——`research_loop`
+  的 ``gate`` 相位就接在 ``quant experiment`` 上(``DEFAULT_PHASE_CLI["gate"]``),两者是
+  research-loop 的真实消费者,不属灰区;删了它们等于砍断 research_loop 唯一能自动前进
+  (非 HITL)的相位。
+
+结论:qs-6yyk.3 原提交的四模块+两玩具命令删除全部不满足用户规则,**全部恢复**。本票在
+#686 里剩下站得住的删除只有三处**模块搬迁**(events/causal_audit/qlib_gate_loop 跟着各自
+唯一消费者走,不是删除)和两处**单实现 Protocol 收回**(DeskProjection/DecayMonitor →
+具体类),两者都不改变可达能力,这个探针不覆盖它们。
 
 探针形状:``find_spec`` 为 not None(模块级,四项全恢复)+ ``quant --help`` 表面(CLI 级:
-research-loop 回归,experiment/book 仍不在)+ ``Settings.model_fields``(配置级:
+research-loop / experiment / book 全回归)+ ``Settings.model_fields``(配置级:
 tracking_backend 回归)。阳性对照证明同一套检测手段对**该留下的东西**(ledger /
 family_aliases / probes / scoreboard / check-ledger-charges / quant_data_cache)答得出「在」。
 """
@@ -39,11 +45,9 @@ _RESTORED_MODULES = (
     "quant.experiment.xref",
 )
 
-# Toy CLI commands stay gone (demo signals writing throwaway ledger families).
-_STILL_DELETED_COMMANDS = ("experiment", "book")
-
-# research-loop is a capability group (checkpoint/HITL/replay orchestration) — restored.
-_RESTORED_COMMANDS = ("research-loop",)
+# Restored: research_loop's gate phase is a real consumer of `experiment`, and `book`
+# rides along as the same class of CLI wrapper (both are DEFAULT_PHASE_CLI-adjacent).
+_RESTORED_COMMANDS = ("experiment", "book", "research-loop")
 
 
 def _root_help() -> str:
@@ -66,11 +70,8 @@ def test_restored_capability_modules_import() -> None:
     assert [m for m in _RESTORED_MODULES if find_spec(m) is None] == []
 
 
-def test_toy_commands_left_the_cli_surface() -> None:
-    assert set(_STILL_DELETED_COMMANDS).isdisjoint(_root_commands())
-
-
-def test_research_loop_command_is_on_the_cli_surface() -> None:
+def test_restored_commands_are_on_the_cli_surface() -> None:
+    """experiment / book / research-loop are all back on the root CLI surface."""
     assert set(_RESTORED_COMMANDS) <= _root_commands()
 
 

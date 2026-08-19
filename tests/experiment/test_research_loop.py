@@ -81,12 +81,8 @@ def test_hitl_phase_blocks_until_approve(tmp_path: Path) -> None:
     assert any(e.kind == "hitl_approve" for e in ck.history)
 
 
-def test_gate_phase_has_no_cli_verb_and_parks_at_hitl(tmp_path: Path) -> None:
-    """run_experiment has no CLI verb (toy `quant experiment` removed, qs-6yyk.3):
-
-    gate must stay on the empty-argv HITL park like propose/promote/patrol — pointing it
-    at a CLI that doesn't exist would be strictly worse (qs-fgat).
-    """
+def test_gate_phase_maps_to_experiment_cli_only(tmp_path: Path) -> None:
+    """Verdicts stay on run_experiment path: gate argv is ``experiment``, nothing else."""
     runner = RecordingRunner()
     loop = ResearchLoop(store=CheckpointStore(tmp_path / "ck.json"), runner=runner)
     # fast-forward to gate
@@ -100,12 +96,11 @@ def test_gate_phase_has_no_cli_verb_and_parks_at_hitl(tmp_path: Path) -> None:
     assert ck.status == "awaiting_hitl"
     assert len(runner.calls) == n_calls
     loop.approve(note="jungle propose done externally")
-    ck = loop.tick()  # gate has no CLI → parks at HITL, runner untouched
-    assert ck.phase == "gate"
-    assert ck.status == "awaiting_hitl"
-    assert len(runner.calls) == n_calls
-    loop.approve(note="run_experiment run externally via Python")
-    ck = loop.checkpoint()
+    ck = loop.tick()  # gate CLI → auto-advance (gate is not HITL)
+    assert runner.calls[-1] == ("gate", ("experiment",))
+    assert ck.history[-1].phase == "gate"
+    assert ck.history[-1].exit_code == 0
+    # gate is not HITL → advance to promote pending (no second judgment here)
     assert ck.phase == "promote"
     assert ck.status == "pending"
 

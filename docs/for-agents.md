@@ -105,7 +105,7 @@ C7 FP-BAB)。复核一个 weak-lead 时,四条都不可少:
 - **特征别再手搓**:用 `alpha.features`(`cs_zscore` / `neutralize` / `winsorize` / `lag`);多信号组合用 `model.combine`(`ic_weight` / `rolling_ridge`,OOS 因果)。
 - **参数搜索走 `experiment.search.sweep`** —— 它机械地把 `n_trials = 网格大小`,DSR 门槛随搜索次数自动升高(你无法绕过 haircut)。`best()` 只返回真 PASS 的那行。
 - **诊断**:`backtest.report.format_report(res, benchmark=spy_ret)` 打印 freqtrade 级报表(含 regime + 基准 alpha);`backtest.regime.regime_breakdown` 看危机暴露;`backtest.benchmark.relative_summary` 看 alpha/beta/IR;`backtest.costs.realistic_cost_bps` 给真实成本(大盘别用 Corwin-Schultz,会高估,传 `spread_bps`)。
-- **CLI**:`uv run quant scoreboard` 看诚实记分板;chokepoint 本身走 Python(`run_experiment`),没有玩具命令(qs-6yyk.3 已删)。
+- **CLI**:`uv run quant experiment` 直接跑 chokepoint + 打印报表。
 - **e2e 范式**:每个能力都有 `research/*_e2e.py` 示范(在 committed 数据上跑通 + 因果过闸门),照着写新研究脚本。
 
 ## 相关页面

@@ -10,10 +10,12 @@ Options:
 Commands:
   allweather            全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
   backtest              Run an execution-realistic backtest on stored bars (NautilusEngine).
+  book                  Run a Citadel-style pod book on the local us.stock baseline cache (no...
   check-ledger-charges  FAIL if a scratch/pod ledger holds searches the canonical history has...
   data-contracts        The data catalog: every dataset's declared contract...
   data-health           Store-wide data health: audit_bars + schema/scale drift over the...
   eodhd-health          Audit the EODHD raw archive's _state (manifest/done/failures) vs its...
+  experiment            Run a 12-1 cross-sectional momentum signal through the experiment...
   factor-report         The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no...
   ingest                Fetch and persist historical bars.
   insights              按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
@@ -86,6 +88,24 @@ Options:
   --commission-bps FLOAT  Override per-fill commission (bps of notional); default uses the venue-
                           native fee.
   --help                  Show this message and exit.
+
+===================
+$ quant book --help
+===================
+Usage: quant book [OPTIONS]
+
+  Run a Citadel-style pod book on the local us.stock baseline cache (no network).
+
+  Builds three causal sleeves (low-vol / momentum / reversal) from the us.stock close panel, market-
+  neutralizes each (``beta_hedge`` vs the equal-weight market), allocates them into a book (two-tier
+  risk + dynamic + de-correlated + concentration-capped capital), and gates the combined book
+  (deflated-Sharpe + diversification). Prints the verdict and each gate.
+
+Options:
+  --window INTEGER    Trailing window for allocation  [default: 252]
+  --max-weight FLOAT  Per-pod capital concentration cap  [default: 0.5]
+  --ledger TEXT       Optional ledger root to record the book's verdict
+  --help              Show this message and exit.
 
 ===================================
 $ quant check-ledger-charges --help
@@ -162,6 +182,23 @@ Options:
   --deep           also open a sample of parquet files per zone to catch non-empty corruption
   --json           emit the report as JSON
   --help           Show this message and exit.
+
+=========================
+$ quant experiment --help
+=========================
+Usage: quant experiment [OPTIONS]
+
+  Run a 12-1 cross-sectional momentum signal through the experiment chokepoint.
+
+  Loads the us.stock baseline from the local vendor cache (no network), builds a causal long-only
+  top-fraction momentum book, runs it through ``run_experiment`` (gates + purged/embargo OOS), and
+  prints the freqtrade-style report.
+
+Options:
+  --lookback INTEGER  Momentum formation window (bars)  [default: 252]
+  --holding INTEGER   Holding period (bars); sets embargo  [default: 21]
+  --top-frac FLOAT    Long the top fraction by momentum  [default: 0.25]
+  --help              Show this message and exit.
 
 ============================
 $ quant factor-report --help

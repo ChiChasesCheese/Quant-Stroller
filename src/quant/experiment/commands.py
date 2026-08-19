@@ -1,8 +1,7 @@
 """``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11).
 
 Registered into the root group by ``quant.cli``; adding a command here needs no edit
-anywhere else. The ``experiment`` / ``book`` toy commands that used to live here were
-removed as zero-consumer surface (qs-6yyk.3).
+anywhere else.
 
 :class:`ClickPhaseRunner` used to live in ``quant.cli`` for a structural reason: the
 module-graph tiers spine is shell > research > signal > data, so the research tier may
@@ -18,8 +17,16 @@ from typing import TYPE_CHECKING
 
 import click
 
+from quant.data.commands import load_us_stock_panels
+
 if TYPE_CHECKING:
+    import pandas as pd
+
     from quant.experiment.research_loop import PhaseResult, ResearchLoop
+
+# The "1" in the 12-1 momentum: skip the most recent month so the formation
+# return excludes the short-term reversal window.
+_MOM_SKIP = 21
 
 
 @click.command("check-ledger-charges")
@@ -127,6 +134,105 @@ def scoreboard_cmd(ledger: str) -> None:
         f"\n{int(sb['n_runs'].sum())} runs / {len(sb)} families -> "
         f"{n_pass} cleared all four gates ({n_pass / len(sb):.0%})."
     )
+
+
+@click.command("experiment")
+@click.option("--lookback", default=252, show_default=True, help="Momentum formation window (bars)")
+@click.option(
+    "--holding", default=21, show_default=True, help="Holding period (bars); sets embargo"
+)
+@click.option(
+    "--top-frac", default=0.25, show_default=True, help="Long the top fraction by momentum"
+)
+def experiment(lookback: int, holding: int, top_frac: float) -> None:
+    """Run a 12-1 cross-sectional momentum signal through the experiment chokepoint.
+
+    Loads the us.stock baseline from the local vendor cache (no network), builds a causal
+    long-only top-fraction momentum book, runs it through ``run_experiment`` (gates +
+    purged/embargo OOS), and prints the freqtrade-style report.
+    """
+    import tempfile
+
+    import numpy as np
+
+    from quant.backtest.report import format_report
+    from quant.experiment.harness import run_experiment
+
+    panels = load_us_stock_panels()
+    close = panels["close"]
+    # Keep the skip strictly inside the formation window for tiny lookbacks.
+    skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
+
+    def signal_fn(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        c = b["close"]
+        mom = c.shift(skip) / c.shift(int(lookback)) - 1.0  # causal 12-1 formation return
+        rank = mom.rank(axis=1, ascending=False)
+        k = (mom.notna().sum(axis=1) * top_frac).round().clip(lower=1)
+        sel = rank.le(k, axis=0).astype(float)
+        return sel.div(sel.sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
+
+    ledger_root = Path(tempfile.mkdtemp(prefix="quant_experiment_"))
+    result = run_experiment(
+        signal_fn,
+        {"close": close},
+        family="cli_momentum",
+        lookback=int(lookback),
+        holding=int(holding),
+        n_trials=1,
+        ledger_root=ledger_root,
+    )
+    click.echo(format_report(result))
+
+
+@click.command("book")
+@click.option("--window", default=252, show_default=True, help="Trailing window for allocation")
+@click.option(
+    "--max-weight", default=0.5, show_default=True, help="Per-pod capital concentration cap"
+)
+@click.option("--ledger", default=None, help="Optional ledger root to record the book's verdict")
+def book(window: int, max_weight: float, ledger: str | None) -> None:
+    """Run a Citadel-style pod book on the local us.stock baseline cache (no network).
+
+    Builds three causal sleeves (low-vol / momentum / reversal) from the us.stock close panel,
+    market-neutralizes each (``beta_hedge`` vs the equal-weight market), allocates them into a
+    book (two-tier risk + dynamic + de-correlated + concentration-capped capital), and gates the
+    combined book (deflated-Sharpe + diversification). Prints the verdict and each gate.
+    """
+    from quant.experiment import gate_book
+    from quant.portfolio import beta_hedge
+
+    close = load_us_stock_panels()["close"]
+    rets = close.pct_change(fill_method=None)
+    market = rets.mean(axis=1)  # equal-weight market proxy to neutralize against
+
+    def _sleeve(weights: pd.DataFrame) -> pd.Series:
+        w = weights.div(weights.abs().sum(axis=1), axis=0).fillna(0.0)
+        return (w.shift(1) * rets).sum(axis=1, min_count=1)
+
+    inv_vol = 1.0 / rets.rolling(63, min_periods=63).std()
+    mom = (close.shift(21) / close.shift(252) - 1.0).rank(axis=1, pct=True)
+    rev = (-rets.rolling(5, min_periods=5).sum()).rank(axis=1, pct=True)
+    raw = {
+        "low_vol": _sleeve(inv_vol),
+        "momentum": _sleeve((mom >= 0.5).astype(float)),
+        "reversal": _sleeve((rev >= 0.5).astype(float)),
+    }
+    hedged = {k: beta_hedge(v, market, window=252) for k, v in raw.items()}
+    res = gate_book(
+        hedged,
+        n_trials=3,
+        window=int(window),
+        decorrelate=True,
+        max_weight=float(max_weight),
+        family="cli_book",
+        ledger_root=Path(ledger) if ledger else None,
+    )
+    click.echo(
+        f"BOOK verdict: {res.verdict}  (Sharpe {res.sharpe:+.2f}, "
+        f"div_ratio {res.detail['div_ratio']:.2f})"
+    )
+    for g in res.gates:
+        click.echo(f"  gate {g.name:16s}: {g.severity.value:4s} - {g.message}")
 
 
 _DEFAULT_RESEARCH_LOOP_CKPT = Path("research/ops/research_loop.json")
@@ -267,4 +373,6 @@ def register(cli: click.Group) -> None:
     """Add this package's commands to the root group (see ``quant.cli``)."""
     cli.add_command(check_ledger_charges_cmd)
     cli.add_command(scoreboard_cmd)
+    cli.add_command(experiment)
+    cli.add_command(book)
     cli.add_command(research_loop_group)
