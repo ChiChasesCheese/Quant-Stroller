@@ -1,5 +1,3 @@
-> **Status: superseded 2026-08-16 (qs-6yyk.3)** — `quant.experiment.research_loop` 与 CLI `research-loop` 组已删除(零消费者:默认 checkpoint 从未存在、routine/skills/CI 零引用);本文保留为决策记录。
-
 # 研究状态机:包现有 CLI 的 checkpoint / HITL / 回放(非 LangGraph 重写)
 
 2026-07-20。对标 2026 生产默认的 LangGraph 式状态机(显式边、checkpoint、HITL、可回放),
@@ -19,9 +17,11 @@
 4. **包现有 CLI,不重写判决**:
    - `harvest` → `quant scout-harvest`
    - `triage` → `quant triage-queue`(apply 仍由 agent/人走 `triage-apply`)
-   - `gate` → `quant experiment`(内部仍是 `run_experiment` → ledger)
-   - `propose` / `promote` / `patrol` 暂无专用 CLI → 空 argv,tick 直接进入 HITL,
-     由外部跑 jungle / `promote` / `DecayMonitor` 后 `approve` 留痕。
+   - `gate` / `propose` / `promote` / `patrol` 暂无专用 CLI → 空 argv,tick 直接进入
+     HITL,由外部跑 `run_experiment` / jungle / `promote` / `DecayMonitor` 后
+     `approve` 留痕(2026-08-18:玩具 `quant experiment` 命令随 qs-6yyk.3 一并删除,
+     `gate` 从此与 propose/promote/patrol 同形——判决路径不变,仍只是 `run_experiment`
+     → ledger,只是没有专用 CLI verb 可包了)。
 5. **CLI 入口**:`quant research-loop {status,tick,approve,replay}`。
 
 **铁律**:本模块只看 CLI exit code / 编排状态;PASS/REJECT **永不**在状态机内产生。

@@ -1,21 +1,25 @@
-"""experiment 零消费者清理(qs-6yyk.3,收缩 epic qs-6yyk)—— 删掉的东西真的不在了。
+"""experiment 零消费者清理(qs-6yyk.3,收缩 epic qs-6yyk)—— 收窄复核(2026-08-18)。
 
-主张(审计 PROBED:AST 计数 + rg src/tests/research/scripts/docs/routine/.claude/.github):
+用户规则(2026-08-18):静态「0 importers」≠ 未用 —— agent 会临时 import 工具模块、不留代码
+痕迹;shrink 只能删 RETIRED / OUTDATED / DUPLICATE,能力模块要留。据此复核原票四项删除:
 
-- ``quant.experiment.alpha_league``:仅 ``__init__`` 再导出,research/scripts 零消费者;
-- ``quant.experiment.research_loop`` + CLI ``research-loop`` 组:默认 checkpoint
-  ``research/ops/research_loop.json`` 不存在,PhaseRunner 唯一实现 ClickPhaseRunner
-  (用 CliRunner 自调 CLI),routine.md/skills/scripts/CI 零引用;
-- ``quant.experiment.tracking`` + ``Settings.tracking_backend``:mlflow/wandb 不在任何 extra,
-  只有 Null sink 可实例化,``harness.emit_tracking`` 永远是 no-op;
-- ``quant.experiment.xref``:``check_xref`` 的 src 消费者为零,不在 CI/hook 里 —— 删,
-  ``family_aliases`` 留下(ledger n_trials 别名合并依赖);
-- CLI ``experiment`` / ``book`` 玩具命令:硬编码信号写 ``cli_momentum``/``cli_book`` 家族,
-  ledger_root=tempfile,不是任何流程的一环。
+- ``quant.experiment.alpha_league``:**恢复**。Alpha League 是能力模块(vault 相关矩阵 →
+  ensemble/gate_book 入口),不是废弃代码,即使 research/scripts 目前零消费者。
+- ``quant.experiment.research_loop`` + CLI ``research-loop`` 组(含 ``ClickPhaseRunner``):
+  **恢复**。研究状态机是能力,routine/skills/CI 零引用不代表它是 RETIRED/OUTDATED/DUPLICATE。
+- ``quant.experiment.tracking`` + ``Settings.tracking_backend``:**恢复**。MLflow/W&B sidecar
+  懒导入薄适配,主 env 不装不代表能力该删。
+- ``quant.experiment.xref``:**恢复**。``check_xref`` 是完整性检测能力(接 ledger 家族名与
+  ``family_aliases`` 注册表的交叉引用),不是 demo;``family_aliases.registered_alias_pairs``
+  随之恢复(xref 唯一消费者)。
+- CLI ``experiment`` / ``book`` 玩具命令:**维持删除**。硬编码信号写 ``cli_momentum``/
+  ``cli_book`` 家族,ledger_root=tempfile,是 demo 不是能力,符合 RETIRED/OUTDATED 判据——
+  这两个才是本票唯一站得住的删除。
 
-探针形状:``find_spec`` 为 None(模块级)+ ``quant --help`` 表面(CLI 级)+
-``Settings.model_fields``(配置级);阳性对照证明同一套检测手段对**该留下的东西**答得出「在」。
-本票是 task 不是 bug:探针在同一 PR 内由红转绿,不挂 xfail。
+探针形状:``find_spec`` 为 not None(模块级,四项全恢复)+ ``quant --help`` 表面(CLI 级:
+research-loop 回归,experiment/book 仍不在)+ ``Settings.model_fields``(配置级:
+tracking_backend 回归)。阳性对照证明同一套检测手段对**该留下的东西**(ledger /
+family_aliases / probes / scoreboard / check-ledger-charges / quant_data_cache)答得出「在」。
 """
 
 from __future__ import annotations
@@ -27,14 +31,19 @@ from click.testing import CliRunner
 from quant.cli import cli
 from quant.config import Settings
 
-_DELETED_MODULES = (
+# Restored per the 2026-08-18 user rule: capability modules, not zero-consumer cruft.
+_RESTORED_MODULES = (
     "quant.experiment.alpha_league",
     "quant.experiment.research_loop",
     "quant.experiment.tracking",
     "quant.experiment.xref",
 )
 
-_DELETED_COMMANDS = ("experiment", "book", "research-loop")
+# Toy CLI commands stay gone (demo signals writing throwaway ledger families).
+_STILL_DELETED_COMMANDS = ("experiment", "book")
+
+# research-loop is a capability group (checkpoint/HITL/replay orchestration) — restored.
+_RESTORED_COMMANDS = ("research-loop",)
 
 
 def _root_help() -> str:
@@ -52,24 +61,28 @@ def _root_commands() -> set[str]:
     }
 
 
-def test_zero_consumer_modules_are_gone() -> None:
-    """四个模块的 spec 都找不到 —— 不是「还在但没人 import」。"""
-    assert [m for m in _DELETED_MODULES if find_spec(m) is not None] == []
+def test_restored_capability_modules_import() -> None:
+    """alpha_league / research_loop / tracking / xref are back — capability, not cruft."""
+    assert [m for m in _RESTORED_MODULES if find_spec(m) is None] == []
 
 
-def test_toy_and_research_loop_commands_left_the_cli_surface() -> None:
-    assert set(_DELETED_COMMANDS).isdisjoint(_root_commands())
+def test_toy_commands_left_the_cli_surface() -> None:
+    assert set(_STILL_DELETED_COMMANDS).isdisjoint(_root_commands())
 
 
-def test_settings_no_longer_carry_tracking_backend() -> None:
-    assert "tracking_backend" not in Settings.model_fields
+def test_research_loop_command_is_on_the_cli_surface() -> None:
+    assert set(_RESTORED_COMMANDS) <= _root_commands()
 
 
-def test_experiment_facade_dropped_the_deleted_names() -> None:
-    """``from quant.experiment import ...`` 不再暴露 alpha_league / tracking 的名字。"""
+def test_settings_still_carry_tracking_backend() -> None:
+    assert "tracking_backend" in Settings.model_fields
+
+
+def test_experiment_facade_still_exposes_restored_names() -> None:
+    """``from quant.experiment import ...`` still surfaces alpha_league / tracking names."""
     import quant.experiment as pkg
 
-    gone = {
+    restored = {
         "signal_catalog",
         "feed_ensemble",
         "feed_gate_book",
@@ -78,8 +91,8 @@ def test_experiment_facade_dropped_the_deleted_names() -> None:
         "tracking_sink",
         "TrackingSink",
     }
-    assert gone.isdisjoint(pkg.__all__)
-    assert [n for n in gone if hasattr(pkg, n)] == []
+    assert restored <= set(pkg.__all__)
+    assert [n for n in restored if not hasattr(pkg, n)] == []
 
 
 def test_kept_modules_still_import_positive_control() -> None:

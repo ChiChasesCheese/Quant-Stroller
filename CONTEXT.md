@@ -124,10 +124,10 @@ _Avoid_: 在 markdown 里用 `- [ ]` 记任务(状态会漂移,`research/backlog
 gitignore);issue(泛称)
 
 **research loop(研究状态机)**:
-曾指 durable 编排缝 `harvest→triage→propose→gate→promote→patrol`(checkpoint / HITL /
-replay,ADR-0007)。**2026-08-16 已退役**(qs-6yyk.3:零消费者,模块与 CLI 组一并删除;
-ADR-0007 标 superseded)。判决仍只来自 `run_experiment` / ledger / `promote`。
-_Avoid_: LangGraph 重写核心;第二套判决 API;再造一层"编排状态机"
+durable 编排缝 `harvest→triage→propose→gate→promote→patrol`(`quant.experiment.research_loop`
++ CLI `quant research-loop`),带 checkpoint / HITL / replay。只包现有 CLI,**不**产生
+PASS/REJECT(那仍只来自 `run_experiment` / ledger / `promote`)。见 ADR-0007。
+_Avoid_: LangGraph 重写核心;第二套判决 API
 
 **claim(认领)**:
 带租约(lease)地把 ticket 标到某个执行者名下;session 死亡后租约过期自动释放。

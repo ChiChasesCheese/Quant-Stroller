@@ -53,6 +53,7 @@ from quant.experiment.gates import (
 )
 from quant.experiment.splits import purged_embargo_split
 from quant.experiment.tearsheet import financing_gate, report_gate, strategy_tearsheet
+from quant.experiment.tracking import emit_tracking
 from quant.experiment.walk_forward import (
     ReestimateMode,
     grid_combinations,
@@ -939,6 +940,9 @@ def finish_experiment(
         ),
     }
     ledger.record(ledger_row, root=ledger_root)
+    # ADR-0004 sidecar: fire the tracking projection once, AFTER the ledger SoT write.
+    # Default backend is null (no-op); any sink failure is swallowed and logged.
+    emit_tracking(ledger_row)
     # Optional outbound alert (default None = CI quiet). Distinct from decay/daily notify.
     emit_notify(
         notify,

@@ -1,8 +1,6 @@
 # 参考:内部 Alpha League
 
-> **已退役(2026-08-16,qs-6yyk.3)**:模块 alpha_league 已从 `quant.experiment` 删除——它只被 façade 再导出,research/scripts 零消费者。本页保留为设计记录;下面的 API 名不再可 import。
-
-> alpha_league —— Citadel Alpha League / WorldQuant 弱信号组合哲学的
+> `quant.experiment.alpha_league` —— Citadel Alpha League / WorldQuant 弱信号组合哲学的
 > propshop 版(G2.5 / qs-1yp.7)。vault 已是信号共享工件库;本模块补上**目录 → 相关矩阵 →
 > 一键喂 ensemble / gate_book** 的组合入口。不另起平行 vault API。
 
@@ -62,6 +60,7 @@ book = feed_ensemble(asset_returns, root=vault_root, max_corr=0.4, window=252)
 - diversifier 验收仍是 |corr|<0.4 **且** standalone Sharpe≥0.5(见 [metrics](metrics.md))——
   `select_low_corr` 只做相关过滤,强度仍由 `gate_book` / DSR 判决。
 - 因子 → 权重复用 `vault_gate.panel_signal`(与单因子闸同一分位书契约)。
+- 测试:`tests/experiment/test_alpha_league.py`(hermetic,tmp_path vault)。
 
 ## 相关页面
 

@@ -342,6 +342,18 @@ family_history(root, family, *, exclude_exp_id=None) -> (prior_trials, realized_
 #   scoreboard 新增 cum_trials + dsr_prob 列。见 docs/concepts/multiple-testing.md。
 ```
 
+## `quant.experiment.tracking`
+
+```python
+TrackingSink(Protocol).record_run(row, *, artifacts=None) -> None   # 派生投影出口
+NullTrackingSink                                # 默认:no-op(判决权威仍是 ledger)
+MlflowTrackingSink / WandbTrackingSink          # 懒导入薄适配(optional extra,主 env 不装)
+tracking_sink(backend=None) -> TrackingSink     # 按 Settings.tracking_backend∈{null,mlflow,wandb}
+emit_tracking(row, *, artifacts=None, sink=None) -> None   # fire-once,失败吞掉并 log
+#   ADR-0004 sidecar:ledger parquet = 写模型 SoT,MLflow/W&B 只是派生投影,verdict 权威不迁。
+#   run_experiment 在 ledger.record 成功之后调 emit_tracking 一次;dead sidecar 绝不阻断研究闸。
+```
+
 ## `quant.data.artifacts`
 
 ```python

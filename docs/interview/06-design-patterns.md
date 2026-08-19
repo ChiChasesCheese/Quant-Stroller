@@ -217,7 +217,7 @@ def signal_fn(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 **意图**:用一个"什么都不做但接口完整"的实现,消灭 `if x is not None`。
 
-**落点**:`NullDecaySink`(`src/quant/experiment/decay_monitor.py`);接线处一律写成 `sink or NullDecaySink()`。曾有的 `NullTrackingSink`(MLflow/W&B 旁路)在 qs-6yyk.3 连同 tracking 模块一起删除——只剩 Null 一个可实例化实现的旁路,本身就是"该删"的信号,而不是"该保留 Null Object"的理由。
+**落点**:`NullTrackingSink`(`src/quant/experiment/tracking.py:30`)、`NullDecaySink`(`src/quant/experiment/decay_monitor.py:291`);接线处一律写成 `sink or NullDecaySink()`。工厂遇到未知 backend 时**warn 后退回 Null**(`src/quant/experiment/tracking.py`),而不是抛错——因为 tracking 是旁路,它挂了不该拖垮判决。
 
 **这里有一条重要的边界**:Null Object **只适用于旁路**。同样的"未知配置退回默认"如果发生在 broker 工厂里就是灾难——所以那里是硬拒(`LiveBrokerConfigError`)。
 
@@ -432,7 +432,7 @@ Ousterhout 的判据:一个模块的价值 = **它隐藏的复杂度 − 它的�
 | 角色工厂 `engine_for` | `src/quant/backtest/__init__.py:25` |
 | `CostModel` Protocol + 5 实现 | `src/quant/backtest/costs.py:38` |
 | `Protection` Protocol + 3 实现 | `src/quant/execution/protections.py:63` |
-| Null Object | `src/quant/experiment/decay_monitor.py`(`NullDecaySink`) |
+| Null Object | `src/quant/experiment/tracking.py:30`、`src/quant/experiment/decay_monitor.py:291` |
 | 同形状可叠加的 `ConstructFn` | `src/quant/strategy/top_overlay.py:25` |
 | Facade:两 vendor 拼接收敛 | `src/quant/data/sources/spliced_cn_src.py:35` |
 | Repository:研究工件库 | `src/quant/vault.py:1` |

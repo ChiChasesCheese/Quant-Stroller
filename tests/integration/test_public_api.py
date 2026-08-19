@@ -55,6 +55,10 @@ def test_experiment_public_api() -> None:
         "book_diversification_gate",
         "reconcile",
         "ReconcileResult",
+        "signal_catalog",
+        "feed_ensemble",
+        "feed_gate_book",
+        "strategy_corr_matrix",
     }
     assert expected <= set(pkg.__all__)
     for name in expected:
