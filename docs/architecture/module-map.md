@@ -2,19 +2,12 @@
 
 !!! note "AST 生成(表体 = 事实来源) + docsgov 新鲜度闸(qs-6yyk.27)"
     下表由 `quant.docsgov.module_map` 扫描 `src/quant/**/*.py` 生成,回答 [4 · 模块依赖图](module-graph.md)
-    没回答的问题:**每个模块具体是干什么的、现在还有谁在调用它**。委托生成,但**不是**构建时动态注入
-    ——`uv run python -m quant.docsgov module-map --write` 后把结果**提交**进本页;
-    `python -m quant.docsgov module-map`(或 `all`)检查提交内容是否与 AST 现状一致,漂了就在
-    pre-push / CI 红。
+    没回答的问题:**每个模块具体是干什么的、现在还有谁在调用它**。委托生成但**不是**构建时动态注入
+    ——`--write` 把结果**提交**进本页,不带 `--write` 时只检查是否与 AST 现状一致,漂了就 pre-push/CI 红。
 
-## 为什么要有这一页
-
-2026-08 的收缩战役(epic `qs-6yyk`)删过被判定"0 静态 importer"的模块,结果删错了——agent 常常
-是**临场 `import` 一个工具模块跑一次拿结果,过程里从不留下 import 记录**(脚本跑完就丢,或者只在
-一次性 research 脚本里引用)。「0 importer」量的是"现在有没有代码在长期依赖它",量不出"这是不是
-一个有用的能力"。
-
-**读角色标签的规则:**
+2026-08 收缩战役(epic `qs-6yyk`)删过判定"0 静态 importer"的模块,删错了——agent 常常**临场
+`import` 一个工具模块跑一次拿结果,从不留下 import 记录**。「0 importer」量的是长期依赖,量不出
+"这是不是一个有用的能力"。**读角色标签的规则:**
 
 | role | 含义 |
 |---|---|
@@ -30,24 +23,12 @@
 `tool`/`kernel`/`entry` 一律不因"没人 import"当作候选。** 精确判定算法见
 `src/quant/docsgov/module_map.py::classify_role` 的 docstring(优先级表)。
 
-## 相关页面
+相关:[3 · 扩展缝(ABC)](seams.md)(四个 ABC 住各包 `base.py`——部分走工厂函数/re-export 间接拿
+实例,role 未必是 `wired`,这正是本页存在的理由) · [2 · 数据面与流](data-flow.md) ·
+[4 · 模块依赖图](module-graph.md)(包级边;本页是逐模块明细)。
 
-- [3 · 扩展缝(ABC)](seams.md) —— 四个 ABC 缝(`DataSource`/`Factor`/`Strategy`/`BaseBroker`)住在
-  `data/base.py`·`alpha/base.py`·`strategy/base.py`·`broker/base.py`。有意思的一点:并非全部
-  role 都是 `wired`——`strategy.base`/`broker.base` 有跨包 importer 直接 import 类名,但
-  `data.base`/`alpha.base` 的调用方多半只经 `default_source_for` 等工厂函数或 `quant.data`
-  re-export 间接拿到实例,从不直接 `from quant.data.base import DataSource`,AST 静态图看不到
-  ——这正是本页存在的理由:**静态 importer 数量会漏掉真实在用的基础设施**,role 只是提示,不是判决。
-- [2 · 数据面与流](data-flow.md) —— raw→bars→panel 数据面叙事。
-- [4 · 模块依赖图](module-graph.md) —— 包级 import 边(本页是包内**逐模块**明细的补充)。
-
-## 怎么重新生成
-
-```bash
-uv run python -m quant.docsgov module-map --write   # 重新生成并写回本页
-uv run python -m quant.docsgov module-map           # 只检查:提交的表是否与 AST 现状一致
-uv run python -m quant.docsgov all                  # docsgov 硬闸集合之一,pre-push / CI 跑这个
-```
+重新生成:`uv run python -m quant.docsgov module-map --write`(写回)/ 不带 `--write`(只检查)/
+`uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
 **汇总**:entry 25 · kernel 14 · wired 112 · tool 324 · test-only 2 · private 3(共 480 个模块)。
