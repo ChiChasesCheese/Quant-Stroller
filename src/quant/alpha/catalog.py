@@ -173,6 +173,35 @@ def library_entries() -> tuple[list[CatalogEntry], dict[str, str]]:
     return entries, skipped
 
 
+def fundamental_cn_entries() -> list[CatalogEntry]:
+    """A-share accounting characteristics — the catalog's first NON price-volume origin.
+
+    Every other origin here is a price-volume construction, so this block is what lets a
+    campaign reach for a Value or Accruals exposure at all. Measured orthogonality against
+    the existing block: cross |rho| median 0.038 vs 0.097 within (qs-v6mg).
+
+    cn.stock only, by construction: the definitions are generic but the implementation binds
+    to jqdata statement fields, and claiming us.stock coverage we have never computed would
+    put an unearned market tag on 73 rows."""
+    from quant.alpha import fundamental_cn_specs
+
+    return [
+        CatalogEntry(
+            id=f"fund_cn_{spec.name}",
+            name=spec.name,
+            family=f"fundamental_{spec.cluster.lower()}",
+            origin="fundamental_cn",
+            formula=spec.formula,
+            source=spec.source,
+            license=spec.license,
+            markets=("cn.stock",),
+            inputs=(),
+            tags=style_tags(spec.cluster, spec.formula),
+        )
+        for spec in fundamental_cn_specs.all_specs()
+    ]
+
+
 def qlib_entries(path: Path) -> list[CatalogEntry]:
     """Microsoft qlib's Alpha158/Alpha360 expression sets, from the committed JSON that
     ``qlib_lab/scripts/export_expressions.py`` machine-generates inside the isolated lab
@@ -270,6 +299,13 @@ def build_entries(
     """Union all sources, deduped by id (first wins), with per-source skip reasons."""
     entries, skipped = library_entries()
     entries.extend(generator_entries())
+    # unconditional: the fundamental specs are pure definitions, so they enumerate on any
+    # host. Only their VALUES need jqdata, and the catalog stores definitions, not values.
+    try:
+        entries.extend(fundamental_cn_entries())
+    except Exception as exc:  # pragma: no cover - a source may never take the catalog down
+        skipped["fundamental_cn"] = f"{type(exc).__name__}: {exc}"
+
     if candidates_path is not None:
         paths = [candidates_path] if isinstance(candidates_path, Path) else candidates_path
         for p in paths:
