@@ -1,4 +1,4 @@
-## 2026-08-18 · 模块地图:让「0 静态 importer」不再等于「死代码」(qs-6yyk.27, #PR_NUMBER)
+## 2026-08-18 · 模块地图:让「0 静态 importer」不再等于「死代码」(qs-6yyk.27, #701)
 
 - **新增**:`quant.docsgov.module_map` —— AST 扫描 `src/quant/**/*.py`(480 个模块),按包分组生成
   `docs/architecture/module-map.md`:LOC / 职责一句话 / role 标签 / `src·tests·research·scripts`
