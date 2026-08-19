@@ -1,0 +1,11 @@
+{
+  "idea_id": "c39a212ad9c2",
+  "decision": "hold",
+  "rationale": "INTENDED VERDICT = accept p3 module=data,title='news-event-tag drift/reversal:scope 17-tag 事件分类器或在现有 sentiment 轴上代理测试'。arXiv 2608.14014(Buy the Rumor,Sell the News):4.57M 篇美股新闻,LLM teacher 蒸馏 17-tag 事件分类,量化基本面事件(earnings/div/guidance/analyst)发布后仍持续数周漂移,故事性新闻则回吐——机制是事件类型而非情绪极性,与已 REJECT 的单名情绪弹性(qs-byn)/聚合新闻弹性(qs-tp1,ΔSharpe -0.12)正交、非重复。data-gated:现有 SentimentProvider(EODHD raw_sentiments)只有 polarity+count,无事件类型轴,需先建分类器或找等价 vendor feed。留 hold 是因为本 session 的 bd workspace 不可用(bd list --json 报 'no beads database found' / no dolt remote configured,非 binary 缺失而是无 db 可连);md fallback 通道已在代码里退役(_file_bd_ticket 只认 beads),CLAUDE.md 亦禁止手写 research/backlog/*.md checkbox。下一个 bd-equipped session 请把此 verdict 转成真实 accept:bd create --title 同上 -p 3 --description 同 rationale --label module:data,type:research,origin:scout,并 external-ref=c39a212ad9c2。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-19",
+  "ticket_id": ""
+}
