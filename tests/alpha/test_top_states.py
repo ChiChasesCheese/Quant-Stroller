@@ -13,7 +13,7 @@ import pandas as pd
 from quant.alpha.top_states.funding_saturation import funding_saturation_state
 from quant.alpha.top_states.issuance_supply import issuance_supply_state
 from quant.alpha.top_states.news_elasticity import news_elasticity_state
-from quant.data.issuance.base import empty_records
+from quant.data.issuance.source import empty_records
 
 
 def _dates(n: int) -> pd.DatetimeIndex:

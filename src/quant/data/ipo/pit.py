@@ -24,7 +24,7 @@ and drops the rest. The check reads only bars up to ``ipo_date + tol_days``, i.e
 is known by the time the cohort member is first tradeable, so it adds no lookahead.
 
 The selectors return **PIT columns only** — ``delisted`` is a property of the vendor's
-snapshot today (see :mod:`quant.data.ipo.base`) and never leaves this seam.
+snapshot today (see :mod:`quant.data.ipo.source`) and never leaves this seam.
 """
 
 from __future__ import annotations
@@ -43,10 +43,10 @@ DEFAULT_TOL_DAYS = 6
 def listings(records: pd.DataFrame, *, exclude_spacs: bool = True) -> pd.DataFrame:
     """PIT view of the calendar: listing-time columns only, one row per (symbol, ipo_date).
 
-    ``exclude_spacs`` drops blank-check shells via :func:`quant.data.ipo.base.is_spac`
+    ``exclude_spacs`` drops blank-check shells via :func:`quant.data.ipo.source.is_spac`
     (name AND $10.00 offer — both known at listing, so the split carries no lookahead).
     """
-    from quant.data.ipo.base import is_spac
+    from quant.data.ipo.source import is_spac
 
     if records.empty:
         return records.reindex(columns=PIT_COLS)

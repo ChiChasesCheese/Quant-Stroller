@@ -14,8 +14,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.data.issuance.base import RECORD_COLS
-from quant.data.issuance.source import parse_form_idx
+from quant.data.issuance.source import RECORD_COLS, parse_form_idx
 
 # ---- a synthetic form.idx (real preamble + rule, then fixed-width rows) --------
 
@@ -213,8 +212,8 @@ def test_intensity_honors_forms_filter() -> None:
 
 
 def test_intensity_empty_records_reads_zero() -> None:
-    from quant.data.issuance.base import empty_records
     from quant.data.issuance.pit import issuance_intensity
+    from quant.data.issuance.source import empty_records
 
     dates = pd.DatetimeIndex([pd.Timestamp("2024-02-28", tz="UTC")])
     out = issuance_intensity(empty_records(), dates)
@@ -256,7 +255,7 @@ def test_issuance_provider_broadcasts_market_gauge_across_codes() -> None:
 
 def test_issuance_provider_empty_records_keeps_axis_present() -> None:
     from quant.alpha.providers import IssuanceProvider
-    from quant.data.issuance.base import empty_records
+    from quant.data.issuance.source import empty_records
 
     dates = pd.date_range("2024-02-01", periods=3, freq="B", tz="UTC")
     panels = IssuanceProvider(
@@ -271,7 +270,7 @@ def test_issuance_provider_empty_records_keeps_axis_present() -> None:
 
 def test_contract_declares_pit_and_validates_synthetic_sample() -> None:
     from quant.data.contract import load_contract, validate_contract
-    from quant.data.issuance.base import RECORD_COLS as COLS
+    from quant.data.issuance.source import RECORD_COLS as COLS
     from quant.data.quality import Severity
 
     contract = load_contract(

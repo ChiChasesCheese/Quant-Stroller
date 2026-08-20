@@ -7,20 +7,19 @@ filing is never visible before it disseminated, so signals count only
 ``filing_date < t`` (see ``pit.issuance_intensity``).
 """
 
-from quant.data.issuance.base import (
+from quant.data.issuance.pit import issuance_intensity, issuance_intensity_z
+from quant.data.issuance.source import (
     ISSUANCE_FORMS,
     RECORD_COLS,
-    IssuanceSource,
+    SecIssuanceSource,
     empty_records,
+    parse_form_idx,
 )
-from quant.data.issuance.pit import issuance_intensity, issuance_intensity_z
-from quant.data.issuance.source import SecIssuanceSource, parse_form_idx
 from quant.data.issuance.store import IssuanceStore
 
 __all__ = [
     "ISSUANCE_FORMS",
     "RECORD_COLS",
-    "IssuanceSource",
     "IssuanceStore",
     "SecIssuanceSource",
     "empty_records",

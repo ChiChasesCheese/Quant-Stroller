@@ -12,8 +12,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from quant.data.trends.base import RECORD_COLS
-from quant.data.trends.source import normalize_iot
+from quant.data.trends.source import RECORD_COLS, normalize_iot
 
 # ---- normalize a pytrends-shaped interest_over_time frame -----------------------
 

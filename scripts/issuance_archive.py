@@ -25,8 +25,7 @@ from datetime import UTC, datetime
 from pathlib import Path
 
 from quant.config import PROJECT_ROOT
-from quant.data.issuance.base import ISSUANCE_FORMS
-from quant.data.issuance.source import SecIssuanceSource
+from quant.data.issuance.source import ISSUANCE_FORMS, SecIssuanceSource
 from quant.data.issuance.store import IssuanceStore
 
 

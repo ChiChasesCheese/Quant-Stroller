@@ -8,7 +8,13 @@ server-side date filter, so we pull all and clip to ``[start, end]``.
 
 Only the canonical id ``CRYPTO_FNG`` is served; any other id is skipped without a
 network call, matching the ``MacroSource`` contract (a composite/fallback fills
-the gap). Network failure degrades to empty (logged), never raises."""
+the gap). Network failure degrades to empty (logged), never raises.
+
+A sentiment record is keyed by ``(series_id, date)`` and carries a single
+``value``. ``series_id`` is the *canonical* id from
+:mod:`quant.data.sentiment.catalog` (``CRYPTO_FNG``, ...), not a vendor symbol -
+adapters translate. This mirrors :mod:`quant.data.macro.base` on purpose so the
+store / ingest / cache-first machinery is identical across the two families."""
 
 from __future__ import annotations
 
@@ -19,7 +25,20 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.data.sentiment.base import SENTIMENT_COLS, SentimentSource, empty_series
+SENTIMENT_COLS = ["series_id", "date", "value"]
+
+
+def empty_series() -> pd.DataFrame:
+    return pd.DataFrame(columns=SENTIMENT_COLS)
+
+
+class SentimentAccessError(RuntimeError):
+    """A sentiment endpoint exists but the current data plan/allowlist can't reach it.
+
+    Raised by paved-but-dormant sources (AAII survey, CNN feed, put/call) so that
+    entitling them later is a one-line change, not a new integration - the same
+    pattern as :class:`quant.data.macro.base.MacroAccessError`."""
+
 
 _URL = "https://api.alternative.me/fng/"
 _SERVED = "CRYPTO_FNG"
@@ -30,7 +49,7 @@ def _utc(dt: datetime) -> pd.Timestamp:
     return ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
 
 
-class AlternativeMeCryptoFngSource(SentimentSource):
+class AlternativeMeCryptoFngSource:
     name = "alternative_me_fng"
 
     def __init__(self, timeout: float = 20.0) -> None:

@@ -13,7 +13,7 @@ orientation means a composite can average ids without per-series sign juggling.
 
 Free-tier note: only ``CRYPTO_FNG`` has a live keyless source today. The rest are
 paved ids for feeds that are paid / gated / not-yet-wired - see
-:class:`quant.data.sentiment.base.SentimentAccessError`."""
+:class:`quant.data.sentiment.sources.alt_me_fng_src.SentimentAccessError`."""
 
 from __future__ import annotations
 

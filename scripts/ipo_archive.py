@@ -35,8 +35,7 @@ import pandas as pd
 
 from quant.config import PROJECT_ROOT
 from quant.core.symbols import Symbol
-from quant.data.ipo.base import is_spac
-from quant.data.ipo.source import FIRST_YEAR, StockAnalysisIPOSource
+from quant.data.ipo.source import FIRST_YEAR, StockAnalysisIPOSource, is_spac
 from quant.data.ipo.store import IPOCalendarStore
 from quant.data.sources.stockanalysis_src import StockAnalysisSource, SymbolRedirectedError
 

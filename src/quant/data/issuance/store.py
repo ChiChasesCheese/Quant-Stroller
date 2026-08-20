@@ -8,7 +8,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
-from quant.data.issuance.base import RECORD_COLS, empty_records
+from quant.data.issuance.source import RECORD_COLS, empty_records
 
 _KEY = ["accession"]  # one dissemination = one accession = one row
 

@@ -5,9 +5,8 @@ from __future__ import annotations
 from datetime import UTC, datetime
 from typing import Any
 
-from quant.data.sentiment.base import SENTIMENT_COLS
 from quant.data.sentiment.sources import alt_me_fng_src
-from quant.data.sentiment.sources.alt_me_fng_src import AlternativeMeCryptoFngSource
+from quant.data.sentiment.sources.alt_me_fng_src import SENTIMENT_COLS, AlternativeMeCryptoFngSource
 
 # alt.me returns newest-first, values + unix timestamps as strings.
 _FAKE = {
