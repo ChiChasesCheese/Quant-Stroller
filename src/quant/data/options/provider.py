@@ -25,13 +25,14 @@ is the tail/crash-insurance demand.
 from __future__ import annotations
 
 import glob
-import os
 from collections.abc import Iterable
 from dataclasses import dataclass
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
+
+from quant.data.cn_ashare import cn_archive_root
 
 # candidate column names per role — first hit wins (jqdata vintage drift).
 _STRIKE_COLS = ("strike_price", "exercise_price", "strike", "exercise_price_adj")
@@ -232,8 +233,8 @@ class OptionVolProvider:
     loaders) rather than raising — the caller reports 'no option data on this host'."""
 
     def __init__(self, root: str | Path | None = None) -> None:
-        base = root or os.environ.get("FORNAX_DATASET", str(Path.home() / "dataset"))
-        p = Path(base).expanduser()
+        # cn_archive_root() is the single place FORNAX_DATASET is read (qs-6yyk.8).
+        p = cn_archive_root(root)
         # accept either the dataset root (…/dataset) or the cn_options dir directly
         self.root = p if p.name == "cn_options" else p / "cn_options"
 
