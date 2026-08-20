@@ -74,6 +74,9 @@ C7 FP-BAB)。复核一个 weak-lead 时,四条都不可少:
 - **腐坏 tick 制造假 alpha**:一个未复权拆股的 7213× tick 曾凭空造出 +0.67 Sharpe。用框架的 artifact 清洗,别信原始价。
 - **~~worktree + editable install 的数据泄漏~~(2026-07-11 起不再成立)**:`CsvBarStore()` 默认路径已改为 gitignored 基线缓存(`quant.data.provision`),写数据不会进 git。大批量取数仍建议默认 `DuckDBStore`。
 - **绿灯门**:收工前 `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src`。**整个仓库现在 mypy-strict 0 错 + ruff 0 错**(已硬化),你的改动必须保持它 0 —— 别引入新错误。
+- **删/迁模块前先查 [模块地图](architecture/module-map.md)**:「0 静态 importer」≠「死代码」——agent 常常
+  临场 `import` 一个工具模块跑一次就丢,从不留下 import 记录。role=`tool`/`kernel`/`entry` 的模块一律
+  不因"没人 import"当作收缩候选(2026-08 收缩战役 qs-6yyk 删错过,这条是补的机制)。
 
 ## 跨轮记忆在哪
 
