@@ -227,19 +227,18 @@ def test_empty_bars_helper_is_typed() -> None:
 def test_a_dataless_symbol_returns_a_typed_empty_frame(tmp_path: Path) -> None:
     """同一条,穿过适配器:空结果的 ``ts`` 必须和非空结果同 dtype。
 
-    两个代表:一个本地存储型(``cn_stock``,缺文件)、一个远端型(``yfinance``,vendor 回空)——
-    覆盖两种「没有数据」的来路。"""
+    两个代表:一个本地存储型(``cn_stock``,缺文件)、一个远端型(``ccxt``,vendor 回空批)——
+    覆盖两种「没有数据」的来路。(原先的远端代表是 ``yfinance``;该适配器在 qs-6yyk.1
+    作为零消费者删除,换成同为远端分页型的 ``ccxt``,主张不变。)"""
     from quant.data.sources.cn_stock_src import CNStockSource
-    from quant.data.sources.yfinance_src import YFinanceSource
 
     (tmp_path / "cn" / "daily" / "price").mkdir(parents=True, exist_ok=True)
     cn = CNStockSource(root=tmp_path / "cn").fetch_bars(
         Symbol.parse("cn.stock.000001"), _START, _END
     )
-    with patch("yfinance.download", return_value=pd.DataFrame()):
-        yf = YFinanceSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
+    remote = _f_ccxt([], tmp_path)
 
-    for adapter_id, df in (("cn_stock", cn), ("yfinance", yf)):
+    for adapter_id, df in (("cn_stock", cn), ("ccxt", remote)):
         assert df.empty, adapter_id
         assert isinstance(df["ts"].dtype, pd.DatetimeTZDtype), f"{adapter_id}: {df['ts'].dtype}"
         assert str(df["ts"].dt.tz) == "UTC", adapter_id
@@ -310,7 +309,7 @@ def test_parse_level_dedup_would_not_have_caught_it_positive_control() -> None:
 
 
 @pytest.mark.parametrize(
-    "adapter_id", ["cn_stock", "akshare_cn", "npz_matrix", "yfinance", "ib", "yahoo_chart"]
+    "adapter_id", ["cn_stock", "akshare_cn", "npz_matrix", "ib", "yahoo_chart"]
 )
 def test_duplicate_vendor_timestamps_are_deduplicated(adapter_id: str, tmp_path: Path) -> None:
     """其余透传重复的适配器。去重不是防御性的:任何 ``reindex``/join on ``ts`` 的消费方
@@ -433,9 +432,7 @@ def test_raw_bars_and_raw_adjustment_scale_pick_the_same_duplicate_row(tmp_path:
 # ---------------------------------------------------------------------------
 
 
-@pytest.mark.parametrize(
-    "adapter_id", ["cn_stock", "akshare_cn", "yfinance", "yahoo_chart", "ccxt", "openbb"]
-)
+@pytest.mark.parametrize("adapter_id", ["cn_stock", "akshare_cn", "yahoo_chart", "ccxt", "openbb"])
 def test_volume_is_float64_even_for_an_integer_vendor_field(
     adapter_id: str, tmp_path: Path
 ) -> None:
@@ -713,24 +710,6 @@ def _f_npz_matrix(dates: Sequence[str], tmp: Path) -> pd.DataFrame:
     return NpzMatrixSource(root).fetch_bars(Symbol.parse("us.stock.AAA"), _START, _END)
 
 
-def _f_yfinance(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
-    from quant.data.sources.yfinance_src import YFinanceSource
-
-    n = len(dates)
-    payload = pd.DataFrame(
-        {
-            "Open": [1.0] * n,
-            "High": [2.0] * n,
-            "Low": [0.5] * n,
-            "Close": [1.5] * n,
-            "Volume": [_VOL] * n,
-        },
-        index=pd.DatetimeIndex(pd.to_datetime(list(dates)), name="Date"),
-    )
-    with patch("yfinance.download", return_value=payload):
-        return YFinanceSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
-
-
 def _f_ib(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
     from types import SimpleNamespace
 
@@ -803,7 +782,6 @@ _FIXTURES: dict[str, Callable[[Sequence[str], Path], pd.DataFrame]] = {
     "cn_stock": _f_cn_stock,
     "akshare_cn": _f_akshare_cn,
     "npz_matrix": _f_npz_matrix,
-    "yfinance": _f_yfinance,
     "ib": _f_ib,
     "yahoo_chart": _f_yahoo_chart,
     "ccxt": _f_ccxt,

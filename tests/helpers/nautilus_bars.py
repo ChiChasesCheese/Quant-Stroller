@@ -1,5 +1,9 @@
 """Candidate implementation N (qs-l8e2): NautilusTrader's own INTERNAL bar aggregation.
 
+**Test helper, not production code** (qs-6yyk.1): this driver's only consumers are the two
+R-vs-N parity tests below, so it lives in ``tests/helpers`` rather than ``quant.data.tick``.
+Import it as ``from tests.helpers.nautilus_bars import nautilus_time_bars``.
+
 ``quant.data.tick.aggregate.time_bars`` (implementation **R**) is the reference —
 pure pandas, cheap, vectorizable, what ``VectorEngine`` (the research gate) uses to turn
 fine-cadence source data into the coarse cadence a book declares (see

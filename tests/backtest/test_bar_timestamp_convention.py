@@ -21,7 +21,7 @@ the two seams that would silently diverge first:
 3. qs-l8e2 (T3 of ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``):
    the fine-to-coarse tick AGGREGATION sub-step itself has two candidate implementations —
    R (``quant.data.tick.aggregate.time_bars``, pure pandas, what the research gate uses) and N
-   (``quant.data.tick.nautilus_bars.nautilus_time_bars``, a thin driver around Nautilus's own
+   (``tests.helpers.nautilus_bars.nautilus_time_bars``, a thin driver around Nautilus's own
    ``TimeBarAggregator`` with ``BarType`` aggregation source ``INTERNAL`` — the SAME aggregator
    an execution-side ``TradingNode``/``BacktestEngine`` already runs). §1.2 of that spec's
    five-dimension table (bar timestamp / interval open-closed / unfinished-bucket handling /
@@ -184,7 +184,7 @@ def test_time_bars_vs_nautilus_internal_aggregation_matches_on_five_dimensions(
     diff table in the PR, do NOT silently adjust one side's parameters to force a match.
     """
     from quant.data.tick.aggregate import time_bars
-    from quant.data.tick.nautilus_bars import nautilus_time_bars
+    from tests.helpers.nautilus_bars import nautilus_time_bars
 
     ticks = _synthetic_ticks()
     r = time_bars(ticks, "1min", drop_partial=drop_partial)
@@ -213,7 +213,7 @@ def test_time_bars_vs_nautilus_internal_aggregation_arbitrary_freq_parity() -> N
     ``BarFreq`` type (a stand-in for a future ``PeriodicMoment.every: datetime.timedelta``,
     ADR-0011, not yet landed in code)."""
     from quant.data.tick.aggregate import time_bars
-    from quant.data.tick.nautilus_bars import nautilus_time_bars
+    from tests.helpers.nautilus_bars import nautilus_time_bars
 
     ticks = _synthetic_ticks()
     freq = pd.Timedelta(seconds=90)

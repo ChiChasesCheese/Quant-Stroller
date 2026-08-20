@@ -228,13 +228,12 @@ Usage: quant ingest [OPTIONS]
   Fetch and persist historical bars.
 
 Options:
-  -s, --symbol TEXT         e.g. us.stock.AAPL or crypto.spot.BTC/USDT  [required]
-  --start TEXT              YYYY-MM-DD  [required]
-  --end TEXT                YYYY-MM-DD (default: now)
-  -t, --timeframe TEXT      [default: 1d]
-  --parquet / --no-parquet  Also write parquet archive
-  --exchange TEXT           Crypto exchange override (e.g. kraken, okx, coinbase)
-  --help                    Show this message and exit.
+  -s, --symbol TEXT     e.g. us.stock.AAPL or crypto.spot.BTC/USDT  [required]
+  --start TEXT          YYYY-MM-DD  [required]
+  --end TEXT            YYYY-MM-DD (default: now)
+  -t, --timeframe TEXT  [default: 1d]
+  --exchange TEXT       Crypto exchange override (e.g. kraken, okx, coinbase)
+  --help                Show this message and exit.
 
 =======================
 $ quant insights --help

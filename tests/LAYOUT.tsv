@@ -126,7 +126,6 @@ data	test_source_eodhd_intraday.py
 data	test_source_raw.py
 data	test_source_swap_equivalence.py
 data	test_source_yahoo_chart.py
-data	test_source_yfinance.py
 data	test_spliced_cn_src.py
 data	test_storage.py
 data	test_universe.py

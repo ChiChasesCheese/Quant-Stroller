@@ -57,13 +57,10 @@ def parse_date(s: str) -> datetime:
 @click.option("--start", required=True, help="YYYY-MM-DD")
 @click.option("--end", default=None, help="YYYY-MM-DD (default: now)")
 @click.option("--timeframe", "-t", default="1d", show_default=True)
-@click.option("--parquet/--no-parquet", default=False, help="Also write parquet archive")
 @click.option(
     "--exchange", default=None, help="Crypto exchange override (e.g. kraken, okx, coinbase)"
 )
-def ingest(
-    symbol: str, start: str, end: str | None, timeframe: str, parquet: bool, exchange: str | None
-) -> None:
+def ingest(symbol: str, start: str, end: str | None, timeframe: str, exchange: str | None) -> None:
     """Fetch and persist historical bars."""
     sym = Symbol.parse(symbol)
     start_dt = parse_date(start)
@@ -87,12 +84,8 @@ def ingest(
         return
 
     from quant.data.ingest import ingest as do_ingest
-    from quant.data.storage.parquet_store import ParquetStore
 
-    pq = ParquetStore() if parquet else None
-    df = do_ingest(
-        sym, start=start_dt, end=end_dt, timeframe=timeframe, parquet=pq, crypto_exchange=exchange
-    )
+    df = do_ingest(sym, start=start_dt, end=end_dt, timeframe=timeframe, crypto_exchange=exchange)
     click.echo(f"Wrote {len(df)} rows for {sym} @ {timeframe}")
 
 

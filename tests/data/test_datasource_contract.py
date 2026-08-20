@@ -16,7 +16,7 @@ in_the_contract_registry`, which walks ``quant.data`` for :class:`DataSource` su
 fails if one is missing here. Adding a vendor without adding a case is therefore a test failure,
 not a silent hole. Zero network: every adapter is driven through its own injection seam (the
 same seams its per-adapter test uses — ``fetch_fn=``/``hist_fn=``/``client=``, a patched
-``requests.get``/``ccxt.<exchange>``/``yfinance.download``, or a tmp_path fixture file).
+``requests.get``/``ccxt.<exchange>``, or a tmp_path fixture file).
 
 **What a shared contract turned up.** The universal assertions below (column order, tz-aware
 UTC, numeric OHLCV, an empty frame instead of a raise for a dataless symbol, a clean RangeIndex,
@@ -105,28 +105,6 @@ _VOL = 1000
 # with one bar per date in ``dates`` — and with ``dates=()`` produces that adapter's natural
 # "vendor has nothing for this symbol" answer, which is what the empty-frame assertions use.
 # ---------------------------------------------------------------------------
-
-
-def _yfinance(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
-    from quant.data.sources.yfinance_src import YFinanceSource
-
-    n = len(dates)
-    payload = (
-        pd.DataFrame()
-        if not n
-        else pd.DataFrame(
-            {
-                "Open": [1.0] * n,
-                "High": [2.0] * n,
-                "Low": [0.5] * n,
-                "Close": [1.5] * n,
-                "Volume": [_VOL] * n,
-            },
-            index=pd.DatetimeIndex(pd.to_datetime(list(dates)), name="Date"),
-        )
-    )
-    with patch("yfinance.download", return_value=payload):
-        return YFinanceSource().fetch_bars(Symbol.parse("us.stock.AAPL"), _START, _END)
 
 
 def _ccxt(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
@@ -403,14 +381,6 @@ class Adapter:
 
 
 SOURCES: list[Adapter] = [
-    Adapter(
-        id="yfinance",
-        cls_path="quant.data.sources.yfinance_src.YFinanceSource",
-        make=lambda _t: _cls("quant.data.sources.yfinance_src.YFinanceSource")(),
-        bars=_yfinance,
-        symbol="us.stock.AAPL",
-        off_market="cn.stock.000001",
-    ),
     Adapter(
         id="ccxt",
         cls_path="quant.data.sources.ccxt_src.CCXTSource",
@@ -755,9 +725,9 @@ def test_every_datasource_subclass_is_in_the_contract_registry() -> None:
         "to SOURCES with a hermetic fixture (no network) — a new vendor must enter the contract."
     )
     assert not stale, f"SOURCES names classes that no longer exist: {stale}"
-    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 16th
+    # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 15th
     # adapter is a real event someone should notice, not a number that drifts quietly.
-    assert len(SOURCES) == len(discovered) == 15, (
+    assert len(SOURCES) == len(discovered) == 14, (
         f"the adapter fleet changed size: {len(SOURCES)} registry cases vs {len(discovered)} "
         "discovered subclasses. If the two lists above already agree, nothing is broken — a "
         "vendor was legitimately added or removed, and this literal just needs bumping."

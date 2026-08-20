@@ -6,12 +6,12 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `data.base` / `sources/` | 多数据源(yfinance/yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw) | `DataSource.fetch_bars` |
+| `data.base` / `sources/` | 多数据源(yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw;`yfinance_src` 于 qs-6yyk.1 作为 `yahoo_chart` 的重复实现删除) | `DataSource.fetch_bars` |
 | `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器。**tick→bar 聚合**(qs-lve.11):时间(分/秒)/tick/volume bar,输出即**规范 bars 契约**(`[ts,ohlcv]` UTC 升序),两条诚实规则——`drop_partial` 默认不发未完成 bar(live 侧等价于防前视)、无成交的区间**不造**合成 bar | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` / `time_bars` / `tick_bars` / `volume_bars` |
 | `data.feed` | **实时 L1 行情 feed handler**(**非 SoT**;不进默认 ingest):归一到 `TICK_COLS`/`LOB_COLS` 同一契约、venue/本地双时钟 + skew 可观测、单调非降时间戳(乱序/重复**丢弃并留记录**)、gap(sequence/stale/disconnect/reconnect)为**流内一等记录**(绝不跨 gap 插值)、有界指数退避+jitter 重连与重订阅;`ReplayFeed` 为 `.13`/`.17` 的 hermetic driver;`FeedMarks` 出 live marks 喂 `LiveHeartbeat.run(marks_fn=…)`,**stale/gapped 拒服务** | `LiveFeed` / `FeedTransport` / `ReplayFeed` / `FeedSequencer` / `FeedGap` / `FeedMarks` / `pump_marks` |
 | `data.registry` | ingest 分派的 backing lookup(**非**第二套公开 API;bars 仅经 yaml→`_SOURCE_BUILDERS`) | `source_for`(由 `ingest` 填充) |
 | `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
-| `data.storage` | 三个后端(DuckDB/CSV/Parquet),`BarStore` Protocol | `read_bars` / `write_bars` |
+| `data.storage` | 两个日线后端(DuckDB/CSV)+ 日内 `IntradayStore`(parquet),`BarStore` Protocol;旧 `ParquetStore` 与 `quant ingest --parquet` 已于 qs-6yyk.1 删除 | `read_bars` / `write_bars` |
 | `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
 | `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密;**读 npz 的那三个——全球股票/FX/加密——宇宙是 vendor 当前在市快照,不是 PIT 名单**,退市/下架的名字不在 `pairs.txt` 里 ⇒ 幸存者偏差进入任何横截面结果,契约 `pit: false`,见 `NpzMatrixSource`)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿)+ **会员持仓排名**(交易所每日公布的上榜会员多空持仓,聚成净持仓占比,21.5 年) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` / `cn_futures_member_positions` |
 | `data.funding` | **加密资金费率数据轴**(ccxt funding rate history,30+ 永续合约) | `load_funding` / `funding_panel` |

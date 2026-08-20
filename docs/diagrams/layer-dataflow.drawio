@@ -19,7 +19,7 @@
         <mxCell id="dsrc" value="DataSource" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#dae8fc;strokeColor=#6c8ebf;fontStyle=1;" vertex="1" parent="1">
           <mxGeometry x="510" y="140" width="170" height="60" as="geometry"/>
         </mxCell>
-        <mxCell id="store" value="DuckDBStore / CsvBarStore / ParquetStore&#10;(BarStore 协议:coverage/read/write)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
+        <mxCell id="store" value="DuckDBStore / CsvBarStore / IntradayStore&#10;(BarStore 协议:coverage/read/write)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
           <mxGeometry x="740" y="135" width="220" height="70" as="geometry"/>
         </mxCell>
         <mxCell id="engines" value="回测引擎(从 store 读)&#10;VectorEngine(闸门) · NautilusEngine(e2e)" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;" vertex="1" parent="1">
