@@ -76,6 +76,97 @@ CONCEPT_TAGS: dict[str, tuple[str, ...]] = {
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     ),
     "Assets": ("Assets",),
+    # --- balance sheet levels (qs-co3z: the 9 concepts above were built for the ROE/PEAD
+    # and net-share-issuance studies; a fundamental factor block needs the whole statement).
+    # Alias order matters and is not cosmetic: US filers report the same quantity under
+    # different tags and the spelling drifts across eras (ASC 606 moved most revenue to
+    # RevenueFromContractWithCustomer*, and CostOfRevenue/CostOfGoodsAndServicesSold split
+    # by filer). First match wins per filing, so the most specific/modern spelling leads.
+    "Liabilities": ("Liabilities",),
+    "AssetsCurrent": ("AssetsCurrent",),
+    "LiabilitiesCurrent": ("LiabilitiesCurrent",),
+    "AssetsNoncurrent": ("AssetsNoncurrent",),
+    "LiabilitiesNoncurrent": ("LiabilitiesNoncurrent",),
+    "Cash": (
+        "CashAndCashEquivalentsAtCarryingValue",
+        "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+        "CashAndDueFromBanks",
+    ),
+    "Inventory": ("InventoryNet",),
+    "Receivables": (
+        "AccountsReceivableNetCurrent",
+        "ReceivablesNetCurrent",
+        "AccountsAndOtherReceivablesNetCurrent",
+    ),
+    "Payables": (
+        "AccountsPayableCurrent",
+        "AccountsPayableAndAccruedLiabilitiesCurrent",
+    ),
+    "PPE": ("PropertyPlantAndEquipmentNet",),
+    "Goodwill": ("Goodwill",),
+    "IntangiblesExGoodwill": (
+        "IntangibleAssetsNetExcludingGoodwill",
+        "FiniteLivedIntangibleAssetsNet",
+    ),
+    "RetainedEarnings": ("RetainedEarningsAccumulatedDeficit",),
+    "LongTermDebt": (
+        "LongTermDebtNoncurrent",
+        "LongTermDebt",
+        "LongTermDebtAndCapitalLeaseObligations",
+    ),
+    "ShortTermDebt": (
+        "ShortTermBorrowings",
+        "OtherShortTermBorrowings",
+        "DebtCurrent",
+    ),
+    # --- income statement flows
+    "CostOfRevenue": (
+        "CostOfRevenue",
+        "CostOfGoodsAndServicesSold",
+        "CostOfGoodsSold",
+        "CostOfServices",
+    ),
+    "GrossProfit": ("GrossProfit",),
+    "OperatingIncome": ("OperatingIncomeLoss",),
+    "PretaxIncome": (
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+    ),
+    "IncomeTax": ("IncomeTaxExpenseBenefit",),
+    "ResearchAndDevelopment": ("ResearchAndDevelopmentExpense",),
+    "SellingGeneralAdmin": (
+        "SellingGeneralAndAdministrativeExpense",
+        "GeneralAndAdministrativeExpense",
+    ),
+    "InterestExpense": ("InterestExpense", "InterestExpenseDebt"),
+    "DepreciationAmortization": (
+        "DepreciationDepletionAndAmortization",
+        "DepreciationAmortizationAndAccretionNet",
+        "DepreciationAndAmortization",
+    ),
+    # --- cash flow
+    "OperatingCashFlow": (
+        "NetCashProvidedByUsedInOperatingActivities",
+        "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+    ),
+    "InvestingCashFlow": (
+        "NetCashProvidedByUsedInInvestingActivities",
+        "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations",
+    ),
+    "FinancingCashFlow": (
+        "NetCashProvidedByUsedInFinancingActivities",
+        "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations",
+    ),
+    "CapEx": (
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+    ),
+    "Dividends": (
+        "PaymentsOfDividends",
+        "PaymentsOfDividendsCommonStock",
+    ),
+    "ShareBasedComp": ("ShareBasedCompensation",),
+    "StockIssued": ("StockIssuedDuringPeriodValueNewIssues",),
     # Share-count facts (uom == "shares", not "USD" — see _SHARE_CONCEPTS below). Each
     # tag is its OWN canonical concept (single-element tuple), not merged into one
     # "Shares" bucket: quant.alpha.net_share_issuance.SHARE_CONCEPTS reads these as
