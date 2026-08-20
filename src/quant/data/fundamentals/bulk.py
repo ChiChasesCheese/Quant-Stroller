@@ -347,7 +347,7 @@ def read_archive(
     for path in archive_quarters(root):
         try:
             frames.append(read_quarter_zip(path, cik_to_ticker=cik_to_ticker))
-        except Exception:  # noqa: BLE001 — one bad quarter cannot kill the archive
+        except Exception:  # one bad quarter cannot kill a 65-quarter archive
             continue
     return pd.concat(frames, ignore_index=True) if frames else empty_records()
 
