@@ -26,7 +26,7 @@ def test_test_only_change_does_not_flag_changelog() -> None:
 
 
 def test_docs_only_change_does_not_flag_changelog() -> None:
-    changed = ["docs/deep/factor-catalog.md", "research/backlog/risk.md"]
+    changed = ["docs/deep/factor-catalog.md", "docs/deep/factor-risk-and-idiosyncratic-alpha.md"]
     assert classify_changelog(changed) is False
 
 

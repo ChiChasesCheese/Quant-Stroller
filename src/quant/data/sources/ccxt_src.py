@@ -7,7 +7,7 @@ verifies only the exchange actually used by default (``crypto.perp``'s ``config/
 crypto_perp.yaml`` sets ``data.source: ccxt`` / ``exchange: okx`` -- ccxt/okx is the ONLY data
 plane for that market, not an opt-in convenience):
 
-* **okx: OPEN-stamped, confirmed empirically** (``research/logs/qs-3jxz_okx_ts_probe.py`` /
+* **okx: OPEN-stamped, confirmed empirically** (``research/probes/qs-3jxz_okx_ts_probe.py`` /
   ``.json`` / ``.txt`` -- polled OKX's live ``fetch_ohlcv`` three times 20s apart; the LAST
   returned 1m and 1d candle's ``ts`` was the STILL-FORMING current bucket's start, e.g. a poll at
   08:29:56 UTC returned a 1m candle timestamped 08:29:00 that was still 4s from closing, and a

@@ -6,7 +6,7 @@ connection rather than by reading IB's documentation. Every number here is repro
 ```bash
 bash scripts/ib_gateway.sh up paper
 uv run python research/ib_data_capability_probe.py      # round 1 — the inventory
-uv run python research/ib_probe_round2.py               # round 2 — permission vs limitation
+uv run python research/archive/ib_probe_round2.py       # round 2 — permission vs limitation (archived)
 uv run python research/ib_probe_round3c_futures.py      # round 3 — futures depth and breadth
 uv run python research/ib_archive.py                    # the archive itself
 ```

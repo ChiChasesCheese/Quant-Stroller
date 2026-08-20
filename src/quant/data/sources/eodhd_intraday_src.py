@@ -13,7 +13,7 @@ BTC-USD.CC`` (EODHD prices crypto in USD), ``fx.spot.EURUSD -> EURUSD.FOREX``.
 Key from ``settings().eodhd_api_key``; an empty key short-circuits with no call.
 
 **qs-3jxz bar-timestamp verdict: OPEN-stamped, confirmed empirically, now shifted to close.**
-``research/logs/qs-3jxz_eodhd_intraday_probe.py`` / ``.json`` / ``.txt`` pulled AAPL 1m bars
+``research/probes/qs-3jxz_eodhd_intraday_probe.py`` / ``.json`` / ``.txt`` pulled AAPL 1m bars
 for an ordinary trading day and looked at the bars around the 09:30 ET regular-session open
 (13:30 UTC on a DST day): the bar timestamped ``13:30:00`` carried the ~1.29M-share opening-
 auction volume spike (vs ~10-90k on the adjacent pre-market minutes and ~200-300k on the

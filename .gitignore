@@ -138,7 +138,6 @@ research/sit_reproduction/*_mean_weights.csv
 #  results.json + run logs are ignored so fornax's updateInstead working tree stays clean).
 research/pods/**/results.json
 research/pods/**/*.log
-research/logs/pod_*.log
 .venv-openbb/
 
 # Beads / Dolt files (added by bd init)
@@ -162,6 +161,19 @@ research/logs/pod_*.log
 # live-arming sandbox-smoke attestations (qs-lve.6) — operator-local, never committed
 /.live_arming/
 
-# IB archive puller run log (a download trace; the manifest carries the result)
-research/logs/ib_archive.log
+# research/logs = local run products (research/README.md 分区表;README 白名单见
+# research/logs/README.md,tests/probes/test_qs_6yyk_11.py 钉住 `git ls-files research/logs`
+# == 白名单)。判决进 canonical ledger,不落这里 —— CI runner 的 git clean 会清空本目录(ADR-0009)。
+research/logs/*
+!research/logs/README.md
+!research/logs/bond_recon_v2_20260809T074559Z.json
+!research/logs/bond_recon_v2_20260809T074559Z.txt
+!research/logs/bond_recon_v3_20260809T124418Z.json
+!research/logs/bond_recon_v3_20260809T124418Z.txt
+!research/logs/bond_term_carry_prep_20260809T162754Z.json
+!research/logs/bond_term_carry_prep_20260809T162754Z.txt
+!research/logs/qs_e1nu7_fornax_equivalence.json
+!research/logs/charge_sweep_analytic.json
+!research/logs/synthesis_arm_us.json
+!research/logs/zz1000_tail_width.json
 research/fx_replay/clean_fx.npz

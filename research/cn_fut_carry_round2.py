@@ -38,12 +38,15 @@ import numpy as np
 import pandas as pd
 
 from quant.backtest.engine import VectorEngine
-from quant.data.crossasset import DS, _truncate_at_discontinuity, cn_futures_panel
+from quant.data.cn_ashare import cn_archive_root
+from quant.data.crossasset import _truncate_at_discontinuity, cn_futures_panel
 from quant.data.quality import Severity, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.experiment.splits import purged_embargo_split
 from quant.portfolio.timing_luck import tranche_weights
+
+DS = str(cn_archive_root())
 
 LEDGER = LedgerRoot.canonical()
 OUT_JSON = Path("research/cn_fut_round2_results.json")

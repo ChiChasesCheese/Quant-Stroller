@@ -31,7 +31,7 @@ schedule (spread/impact 0).
 Cadence axis (qs-uci7, ADR-0011): every scenario triple above is a **daily** calibration —
 built from daily bars, daily ADV clips, and a patient (work-the-order-over-the-day) execution
 assumption. Reusing it for a minute-frequency book silently understates cost: real 1m EODHD
-measurement (``research/logs/adhoc_measure_ushape.py``) shows the classic microstructure
+measurement (``research/probes/adhoc_measure_ushape.py``) shows the classic microstructure
 U-shape — the first 30 minutes of the US session trade at ~1.6-2.6x the midday Corwin-Schultz
 half-spread (SPY 1.63x, AAPL 2.65x, own-measured, not a literature guess) — and a minute
 strategy cannot patiently work an order across a full session the way the daily-central

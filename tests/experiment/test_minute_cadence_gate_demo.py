@@ -7,7 +7,7 @@ gate. The same signal, same data, same DSR threshold, charged the honest MINUTE 
 
 The synthetic signal here is deliberately NOT a real alpha claim — it is a fixed-seed AR(1)-
 autocorrelated panel with a small serial-correlation edge, calibrated (see
-``research/logs/adhoc_calibrate_minute_demo_harness.py``) so a top-1-by-yesterday's-return,
+``research/probes/adhoc_calibrate_minute_demo_harness.py``) so a top-1-by-yesterday's-return,
 full-turnover, hold-1-bar signal produces exactly this contrast through the REAL
 ``run_experiment`` harness (purged-CV DSR gate, ``min_prob=0.95``, unchanged) — not a toy Sharpe
 calculation outside the gate. This is plumbing verification, not a research result: n_trials=1

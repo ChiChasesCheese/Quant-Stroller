@@ -52,7 +52,7 @@ def test_minute_cost_strictly_exceeds_daily_cost(market: str, scenario: str) -> 
 def test_us_stock_minute_central_reflects_the_measured_ushape_multiplier() -> None:
     # The strongest evidence this ticket produced: real 1m EODHD Corwin-Schultz half-spread is
     # measurably wider in the first 30 minutes of the US session than at midday (own measurement,
-    # research/logs/adhoc_measure_ushape.py: SPY 1.63x, AAPL 2.65x). us.stock central applies a
+    # research/probes/adhoc_measure_ushape.py: SPY 1.63x, AAPL 2.65x). us.stock central applies a
     # 2.0x multiplier to the frequency-sensitive legs (spread+impact; fee is schedule-driven and
     # frequency-invariant) — comfortably below the actual 1.93x realized ratio, so this pins the
     # "significantly higher" requirement with real headroom, not a coin-flip margin.

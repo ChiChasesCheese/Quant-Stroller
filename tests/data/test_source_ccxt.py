@@ -68,7 +68,7 @@ def test_unknown_exchange() -> None:
 
 
 def test_okx_ts_is_shifted_from_open_to_close_qs_3jxz() -> None:
-    """qs-3jxz: okx's candle ts is empirically OPEN-stamped (research/logs/qs-3jxz_okx_ts_probe.*
+    """qs-3jxz: okx's candle ts is empirically OPEN-stamped (research/probes/qs-3jxz_okx_ts_probe.*
     -- a live probe caught OKX returning a still-forming candle timestamped at its own start).
     okx is crypto.perp's only data plane (config/markets/crypto_perp.yaml), a real registry
     default, so this adapter normalizes it to close (open + one bar width) rather than
