@@ -19,6 +19,10 @@ Two coverage facts shape the implementations and are not incidental:
 * ``AssetsNoncurrent`` / ``LiabilitiesNoncurrent`` are reported by only ~2.5k/3.3k filers of
   16k, because most report totals and current portions and leave the rest implied. Non-current
   quantities are therefore DERIVED (total - current) rather than read from the tag.
+* ``CommonStockSharesOutstanding`` covers 12.7k of 16k filers, so a share count built from
+  it alone leaves ~46% of stock-months without a market cap — and market cap is the
+  denominator of the whole Value cluster. :func:`share_count` therefore coalesces through
+  ``CommonStockSharesIssued`` and the weighted-average counts as fallbacks.
 * ``GrossProfit`` (6.8k) is far thinner than ``Revenues`` (12.4k) and ``CostOfRevenue`` (8.4k),
   so gross profit is derived as revenue - cost, falling back to the tag only where present.
 
@@ -138,48 +142,77 @@ def _ttm_flows(
 ) -> tuple[dict[str, Panel], dict[str, Panel]]:
     """Trailing-twelve-month flows and their year-ago counterparts.
 
-    A US filing states the duration it covers (``period_start``..``period_end``), so a TTM is
-    the sum of visible non-overlapping quarters rather than a cumulative difference. Annual
-    facts (a 10-K covering four quarters) are used directly where present, since summing them
-    with the quarters they contain would double count."""
+    A US filing states the period each fact covers, so a TTM is simply the most recent
+    ANNUAL fact visible at the month end — no cumulative-to-quarterly differencing as on the
+    CN side. Quarterly facts are deliberately not summed: a 10-K's annual figure and the
+    10-Qs inside it both appear in the archive, and adding them would double count.
+
+    The year-ago value is the same panel shifted twelve months rather than a second search.
+    That is not a shortcut but the point-in-time definition: the denominator of a YoY growth
+    factor should be what was VISIBLE a year earlier, which is exactly ``panel.shift(12)``.
+
+    Vectorised via ``merge_asof`` per ticker. The obvious triple loop (concept x month x
+    ticker) is ~15M pandas filters here and does not finish in useful time."""
     out: dict[str, Panel] = {}
     lag: dict[str, Panel] = {}
     sub = rec[rec["concept"].isin(_FLOW_CONCEPTS)].copy()
     if sub.empty:
         return out, lag
-    sub["dur"] = (sub["period_end"] - sub["period_start"]).dt.days
-    sub = sub[sub["dur"].between(60, 400)]
+    dur = (sub["period_end"] - sub["period_start"]).dt.days
+    sub = sub[dur.between(300, 400)]  # annual facts only, per the docstring
     if sub.empty:
         return out, lag
-    annual = sub["dur"] >= 300
 
     month_end = pd.PeriodIndex(months, freq="M").to_timestamp(how="end").normalize()
     month_end = month_end.tz_localize("UTC")
+    grid = pd.DataFrame({"month": list(months), "asof": month_end}).sort_values("asof")
 
     for concept, cdf in sub.groupby("concept", sort=False):
-        cur = pd.DataFrame(np.nan, index=months, columns=codes)
-        prv = pd.DataFrame(np.nan, index=months, columns=codes)
-        ann = cdf[annual.reindex(cdf.index, fill_value=False)]
-        by_ticker = {t: d.sort_values("filed_date") for t, d in ann.groupby("ticker", sort=False)}
-        for j, asof in enumerate(month_end):
-            m = months[j]
-            for ticker, d in by_ticker.items():
-                if ticker not in cur.columns:
-                    continue
-                vis = d[d["filed_date"] <= asof]
-                if vis.empty:
-                    continue
-                vis = vis[(asof - vis["period_end"]).dt.days <= _MAX_STALE_DAYS]
-                if vis.empty:
-                    continue
-                latest = vis.sort_values("period_end").iloc[-1]
-                cur.at[m, ticker] = latest["value"]
-                older = vis[vis["period_end"] <= latest["period_end"] - pd.Timedelta(days=300)]
-                if not older.empty:
-                    prv.at[m, ticker] = older.sort_values("period_end").iloc[-1]["value"]
-        out[str(concept)] = cur
-        lag[str(concept)] = prv
+        parts: list[pd.DataFrame] = []
+        for ticker, tdf in cdf.groupby("ticker", sort=False):
+            joined = pd.merge_asof(
+                grid,
+                tdf.sort_values("filed_date"),
+                left_on="asof",
+                right_on="filed_date",
+                direction="backward",
+                allow_exact_matches=True,
+            )
+            joined["ticker"] = ticker
+            parts.append(joined)
+        if not parts:
+            continue
+        merged = pd.concat(parts, ignore_index=True)
+        stale = (merged["asof"] - merged["period_end"]).dt.days > _MAX_STALE_DAYS
+        merged.loc[stale, "value"] = np.nan
+        wide = merged.pivot_table(index="month", columns="ticker", values="value", aggfunc="last")
+        wide = wide.reindex(index=months, columns=codes)
+        out[str(concept)] = wide
+        lag[str(concept)] = wide.shift(12)
     return out, lag
+
+
+def share_count(rec: pd.DataFrame, months: pd.Index, codes: list[str]) -> Panel:
+    """Shares outstanding, coalesced across the tags that carry it.
+
+    No single share concept covers the market: outstanding (12.7k filers), issued (13.3k) and
+    the weighted-average counts (11.0k/10.3k) each miss a different slice. Preferring the most
+    specific and filling from the rest keeps the Value cluster's denominator alive; using only
+    the first would drop nearly half the panel."""
+    order = (
+        "CommonStockSharesOutstanding",
+        "CommonStockSharesIssued",
+        "WeightedAverageNumberOfDilutedSharesOutstanding",
+        "WeightedAverageNumberOfSharesOutstandingBasic",
+    )
+    panels = _asof_latest(rec, months, codes, frozenset(order))
+    out: Panel | None = None
+    for concept in order:
+        wide = panels.get(concept)
+        if wide is None:
+            continue
+        out = wide if out is None else out.combine_first(wide)
+    return out if out is not None else pd.DataFrame(np.nan, index=months, columns=codes)
 
 
 def build_us_panels(
