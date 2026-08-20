@@ -47,7 +47,6 @@ backtest	test_engine.py
 backtest	test_engine_for.py
 backtest	test_exit_backtest.py
 backtest	test_intraday_engine.py
-backtest	test_intraday_slippage.py
 backtest	test_metrics_riskfree.py
 backtest	test_nautilus_engine.py
 backtest	test_regime.py

@@ -19,7 +19,7 @@ from quant.alpha.breadth import information_coefficient
 from quant.alpha.decay import half_life
 from quant.alpha.forecast import grinold_forecast
 from quant.alpha.orthogonalize import symmetric_orthogonalize
-from quant.backtest.turnover import cost_drag, portfolio_turnover
+from quant.backtest.turnover import cost_drag
 from quant.experiment.splits import (
     combinatorial_purged_split,
     n_backtest_paths,
@@ -102,12 +102,12 @@ def test_orthogonalize_decay_turnover_and_cpcv_paths_compose() -> None:
     hl = half_life(fac["f0"].cumsum())  # a trending series -> long/inf half-life
     assert hl > 0.0
 
-    # a simple weight panel -> turnover + cost drag are sane and consistent
+    # a simple weight panel -> cost drag is sane and consistent with the traded notional
     weights = rets.rank(axis=1, pct=True).sub(0.5)  # cross-sectional long/short, rebalanced daily
-    to = portfolio_turnover(weights)
+    traded = weights.fillna(0.0).diff().abs().sum(axis=1).iloc[1:].mean()
     drag = cost_drag(weights, cost_bps=5.0, periods_per_year=252)
-    assert to > 0.0
-    assert abs(drag - 2.0 * to * (5.0 / 1e4) * 252) < 1e-9
+    assert traded > 0.0
+    assert abs(drag - traded * (5.0 / 1e4) * 252) < 1e-9
 
     # CPCV: split the return index and reconstruct the C(N-1,k-1) full-timeline paths
     splits = combinatorial_purged_split(rets.index, n_groups=6, n_test_groups=2, embargo=5)

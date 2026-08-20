@@ -70,7 +70,7 @@ alpha 就会误判"找到了 0.9 的策略"。实测教训两则:52 周高点择
 (VectorEngine)AND 执行闸(NautilusEngine),`confirmed` = 两者皆真。
 
 **市场结构侧**:`MarketStructure`(T+1/涨跌停/无做空,causal 钳制)、`cost_profile`
-(三档实测成本,硬约束)、`ExitPolicy`/`xs_exits`(持仓级出场,属 overlay 层)。
+(三档实测成本,硬约束)、`ExitPolicy`(持仓级出场,属 overlay 层;横截面 overlay 版 `xs_exits` 已迁 `research/`)。
 
 每个对象的 canonical 深页:[实验框架 API](../reference/experiment-framework.md)、
 [架构与数据流](architecture-and-data-flow.md)、

@@ -5,7 +5,7 @@
 > 候选 1 / 2 / 4 / 5 已实现并合入 main;下文各候选标注落地状态。
 > - ✅ **候选 1**(BacktestEngine 缝):`_oos_returns` → `backtest/engine.py` 的 `VectorEngine.oos_returns`,`run_experiment(..., engine=)` 可换引擎,默认字节级不变;单标的择时的**薄适配器**也已落地(`strategy/adapter.py`:`strategy_signal_fn`/`portfolio_signal_fn`/`position_from_signal` 把 `Strategy.signals` 编译成 `signal_fn`,享同一套闸门)。
 > - ✅ **候选 2**(深 Feature 模块):`alpha/features.py`(cs_zscore/cs_rank/neutralize/winsorize/lag),取代手搓。
-> - ✅ **候选 3**(显式 CostModel):`backtest/costs.py` 的 `CostModel` Protocol + `FlatCost`/`PanelCost`/`RealisticCost`;`run_experiment(..., cost_model=)`;默认 `fee_bps` 路径字节级不变;HTB/borrow 轴预留(qs-1yp.12)。
+> - ✅ **候选 3**(显式 CostModel):`backtest/costs.py` 的 `CostModel` Protocol + `FlatCost`/`PanelCost`(+ 工厂;`RealisticCost` 类已于 qs-6yyk.10 折叠为 `PanelCost(realistic_cost_bps(...))`);`run_experiment(..., cost_model=)`;默认 `fee_bps` 路径字节级不变;HTB/borrow 轴预留(qs-1yp.12)。
 > - ✅ **候选 4**(接 registry):`default_source_for` 走注册表。
 > - ✅ **候选 5**(PortfolioConstructor):`run_experiment(..., construct=)` 钩子,与 signal 复合 → 截断闸门自动验因果;构造器有 `portfolio/construction.py`(vol_target/turnover_blend/risk_parity/MV)+ `portfolio/sizing.py`(cap_position/max_positions…)多个真适配器。
 >
@@ -98,7 +98,7 @@ def value_signal(bundle):
 
 ## 候选 3:把 `CostModel` 从联合类型提拔成显式缝 —— ✅ 已落地
 
-> **状态:已落地**(qs-1yp.19)。`CostModel` Protocol + `FlatCost`/`PanelCost`/`RealisticCost`;
+> **状态:已落地**(qs-1yp.19;qs-6yyk.10 收缩为 `FlatCost`/`PanelCost` + 工厂)。`CostModel` Protocol + `FlatCost`/`PanelCost`;
 > `run_experiment(..., cost_model=)`;`VectorEngine` 只调 `cost_model.cost`——原 `isinstance`
 > 分叉提拔进适配器。HTB/borrow 轴预留(见 Protocol docstring / qs-1yp.12)。
 

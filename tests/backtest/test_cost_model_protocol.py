@@ -1,26 +1,38 @@
-"""CostModel Protocol seam — FlatCost / RealisticCost lift the isinstance fee fork.
+"""CostModel Protocol seam — FlatCost / PanelCost / ExecutionStyleCost lift the isinstance
+fee fork.
 
 Mirror: tests/backtest/test_costs.py + tests/backtest/test_engine.py.
 Hermetic; no network. Ticket qs-1yp.19 / advanced.md candidate 3.
+
+qs-6yyk.10 collapsed ``ProfileCost`` / ``RealisticCost`` — which were exactly the
+``profile_cost`` factory and ``PanelCost(realistic_cost_bps(...))`` written out as classes —
+onto those two factory calls. ``ExecutionStyleCost`` stayed: it wraps a real capability
+(maker/taker :class:`~quant.backtest.execution.ExecutionModel` style), not a duplicate seam.
+The ``*_reproduces_old_*`` tests below are the numeric-parity guard for the two that were
+collapsed: each spells out the retired class's ``cost`` body verbatim (``ProfileCost`` /
+``RealisticCost``) and asserts the factory path is byte-identical (``check_exact=True``,
+i.e. atol=0) — the same check the pre-deletion probe ran (``np.array_equal`` True on
+us/cn/crypto x three scenarios).
 """
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.backtest.costs import (
     CostModel,
     ExecutionStyleCost,
     FlatCost,
     PanelCost,
-    ProfileCost,
-    RealisticCost,
     as_cost_model,
+    profile_cost,
     realistic_cost_bps,
 )
 from quant.backtest.engine import VectorEngine
 from quant.backtest.execution import ExecutionModel
+from quant.core.cost_model import cost_profile
 from quant.experiment.harness import run_experiment
 
 
@@ -47,11 +59,11 @@ def _dw(close: pd.DataFrame) -> pd.DataFrame:
     return w.diff().abs().fillna(0.0)
 
 
-def test_flat_and_realistic_satisfy_protocol() -> None:
+def test_flat_and_panel_satisfy_protocol() -> None:
     flat: CostModel = FlatCost(5.0)
-    realistic: CostModel = RealisticCost(aum=1e7)
+    panel: CostModel = PanelCost(pd.DataFrame([[1.0]]))
     assert callable(flat.cost)
-    assert callable(realistic.cost)
+    assert callable(panel.cost)
 
 
 def test_flat_cost_matches_scalar_fraction_path() -> None:
@@ -79,16 +91,26 @@ def test_as_cost_model_lifts_float_and_panel() -> None:
     assert isinstance(as_cost_model(panel), PanelCost)
 
 
-def test_realistic_cost_matches_precomputed_panel() -> None:
+def test_panel_of_realistic_cost_bps_reproduces_old_realistic_cost() -> None:
+    """``PanelCost(realistic_cost_bps(...))`` == the retired ``RealisticCost.cost`` body, atol=0."""
     high, low, close, volume = _bars(n=120, hl=0.02)
     dw = _dw(close)
     bars = {"high": high, "low": low, "close": close, "volume": volume}
-    model = RealisticCost(aum=1e7)
-    got = model.cost(dw, bars)
-    panel = realistic_cost_bps(high, low, close, volume, aum=1e7)
+    got = PanelCost(realistic_cost_bps(high, low, close, volume, aum=1e7)).cost(dw, bars)
+    # -- verbatim RealisticCost.cost (aum=1e7, min_bps=0.5, impact_coef=0.1, spread_bps=None)
+    panel = realistic_cost_bps(
+        bars["high"],
+        bars["low"],
+        bars["close"],
+        bars["volume"],
+        aum=1e7,
+        min_bps=0.5,
+        impact_coef=0.1,
+        spread_bps=None,
+    )
     fee = panel.reindex(index=dw.index, columns=dw.columns).fillna(0.0) / 1e4
     expected = (dw * fee).sum(axis=1)
-    pd.testing.assert_series_equal(got, expected)
+    pd.testing.assert_series_equal(got, expected, check_exact=True)
 
 
 def test_vector_engine_cost_model_matches_fee_fraction() -> None:
@@ -160,7 +182,7 @@ def test_run_experiment_accepts_realistic_cost_model(tmp_path) -> None:  # type:
         holding=5,
         n_trials=3,
         ledger_root=tmp_path,
-        cost_model=RealisticCost(aum=1e7),
+        cost_model=PanelCost(realistic_cost_bps(high, low, close, volume, aum=1e7)),
     )
     assert res.verdict in {"PASS", "REJECT"}
 
@@ -171,22 +193,43 @@ def test_cost_model_protocol_reserves_borrow_axis() -> None:
     assert "borrow" in doc.lower() or "HTB" in doc
 
 
-def test_profile_cost_matches_flat_from_measured_bps() -> None:
-    """ProfileCost is the adapter from core.cost_model measurement → drag seam."""
+@pytest.mark.parametrize("market", ["us.stock", "cn.stock", "crypto.spot"])
+@pytest.mark.parametrize("scenario", ["aggressive", "central", "conservative"])
+def test_profile_cost_factory_reproduces_old_profile_cost(market: str, scenario: str) -> None:
+    """``profile_cost`` == the retired ``ProfileCost`` class, atol=0, on every measured market
+    and scenario. The old ``__init__`` read ``cost_profile(market, cadence).one_way_bps(scenario)``
+    and ``cost`` returned ``weight_change.sum(axis=1) * (bps / 1e4)`` — spelled out here."""
     _, _, close, _ = _bars()
     dw = _dw(close)
-    model = ProfileCost("us.stock", "central")
+    model = profile_cost(market, scenario)
+    assert isinstance(model, FlatCost)
     got = model.cost(dw, {"close": close})
-    expected = dw.sum(axis=1) * (model.bps / 1e4)
-    pd.testing.assert_series_equal(got, expected)
-    assert model.bps > 0.0
+    old_bps = float(cost_profile(market, cadence="daily").one_way_bps(scenario))
+    expected = dw.sum(axis=1) * (old_bps / 1e4)
+    pd.testing.assert_series_equal(got, expected, check_exact=True)
+    assert model.bps == old_bps > 0.0
 
 
-def test_execution_style_cost_wraps_execution_model() -> None:
+def test_profile_cost_factory_reads_the_cadence_axis() -> None:
+    """The one knob ProfileCost carried beyond FlatCost — kept on the factory."""
+    minute = profile_cost("us.stock", "central", cadence="minute")
+    assert minute.bps == float(cost_profile("us.stock", cadence="minute").one_way_bps("central"))
+    with pytest.raises(ValueError):
+        profile_cost("cn.stock", "central", cadence="minute")  # unmeasured -> raise, not reuse
+
+
+@pytest.mark.parametrize(
+    ("style", "fill", "chase"), [("taker", 1.0, False), ("maker", 0.6, True), ("maker", 1.0, False)]
+)
+def test_execution_style_cost_wraps_execution_model(style: str, fill: float, chase: bool) -> None:
+    """``ExecutionStyleCost`` is a live capability (maker/taker style), not a duplicate —
+    kept as a class through qs-6yyk.10. Matches the manual ``em.cost_bps()`` formula, atol=0."""
     _, _, close, _ = _bars()
     dw = _dw(close)
-    em = ExecutionModel.from_market("crypto.perp", style="taker")
+    em = ExecutionModel.from_market(
+        "crypto.perp", style=style, maker_fill_prob=fill, chase_unfilled=chase
+    )
     model: CostModel = ExecutionStyleCost(em)
     got = model.cost(dw, {"close": close})
     expected = dw.sum(axis=1) * (em.cost_bps() / 1e4)
-    pd.testing.assert_series_equal(got, expected)
+    pd.testing.assert_series_equal(got, expected, check_exact=True)

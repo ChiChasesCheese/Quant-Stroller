@@ -10,7 +10,7 @@ sys.path.insert(0, "src")
 import numpy as np
 import pandas as pd
 
-from quant.backtest.costs import ProfileCost
+from quant.backtest.costs import profile_cost
 from quant.experiment.harness import run_experiment
 
 
@@ -57,7 +57,7 @@ for n, rho, seed in [
             n_trials=1,
             ledger_root=Path(td),
             market="us.stock",
-            cost_model=ProfileCost(market="us.stock", scenario="central"),
+            cost_model=profile_cost("us.stock", "central"),
         )
         minute = run_experiment(
             top1_weights,
@@ -68,7 +68,7 @@ for n, rho, seed in [
             n_trials=1,
             ledger_root=Path(td),
             market="us.stock",
-            cost_model=ProfileCost(market="us.stock", scenario="central", cadence="minute"),
+            cost_model=profile_cost("us.stock", "central", cadence="minute"),
         )
     dsr_daily = next(g for g in daily.gates if g.name == "deflated_sharpe")
     dsr_minute = next(g for g in minute.gates if g.name == "deflated_sharpe")

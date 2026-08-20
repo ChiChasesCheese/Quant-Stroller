@@ -53,7 +53,7 @@
 | `risk.optimize` / `risk.robust` | **换手约束 MV**(QP · `constrained_mean_variance`)+ **mean-CVaR**(Rockafellar-Uryasev · `mean_cvar_portfolio`) | `constrained_mean_variance` / `mean_cvar_portfolio` |
 | `portfolio.construction`(风险分解+分散度) | **风险贡献分解**(每仓位占组合方差%,加总=1)+ **分散度量化**("分散才是产品":有效独立下注数 + 分散比率) | `risk_contributions` / `effective_number_of_bets` / `diversification_ratio` |
 | `portfolio.risk_metrics` | **VaR / 期望损失(ES/CVaR)**(pod 与全书层潜在亏损度量,历史法、可滚动因果) | `value_at_risk` / `expected_shortfall` |
-| `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` |
+| `portfolio.sizing` | 仓位/敞口约束(freqtrade stake/max_open_trades 等价) | `cap_position` / `cap_gross` / `scale_to_gross` / `max_positions` / `lot_allocate` |
 | `macro.overlay` | **宏观仓位层**:risk-off 降险 gate / **前瞻式 vol target**(实测胜反应式) | `MacroRegimeOverlay` / `MacroVolTarget` |
 
 > 上面的构造器/sizing(含 `macro.overlay`)都可直接作为 `run_experiment(..., construct=...)` 钩子使用,与 signal 复合后**截断闸门自动验因果**。宏观结论:**用于仓位 sizing(`MacroVolTarget`),不用于牛熊收益择时** —— 见 `research/macro_indicators.md`。
@@ -66,9 +66,8 @@
 | `backtest.engine` | **向量化研究引擎 + 闸门家**(run_experiment 默认);`VectorEngine(session_aware=True)` = 日内(切隔夜跳空,吸收了原 IntradaySessionEngine);换手对**跨折结转的账本**计量 —— 第 1 折从现金建仓、后续折按上一折收盘仓位换手,**没有免费入场**(qs-pbbj) | `VectorEngine` / `session_returns` |
 | `backtest.metrics` | 收益/风险/回撤指标 + **Ulcer 指数**(回撤"深度×持续时间"RMS,比单点 maxdd 更贴合按回撤止损的风控)+ **Martin 比率**(CAGR/Ulcer,Calmar 的全路径版) | `compute_metrics`(sharpe/sortino/calmar/cagr/maxdd/duration/best-worst-day)/ `ulcer_index` / `martin_ratio` |
 | `backtest.trades` | 交易质量指标 + **交易序列 Monte Carlo 报告层**(circular block-bootstrap → 回撤分位/破产概率;非闸门);再导出 `portfolio.core.trades_from_weights` | `trade_stats` / `monte_carlo_trade_paths` / `experiment.report.monte_carlo_section` / `trades_from_weights`(re-export) |
-| `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost/RealisticCost; `run_experiment(cost_model=)`; HTB/borrow 轴预留)。`ProfileCost` 接 `core.cost_model.cost_profile` 的 **cadence 轴**(默认 `"daily"`;`cadence="minute"` 读分钟档,qs-uci7)| `CostModel` / `FlatCost` / `RealisticCost` / `realistic_cost_bps` / `ProfileCost(cadence=)` |
-| `backtest.turnover` | **换手与成本拖累**(容量/衰减权衡的成本侧):单边换手率(1.0=每期换满一遍)+ 按实际成交名义额年化的回撤拖累。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `portfolio_turnover` / `cost_drag` |
-| `backtest.slippage` | **日内滑点面板**(bar 级 价差+冲击+下限,进 `run_experiment(fee_bps=)`) | `intraday_cost_bps` |
+| `backtest.costs` | **CostModel 缝**(Protocol + FlatCost/PanelCost/ExecutionStyleCost + 工厂; `run_experiment(cost_model=)`; HTB/borrow 轴预留)。`profile_cost()` 接 `core.cost_model.cost_profile` 的 **cadence 轴**(默认 `"daily"`;`cadence="minute"` 读分钟档,qs-uci7);Corwin-Schultz+冲击面板走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 把 `ProfileCost`/`RealisticCost` 折叠进工厂,`ExecutionStyleCost` 保留)| `CostModel` / `FlatCost` / `PanelCost` / `ExecutionStyleCost` / `realistic_cost_bps` / `profile_cost(cadence=)` |
+| `backtest.turnover` | **成本拖累**(容量/衰减权衡的成本侧):按实际成交名义额年化的回撤拖累(= 2·单边换手·成本;`portfolio_turnover` 零调用已退役,qs-6yyk.10)。配 `alpha.decay.ic_decay_profile` 权衡"快信号多赚 vs 多换手多花" | `cost_drag` |
 | `execution.optimal_execution` | **最优执行调度**(Almgren-Chriss):大单按"冲击 vs 时机风险"均值方差最优拆分,风险中性→TWAP、风险厌恶→前置 | `optimal_execution_trajectory` / `ExecutionSchedule` |
 | `portfolio.dynamic_trading` | **Garleanu-Pedersen 动态交易**(JF 2013):成本感知的「瞄准目标前方 + 部分成交」——单资产闭式 + **多资产矩阵 Riccati**;aim 按 alpha 衰减给持久信号更多权重。是 `turnover_blend` 的有原则版本 | `gp_trade_rate` / `gp_aim_scale` / `gp_position_path` / `gp_trade_matrix` / `gp_aim_matrix` |
 | `backtest.regime` | 分时段绩效(GFC/COVID/2022-hike)+ **压力测试电池**(每危机窗口叠加 VaR/ES 尾部风险) | `regime_breakdown` / `worst_regime` / `stress_report` |
@@ -76,7 +75,7 @@
 | `backtest.benchmark` | 基准相对(alpha/beta/IR/market change) | `relative_summary` |
 | `backtest.report` | **freqtrade 风格** summary 报表 | `format_report` |
 | `strategy.exits` | **声明式出场管理**(freqtrade 同款 minimal_roi 时间止盈表 + stoploss + trailing + 卖信号),纯模拟器,首个触发胜、因果 | `ExitPolicy` / `simulate_exits` |
-| `backtest.exit_backtest` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型) | `backtest_with_exits` / `run_universe` |
+| `research/exit_backtest.py` | 出场管理回测(逐笔 + win率/PF/回撤)+ **多标的 per-symbol 独立生命周期**聚合(freqtrade pairlist 模型);研究脚本层,只 `research/ichiV1_port.py` 用(qs-6yyk.10 自 `backtest/` 迁出) | `backtest_with_exits` / `run_universe` |
 | `[ta]` extra(可选) | 指标库(TA-Lib + freqtrade `technical`),用于移植 freqtrade 策略(Ichimoku/EMA/ATR/HA);需 `brew install ta-lib` | `import talib` / `technical.indicators` |
 | `backtest.nautilus_engine`(`[nautilus]` extra) | **事件驱动保真闸**(NautilusTrader):把信号过真实撮合/滑点/佣金,逐笔 fills + bar 收盘重建 MTM 权益。与向量化闸门构成"双闸:统计真 AND 执行真"。limit replay(`order_type="limit"` + `prob_fill_on_limit` + `limit_offset_bps`)接线 `FillModel`,resting 不成交是诚实路径,过期信号的 GTC 挂单在 exit 时撤单。`signal_source=`(`precompute` 默认 / `incremental`):`incremental` 在第 k 根 bar 只让策略看 `bars[:k+1]`——live `TradingNode` 的截断语义,对因果策略与 precompute 逐笔一致(**backtest-live parity**,qs-lve.7;详 `research/nautilus_live_spike.md`)。event-native 策略(实现 `Strategy.on_bar`,qs-lve.9)在 `incremental` 下由引擎逐根调 `on_bar`(有状态、不重算全史),与其批 `signals` 孪生逐笔一致。旁接 `LatencyModel`(`latency_model_base_nanos=`,默认 0 = 不挂任何延迟对象,daily golden 零变化;分钟档 book 可传实测往返延迟,qs-uci7)。`_instrument_for` 的 us.stock/cn.stock 分支从 `instrument_spec(market)` 建真实 `Equity`(price_increment/lot_size 不再是市场盲的 `TestInstrumentProvider` 夹具默认值)——但 nautilus-trader 1.221.0 的 `Instrument.make_qty` 只按 size_increment 的**小数精度**取整、从不按整数倍量化,所以 lot 强制仍 100% 是 Python 侧 `target_shares` 的活,Nautilus 侧字段是正确但装饰性的元数据(qs-30mv)。函数体内残留的 7 处 `nautilus_trader` 惰性
 import(jao4/#575 清单遗漏)已提到模块顶层(qs-6y5a,纯形态迁移,零行为改动)| `NautilusEngine(signal_source=, latency_model_base_nanos=).run(bars, strategy)` |
