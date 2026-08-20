@@ -405,3 +405,13 @@ docstring 引用本条,不重复论证):
 _Avoid_: 为了避环而改用 `Any`(丢类型检查);把两个协议字段集强行合并成一个「万能 Protocol」
 (各消费方只该声明自己真正读的字段);当作可以脱离"哪条边被 import-linter 禁止"这个具体理由
 凭空使用的通用花活
+
+**模块角色(module role)与能力型模块(tool)**:
+描述一个 `quant.*` 模块「谁在用它」的分类词汇,登记在模块地图
+(`docs/architecture/module-map.md`,生成物,CI 新鲜度闸):**entry**(CLI/web/hook 入口)、
+**wired**(有包外 src 消费方)、**kernel**(core/config/probes 基座)、**tool**(零跨包
+importer,但有测试或职责说明的**能力**——agent 临场 `import` 取结果、不留档,是本仓的
+一等用法)、test-only、private。**tool 不是死代码**:删除/迁出命名空间必须证明
+RETIRED / OUTDATED / DUPLICATE 三类之一(ADR-0013),「零静态 importer」不构成理由。
+_Avoid_: 把「没人 import」说成「没人用」;用 vulture/importer 计数直接开删除票;
+把工具箱模块迁进 `research/`(那等于移出 agent 的可达命名空间)。
