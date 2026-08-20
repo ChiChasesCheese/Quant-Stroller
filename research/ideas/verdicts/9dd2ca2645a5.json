@@ -1,0 +1,11 @@
+{
+  "idea_id": "9dd2ca2645a5",
+  "decision": "reject",
+  "rationale": "纯理论均衡/拥挤度模型(representation equilibrium + information-capacity cost);论文原话阈值不在数据中标定,只给出样本外定性签名,没有可操作化的具体信号定义或明确数据需求;不满足 rubric(a)可测试机制与(b)数据路径,当前仓库无法落地为 alpha 候选。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-20",
+  "ticket_id": ""
+}

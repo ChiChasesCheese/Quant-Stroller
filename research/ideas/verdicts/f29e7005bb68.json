@@ -1,0 +1,11 @@
+{
+  "idea_id": "f29e7005bb68",
+  "decision": "reject",
+  "rationale": "RL 多档做市(LOB 挂单+库存控制),机制可测但与已开放的人工裁决票 qs-63hw 第1条(ce4604c4b1e1,tick 级做市/微观结构均值回归)是同一类问题——是否开做市新策略类别、仓库是否具备 tick 级订单簿/执行基础设施,该裁决尚未做出,重复起 hold 无增量;qs-1yp.11 只建了可选 Tick/LOB DataSource 缝(非默认 SoT),不构成现成数据路径。归档指向 qs-63hw,待人在那张票上一并裁决。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-20",
+  "ticket_id": ""
+}
