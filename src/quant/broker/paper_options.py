@@ -70,6 +70,7 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, time
 from uuid import uuid4
 
+from quant.broker._position_math import apply_fill
 from quant.broker.base import BaseBroker
 from quant.broker.order_state import ensure_mutable, transition
 from quant.config import market_config
@@ -485,37 +486,18 @@ class PaperOptionsBroker(BaseBroker):
                     symbol=symbol, qty=qty_delta, avg_price=fill_price, market_price=mark
                 )
             return out
-        new_qty = existing.qty + qty_delta
-        if abs(new_qty) < 1e-12:
+        # Weighted-average / reduce / flip-through-zero math lives in one place now
+        # (qs-6yyk.16, `quant.broker._position_math.apply_fill`) — see its docstring
+        # for the qs-9f45 discriminant (magnitude, not sign) this used to duplicate.
+        # Written options make a stale average worse than a reporting error: a
+        # reversal is precisely the act that *creates a short leg*, and `_margin_of`
+        # falls back to `avg_price` when a leg has no mark — collateralizing a short
+        # at the long entry price it replaced would under-post margin and push the
+        # liquidation line out.
+        new_qty, avg = apply_fill(existing.qty, existing.avg_price, qty_delta, fill_price)
+        if new_qty == 0.0:
             out.pop(key, None)
             return out
-        if existing.qty * qty_delta < 0:
-            # Opposite signs alone do NOT mean "shrinking" (qs-9f45, same defect and same
-            # fix as qs-7hjy in paper.py). An opposite-sign fill either *reduces* the
-            # existing leg or *flips past flat*, and the two carry different cost bases —
-            # so the discriminant is magnitude, not sign.
-            #
-            # Reversal: the old leg is fully closed and a brand-new leg opens at this
-            # fill, so the new position's cost IS the fill. Carrying the old average
-            # forward would hand it a price this venue never quoted for it.
-            # Reduction: the surviving leg's cost basis is untouched by closing part
-            # of it, so the old average stands.
-            #
-            # Written options make the stale average worse than a reporting error: a
-            # reversal is precisely the act that *creates a short leg*, and `_margin_of`
-            # falls back to `avg_price` when a leg has no mark — collateralizing a short
-            # at the long entry price it replaced would under-post margin and push the
-            # liquidation line out.
-            #
-            # This is the rule the resident keeper already applies (its "flipped past
-            # flat" branch — quant.execution.positions.PositionState.apply), which is
-            # why a reversal through paper used to reconcile against it as a price
-            # break. `abs(qty_delta) == abs(existing.qty)` cannot reach here: it means
-            # `new_qty == 0.0` exactly, popped as flat above.
-            reverses = abs(qty_delta) > abs(existing.qty)
-            avg = fill_price if reverses else existing.avg_price
-        else:
-            avg = (existing.avg_price * existing.qty + fill_price * qty_delta) / new_qty
         out[key] = Position(symbol=symbol, qty=new_qty, avg_price=avg, market_price=mark)
         return out
 

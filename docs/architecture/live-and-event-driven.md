@@ -84,9 +84,9 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
-| 实时持仓 + NETTING/HEDGING 语义 | [NN] | 🟡 `PositionKeeper` 自持净额账(qs-lve.14);hedging 未做 | ✅ 显式 netting/hedging + 虚拟持仓转换 | ✅ |
-| 每 tick mark-to-market + 已/未实现拆分 | [NN] | ✅ `positions.mark_to_market`(缺/陈旧 mark 报 unmarkable,不按成本充数) | ✅ | ✅ |
-| 费用/资金费折进 realized | [NN] | 🟡 手续费经 `resolve_fee_bps` 折进 realized(qs-lve.14);资金费未做 | ✅ | ✅ |
+| 实时持仓 + NETTING/HEDGING 语义 | [NN] | 🟡 `PositionKeeper` 自持净额账已退休(qs-6yyk.16;0 生产构造点,原 qs-lve.14);SoT = broker 账本 + Nautilus `Position`(ADR-0010),hedging 未做 | ✅ 显式 netting/hedging + 虚拟持仓转换 | ✅ |
+| 每 tick mark-to-market + 已/未实现拆分 | [NN] | ⛔ `positions.mark_to_market` 随 `PositionKeeper` 一并退休(qs-6yyk.16);单标的 LiveEngine/paper 路径没有常驻已/未实现拆分了,只有 `BookNautilusEngine` 整书路径经 Nautilus 原生持仓拿到 | ✅ | ✅ |
+| 费用/资金费折进 realized | [NN] | ⛔ 随 `PositionKeeper` 一并退休(qs-6yyk.16);手续费仍在 broker `charge_fee`/`cost_profile` 里照扣,但没有常驻 realized PnL 累计器了 | ✅ | ✅ |
 | 多币种记账 | [SCALE] | 🟡 按 quote 币种分账 + 注入 FX 才聚合,缺汇率拒给总额;历史汇率未做 | 🟡 | ✅ |
 | 公司行动(拆股/分红)调整 | [SCALE]/股[NN] | 🟡 PIT 复权在数据面 | 🟡 | ✅ |
 
@@ -112,31 +112,27 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 | 密钥管理(key 不进码) | [NN] | ✅ Settings/.env | ✅ | ✅ |
 | 状态外置(Redis/PG 后备) | [SCALE] | ❌ | ✅ MessageBus→Redis;Cache→Redis/PostgreSQL | 🟡 |
 
-### 2.7b 常驻持仓/PnL 对账(qs-lve.14)
+### 2.7b 常驻持仓/PnL 对账(qs-lve.14,**retired qs-6yyk.16**)
 
-`quant.execution.positions` 是 §2.5 + §2.6 落地的那一块,刻意长成**观察者**而非第二套 OMS:
+The retired module *quant.execution.positions* (`PositionKeeper` / `LivePositionMonitor` /
+`PositionState` / `ReconcileReport` / `PositionBreak`, 1,229 LOC) shipped under qs-lve.14 as an
+**observer**, not a second OMS: it folded fills into its own average-cost book and
+reconciled it against the venue on a resident cadence. Audit T3/T4 (codebase shrink
+2026-08) found **0 production construction sites** — `rg -n "PositionKeeper\(|
+LivePositionMonitor\(" src` matched only its own docstrings; nothing outside its own
+tests and two bug-claim probes (which only used `PositionState.apply` as a *reference
+implementation* for average-price/flip math, not the resident keeper itself) ever
+constructed it. It was deleted in qs-6yyk.16; the average-price/flip math it duplicated
+now lives in `quant.broker._position_math.apply_fill`, shared with the two paper
+brokers.
 
-- **持仓**:`PositionKeeper.observe(tick_result)` / `.sync_from_trade_db(db)` 把已发生的成交按
-  平均成本折进本地账。下单路径仍只有 `LiveEngine.tick → BrokerRouter → BaseBroker`。
-  幂等键 = `fill_id`(venue id,退化到 qs-lve.5 的 `client_id`),所以崩溃重启重放整本
-  `TradeDB` 是零成本操作。
-- **marks 靠注入**:`marks_source: Callable[[], Mapping[Symbol, float | Mark]]`。生产供给方是
-  `qs-lve.10` 的 live feed;本模块**不 import** feed 包,paper/回测直接喂 tick 的 dict。
-  配了 `max_staleness_sec` 后,**无时间戳的 mark 也算不可验证**(`undated_mark`)——
-  证不了新鲜就不当新鲜。
-- **对账**:`LivePositionMonitor.reconcile()` 与开机闸(`boot_reconcile`,qs-lve.3)分工明确
-  ——开机闸 fail-closed 拦第一单,常驻对账**报告**而不 halt,两者共用同一个 `qty` 容差
-  (`ReconcileTolerance.qty_abs is boot_reconcile._QTY_TOL`),不会各自有一套「相等」。
-  破口分类:`quantity` / `price` / `unknown_position`(孤儿或只在我们这边) / `pnl`(venue
-  equity vs 现金+我们的市值) / `unmarkable` / `missing_fx`。
-- **落账**:每次对账(**含 clean**)写 `research/ops/reconcile_ledger`,复用
-  `experiment.ledger.record`(一次一 parquet,按 `run_id` 幂等);超阈值才经
-  `NotificationManager` 发 `live_reconcile` 告警。这条线是 `qs-av1` 一直缺的 live/paper
-  reconcile→ledger 闭环。
-
-未在 hermetic 测试内验证的部分(需真 broker/feed):真实 venue 的 `positions()` 字段语义
-(均价是否含费、是否已按公司行动调整)、跨会话陈旧 mark 的真实时间戳分布、非 1.0 汇率下与
-单币种现金账 broker 的 equity 交叉核对。
+**Position SoT going forward = the broker's own ledger (`BaseBroker.positions()` /
+`.account()`) + Nautilus `Position` on the execution-realism path (ADR-0010).** The
+resident mark-to-market / realized-PnL-net-of-fees / reconcile→ledger capabilities this
+module used to provide (§2.5/§2.6 rows above) have no resident replacement — they are
+retired, not relocated. If a future ticket needs them back, `BookNautilusEngine`'s
+native netting/mark-to-market (§2.8) is the closer starting point than resurrecting a
+parallel keeper.
 
 ### 2.8 打分小结
 
