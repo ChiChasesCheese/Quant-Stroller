@@ -320,6 +320,53 @@ _SUB_COLS = ["adsh", "cik", "form", "filed"]
 _NUM_COLS = ["adsh", "tag", "version", "coreg", "segments", "ddate", "qtrs", "uom", "value"]
 
 
+def archive_quarters(root: Path | str | None = None) -> list[Path]:
+    """Every ``<yyyy>q<q>.zip`` in a downloaded FSDS archive, oldest first.
+
+    The data layer owns raw-zone access (layer discipline): research reaches for this rather
+    than globbing ``raw/edgar/fsds`` itself, which is what ``test_layer_discipline`` enforces.
+    ``root`` defaults to the raw zone the data layer already resolves (env or repo default),
+    so callers need not know where the archive lives — knowing that is itself a layering
+    violation the gate checks for."""
+    from quant.data.raw import raw_root
+
+    base = raw_root(root)
+    fsds = base if base.name == "fsds" else base / "raw" / "edgar" / "fsds"
+    return sorted(fsds.glob("*.zip"))
+
+
+def read_archive(
+    root: Path | str | None = None, *, cik_to_ticker: Mapping[str, str] | None = None
+) -> pd.DataFrame:
+    """Parse an entire FSDS archive into one long record frame.
+
+    A quarter that fails to parse is skipped rather than raised: a 65-quarter build must not
+    die on one corrupt download, and a silently short frame is easier to spot downstream (via
+    coverage) than a crash is to recover from mid-run."""
+    frames: list[pd.DataFrame] = []
+    for path in archive_quarters(root):
+        try:
+            frames.append(read_quarter_zip(path, cik_to_ticker=cik_to_ticker))
+        except Exception:  # noqa: BLE001 — one bad quarter cannot kill the archive
+            continue
+    return pd.concat(frames, ignore_index=True) if frames else empty_records()
+
+
+def company_ticker_map(root: Path | str | None = None) -> dict[str, str]:
+    """SEC's ``company_tickers.json`` as ``{10-digit cik: ticker}`` (empty when absent)."""
+    from quant.data.raw import raw_root
+
+    base = raw_root(root)
+    path = base / "raw" / "edgar" / "company_tickers.json"
+    if not path.exists():
+        path = base / "company_tickers.json"
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text())
+    rows = raw.values() if isinstance(raw, dict) else raw
+    return {str(r["cik_str"]).zfill(10): str(r["ticker"]) for r in rows if r.get("ticker")}
+
+
 def read_quarter_zip(
     path: Path | str, *, cik_to_ticker: Mapping[str, str] | None = None
 ) -> pd.DataFrame:

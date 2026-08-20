@@ -9,6 +9,7 @@ Universe rules mirror the A-share side so the comparison is about the market:
 
 import pathlib
 import sys
+from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
@@ -16,9 +17,9 @@ import pandas as pd
 sys.path.insert(0, "src")
 from quant.alpha.fundamental_us import build_us_panels, share_count
 from quant.alpha.fundamental_us_specs import all_specs, compute_all
+from quant.data.raw import raw_exchange_codes, raw_ohlcv_panels
 
 OUT = pathlib.Path.home() / "workspace" / "zc" / "quant" / "research" / "fundamental_us"
-EOD = pathlib.Path.home() / "workspace" / "zc" / "data_lake" / "raw" / "eodhd" / "eod" / "US"
 START, END = "2011-01", "2026-02"
 
 rec = pd.read_parquet(OUT / "edgar_records.parquet")
@@ -35,40 +36,30 @@ print(f"candidate tickers with core statements: {len(cand)}", flush=True)
 months = pd.period_range(START, END, freq="M").astype(str).tolist()
 mon_idx = pd.Index(months, name="month")
 
-# ---- price panel from the EODHD archive
-px_rows, kept = {}, []
-for i, t in enumerate(sorted(cand), 1):
-    f = EOD / f"{t}.parquet"
-    if not f.exists():
-        continue
-    try:
-        d = pd.read_parquet(f, columns=["date", "adjusted_close", "volume"])
-    except Exception:
-        continue
-    if len(d) < 400:
-        continue
-    d["date"] = pd.to_datetime(d["date"])
-    d = d[(d.date >= "2009-06-01") & (d.date <= "2026-03-01")]
-    if d.empty:
-        continue
-    d["month"] = d.date.dt.to_period("M").astype(str)
-    px_rows[t] = d
-    kept.append(t)
-    if i % 1000 == 0:
-        print(f"  price scan {i}/{len(cand)}, kept {len(kept)}", flush=True)
+# ---- price panels through the data layer (raw_ohlcv_panels), never by globbing the raw
+# zone: the data layer owns L0 access, which test_layer_discipline enforces.
+archived = set(raw_exchange_codes("US"))
+kept = sorted(cand & archived)
+print(f"tickers archived on the US raw zone: {len(kept)}", flush=True)
+
+panels_px = raw_ohlcv_panels(
+    "US",
+    kept,
+    basis="adjusted",
+    start=datetime(2009, 6, 1, tzinfo=UTC),
+    end=datetime(2026, 3, 1, tzinfo=UTC),
+)
+px_close, px_vol = panels_px["close"], panels_px["volume"]
+px_close.index = pd.to_datetime(px_close.index)
+px_vol.index = pd.to_datetime(px_vol.index)
+kept = [c for c in kept if c in px_close.columns and px_close[c].notna().sum() >= 400]
+px_close, px_vol = px_close[kept], px_vol[kept]
 print(f"tickers with usable prices: {len(kept)}", flush=True)
 
-close = pd.DataFrame(index=mon_idx, columns=kept, dtype=float)
-dollar_vol = pd.DataFrame(index=mon_idx, columns=kept, dtype=float)
-vol21 = pd.DataFrame(index=mon_idx, columns=kept, dtype=float)
-for t, d in px_rows.items():
-    g = d.groupby("month")
-    close[t] = g["adjusted_close"].last().reindex(mon_idx)
-    dollar_vol[t] = (g.apply(lambda x: (x["adjusted_close"] * x["volume"]).mean())).reindex(mon_idx)
-    r = d.set_index("date")["adjusted_close"].pct_change()
-    vol21[t] = (
-        r.groupby(d.set_index("date").index.to_period("M").astype(str)).std().reindex(mon_idx)
-    )
+mon = px_close.index.to_period("M").astype(str)
+close = px_close.groupby(mon).last().reindex(mon_idx)
+dollar_vol = (px_close * px_vol).groupby(mon).mean().reindex(mon_idx)
+vol21 = px_close.pct_change().groupby(mon).std().reindex(mon_idx)
 
 fwd = close.shift(-1) / close - 1.0
 mret = close / close.shift(1) - 1.0

@@ -5,42 +5,23 @@ Reports coverage per concept before any factor is written, because a factor whos
 present for 20% of the cross-section is not a factor — it is a subsample with a name.
 """
 
-import json
 import pathlib
 import sys
 
-import pandas as pd
-
 sys.path.insert(0, "src")
-from quant.data.fundamentals.bulk import CONCEPT_TAGS, read_quarter_zip
+from quant.data.fundamentals.bulk import (
+    CONCEPT_TAGS,
+    company_ticker_map,
+    read_archive,
+)
 
-FSDS = pathlib.Path.home() / "workspace" / "zc" / "data_lake" / "raw" / "edgar" / "fsds"
 OUT = pathlib.Path.home() / "workspace" / "zc" / "quant" / "research" / "fundamental_us"
 OUT.mkdir(parents=True, exist_ok=True)
 
-tick_path = FSDS.parent / "company_tickers.json"
-cik_to_ticker: dict[str, str] = {}
-if tick_path.exists():
-    raw = json.loads(tick_path.read_text())
-    rows = raw.values() if isinstance(raw, dict) else raw
-    for r in rows:
-        cik_to_ticker[str(r["cik_str"]).zfill(10)] = str(r["ticker"])
+cik_to_ticker = company_ticker_map()
 print(f"cik->ticker map: {len(cik_to_ticker)}", flush=True)
-
-zips = sorted(FSDS.glob("*.zip"))
-print(f"parsing {len(zips)} quarters with {len(CONCEPT_TAGS)} concepts ...", flush=True)
-parts = []
-for i, z in enumerate(zips, 1):
-    try:
-        rec = read_quarter_zip(z, cik_to_ticker=cik_to_ticker)
-        parts.append(rec)
-    except Exception as exc:  # a bad quarter must not kill a 65-quarter build
-        print(f"  SKIP {z.stem}: {type(exc).__name__}: {exc}", flush=True)
-        continue
-    if i % 10 == 0:
-        print(f"  {i}/{len(zips)}  rows so far {sum(len(p) for p in parts)}", flush=True)
-
-rec = pd.concat(parts, ignore_index=True)
+print(f"parsing the FSDS archive with {len(CONCEPT_TAGS)} concepts ...", flush=True)
+rec = read_archive(cik_to_ticker=cik_to_ticker)
 print(
     f"\nrecords {len(rec)}  CIKs {rec['cik'].nunique()}  tickers {rec['ticker'].nunique()}",
     flush=True,
