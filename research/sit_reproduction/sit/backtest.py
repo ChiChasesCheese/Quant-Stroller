@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 from numpy.typing import NDArray
 
-from quant.sit.dataset import SitSamples
+from .dataset import SitSamples
 
 
 def collect_weight_table(samples: SitSamples, weights: NDArray[np.float32]) -> pd.DataFrame:

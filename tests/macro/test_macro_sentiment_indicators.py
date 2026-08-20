@@ -1,11 +1,15 @@
-"""Sentiment indicators: normalization bounds, composite range, causality."""
+"""Sentiment factorization: normalization bounds, composite range, causality.
+
+Formerly ``quant.sentiment.indicators`` — merged into :mod:`quant.macro.indicators`
+in qs-6yyk.13 (0 src importers, sole factorization layer over ``quant.data.sentiment``,
+mirrors the macro module's causal discipline)."""
 
 from __future__ import annotations
 
 import numpy as np
 import pandas as pd
 
-from quant.sentiment.indicators import (
+from quant.macro.indicators import (
     composite_index,
     contrarian_signal,
     fear_greed_from_macro,

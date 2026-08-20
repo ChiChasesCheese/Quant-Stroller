@@ -2,7 +2,8 @@
 
 Hwang & Zohren 的端到端 CVaR 组合配置 Transformer。讲解见
 [docs/ideas/sit-signature-transformer.md](../../docs/ideas/sit-signature-transformer.md);
-可复用模块在 `src/quant/sit/`(signature / dataset / model / loss / train / backtest),
+可复用模块在 `research/sit_reproduction/sit/`(signature / dataset / model / loss / train / backtest,
+qs-6yyk.13 迁出 `src/`——0 个 src 消费方,research 自用不进 mypy strict),
 本目录只放编排脚本与结果工件。
 
 ## 与官方实现的对齐清单
