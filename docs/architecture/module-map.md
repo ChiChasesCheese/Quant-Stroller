@@ -87,7 +87,7 @@
 | `quant.data.factors.store` | 110 | wired | Git-friendly factor-return store: one append-only CSV per factor. | src:2 · tests:2 · research:3 · scripts:0 | — |
 | `quant.data.fundamentals` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.fundamentals.base` | 44 | wired | Fundamentals typed family: point-in-time financial data keyed by filing date. | src:1 · tests:4 · research:0 · scripts:0 | — |
-| `quant.data.fundamentals.bulk` | 409 | tool | SEC EDGAR bulk fundamentals — the Financial Statement Data Sets ingest path. | src:0 · tests:4 · research:6 · scripts:1 | — |
+| `quant.data.fundamentals.bulk` | 456 | tool | SEC EDGAR bulk fundamentals — the Financial Statement Data Sets ingest path. | src:0 · tests:4 · research:6 · scripts:1 | — |
 | `quant.data.fundamentals.edgar` | 119 | wired | SEC EDGAR fundamentals via the free companyfacts JSON API (point-in-time). | src:1 · tests:1 · research:5 · scripts:0 | — |
 | `quant.data.fundamentals.ingest` | 36 | tool | Incremental fundamentals ingest — cache-first. | src:0 · tests:1 · research:5 · scripts:0 | — |
 | `quant.data.fundamentals.pit` | 53 | wired | Point-in-time alignment of long-format fundamentals onto a trading-date axis. | src:1 · tests:3 · research:8 · scripts:0 | — |
@@ -164,7 +164,7 @@
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.provision` | 182 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:6 · scripts:0 | — |
 | `quant.data.quality` | 954 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:35 · research:27 · scripts:0 | runtime caller: scheduler |
-| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:15 · scripts:3 | — |
+| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:16 · scripts:3 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.registry` | 31 | tool | Backing lookup for market→source factories, keyed by ``(market_full, mode)``. | src:0 · tests:2 · research:0 · scripts:0 | — |
