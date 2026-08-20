@@ -21,6 +21,8 @@ from __future__ import annotations
 
 import json
 import re
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -28,7 +30,9 @@ import pandas as pd
 from quant.data.polymarket.fees import taker_fee_bps
 from quant.data.polymarket.raw import raw_markets, raw_prices
 from quant.data.raw import raw_root
-from quant.experiment.events import event_pnl
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from events import event_pnl  # type: ignore[import-not-found]
 
 HORIZONS = (7, 30, 60)  # entry = 结算前 N 天
 THRESHOLDS = (0.70, 0.80, 0.90)

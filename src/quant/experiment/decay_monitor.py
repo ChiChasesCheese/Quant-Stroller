@@ -65,27 +65,8 @@ class DecayReport:
     who_loses: str
     blocked_by: tuple[str, ...]
     next_action: str
-    # 原始数字,供 UI / TrackingSink
+    # 原始数字,供 UI / sink
     detail: dict[str, Any] = field(default_factory=dict)
-
-
-@runtime_checkable
-class DecayMonitor(Protocol):
-    """窄接口:吃 book + 收益流,吐 :class:`DecayReport`。"""
-
-    def evaluate(
-        self,
-        *,
-        book_id: str,
-        paper_returns: pd.Series,
-        live_returns: pd.Series | None = None,
-        decision_ts: pd.Timestamp | None = None,
-        periods_per_year: int = 252,
-        min_ratio: float = 0.5,
-        min_overlap: int = 20,
-        incubation_min_days: int = 90,
-        incubation_min_sharpe: float = 0.0,
-    ) -> DecayReport: ...
 
 
 def _slice_from(returns: pd.Series, decision_ts: pd.Timestamp) -> pd.Series:
@@ -376,7 +357,7 @@ def alert_decay_sink(
 
 @dataclass(frozen=True)
 class BookDecayInput:
-    """一本 book 的衰减评估输入——patrol / 调用方喂给 :meth:`DecayMonitor.evaluate`。"""
+    """一本 book 的衰减评估输入——patrol / 调用方喂给 :meth:`DefaultDecayMonitor.evaluate`。"""
 
     book_id: str
     paper_returns: pd.Series

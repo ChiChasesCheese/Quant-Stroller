@@ -27,6 +27,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # qlib_gate_loop_lib lives next door
 
 
 def _run_pipeline(recipe: Path, vault_root: Path | None) -> int:
@@ -45,7 +46,7 @@ def _load_close(*, close_from: str, close_parquet: Path | None) -> dict:
 
         return {"close": pd.read_parquet(close_parquet)}
     if close_from == "synthetic":
-        from quant.experiment.qlib_gate_loop import make_synthetic_close
+        from qlib_gate_loop_lib import make_synthetic_close  # type: ignore[import-not-found]
 
         return {"close": make_synthetic_close()}
     if close_from == "cn":
@@ -91,7 +92,10 @@ def main() -> None:
         if rc != 0:
             raise SystemExit(f"qlab pipeline failed with exit {rc}")
 
-    from quant.experiment.qlib_gate_loop import run_qlib_gate_loop, seed_synthetic_vault
+    from qlib_gate_loop_lib import (  # type: ignore[import-not-found]
+        run_qlib_gate_loop,
+        seed_synthetic_vault,
+    )
 
     close_from = "synthetic" if args.synthetic else args.close_from
     bundle = _load_close(close_from=close_from, close_parquet=args.close_parquet)
