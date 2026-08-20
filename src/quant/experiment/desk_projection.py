@@ -1,7 +1,8 @@
 """Desk read-only projection — JSONL alerts + ledger → desk views.
 
-Presentation (``quant.web.routers.desk``) depends on :class:`DeskProjection` only.
-Path / JSONL / ledger details stay behind :class:`FileDeskProjection`.
+Presentation (``quant.web.routers.desk``) depends on :class:`FileDeskProjection` only
+(the one adapter there is; the ``DeskProjection`` Protocol was folded into it, qs-6yyk.3).
+Path / JSONL / ledger details stay behind it; tests swap the router's module attribute.
 """
 
 from __future__ import annotations
@@ -10,7 +11,7 @@ import json
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
-from typing import Any, Protocol, runtime_checkable
+from typing import Any
 
 import pandas as pd
 
@@ -65,19 +66,6 @@ class CalibrationEvidence:
     n_periods: int = 0
     family: str | None = None
     source: str = "calibration_alerts"
-
-
-@runtime_checkable
-class DeskProjection(Protocol):
-    """Narrow read-only seam for the research desk."""
-
-    def health(self, *, hours: int = 24) -> DeskHealthSnapshot: ...
-
-    def decay(self, book_id: str) -> DecayEvidence: ...
-
-    def calibration(self, book_id: str) -> CalibrationEvidence: ...
-
-    def report_card(self, family: str) -> ReportCard: ...
 
 
 def _read_jsonl(path: Path) -> list[dict[str, Any]]:
@@ -199,7 +187,7 @@ def _calibration_evidence_from_alert(row: dict[str, Any]) -> CalibrationEvidence
 
 
 class FileDeskProjection:
-    """Filesystem-backed :class:`DeskProjection` (decay/calibration/routine JSONL + ledger)."""
+    """Narrow read-only seam for the research desk: decay/calibration/routine JSONL + ledger."""
 
     def __init__(
         self,

@@ -85,6 +85,9 @@ _AXES: dict[str, tuple[str, str]] = {
     "is_st": ("is_st", "is_st_*.parquet"),  # ST flags
     "valuation": ("daily/valuation", "*.parquet"),  # daily pb/pe/turnover/market_cap
     "fin_indicator": ("financials", "indicator.parquet"),  # pubDate-anchored fundamentals
+    "fin_income": ("financials", "income.parquet"),  # 利润表(年初至今累计,需转单季)
+    "fin_balance": ("financials", "balance.parquet"),  # 资产负债表(时点值)
+    "fin_cashflow": ("financials", "cash_flow.parquet"),  # 现金流量表(累计,需转单季)
 }
 
 AxisName = Literal[
@@ -99,6 +102,9 @@ AxisName = Literal[
     "is_st",
     "valuation",
     "fin_indicator",
+    "fin_income",
+    "fin_balance",
+    "fin_cashflow",
 ]
 
 

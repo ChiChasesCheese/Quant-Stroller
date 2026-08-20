@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
-from quant.data.sentiment.base import SENTIMENT_COLS, empty_series
+from quant.data.sentiment.sources.alt_me_fng_src import SENTIMENT_COLS, empty_series
 
 
 class SentimentStore:

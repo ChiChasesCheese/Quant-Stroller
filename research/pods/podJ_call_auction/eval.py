@@ -54,6 +54,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -61,7 +62,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.cn_call_auction import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cn_call_auction import (
     SNAPSHOT_COLS,
     annualized_turnover,
     auction_features,
@@ -75,6 +78,7 @@ from quant.alpha.cn_call_auction import (
     to_panel,
     volume_shock,
 )
+
 from quant.alpha.features import cs_zscore
 from quant.backtest.engine import SignalFn
 from quant.backtest.metrics import compute_metrics

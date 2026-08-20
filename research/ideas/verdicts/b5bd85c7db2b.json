@@ -1,0 +1,11 @@
+{
+  "idea_id": "b5bd85c7db2b",
+  "decision": "reject",
+  "rationale": "Full multi-agent A-share trading framework (Hermes agents + Barra neutralization + Level2 microstructure + assorted tricks), not a single testable factor or new data source — framework/SDK, 'tool not testable alpha' per rubric.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-18",
+  "ticket_id": ""
+}

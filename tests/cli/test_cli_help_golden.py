@@ -46,7 +46,12 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 # this exact digest, so the two sides agree and the diff is only those two help strings.
 #   before #666 (and equal to the pre-refactor cli.py):
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
-HELP_DIGEST = "7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113"
+#   after #666, before qs-6yyk.1:
+#     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
+# Regolded again in qs-6yyk.1 (codebase shrink): ``quant ingest`` lost its
+# ``--parquet / --no-parquet`` flag together with ``ParquetStore`` (zero production
+# consumers; IntradayStore already owns the parquet-on-disk role). Intended surface change.
+HELP_DIGEST = "7b0627b0f8d91a1645effd8ab363444f18d6bfc3aeb276ff4acca9a028f87589"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.

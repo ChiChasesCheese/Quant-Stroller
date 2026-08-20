@@ -108,7 +108,7 @@ edge 本身(0.586%/年)的 20%。** 整手约束**不是**这个策略的拦路�
 > 上表是补测的结果,结论相反。原始算术(CNY 3,668,339 vs CNY 3,600,000,两边同为人民币)无误,
 > 错的是量级判断与措辞。
 
-代码:`research/pods/podI_lockup_supply/`(`eval.py` 判决 + `excess_dsr.py` 超额打折)、`src/quant/alpha/cn_lockup_supply.py`;收据 `results_zz1000_hs300.json` / `excess_dsr.json`。
+代码:`research/pods/podI_lockup_supply/`(`eval.py` 判决 + `excess_dsr.py` 超额打折 + `cn_lockup_supply.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);收据 `results_zz1000_hs300.json` / `excess_dsr.json`。
 
 ## 延伸
 

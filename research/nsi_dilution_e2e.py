@@ -33,11 +33,12 @@ from pathlib import Path
 import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
 
+from net_share_issuance import net_issuance_score
 from top_overlay_e2e import load_close
 
 from quant.alpha.cross_section import momentum_score
-from quant.alpha.net_share_issuance import net_issuance_score
 from quant.data.fundamentals.store import FundamentalStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot

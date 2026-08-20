@@ -51,7 +51,6 @@ FRONT_DOOR: tuple[tuple[str, str], ...] = (
     # --- stores (BarStore implementations callers are told to pass to load_bars) ---
     ("CsvBarStore", "quant.data.storage.csv_store"),
     ("DuckDBStore", "quant.data.storage.duckdb_store"),
-    ("ParquetStore", "quant.data.storage.parquet_store"),
     # --- raw: the default source for us/fx/crypto, and its off-host failure mode ---
     ("RawSource", "quant.data.sources.raw_src"),
     ("RawUnavailableError", "quant.data.sources.raw_src"),

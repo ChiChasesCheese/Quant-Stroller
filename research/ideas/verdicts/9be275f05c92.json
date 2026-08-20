@@ -1,0 +1,11 @@
+{
+  "idea_id": "9be275f05c92",
+  "decision": "reject",
+  "rationale": "Entropic VaR portfolio optimization for tempered stable Lévy processes(arXiv 2608.18022):参数化尾部风险度量+组合构建方法,美股行业ETF universe 滚动测试;是风险测度/配置技术而非预测性 edge,无新数据轴,无具体标的级可测信号——不满足 testable-mechanism 闸(rubric a),与小资金 orthogonal-alpha 主张不符(rubric d)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-19",
+  "ticket_id": ""
+}

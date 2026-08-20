@@ -26,18 +26,22 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.cross_section import monthly_long
-from quant.alpha.shareholder_count import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from shareholder_count import (
     holder_delta_events,
     residualize_cross_section,
     shareholder_pit_panel,
 )
+
+from quant.alpha.cross_section import monthly_long
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.data.cn_ashare import (

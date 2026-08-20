@@ -47,14 +47,14 @@ import pyarrow
 import pyarrow.parquet as pq
 from pandas.testing import assert_frame_equal, assert_series_equal
 
-from quant.alpha.cn_call_auction import SNAPSHOT_COLS
-from quant.alpha.index_reconstitution import membership_panel
 from quant.data.cn_ashare import (
     cn_index_components,
     cn_iter_price_frames,
     cn_price_frames,
     cn_root,
 )
+from research.pods.podB_index_recon.index_reconstitution import membership_panel
+from research.pods.podJ_call_auction.cn_call_auction import SNAPSHOT_COLS
 
 HERE = Path(__file__).resolve().parent
 OUT = HERE / "logs" / "qs_e1nu7_fornax_equivalence.json"

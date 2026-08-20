@@ -6,12 +6,12 @@ from datetime import UTC, datetime
 
 import pandas as pd
 
-from quant.data.sentiment.base import SentimentSource, empty_series
 from quant.data.sentiment.ingest import load_sentiment, sentiment_panel
+from quant.data.sentiment.sources.alt_me_fng_src import empty_series
 from quant.data.sentiment.store import SentimentStore
 
 
-class _CountingSource(SentimentSource):
+class _CountingSource:
     """Returns one row per day in [start, end] and counts fetch calls."""
 
     def __init__(self) -> None:

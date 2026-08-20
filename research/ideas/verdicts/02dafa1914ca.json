@@ -1,0 +1,11 @@
+{
+  "idea_id": "02dafa1914ca",
+  "decision": "reject",
+  "rationale": "Continuous-time stochastic control / adjoint-PMP numerical method paper validated by RMSE vs analytic policy, not by economic backtest; no specific alpha or portfolio-construction claim; disproportionate complexity vs existing risk-parity/vol-target overlay stack for a <$0.5M book.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-18",
+  "ticket_id": ""
+}

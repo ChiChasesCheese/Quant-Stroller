@@ -223,7 +223,7 @@ Spark 的三个关键特性:
 | 数据的 cache-first 加载(只取缺口) | `data/ingest.py::load_bars`,类似"data loader 只拉增量"的思路,只是我们粒度更简单(单一 DataSource 而非多 vendor) |
 | Point-in-time 纪律 | `SP500Universe`(生存者无偏 PIT 成分股)、`cn_ashare.CnPanel.fundamental()`(pubDate 对齐);`truncation_invariance` 闸门机械检测前视偏差 |
 | 调度(定时跑批) | `quant.scheduler.flows.daily`(Prefect flow),对应视频里 Databricks workflow 的角色 |
-| 列式/Parquet 存储 | `storage/base.py` 的 `ParquetStore`(可选二进制归档),`IntradayStore` 分区 parquet |
+| 列式/Parquet 存储 | `IntradayStore` 分区 parquet(日线的 `ParquetStore` 归档已于 qs-6yyk.1 删除——零消费者) |
 | 研究记录/团队记忆 | beads(`bd`)+ `docs/research-log.md` + `quant.experiment` ledger(判决记录),功能上对应视频里的"Word 方法论文档 + pod 协作",但形式是票/Markdown/parquet 而不是 Word |
 | 因子衰减 / 二次研究 | `deep/factor-risk-and-idiosyncratic-alpha.md` 的容量/衰减(F4/F5)分析,`factor-report` 的 transient 检测 |
 
@@ -243,7 +243,7 @@ Spark 的三个关键特性:
 1. **Security matching / 跨 vendor 实体解析**(ISIN/CUSIP/SEDOL/彭博 ID 的 point-in-time 映射,含并购导致的标识符变更)。
 2. **另类数据接入层**(社交媒体、供应链、信用卡交易、券商研报、新闻——目前只有传统 OHLCV + 宏观 + A 股基本面)。
 3. **分布式计算引擎**(Apache Spark / 等价物——目前全部计算是单机 pandas/DuckDB,没有"15 年历史几千标的半天跑完"的分布式路径)。
-4. **带事务日志/版本化(time travel)的存储层**(Delta Lake 等价物——`DuckDBStore`/`CsvBarStore`/`ParquetStore` 都没有 ACID 事务日志和按版本查询历史快照的能力)。
+4. **带事务日志/版本化(time travel)的存储层**(Delta Lake 等价物——`DuckDBStore`/`CsvBarStore` 都没有 ACID 事务日志和按版本查询历史快照的能力)。
 5. **高性能内存时序数据库 + as-of join 一等公民**(KDB+/Q 等价物——目前没有低延迟 tick 级存储,`merge_asof` 式操作也不是框架里的一等能力)。
 6. **云基础设施迁移路径**(AWS EC2/S3/ECR、Databricks 式托管计算——目前只有一台 fornax 远程机器,没有弹性云算力/对象存储)。
 7. **网格作业调度器**(HTCondor 等价物——目前只有 Prefect 单机 flow,没有跨机器网格分发计算的能力)。

@@ -1,4 +1,4 @@
-"""Desk API — thin routes over DeskProjection (hermetic)."""
+"""Desk API — thin routes over FileDeskProjection (hermetic)."""
 
 from __future__ import annotations
 
@@ -34,7 +34,7 @@ def test_desk_router_hides_path_and_jsonl_details() -> None:
     assert "json.loads" not in src
     assert "_read_jsonl" not in src
     assert "load_ledger" not in src
-    assert "DeskProjection" in src
+    assert "FileDeskProjection" in src
 
 
 def test_desk_health_missing_files_is_empty_200(tmp_path: Path) -> None:

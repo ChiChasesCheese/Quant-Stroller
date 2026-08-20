@@ -25,17 +25,21 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.earnings_preannouncement import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from earnings_preannouncement import (
     preannounce_panel,
     preannounce_surprise,
     xs_preannounce_weights,
 )
+
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.data.cn_ashare import cn_adjusted_close, cn_axis, cn_axis_available, cn_pit_universe

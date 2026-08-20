@@ -1,3 +1,22 @@
+"""``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests
+must call ``settings.cache_clear()`` after ``monkeypatch.setenv``.
+
+环境变量白名单(Settings 之外,qs-6yyk.8):这些 env 键**不**搬进 ``Settings`` ——
+``settings()`` 的 ``lru_cache`` 与 fornax 部署运行期覆盖 env 会打架,搬进去等于跟
+``cache_clear()`` 打架。每个键只有一处读取点,``tests/architecture/test_env_reads_whitelist.py``
+用 ast 扫描全仓兜底,新增裸 ``os.environ`` 读会在那里先报红。
+
+- ``CN_DATASET`` / ``FORNAX_DATASET`` — ``quant.data.cn_ashare.cn_root`` / ``cn_archive_root``
+- ``QUANT_RAW_ROOT`` — ``quant.data.raw.raw_root``(经 ``RAW_ROOT_ENV`` 常量间接读)
+- ``QUANT_LAKE`` — ``quant.data.tick.histdata``
+- ``QUANT_LEDGER`` — ``quant.experiment.ledger``(经 ``LEDGER_ENV`` 常量间接读)
+- ``QUANT_WAREHOUSE_INVENTORY`` — ``quant.web.routers.warehouse``
+- ``QUANT_YT_COOKIES`` / ``QUANT_YT_PROXY`` — ``quant.scout.video``
+- ``QUANT_REPO_ROOT`` — ``quant.probes``
+- ``BD_BIN`` — ``quant.core.bd_cli`` / ``quant.review.bd_cli``
+- ``DOCSGOV_PR_NUMBER`` — ``quant.docsgov.__main__``
+"""
+
 from __future__ import annotations
 
 import re
@@ -69,21 +88,13 @@ class Settings(BaseSettings):
     alpaca_api_secret: str = ""
     alpaca_base_url: str = "https://paper-api.alpaca.markets"
 
-    binance_api_key: str = ""
-    binance_api_secret: str = ""
-    binance_testnet: bool = True
-
     okx_api_key: str = ""
     okx_api_secret: str = ""
     okx_passphrase: str = ""
 
-    polygon_api_key: str = ""
-    tushare_token: str = ""
     eodhd_api_key: str = ""
-    pmdata_api_key: str = ""  # PMData(pmdata.dev) 试用 key,Polymarket tick 级对账第二源
 
     quant_data_dir: Path = Field(default_factory=lambda: PROJECT_ROOT / "data")
-    quant_log_level: str = "INFO"
     quant_duckdb_path: Path = Field(default_factory=lambda: PROJECT_ROOT / "data" / "quant.duckdb")
     # Root of the research-artifact vault (quant.vault): factors/strategies/books.
     # On fornax point QUANT_ARTIFACTS_DIR at ~/workspace/zc/quant/artifacts.

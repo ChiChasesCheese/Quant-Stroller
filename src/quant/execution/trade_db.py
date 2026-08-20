@@ -263,9 +263,12 @@ class TradeDB:
         The ``fills`` row follows the MERGED status, not the message's own: after a
         terminal CANCELED, a late FILLED is not the order's outcome, and writing its
         fill anyway would leave ``fills`` contradicting ``orders`` — which is not an
-        aesthetic problem, because ``PositionKeeper.sync_from_trade_db`` rebuilds the
-        whole book from ``fills()`` on crash recovery and would resurrect a position for
-        an order this journal says was canceled.
+        aesthetic problem: the now-retired resident position keeper
+        (``PositionKeeper.sync_from_trade_db``, qs-lve.14, retired qs-6yyk.16 — SoT is
+        now broker ledger + Nautilus ``Position``, ADR-0010) used to rebuild the whole
+        book from ``fills()`` on crash recovery and would have resurrected a position
+        for an order this journal says was canceled. Kept as the journal's OWN
+        invariant regardless of who reads ``fills()`` next.
         """
         if not order.id:
             return

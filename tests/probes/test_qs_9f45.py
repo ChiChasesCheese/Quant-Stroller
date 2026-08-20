@@ -242,31 +242,26 @@ def test_f_the_probe_reads_avg_price_not_the_mark_positive_control() -> None:
     assert abs(_SELL_B - _MARK_B) > 1.0
 
 
-def test_g_the_resident_keeper_says_a_flip_reprices_at_the_fill_positive_control() -> None:
-    """阳性对照五(**期望不是我编的**):本仓自己的 keeper 对这三格的判决。
+def test_g_the_shared_position_math_says_a_flip_reprices_at_the_fill_positive_control() -> None:
+    """阳性对照五(**期望不是我编的**):本仓自己的均价 helper 对这三格的判决。
 
-    `PositionState.apply`(qs-lve.14 的常驻持仓 keeper)是 reconcile 拿来和 venue 对账的
-    那一份语义。同一串成交喂给它:反手 -> `avg_cost = fill.price`,纯减仓 -> 保留旧均价。
-    所以上面要求 `PaperOptionsBroker` 做的事,正是本仓已经写下、并且已经在用来判 break 的
-    语义 —— 这条对照同时证明「反手 avg == fill」这个断言形状是**可满足的**,不是一个永远
-    答不对的探测器。qs-7hjy 已按同一判据修好了 `PaperBroker`,本票是同一条规则的另一半。
+    `quant.broker._position_math.apply_fill`(qs-6yyk.16 从三份逐字拷贝收敛出的共享
+    实现,其中一份是本仓曾经的常驻持仓 keeper `PositionState.apply`,qs-lve.14,已退休)
+    是两个 paper broker 都在用的那一份语义。同一串成交喂给它:反手 -> `avg =
+    fill_price`,纯减仓 -> 保留旧均价。所以上面要求 `PaperOptionsBroker` 做的事,正是
+    本仓已经写下、并且两个 broker 都在用的语义 —— 这条对照同时证明「反手 avg == fill」
+    这个断言形状是**可满足的**,不是一个永远答不对的探测器。qs-7hjy 已按同一判据修好了
+    `PaperBroker`,本票是同一条规则的另一半。
     """
-    from quant.execution.positions import PositionFill, PositionState
+    from quant.broker._position_math import apply_fill
 
-    def _fill(side: OrderSide, qty: float, price: float) -> PositionFill:
-        return PositionFill(
-            fill_id=f"{side}-{qty}@{price}", symbol=CALL, side=side, qty=qty, price=price
-        )
+    flipped_qty, flipped_avg = apply_fill(0.0, 0.0, 10.0, _BUY_A)
+    assert flipped_avg == pytest.approx(_BUY_A)
+    flipped_qty, flipped_avg = apply_fill(flipped_qty, flipped_avg, -15.0, _SELL_B)
+    assert flipped_qty == pytest.approx(-5.0)
+    assert flipped_avg == pytest.approx(_SELL_B), "helper: 反手按成交价重开新腿"
 
-    flipped = PositionState(symbol=CALL, currency="USD")
-    flipped.apply(_fill(OrderSide.BUY, 10.0, _BUY_A))
-    assert flipped.avg_cost == pytest.approx(_BUY_A)
-    flipped.apply(_fill(OrderSide.SELL, 15.0, _SELL_B))
-    assert flipped.qty == pytest.approx(-5.0)
-    assert flipped.avg_cost == pytest.approx(_SELL_B), "keeper: 反手按成交价重开新腿"
-
-    shrunk = PositionState(symbol=CALL, currency="USD")
-    shrunk.apply(_fill(OrderSide.BUY, 10.0, _BUY_A))
-    shrunk.apply(_fill(OrderSide.SELL, 3.0, _SELL_B))
-    assert shrunk.qty == pytest.approx(7.0)
-    assert shrunk.avg_cost == pytest.approx(_BUY_A), "keeper: 减仓保留幸存腿的成本基础"
+    shrunk_qty, shrunk_avg = apply_fill(0.0, 0.0, 10.0, _BUY_A)
+    shrunk_qty, shrunk_avg = apply_fill(shrunk_qty, shrunk_avg, -3.0, _SELL_B)
+    assert shrunk_qty == pytest.approx(7.0)
+    assert shrunk_avg == pytest.approx(_BUY_A), "helper: 减仓保留幸存腿的成本基础"

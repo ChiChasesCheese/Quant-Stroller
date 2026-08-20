@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.experiment.events import brier_score, calibration_table, event_pnl, kelly_fraction
+from research.events import brier_score, calibration_table, event_pnl, kelly_fraction
 
 
 def test_brier_perfect_forecast_is_zero_coin_flip_quarter() -> None:

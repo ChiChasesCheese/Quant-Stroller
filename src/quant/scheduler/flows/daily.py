@@ -78,7 +78,6 @@ from quant.execution.trade_db import TradeDB
 from quant.experiment.decay_monitor import (
     DEFAULT_DECAY_ALERT_PATH,
     BookDecayInput,
-    DecayMonitor,
     DecaySink,
     DefaultDecayMonitor,
     NullDecaySink,
@@ -262,10 +261,10 @@ def default_eodhd_yahoo_fetcher(
 def evaluate_promoted_decay(
     inputs: list[BookDecayInput],
     *,
-    monitor: DecayMonitor | None = None,
+    monitor: DefaultDecayMonitor | None = None,
     sink: DecaySink | None = None,
 ) -> RoutineResult:
-    """Run :class:`DecayMonitor` over promoted books, emit each report to the decay sink.
+    """Run :class:`DefaultDecayMonitor` over promoted books, emit each report to the decay sink.
 
     Each :class:`~quant.experiment.decay_monitor.DecayReport` lands in ``decay_alerts.jsonl``
     (via ``sink``); the returned :class:`RoutineResult` is a one-line summary that joins the

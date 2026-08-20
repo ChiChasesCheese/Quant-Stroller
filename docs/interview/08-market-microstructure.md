@@ -173,9 +173,9 @@ class CostModel(Protocol):
              bars: dict[str, pd.DataFrame]) -> pd.Series: ...
 ```
 
-`weight_change` 已经是 `|Δw|`,返回值是当期要从组合收益里扣掉的比例。适配体有五个:`FlatCost`(常数 bps)、`PanelCost`(预算好的逐日逐票面板)、`RealisticCost`、`ProfileCost`(包住实测的 `cost_profile`)、`ExecutionStyleCost`。
+`weight_change` 已经是 `|Δw|`,返回值是当期要从组合收益里扣掉的比例。适配体:`FlatCost`(常数 bps)、`PanelCost`(预算好的逐日逐票面板)、`ExecutionStyleCost`(包 maker/taker `ExecutionModel`,真能力非重复);实测 `cost_profile` 走 `profile_cost()` 工厂,Corwin-Schultz+冲击走 `PanelCost(realistic_cost_bps(...))`(qs-6yyk.10 折叠 `ProfileCost`/`RealisticCost` 这两个类,数值逐字相同)。
 
-`RealisticCost` 值得单独讲,因为它把 8.2 前两小节的理论直接落成了代码:
+`realistic_cost_bps` 值得单独讲,因为它把 8.2 前两小节的理论直接落成了代码:
 
 - **价差**用 Corwin-Schultz (2012) 高-低价估计量——只用日线的 high/low 就能反推价差,不需要逐笔报价;
 - **冲击**用平方根律(Almgren / Bouchaud / Kyle 一脉),参与率 = 订单金额 / 日均成交额。
@@ -327,7 +327,11 @@ stateDiagram-v2
 
 这条不变量刻意放在 journal 层而不是三个生产调用点(daily / heartbeat / router),理由写在 docstring 里:「乱序的 venue 消息不能让一张已持久化的订单回退」是**日志的不变量**,不是每个调用方要自己记得的礼貌。在这条规则下沉之前,守卫存在于另一张表上,而所有生产写入方都绕过了它——这是「接线了但不生效」的另一个实例(见本节末)。
 
-同一份数据还有第二个消费者:崩溃恢复时 `PositionKeeper` 从 `fills` 重建整个账本。所以 `fills` 行写的是**合并后的状态**,而不是消息自身的状态——否则一条终态 CANCELED 之后迟到的 FILLED 会让恢复流程凭空复活一个持仓。
+同一份数据历史上还有第二个消费者:崩溃恢复时常驻持仓 keeper(`PositionKeeper`,qs-lve.14,
+已随 qs-6yyk.16 退休——持仓 SoT 现归 broker 账本 + Nautilus `Position`)从 `fills` 重建整个
+账本。所以 `fills` 行写的是**合并后的状态**,而不是消息自身的状态——这是日志自己的不变量,
+不因消费者退休而失效:否则一条终态 CANCELED 之后迟到的 FILLED 仍会让任何按 `fills` 重放的
+下游凭空复活一个持仓。
 
 ### in-flight 屏障:不要把「我不知道」下沉给 venue
 

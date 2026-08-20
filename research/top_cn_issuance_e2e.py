@@ -31,7 +31,7 @@ from top_overlay_e2e import baseline_constructs, evaluate_top_state, report
 
 from quant.alpha.top_states import issuance_supply_state
 from quant.data.cn_ashare import cn_ohlcv_panels, cn_root
-from quant.data.issuance.base import empty_records
+from quant.data.issuance.source import empty_records
 from quant.strategy.top_overlay import TopOverlay
 
 

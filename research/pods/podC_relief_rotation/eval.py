@@ -32,12 +32,17 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
+
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[3])
+)  # make `research.strategies` importable
 
 from quant.backtest.engine import SignalFn
 from quant.backtest.metrics import compute_metrics
@@ -49,8 +54,12 @@ from quant.data.macro.store import MacroStore
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import ExperimentResult, run_experiment
 from quant.experiment.splits import purged_embargo_split
-from quant.macro.indicators import credit_spread_proxy, macro_risk_off_score, term_spread
-from quant.strategy.relief_gated_rotation import ReliefGatedRotation
+from quant.macro.indicators import (
+    credit_spread_proxy,
+    macro_risk_off_score,
+    term_spread,
+)
+from research.strategies.relief_gated_rotation import ReliefGatedRotation
 
 HERE = Path(__file__).resolve().parent
 LEDGER = HERE / "ledger"  # pod-local ledger → isolated, deterministic DSR accounting

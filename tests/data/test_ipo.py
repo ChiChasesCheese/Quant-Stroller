@@ -16,7 +16,6 @@ from typing import Any
 import pandas as pd
 import pytest
 
-from quant.data.ipo.base import RECORD_COLS, is_spac
 from quant.data.ipo.pit import (
     PIT_COLS,
     cohort_close,
@@ -25,7 +24,13 @@ from quant.data.ipo.pit import (
     listing_intensity,
     listings,
 )
-from quant.data.ipo.source import FIRST_YEAR, StockAnalysisIPOSource, parse_ipo_payload
+from quant.data.ipo.source import (
+    FIRST_YEAR,
+    RECORD_COLS,
+    StockAnalysisIPOSource,
+    is_spac,
+    parse_ipo_payload,
+)
 from quant.data.ipo.store import IPOCalendarStore
 
 # ---- a synthetic devalue payload -------------------------------------------------

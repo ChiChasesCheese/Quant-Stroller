@@ -7,18 +7,16 @@ and the quarterly datasets carry acceptance only at date granularity, so
 signals become tradeable the first session *after* ``filing_date``.
 """
 
-from quant.data.insider.base import RECORD_COLS, InsiderSource, empty_records
 from quant.data.insider.pit import (
     apply_amendments,
     drop_routine_trades,
     net_buyer_ratio,
 )
-from quant.data.insider.source import SecForm4Source, parse_form345_zip
+from quant.data.insider.source import RECORD_COLS, SecForm4Source, empty_records, parse_form345_zip
 from quant.data.insider.store import InsiderStore
 
 __all__ = [
     "RECORD_COLS",
-    "InsiderSource",
     "InsiderStore",
     "SecForm4Source",
     "apply_amendments",

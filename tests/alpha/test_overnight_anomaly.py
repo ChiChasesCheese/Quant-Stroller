@@ -1,10 +1,11 @@
-"""Contract + causality + edge-case tests for the overnight-anomaly stack.
+"""Contract + causality + edge-case tests for the overnight-anomaly Factor pair.
 
-Two layers:
-    - Factor (``OvernightMomentum`` / ``IntradayReturn``): construction,
-      shape/dtype, aligns with input, respects window, handles NaN.
-    - Strategy (``OvernightAnomaly``): signal shape, truncation-invariance
-      (no future data leaks through), extremes.
+Covers ``OvernightMomentum`` / ``IntradayReturn``: construction, shape/dtype, aligns with
+input, respects window, handles NaN.
+
+The ``OvernightAnomaly`` Strategy that used to live alongside these Factors moved to
+``research/strategies/overnight_anomaly.py`` (qs-6yyk.14, 0 production callers) -- research
+code is untested by convention, so its tests moved with it (deleted here, not mirrored).
 """
 
 from __future__ import annotations
@@ -14,7 +15,6 @@ import pandas as pd
 import pytest
 
 from quant.alpha.overnight import IntradayReturn, OvernightMomentum
-from quant.strategy.overnight_anomaly import OvernightAnomaly
 
 
 def _bars(
@@ -112,95 +112,3 @@ def test_intraday_return_zero_when_intraday_flat() -> None:
     f = IntradayReturn(window=10)
     s = f(_bars(60, overnight_daily=0.002, intraday_daily=0.0))
     assert s.dropna().iloc[-1] == pytest.approx(0.0, abs=1e-9)
-
-
-# ---------------- OvernightAnomaly strategy ----------------
-
-
-def test_overnight_anomaly_long_when_overnight_persistently_positive() -> None:
-    """With uniformly-positive overnight, the strategy should be LONG throughout
-    the second half of the series (once the window has filled)."""
-    s = OvernightAnomaly(window=10)
-    bars = _bars(50, overnight_daily=0.002)
-    sig = s.signals(bars)
-    # Total long_entries and long_exits should reflect a single long state:
-    # one entry (once mom becomes positive) and no exit (mom stays > 0).
-    assert sig.long_entries.sum() == 1
-    assert sig.long_exits.sum() == 0
-
-
-def test_overnight_anomaly_flat_when_overnight_persistently_negative() -> None:
-    s = OvernightAnomaly(window=10)
-    bars = _bars(50, overnight_daily=-0.001, intraday_daily=0.005)
-    sig = s.signals(bars)
-    # Never enters
-    assert sig.long_entries.sum() == 0
-    assert sig.long_exits.sum() == 0
-
-
-def test_overnight_anomaly_signal_dtype_and_shape() -> None:
-    s = OvernightAnomaly(window=20)
-    bars = _bars(100)
-    sig = s.signals(bars)
-    assert sig.long_entries.dtype == bool
-    assert sig.long_exits.dtype == bool
-    assert len(sig.long_entries) == len(bars)
-    assert len(sig.long_exits) == len(bars)
-
-
-def test_overnight_anomaly_lookahead_truncation_invariance() -> None:
-    """Adding more *future* rows must not change the signal at any past bar.
-
-    This is the fundamental no-lookahead invariant. If any downstream stat
-    (rolling sum, shift, etc.) accidentally reached forward, we would see the
-    signal at time t change when we appended new data.
-    """
-    long_bars = _bars(80, overnight_daily=0.001, intraday_daily=0.002)
-    short_bars = long_bars.iloc[:50].reset_index(drop=True)
-
-    s = OvernightAnomaly(window=15)
-    sig_long = s.signals(long_bars)
-    sig_short = s.signals(short_bars)
-
-    # First 50 entries must be identical.
-    assert (sig_long.long_entries.iloc[:50] == sig_short.long_entries).all()
-    assert (sig_long.long_exits.iloc[:50] == sig_short.long_exits).all()
-
-
-def test_overnight_anomaly_window_validation() -> None:
-    with pytest.raises(ValueError):
-        OvernightAnomaly(window=1)
-
-
-def test_overnight_anomaly_positive_frac_validation() -> None:
-    with pytest.raises(ValueError):
-        OvernightAnomaly(window=20, min_positive_frac=-0.1)
-    with pytest.raises(ValueError):
-        OvernightAnomaly(window=20, min_positive_frac=1.1)
-
-
-def test_overnight_anomaly_positive_frac_stricter_than_sum() -> None:
-    """A tightened min_positive_frac gate must produce a subset of the base entries."""
-    bars = _bars(60, overnight_daily=0.001, intraday_daily=0.0)
-
-    base = OvernightAnomaly(window=15).signals(bars)
-    strict = OvernightAnomaly(window=15, min_positive_frac=0.9).signals(bars)
-
-    # Every entry of the strict variant is either an entry of the base OR the
-    # base was already in a long state — in either case, base must have been
-    # long (or entering) whenever strict is entering. Simpler: base's total
-    # long footprint dominates strict's.
-    # We express this as: at every bar where strict is entering, base is also
-    # either entering or has been long (no exit fired since last entry).
-    strict_entries = strict.long_entries.to_numpy()
-    base_states = np.zeros(len(bars), dtype=bool)
-    st = False
-    for i in range(len(bars)):
-        if base.long_entries.iloc[i]:
-            st = True
-        elif base.long_exits.iloc[i]:
-            st = False
-        base_states[i] = st
-    # Where strict enters, base must currently hold or enter on the same bar.
-    for i in np.where(strict_entries)[0]:
-        assert base_states[i] or bool(base.long_entries.iloc[i])

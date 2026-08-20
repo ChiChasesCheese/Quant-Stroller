@@ -23,7 +23,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 import time
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -31,7 +33,9 @@ import pandas as pd
 from quant.data.polymarket.fees import taker_fee_bps
 from quant.data.polymarket.raw import raw_markets, raw_prices
 from quant.data.raw import raw_root
-from quant.experiment.events import event_pnl
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from events import event_pnl  # type: ignore[import-not-found]
 
 DAYS_GRID = (2, 5, 10)
 PRICE_BANDS = ((0.90, 0.95), (0.95, 0.98), (0.98, 1.00))

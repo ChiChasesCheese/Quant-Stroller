@@ -1,11 +1,12 @@
 video_id,channel_key,channel,channel_id,title,url,duration_s,view_count,transcript_status,transcript_lang,transcript_chars
--0ViFv_sG9Q,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"I Tested 1,000,000 Bitcoin Trading Strategies.",https://www.youtube.com/watch?v=-0ViFv_sG9Q,352,1100,pending,,
+-0ViFv_sG9Q,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"I Tested 1,000,000 Bitcoin Trading Strategies.",https://www.youtube.com/watch?v=-0ViFv_sG9Q,352,1100,ok,en,3830
 -KQDicpauvo,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,How to Fact-Check Any YouTube Trading Guru in 3 Steps,https://www.youtube.com/watch?v=-KQDicpauvo,158,1200,ok,en,2295
 -jXk5nZetfE,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Data Trader’s “Best 5-Minute Scalping Strategy Ever” — Tested,https://www.youtube.com/watch?v=-jXk5nZetfE,819,2200,ok,en,9983
 037_883wHGo,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,yfinance Update 2025: What You NEED to Know!,https://www.youtube.com/watch?v=037_883wHGo,470,26000,ok,en,5374
 07FUXpcy9FI,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Cryptocurrency Screener for Technical Indicators on ALL Binance coins,https://www.youtube.com/watch?v=07FUXpcy9FI,903,13000,ok,en,10445
 0Al9Lq3I2mE,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Live Crypto Market Screener in Python — Filtering Noise in Real Time,https://www.youtube.com/watch?v=0Al9Lq3I2mE,293,1200,ok,en,3964
 0QKXso4PIc4,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"Cryptocurrency Exchange API Tutorial with Python [Binance, Kucoin,...]",https://www.youtube.com/watch?v=0QKXso4PIc4,647,21000,ok,en,7703
+0QwE-sTFZ3M,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Can AI Actually Find a Profitable Trading Strategy?,https://www.youtube.com/watch?v=0QwE-sTFZ3M,742,1400,ok,en,10247
 0XAnxYXoetA,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,This Stock Market Pattern Happens Every Year – Does It Still Work?,https://www.youtube.com/watch?v=0XAnxYXoetA,1230,3500,ok,en,14643
 0Y6RUjJnFao,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,I Built a Tool That Tells You If Your Trading Strategy Actually Works,https://www.youtube.com/watch?v=0Y6RUjJnFao,405,2400,ok,en,4927
 0qBrOBeRUDQ,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Brief Intro to CCXT [CryptoCurrency Trading Library] - BEST for Arbitrage?,https://www.youtube.com/watch?v=0qBrOBeRUDQ,803,26000,ok,en,9605
@@ -287,8 +288,8 @@ t2Zh-qnFa40,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Covariance and Correlat
 t4jrCnrpgdw,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,PORTFOLIO THEORY with MATRIX ALGEBRA using Python PART I,https://www.youtube.com/watch?v=t4jrCnrpgdw,1163,18000,ok,en,13660
 tGkZ9EARwzk,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,How to install TENSORFLOW 2 in ANACONDA [works for M1 MacBook & Windows],https://www.youtube.com/watch?v=tGkZ9EARwzk,365,17000,ok,en,3020
 twk29AJk3HA,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,How To Build a Live Trading Bot with Python & the Binance API,https://www.youtube.com/watch?v=twk29AJk3HA,853,37000,ok,en,10313
-tzV3HiTDq8c,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"Backtesting Rayner Teos 26,210% Turtle Trading Strategy in Python",https://www.youtube.com/watch?v=tzV3HiTDq8c,810,13000,pending,,
-uEn1uZtPMzw,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Schedule Python scripts with crontab / Automated script execution and DataBase Update,https://www.youtube.com/watch?v=uEn1uZtPMzw,556,6000,pending,,
+tzV3HiTDq8c,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,"Backtesting Rayner Teos 26,210% Turtle Trading Strategy in Python",https://www.youtube.com/watch?v=tzV3HiTDq8c,810,13000,ok,en,9217
+uEn1uZtPMzw,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Schedule Python scripts with crontab / Automated script execution and DataBase Update,https://www.youtube.com/watch?v=uEn1uZtPMzw,556,6000,unavailable,,
 uK3dKHFuIcs,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,Can you solve these 3 Python questions? [CHALLENGING] 😥,https://www.youtube.com/watch?v=uK3dKHFuIcs,921,3500,pending,,
 uZcw-CZdTwI,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,500 Stocks – The Secret to Finding Cointegrated Pairs?!,https://www.youtube.com/watch?v=uZcw-CZdTwI,1057,11000,pending,,
 v4S2rgU5Rs0,algovibes,Algovibes,UC87aeHqMrlR6ED0w2SVi5nw,PYTHON TRADINGBOT SIMULATION TUTORIAL (with code),https://www.youtube.com/watch?v=v4S2rgU5Rs0,1248,4600,pending,,
@@ -1239,6 +1240,7 @@ zTAn1Sea7Tw,janestreet,Jane Street,UCDsVC_ewpcEW_AQcO-H-RDQ,Get to Know Us: Sean
 4FBUZNGCf1E,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Algo Trading - Walkforward Testing,https://www.youtube.com/watch?v=4FBUZNGCf1E,1490,8500,pending,,
 4SUzmIfv3jU,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Algo Trading Tip - Battle of The Entries #1,https://www.youtube.com/watch?v=4SUzmIfv3jU,386,2600,pending,,
 4aZz4NUoRR4,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Algo Trading Summer School - FREE Webinars,https://www.youtube.com/watch?v=4aZz4NUoRR4,77,1100,pending,,
+4kqzN2_Zt5M,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,"Trading MasterClass - Live Zoom Event Sept 24-26, 2026",https://www.youtube.com/watch?v=4kqzN2_Zt5M,555,70,pending,,
 4lGAso5BoaM,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Algo Entry From AI That Works in Different Futures Markets | MUST Have For Your Strategy Building,https://www.youtube.com/watch?v=4lGAso5BoaM,610,838,pending,,
 4nuOvWJ5evE,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Are Bollinger Bands Bogus For Algo Trading?,https://www.youtube.com/watch?v=4nuOvWJ5evE,420,3000,pending,,
 57W7TQjxvOI,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,"Algo Trading Trends - December 4, 2020",https://www.youtube.com/watch?v=57W7TQjxvOI,368,902,pending,,
@@ -1304,6 +1306,7 @@ EKlDx0u2j6Q,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,H
 ENCgdgNdxRo,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Strategy Factory - Roadmap Ad,https://www.youtube.com/watch?v=ENCgdgNdxRo,114,45000,pending,,
 EPx6AmfNl0U,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Algo Trading - An Entry That Works!,https://www.youtube.com/watch?v=EPx6AmfNl0U,574,1200,pending,,
 Ea28PguOTUY,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,+6511% Return From This Mini S&P Algo - Fully Disclosed!,https://www.youtube.com/watch?v=Ea28PguOTUY,970,14000,pending,,
+EsEX_JrRXz4,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Canadian Dollar Algo Trading Strategy - $46K In Walkforward Net Profit,https://www.youtube.com/watch?v=EsEX_JrRXz4,646,132,pending,,
 F3Ip4Kf840A,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,Algo Trading - Cringe Moments 6,https://www.youtube.com/watch?v=F3Ip4Kf840A,151,591,pending,,
 F8buwfuRqSQ,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,HIGHLY PROFITABLE Trading Strategy! 4 Candlestick Pattern ENTRIES You Need to TRY! [FULL TUTORIAL],https://www.youtube.com/watch?v=F8buwfuRqSQ,413,1200,pending,,
 FH06Kd36HRE,kevin_davey,Algo Trading With Kevin Davey,UCjTZtWVBchDTJuxy_7GjySQ,How To REALLY Think (& Act!) Like A Professional Algo Trader,https://www.youtube.com/watch?v=FH06Kd36HRE,694,473,pending,,
@@ -3392,6 +3395,7 @@ zyaY899762Y,quantpy,QuantPy,UClT4BTqePQDxFHsnrSWQ8Wg,QuantPy is staying QuantPy,
 0XOS2zGrpx0,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,How to Trade in Exotic Markets | Douglas Greenig,https://www.youtube.com/watch?v=0XOS2zGrpx0,2391,939,ok,en,31145
 0aZGUYmfV3U,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,Against the Trend? Why Bowmoor Capital Limits Their Portfolio to 21 Markets | Open Interest 5,https://www.youtube.com/watch?v=0aZGUYmfV3U,4013,1100,ok,en,52886
 0euxbrO3k2A,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,MEGA TRENDS—How will it Shape the Economy? | Allocator 20,https://www.youtube.com/watch?v=0euxbrO3k2A,3650,668,ok,en,53242
+0kpM2Z95Q9Q,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,Trend Following Is Becoming Something Bigger Than Crisis Alpha | Systematic Investor | Ep.413,https://www.youtube.com/watch?v=0kpM2Z95Q9Q,4782,564,pending,,
 0t-t2ABEyKc,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,What Financial Markets Teach Investors Each Day | with Chris Cruden,https://www.youtube.com/watch?v=0t-t2ABEyKc,3975,368,ok,en,56035
 0toyS_aIVm0,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,"The Future of Regulation for Managed Futures | Arthur Bell, Jennifer Sunu, JP Bruynes",https://www.youtube.com/watch?v=0toyS_aIVm0,2811,122,ok,en,43141
 14nCLgrVGDg,top_traders_unplugged,Top Traders Unplugged,UCt-_RaV_mFlyXDmhYnIm0Ug,The Fourth Turning—Decoding Current Volatility | Systematic Investor 257,https://www.youtube.com/watch?v=14nCLgrVGDg,4100,1900,ok,en,66033
@@ -4203,3 +4207,4 @@ qhc6pXNhzzc,two_sigma,Two Sigma,UCOylzLjxDbZHFzDbHJiJhgw,"The People of Two Sigm
 ryQrzSvRwc4,two_sigma,Two Sigma,UCOylzLjxDbZHFzDbHJiJhgw,Women at Two Sigma: Solving Hard Problems,https://www.youtube.com/watch?v=ryQrzSvRwc4,120,235,pending,,
 vOYt-eUEC3c,two_sigma,Two Sigma,UCOylzLjxDbZHFzDbHJiJhgw,Women at Two Sigma: What's Exciting Right Now?,https://www.youtube.com/watch?v=vOYt-eUEC3c,147,139,pending,,
 xYqn7N1_xPs,two_sigma,Two Sigma,UCOylzLjxDbZHFzDbHJiJhgw,Two Sigma Interns Share Their Experience,https://www.youtube.com/watch?v=xYqn7N1_xPs,129,5500,pending,,
+yew3ZggvcNE,two_sigma,Two Sigma,UCOylzLjxDbZHFzDbHJiJhgw,"The People of Two Sigma | Jin, Quantitative Researcher",https://www.youtube.com/watch?v=yew3ZggvcNE,182,179,pending,,

@@ -206,10 +206,10 @@ def signal_fn(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 | 落点 | Protocol | 实现 |
 | --- | --- | --- |
-| 成本模型 | `CostModel`(`src/quant/backtest/costs.py:38`) | `FlatCost`(`:52`)/ `PanelCost`(`:63`)/ `RealisticCost`(`:78`)/ `ProfileCost`(`:112`)/ `ExecutionStyleCost`(`:134`) |
+| 成本模型 | `CostModel`(`src/quant/backtest/costs.py`) | `FlatCost` / `PanelCost` / `ExecutionStyleCost` + 工厂 `profile_cost` / `realistic_cost_bps`(qs-6yyk.10 把 `ProfileCost`/`RealisticCost` 折叠进工厂,`ExecutionStyleCost` 保留——真能力非重复) |
 | 交易保护 | `Protection`(`src/quant/execution/protections.py:63`) | `CooldownPeriod`(`:70`)/ `StoplossGuard`(`:84`)/ `MaxDrawdownStop`(`:111`) |
 
-**这里有个反直觉的观察**:成本模型有五个实现,不是因为"想支持多种成本",而是因为**成本假设是研究结论的一部分**。把它做成可替换对象,等价于强迫每个回测显式声明"我用的是哪一档成本"。抽象在这里承担的是**审计**职责,不是灵活性职责。
+**这里有个反直觉的观察**:成本模型不是因为"想支持多种成本"才有多个实现,而是因为**成本假设是研究结论的一部分**。把它做成可替换对象,等价于强迫每个回测显式声明"我用的是哪一档成本"。抽象在这里承担的是**审计**职责,不是灵活性职责。
 
 **面试怎么被问**:「策略模式和多态有什么区别?」——答:「没有语言层面的区别,区别在意图:多态是同一族对象的自然行为差异,策略模式是**把一个决策显式外置成参数**,好让调用方为它负责。」
 

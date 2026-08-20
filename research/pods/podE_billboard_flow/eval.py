@@ -31,13 +31,16 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from typing import Any
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.billboard_flow import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from billboard_flow import (
     INST_MARKER,
     cross_sectional_residual,
     event_panel,
@@ -45,6 +48,7 @@ from quant.alpha.billboard_flow import (
     rank_long_only,
     rank_long_short,
 )
+
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
 from quant.data.cn_ashare import cn_adjusted_close, cn_axis, cn_pit_universe

@@ -1,21 +1,15 @@
-"""ccxt crypto universe — liquidity-ranked top-N + cross-sectional Panel.
+"""ccxt crypto universe — liquidity-ranked top-N spot pairs.
 
 No network: ``crypto_top_n`` takes a fake ccxt-like ``client`` (canned ``load_markets`` /
-``fetch_tickers``); ``crypto_panel`` takes a stub ``DataSource`` + a tmp ``CsvBarStore``.
+``fetch_tickers``).
 """
 
 from __future__ import annotations
 
-from datetime import UTC, datetime
 from typing import Any
 
-import pandas as pd
-
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
-from quant.data.crypto_universe import DEFAULT_DENYLIST, crypto_panel, crypto_top_n
-from quant.data.panel import Panel, UniversePanel
-from quant.data.storage.csv_store import CsvBarStore
+from quant.data.crypto_universe import DEFAULT_DENYLIST, crypto_top_n
 
 
 def _market(base: str, quote: str, *, active: bool = True, spot: bool = True) -> dict[str, Any]:
@@ -101,62 +95,3 @@ def test_crypto_top_n_returns_symbol_parseable_strings() -> None:
         sym = Symbol.parse(s)
         assert sym.market_full == "crypto.spot"
         assert sym.code.endswith("/USDT")
-
-
-class _StubCryptoSource(DataSource):
-    """Deterministic daily bars for any crypto symbol — no network."""
-
-    name = "stub-crypto"
-    supported_markets = ("crypto.spot",)
-
-    def fetch_bars(
-        self, symbol: Symbol, start: datetime, end: datetime, timeframe: str = "1d"
-    ) -> pd.DataFrame:
-        idx = pd.date_range(start, end, freq="D", tz="UTC")
-        price = float(abs(hash(symbol.code)) % 100 + 1)
-        return pd.DataFrame(
-            {
-                "ts": idx,
-                "open": price,
-                "high": price + 1,
-                "low": price - 1,
-                "close": price + 0.5,
-                "volume": 1000.0,
-            }
-        )
-
-
-def test_crypto_panel_is_a_universe_panel(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    symbols = ["crypto.spot.BTC/USDT", "crypto.spot.ETH/USDT", "crypto.spot.SOL/USDT"]
-    p = crypto_panel(
-        symbols,
-        datetime(2024, 1, 1, tzinfo=UTC),
-        datetime(2024, 1, 10, tzinfo=UTC),
-        store=CsvBarStore(root=tmp_path / "cache"),
-        source=_StubCryptoSource(),
-    )
-    assert isinstance(p, Panel)
-    assert isinstance(p, UniversePanel)  # cross_section factors run on it unchanged
-    assert list(p.close.columns) == symbols  # requested order preserved
-    assert bool(p.members.to_numpy().all())  # all-True (NOT point-in-time)
-    assert p.members.shape == p.close.shape
-    assert not p.close.empty
-
-
-def test_crypto_panel_drops_symbols_without_bars(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    class _OnlyBTC(_StubCryptoSource):
-        def fetch_bars(
-            self, symbol: Symbol, start: datetime, end: datetime, timeframe: str = "1d"
-        ) -> pd.DataFrame:
-            if symbol.code != "BTC/USDT":
-                return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
-            return super().fetch_bars(symbol, start, end, timeframe)
-
-    p = crypto_panel(
-        ["crypto.spot.BTC/USDT", "crypto.spot.ZZZ/USDT"],
-        datetime(2024, 1, 1, tzinfo=UTC),
-        datetime(2024, 1, 5, tzinfo=UTC),
-        store=CsvBarStore(root=tmp_path / "cache"),
-        source=_OnlyBTC(),
-    )
-    assert list(p.close.columns) == ["crypto.spot.BTC/USDT"]

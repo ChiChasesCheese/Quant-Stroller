@@ -1,0 +1,11 @@
+{
+  "idea_id": "4bb8841afad9",
+  "decision": "reject",
+  "rationale": "Self-Consistent Adjoint Policy Iteration for Constrained Dynamic Portfolio Choice(arXiv 2608.17808):HJB/policy-iteration 数值优化方法论文,给定预测收益后求解约束组合;不是预测性 edge、无新数据轴、无具体可测信号——纯 book/overlay 层配置算法,不满足 testable-mechanism 闸(rubric a)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-19",
+  "ticket_id": ""
+}

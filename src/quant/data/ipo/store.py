@@ -13,7 +13,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
-from quant.data.ipo.base import RECORD_COLS, empty_records
+from quant.data.ipo.source import RECORD_COLS, empty_records
 
 _KEY = ["symbol", "ipo_date"]
 

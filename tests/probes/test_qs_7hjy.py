@@ -10,10 +10,10 @@
 一条全新的空头腿按成交价开出,旧均价对它没有任何意义。于是空头 -50 带着 `avg_price=10.1`
 走下去,而它的每一股都是在 19.8 成交的。
 
-本仓自己的常驻持仓 keeper(`quant.execution.positions.PositionState.apply`)对同一件事的
-判决是 "flipped past flat → `avg_cost = fill.price`" —— 所以这不是两种可接受的约定之争,
-是 PaperBroker 与本仓已写下的语义**不一致**,任何经 PaperBroker 的反手都会被 reconcile
-判成 price break。
+本仓自己的均价 helper(`quant.broker._position_math.apply_fill`,qs-6yyk.16 从三份逐字
+拷贝收敛出的共享实现,其中一份是本仓曾经的常驻持仓 keeper `PositionState.apply`,
+qs-lve.14,已退休)对同一件事的判决是 "flipped past flat → `avg = fill_price`" ——
+所以这不是两种可接受的约定之争,是 PaperBroker 与本仓已写下的语义**不一致**。
 
 判据必须能分**三**格,不能只看符号 —— 一个「反号就贴成交价」的修法会让下面的主张变绿,
 同时把纯减仓那格弄坏:
@@ -37,7 +37,7 @@ import pytest
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
-from quant.core.types import OrderSide, Position
+from quant.core.types import Position
 
 SYM = Symbol.parse("us.stock.AAPL")
 
@@ -152,30 +152,25 @@ def test_the_probe_reads_avg_price_not_the_mark_positive_control() -> None:
     assert abs(_SELL_AT_20 - 20.0) > 0.1
 
 
-def test_the_resident_keeper_says_a_flip_reprices_at_the_fill_positive_control() -> None:
-    """阳性对照四(**期望不是我编的**):本仓自己的 keeper 对这三格的判决。
+def test_the_shared_position_math_says_a_flip_reprices_at_the_fill_positive_control() -> None:
+    """阳性对照四(**期望不是我编的**):本仓自己的均价 helper 对这三格的判决。
 
-    `PositionState.apply` 是 qs-lve.14 的常驻持仓 keeper,reconcile 拿它和 venue 对账。
-    同一串成交喂给它:反手 -> `avg_cost = fill.price`,纯减仓 -> 保留旧均价。所以上面
-    要求 PaperBroker 做的事,正是本仓已经写下、并且已经在用来判 break 的语义 —— 这条
-    对照同时证明「反手 avg == fill」这个断言形状是**可满足的**,不是一个永远答不对的探测器。
+    `quant.broker._position_math.apply_fill` 是 qs-6yyk.16 从三份逐字拷贝(含本仓曾经
+    的常驻持仓 keeper `PositionState.apply`,qs-lve.14,已退休)收敛出的那一份共享实现。
+    同一串成交喂给它:反手 -> `avg = fill_price`,纯减仓 -> 保留旧均价。所以上面要求
+    PaperBroker 做的事,正是本仓已经写下、并且是 `PaperBroker`/`PaperOptionsBroker`
+    两个 broker 都在用的语义 —— 这条对照同时证明「反手 avg == fill」这个断言形状是
+    **可满足的**,不是一个永远答不对的探测器。
     """
-    from quant.execution.positions import PositionFill, PositionState
+    from quant.broker._position_math import apply_fill
 
-    def _fill(side: OrderSide, qty: float, price: float) -> PositionFill:
-        return PositionFill(
-            fill_id=f"{side}-{qty}@{price}", symbol=SYM, side=side, qty=qty, price=price
-        )
+    flipped_qty, flipped_avg = apply_fill(0.0, 0.0, 100.0, _BUY_AT_10)
+    assert flipped_avg == pytest.approx(_BUY_AT_10)
+    flipped_qty, flipped_avg = apply_fill(flipped_qty, flipped_avg, -150.0, _SELL_AT_20)
+    assert flipped_qty == pytest.approx(-50.0)
+    assert flipped_avg == pytest.approx(_SELL_AT_20), "helper: 反手按成交价重开新腿"
 
-    flipped = PositionState(symbol=SYM, currency="USD")
-    flipped.apply(_fill(OrderSide.BUY, 100.0, _BUY_AT_10))
-    assert flipped.avg_cost == pytest.approx(_BUY_AT_10)
-    flipped.apply(_fill(OrderSide.SELL, 150.0, _SELL_AT_20))
-    assert flipped.qty == pytest.approx(-50.0)
-    assert flipped.avg_cost == pytest.approx(_SELL_AT_20), "keeper: 反手按成交价重开新腿"
-
-    shrunk = PositionState(symbol=SYM, currency="USD")
-    shrunk.apply(_fill(OrderSide.BUY, 100.0, _BUY_AT_10))
-    shrunk.apply(_fill(OrderSide.SELL, 30.0, _SELL_AT_20))
-    assert shrunk.qty == pytest.approx(70.0)
-    assert shrunk.avg_cost == pytest.approx(_BUY_AT_10), "keeper: 减仓保留幸存腿的成本基础"
+    shrunk_qty, shrunk_avg = apply_fill(0.0, 0.0, 100.0, _BUY_AT_10)
+    shrunk_qty, shrunk_avg = apply_fill(shrunk_qty, shrunk_avg, -30.0, _SELL_AT_20)
+    assert shrunk_qty == pytest.approx(70.0)
+    assert shrunk_avg == pytest.approx(_BUY_AT_10), "helper: 减仓保留幸存腿的成本基础"

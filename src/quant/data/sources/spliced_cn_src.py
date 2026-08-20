@@ -16,7 +16,6 @@ bases — the correctness the splice tests pin.
 
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -46,7 +45,8 @@ class SplicedCnSource(DataSource):
         ak: AksharedCNSource | None = None,
         overlap_days: int = 10,
     ) -> None:
-        root = root or os.environ.get("CN_DATASET")
+        # CNStockSource(root=None) resolves CN_DATASET itself via cn_ashare.cn_root
+        # (qs-6yyk.8) — no need to duplicate the env read here.
         self.jq = jq or CNStockSource(root=root)
         self.ak = ak or AksharedCNSource()
         self.overlap_days = overlap_days

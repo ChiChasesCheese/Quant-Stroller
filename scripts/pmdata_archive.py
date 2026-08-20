@@ -81,9 +81,10 @@ def plan_slug_pulls(slugs: list[str], *, data_type: str, root: Path | str | None
 
 
 def _api_key() -> str:
-    from quant.config import settings
-
-    key = settings().pmdata_api_key or os.environ.get("PMDATA_API_KEY", "")
+    # qs-6yyk.8: pmdata_api_key was Settings' only reader — retired (zero other readers) in
+    # favor of a direct env read, consistent with the other data-plane env vars in CONTEXT.md's
+    # whitelist.
+    key = os.environ.get("PMDATA_API_KEY", "")
     if not key:
         raise RuntimeError("PMDATA_API_KEY 未设置(.env);key 属用户 PMData 试用账户")
     return key

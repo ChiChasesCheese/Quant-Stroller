@@ -51,7 +51,6 @@ from quant.experiment.capacity import (
 )
 from quant.experiment.decay_monitor import (
     BookDecayInput,
-    DecayMonitor,
     DecayReport,
     DecaySink,
     DefaultDecayMonitor,
@@ -120,7 +119,6 @@ __all__ = [
     "BookResult",
     "Candidate",
     "CombinatorialSplit",
-    "DecayMonitor",
     "DecayReport",
     "DecaySink",
     "DefaultDecayMonitor",

@@ -14,6 +14,17 @@ store keeps all of them keyed by ``as_of`` and a signal reads only ``as_of <= t`
 (HTTP 429); the archiver is expected to run from a residential/proxied path and
 snapshot forward over time — deep clean history is not available, which the
 contract states plainly.
+
+Signal #3 of the 逃顶 (bull-top) family — "板块对应热度词搜索量开始下降": concept-keyword
+search interest (HBM / 存储 / 光互联 …) rolling over means attention has saturated and the
+marginal buyer is thinning. The hard part is PIT: Google Trends returns interest
+**normalized 0-100 within the requested window**, and it **re-normalizes on every pull** —
+the same historical date's value differs between a pull made in 2024 and one made in 2026.
+So a value is only honest *as of the day it was pulled*. Each record therefore carries an
+``as_of`` (the pull date); a signal at time ``t`` may read only snapshots with
+``as_of <= t`` (see ``store.read_as_of`` / ``pit.saturation_state``). Using today's
+re-normalized series on history is lookahead and is forbidden — hence the snapshot store
+rather than a single mutable series.
 """
 
 from __future__ import annotations
@@ -22,7 +33,16 @@ from typing import Any
 
 import pandas as pd
 
-from quant.data.trends.base import RECORD_COLS, TrendSource, empty_records
+RECORD_COLS = [
+    "keyword",  # the search term (concept word, e.g. "HBM")
+    "date",  # the observation date (UTC midnight) the interest value is for
+    "interest",  # Google's 0-100 normalized interest for that date, within the pull window
+    "as_of",  # the pull date (UTC midnight) — the PIT anchor; the value is honest only as-of this
+]
+
+
+def empty_records() -> pd.DataFrame:
+    return pd.DataFrame(columns=RECORD_COLS)
 
 
 def normalize_iot(iot: pd.DataFrame, keywords: list[str], as_of: pd.Timestamp) -> pd.DataFrame:
@@ -59,7 +79,7 @@ def normalize_iot(iot: pd.DataFrame, keywords: list[str], as_of: pd.Timestamp) -
     return pd.DataFrame(records, columns=RECORD_COLS)
 
 
-class PytrendsSource(TrendSource):
+class PytrendsSource:
     name = "pytrends"
 
     def __init__(self, *, hl: str = "en-US", tz: int = 0, timeout: float = 30.0) -> None:

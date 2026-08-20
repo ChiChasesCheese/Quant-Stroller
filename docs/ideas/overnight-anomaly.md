@@ -74,7 +74,7 @@ carry 形态 + 全天动量择时   Sharpe 1.226
 
 **最有决策价值的一个数:朴素形态的生死线在单边 ~1.9 bp。** SPY 的价差约 0.5–1 bp,但加上开盘/收盘竞价的冲击与滑点,真实全成本很容易超过 2 bp。
 
-代码:`research/pods/podO_overnight_recheck/`、`src/quant/alpha/overnight_execution.py`;收据 `results_us_etf_fornax_raw.json`(fornax raw)/ `results_us_etf.json`(git-baseline,与 +1.17 判决同一面板,apples-to-apples)。
+代码:`research/pods/podO_overnight_recheck/`(含 `overnight_execution.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);收据 `results_us_etf_fornax_raw.json`(fornax raw)/ `results_us_etf.json`(git-baseline,与 +1.17 判决同一面板,apples-to-apples)。
 
 ## 延伸
 

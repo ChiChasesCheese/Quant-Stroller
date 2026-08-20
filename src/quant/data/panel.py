@@ -1,41 +1,34 @@
-"""UniversePanel — the market-agnostic cross-sectional research contract.
+"""ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point.
 
-A cross-sectional equity factor only needs two aligned (date x code) panels: an adjusted,
-survivorship-free close (non-members NaN) and the point-in-time membership mask. Both the CN
-(:func:`quant.data.cn_ashare.cn_panel`) and US (:func:`sp500_panel`) data layers produce that
-shape, so a factor written against ``UniversePanel`` runs on either market — the per-market
-data dirty-work (jqdata pre_close adjustment vs Yahoo, different index files) stays behind the
-respective builders. ``Panel`` is the plain concrete holder adapters return.
+One L2 OHLCV entry point across markets (:func:`ohlcv_panels`): mining, gating and deployment
+all call it, so they share one universe per market. The per-market builders
+(:func:`us_ohlcv_panels`, :func:`quant.data.cn_ashare.cn_ohlcv_panels`, :func:`_raw_basket_panels`
+for FX/crypto) do the market-specific dirty work (jqdata pre_close adjustment vs EODHD, PIT
+membership masking, artifact repair) behind that one seam.
 
 **panel_view (qs-v1nr) vs ohlcv_panels/us_ohlcv_panels — which to call.**
 :func:`quant.data.panel_view.panel_view` is the cadence-generic primitive (design:
-``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`` §1.1; moved to its own
-module by qs-08jf — this file had grown to 503 lines mixing it with the batch builders below):
-given native-cadence per-symbol ``bars`` (daily, 1m, tick — whatever the source hands over) and a
+``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`` §1.1): given
+native-cadence per-symbol ``bars`` (daily, 1m, tick — whatever the source hands over) and a
 declared set of decision ``moments``, it produces the SAME ``field -> (moment x code)`` panel
 shape either engine consumes, without caring what cadence the input arrived at.
 ``ohlcv_panels``/``us_ohlcv_panels`` (this module) are NOT superseded by it and are not rewritten
 here — they remain the batch, US-market, daily-only, PIT-masked + artifact-repaired entry point
-every existing caller (qlib mining, ``run_experiment`` gating, deployment) already uses. The
-precise relationship: ``ohlcv_panels("us.stock", ...)`` is what you get by (a) handing
-``panel_view`` bars that are ALREADY daily-cadence, (b) declaring a single moment — the session's
-CLOSE anchor — so every requested field is read off that one anchor's own row, and (c) layering
-the SAME PIT membership mask + ``clean_panel`` + ``repair_adjustment_artifacts`` treatments
-(this module's own logic) on top, which ``panel_view`` itself deliberately does NOT perform (see
-its own docstring). Call ``ohlcv_panels`` for the batch US/CN/basket research path unchanged;
-reach for ``panel_view`` when a caller (a finer-cadence VectorEngine window, or a live
-BookStrategy/papertrack replay) needs the same field-panel CONTRACT off bars that are not already
-at the book's decision cadence — see ``quant.data.panel_view.panel_view``'s own docstring for the
-full contract.
+every existing caller (qlib mining, ``run_experiment`` gating, deployment) already uses. Call
+``ohlcv_panels`` for the batch US/CN/basket research path unchanged; reach for ``panel_view``
+when a caller (a finer-cadence VectorEngine window, or a live BookStrategy/papertrack replay)
+needs the same field-panel CONTRACT off bars that are not already at the book's decision
+cadence — see ``quant.data.panel_view.panel_view``'s own docstring for the full contract.
+``_rescale_prices`` (``_raw_basket_panels``/:func:`us_ohlcv_panels` carry it since qs-yhs1) is
+imported from :mod:`quant.data.panel_view` — one implementation, two callers, not a fork.
 """
 
 from __future__ import annotations
 
 from collections.abc import Sequence
-from dataclasses import dataclass
 from datetime import datetime
 from pathlib import Path
-from typing import TYPE_CHECKING, Protocol, runtime_checkable
+from typing import TYPE_CHECKING
 
 import pandas as pd
 
@@ -45,47 +38,6 @@ if TYPE_CHECKING:
     from quant.data.universe import SP500Universe
 
 _OHLCV = ["open", "high", "low", "close", "volume"]
-
-
-@runtime_checkable
-class UniversePanel(Protocol):
-    """Aligned (date x code) cross-sectional inputs. ``close`` is adjusted + PIT-masked (non-member
-    cells NaN); ``members`` is the boolean point-in-time index-membership mask on the same grid."""
-
-    @property
-    def close(self) -> pd.DataFrame: ...
-
-    @property
-    def members(self) -> pd.DataFrame: ...
-
-
-@dataclass(frozen=True)
-class Panel:
-    """Concrete :class:`UniversePanel` holder — what market adapters return."""
-
-    close: pd.DataFrame
-    members: pd.DataFrame
-
-
-def sp500_panel(
-    start: datetime,
-    end: datetime,
-    *,
-    store: object | None = None,
-    source: object | None = None,
-    universe: SP500Universe | None = None,
-) -> Panel:
-    """US adapter: the survivorship-free, PIT-masked S&P 500 close panel as a UniversePanel.
-
-    A thin wrapper over :func:`quant.data.universe.sp500_close_panel` (which already returns the
-    masked close + membership matrix), so US cross-sectional research uses the same contract as
-    CN's :func:`quant.data.cn_ashare.cn_panel`."""
-    from quant.data.universe import sp500_close_panel
-
-    close, members, _missing = sp500_close_panel(
-        start, end, store=store, source=source, universe=universe
-    )
-    return Panel(close=close, members=members)
 
 
 def ohlcv_panels(

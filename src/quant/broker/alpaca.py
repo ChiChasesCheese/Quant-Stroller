@@ -155,7 +155,7 @@ class AlpacaBroker(BaseBroker):
         out: list[Position] = []
         # get_all_positions returns list[Position] | RawData(dict) with the
         # default raw_data=False, so it is a list of Position models.
-        for p in cast("list[AlpacaPosition]", self._client.get_all_positions()):
+        for p in cast(list[AlpacaPosition], self._client.get_all_positions()):
             out.append(
                 Position(
                     symbol=_from_alpaca_symbol(p.symbol),

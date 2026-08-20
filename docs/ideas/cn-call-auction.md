@@ -69,7 +69,7 @@ A 股每天开盘前有 10 分钟"集中报价、一次成交"的环节,我们�
 
 预注册预期与结果一致(pod 作者事前就押"gross 够高的格子换手太高,换手够低的格子 gross 已经没了"),这让结果无法被事后叙事美化。
 
-代码:`research/pods/podJ_call_auction/`、`src/quant/alpha/cn_call_auction.py`;收据 `results_zz1000.json`。
+代码:`research/pods/podJ_call_auction/`(含 `cn_call_auction.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);收据 `results_zz1000.json`。
 
 ## 延伸
 

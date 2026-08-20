@@ -11,6 +11,13 @@ acceptances to the next business day). So ``filing_date`` is the PIT anchor at
 date granularity and consumers must treat a filing as tradeable no earlier
 than the first session after it (see ``pit.net_buyer_ratio``). NEVER align on
 ``TRANS_DATE`` — the trade predates its public filing by 0-2 days.
+
+Unlike bars (regular time series), an insider record is an *event*: one
+non-derivative transaction line reported by one insider in one SEC filing.
+``filing_date`` (the EDGAR acceptance date) is the point-in-time anchor — the
+market cannot know a trade before its Form 4 was accepted, which happens 0-2
+days after ``transaction_date``. Aligning signals on ``transaction_date``
+is lookahead; PIT selection lives in :mod:`quant.data.insider.pit`.
 """
 
 from __future__ import annotations
@@ -21,7 +28,25 @@ import zipfile
 import pandas as pd
 import requests
 
-from quant.data.insider.base import RECORD_COLS, InsiderSource, empty_records
+RECORD_COLS = [
+    "accession",
+    "ticker",
+    "issuer_cik",
+    "insider_cik",
+    "insider_name",
+    "form_type",  # "4" or "4/A" (amendment)
+    "filing_date",  # EDGAR acceptance date (UTC midnight) — the PIT anchor
+    "transaction_date",  # when the insider actually traded (UTC midnight)
+    "code",  # SEC transaction code: P (open-market buy), S (sale), ...
+    "shares",
+    "price",
+    "acquired_disposed",  # A / D
+]
+
+
+def empty_records() -> pd.DataFrame:
+    return pd.DataFrame(columns=RECORD_COLS)
+
 
 _ZIP_URL = (
     "https://www.sec.gov/files/structureddata/data/"
@@ -99,7 +124,7 @@ def parse_form345_zip(data: bytes, tickers: list[str] | None = None) -> pd.DataF
     return out[RECORD_COLS].reset_index(drop=True)
 
 
-class SecForm4Source(InsiderSource):
+class SecForm4Source:
     name = "sec"
 
     def __init__(

@@ -1,8 +1,9 @@
 """Market-agnostic cross-sectional factors.
 
-These operate on any :class:`~quant.data.panel.UniversePanel`'s adjusted close (a date x code
-panel with non-member cells already NaN'd), so a factor is written once and runs on US, A-share,
-or any market whose data layer produces the panel contract — the per-market dirty work (jqdata
+These operate on any market's adjusted close panel (a ``Mapping[str, pd.DataFrame]``-shaped
+``(date x code)`` frame with non-member cells already NaN'd — see
+:func:`quant.data.panel.ohlcv_panels`), so a factor is written once and runs on US, A-share,
+or any market whose data layer produces that shape — the per-market dirty work (jqdata
 pre_close adjustment vs Yahoo, different index files) stays in the respective panel builder.
 """
 

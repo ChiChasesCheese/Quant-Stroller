@@ -9,11 +9,11 @@ orientation means a composite can average ids without per-series sign juggling.
 ``kind``:
 * ``index``  - an externally published composite (fetched by a source).
 * ``derived``- computed from data we already own (no fetch; built in
-  :mod:`quant.sentiment.indicators`), catalogued so it has a stable id in a panel.
+  :mod:`quant.macro.indicators`), catalogued so it has a stable id in a panel.
 
 Free-tier note: only ``CRYPTO_FNG`` has a live keyless source today. The rest are
 paved ids for feeds that are paid / gated / not-yet-wired - see
-:class:`quant.data.sentiment.base.SentimentAccessError`."""
+:class:`quant.data.sentiment.sources.alt_me_fng_src.SentimentAccessError`."""
 
 from __future__ import annotations
 

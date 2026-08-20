@@ -5,8 +5,8 @@ from __future__ import annotations
 import pandas as pd
 import pytest
 
-from quant.backtest.exit_backtest import backtest_with_exits, run_universe
 from quant.strategy.exits import ExitPolicy
+from research.exit_backtest import backtest_with_exits, run_universe
 
 
 def _bars(closes: list[float], start: str = "2024-06-25 13:30") -> pd.DataFrame:

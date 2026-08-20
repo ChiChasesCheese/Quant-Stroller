@@ -1,0 +1,24 @@
+{
+  "idea_id": "9be275f05c92",
+  "source": "arxiv",
+  "title": "Entropic Value-at-Risk portfolio optimization for tempered stable Lévy processes",
+  "url": "http://arxiv.org/abs/2608.18022v1",
+  "summary": "We develop parametric Entropic Value-at-Risk (EVaR) portfolio optimization for tempered stable Lévy returns. We derive portfolio cumulant-generating functions and weight-dependent admissible moment-generating-function domains under two multivariate constructions: a multivariate normal tempered stable approach and an independent component factorization. These expressions allow portfolio EVaR to be evaluated from fitted asset- or component-level parameters without repeated portfolio-level distribution fitting. We construct minimum-EVaR portfolios and two entropic reward--risk portfolios. We test the portfolios in a rolling 2000 to 2026 out-of-sample U.S. sector ETF allocation. In this universe, several entropic portfolios have higher realized Sharpe ratios than their matched CVaR portfolios or standard allocation benchmarks.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-19",
+  "raw": {
+    "arxiv_id": "2608.18022v1",
+    "title": "Entropic Value-at-Risk portfolio optimization for tempered stable Lévy processes",
+    "summary": "We develop parametric Entropic Value-at-Risk (EVaR) portfolio optimization for tempered stable Lévy returns. We derive portfolio cumulant-generating functions and weight-dependent admissible moment-generating-function domains under two multivariate constructions: a multivariate normal tempered stable approach and an independent component factorization. These expressions allow portfolio EVaR to be evaluated from fitted asset- or component-level parameters without repeated portfolio-level distribution fitting. We construct minimum-EVaR portfolios and two entropic reward--risk portfolios. We test the portfolios in a rolling 2000 to 2026 out-of-sample U.S. sector ETF allocation. In this universe, several entropic portfolios have higher realized Sharpe ratios than their matched CVaR portfolios or standard allocation benchmarks.",
+    "authors": [
+      "Jaehyung Choi"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "q-fin.RM"
+    ],
+    "published": "2026-08-18T17:14:43Z",
+    "updated": "2026-08-18T17:14:43Z",
+    "url": "http://arxiv.org/abs/2608.18022v1"
+  }
+}

@@ -34,7 +34,7 @@
         <mxCell id="brr" value="submit / cancel / positions / account" style="whiteSpace=wrap;html=1;fillColor=none;strokeColor=none;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="744" y="198" width="215" height="40" as="geometry"/>
         </mxCell>
-        <mxCell id="ds1" value="YFinanceSource · YahooChartSource&#10;CCXTSource · CNStockSource" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
+        <mxCell id="ds1" value="YahooChartSource · RawSource&#10;CCXTSource · CNStockSource" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">
           <mxGeometry x="30" y="250" width="215" height="66" as="geometry"/>
         </mxCell>
         <mxCell id="fa1" value="low_vol_long · residual_momentum&#10;52w-high · PEAD · Alpha101/GTJA191" style="rounded=1;whiteSpace=wrap;html=1;fillColor=#d5e8d4;strokeColor=#82b366;fontSize=11;" vertex="1" parent="1">

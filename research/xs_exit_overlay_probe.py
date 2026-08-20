@@ -26,10 +26,10 @@ import pandas as pd
 
 from quant.alpha.formulaic import compile_formula
 from quant.alpha.providers import GuidanceProvider, OHLCVProvider, resolve_bundle
-from quant.backtest.xs_exits import exit_overlay_signal
 from quant.experiment.harness import run_experiment
 from quant.experiment.vault_gate import panel_signal
 from quant.strategy.exits import ExitPolicy
+from research.xs_exits import exit_overlay_signal
 
 MARKET = "cn.stock"
 # the lead: guidance surprise rank + short-term momentum confirmation (BACKLOG 2026-07-07)
