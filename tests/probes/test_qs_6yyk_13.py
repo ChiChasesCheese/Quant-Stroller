@@ -14,7 +14,7 @@
 
 Grinold 四模块 ``quant.alpha.{decay,orthogonalize,breadth,forecast}``(287 LOC)**回退**:
 最初审计判定 0 src 消费方(把 ``orthogonalize`` 也算了进去,后来发现
-``gram_schmidt_orthogonalize`` 有真实 src 消费方 ``quant.alpha.earnings_preannouncement_v2``,
+``gram_schmidt_orthogonalize`` 是工具箱函数(qs-6yyk 判据修正);消费方 epa_v2 已随 qs-6yyk.12 迁至 research/pods/podF2,
 未迁);但 decay/breadth/forecast 属于研究工具箱(信号衰减/广度定律/Grinold 精化规则),
 按新判据不因静态零 importer 而迁出——原样留在 ``quant.alpha``,不做任何改动。
 
@@ -126,9 +126,9 @@ def test_no_grinold_research_home_leftover() -> None:
 
 def test_earnings_preannouncement_v2_still_imports_orthogonalize_from_src() -> None:
     """真实消费方(orthogonalize 不迁的原因)必须仍走 quant.alpha.orthogonalize。"""
-    text = (REPO / "src" / "quant" / "alpha" / "earnings_preannouncement_v2.py").read_text(
-        encoding="utf-8"
-    )
+    text = (
+        REPO / "research" / "pods" / "podF2_preannounce_neutral" / "earnings_preannouncement_v2.py"
+    ).read_text(encoding="utf-8")
     assert "from quant.alpha.orthogonalize import gram_schmidt_orthogonalize" in text
 
 
@@ -147,6 +147,6 @@ def test_data_sentiment_package_still_importable_positive_control() -> None:
     """quant.data.sentiment 是数据采集层(另一个同名前缀的包),不在本票范围,必须原样在。"""
     assert find_spec("quant.data.sentiment") is not None
 
-    from quant.data.sentiment.base import SENTIMENT_COLS
+    from quant.data.sentiment.sources.alt_me_fng_src import SENTIMENT_COLS
 
     assert SENTIMENT_COLS
