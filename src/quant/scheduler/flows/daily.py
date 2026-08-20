@@ -1,12 +1,12 @@
 """Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol.
 
 Production path (qs-1yp.14): ``BookSpec`` / target weights reconcile through
-``LiveEngine.tick`` — the same execution seam ``papertrack.run_track`` uses.
-The legacy SMA crossover demo is opt-in via ``sma_demo=True`` (NON-PROD) and is
-itself wired through ``LiveEngine`` + ``ProtectionManager`` (qs-1yp.16) rather
-than raw broker orders.
+``LiveEngine.tick`` (wired through ``ProtectionManager``, qs-1yp.16) — the same execution
+seam ``papertrack.run_track`` uses. The legacy NON-PROD SMA-crossover demo path was retired
+in qs-6yyk.5 (zero production callers; ``papertrack.track`` and ``daily_flow(book=)`` are the
+only production entries).
 
-Run directly (`uv run python -m quant.scheduler.flows.daily`) or deploy via Prefect:
+Deploy via Prefect:
   prefect deployment run daily-signal
 
 Patrol tasks: ``data-health`` + cross-source reconcile + ``promoted-decay`` (DecayMonitor)
@@ -102,7 +102,6 @@ from quant.risk.calibration_patrol import (
     NullCalibrationSink,
     file_calibration_sink,
 )
-from quant.strategy.sma_crossover import SmaCrossover
 
 DEFAULT_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
 DEFAULT_COST_DRIFT_ALERT_PATH = Path("research/ops/cost_drift_alerts.jsonl")
@@ -230,30 +229,33 @@ def evaluate_cross_source_reconcile(
     )
 
 
-def default_eodhd_yahoo_fetcher(
+def default_reconcile_fetcher(
     lookback_days: int = 400,
 ) -> PairFetcher:
-    """Build a network fetcher; returns ``None`` for a symbol when credentials/data missing.
+    """Build a network fetcher: Yahoo vs each symbol's current default :class:`DataSource`.
 
-    Vendors come from ``quant.data.ingest._SOURCE_BUILDERS`` (data-layer seam) —
-    scheduler must not import ``quant.data.sources.*`` (layer discipline).
+    Was Yahoo-vs-EODHD; the EODHD key has returned 401 on every route since 2026-07-31, so
+    the second leg is now ``quant.data.ingest.default_source_for`` (the market's registered
+    default — ``raw`` for us/fx/crypto, ``jqdata`` for cn) instead of a dead vendor. ``raw``
+    raises :class:`~quant.data.sources.raw_src.RawUnavailableError` off fornax; the caller
+    (:func:`evaluate_cross_source_reconcile`) already catches per-symbol fetch exceptions, so
+    this degrades to a per-symbol FAIL off-host rather than crashing the patrol.
+
+    Vendors come from ``quant.data.ingest`` (data-layer seam) — scheduler must not import
+    ``quant.data.sources.*`` (layer discipline).
     """
 
     def _fetch(sym_str: str) -> tuple[pd.DataFrame, pd.DataFrame] | None:
-        from quant.config import settings
-        from quant.data.ingest import _SOURCE_BUILDERS
+        from quant.data.ingest import _SOURCE_BUILDERS, default_source_for
 
-        key = (settings().eodhd_api_key or "").strip()
-        if not key:
-            return None
         end = datetime.now(tz=UTC)
         start = end - timedelta(days=lookback_days)
         sym = Symbol.parse(sym_str)
         yahoo_src = _SOURCE_BUILDERS["yahoo"]({"adjusted": True})
-        eodhd_src = _SOURCE_BUILDERS["eodhd"]({"adjusted": True})
+        default_src = default_source_for(sym)
         yahoo = yahoo_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
-        eodhd = eodhd_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
-        return yahoo, eodhd
+        default_bars = default_src.fetch_bars(sym, start=start, end=end, timeframe="1d")
+        return yahoo, default_bars
 
     return _fetch
 
@@ -669,10 +671,8 @@ def rebalance_book(
 
     Engine wiring matches papertrack so hermetic same-weights compares are exact.
 
-    ``manager=None`` (default) skips locks — same opt-in convention as
-    ``place_paper_orders``; ``_run_book_path`` injects :func:`flow_protection_manager`
-    for the production entrypoint (qs-jl1: the book path must not be less safe than
-    the retiring SMA demo, which already had this wiring via #444).
+    ``manager=None`` (default) skips locks; ``_run_book_path`` injects
+    :func:`flow_protection_manager` for the production entrypoint (qs-jl1).
 
     ``clearance`` (qs-e1nu.1) is the engine's boot clearance, threaded down from
     ``_run_book_path``, which mints a REAL one via ``require_aligned_boot`` whenever
@@ -688,7 +688,7 @@ def rebalance_book(
     whole path to paper; replacing it with "prove you reconciled" keeps the safety
     property while letting the switch through.
 
-    Honest limit (matches ``place_paper_orders``): without a persisted
+    Honest limit: without a persisted
     ``equity_curve`` the fallback is a single-point series from current account
     equity, so ``MaxDrawdownStop`` has no history and cannot trigger on a single
     call — real multi-day history needs qs-1kr's persistence.
@@ -822,34 +822,16 @@ def place_book_orders(
     return result
 
 
-# ---------------------------------------------------------------------------
-# NON-PROD: SMA crossover demo (explicit sma_demo=True only)
-# ---------------------------------------------------------------------------
-
-
-@task
-def generate_signals(symbols: list[Symbol], fast: int = 20, slow: int = 50) -> dict[str, int]:
-    """NON-PROD SMA demo: last-bar long entry/exit → {-1,0,1} actions."""
-    store = DuckDBStore()
-    strat = SmaCrossover(fast=fast, slow=slow)
-    out: dict[str, int] = {}
-    for sym in symbols:
-        bars = store.read_bars(sym, "1d")
-        if bars.empty:
-            continue
-        sig = strat.signals(bars)
-        action = 0
-        if bool(sig.long_entries.iloc[-1]):
-            action = 1
-        elif bool(sig.long_exits.iloc[-1]):
-            action = -1
-        out[str(sym)] = action
-    store.close()
-    return out
-
-
 def flow_risk_manager() -> RiskManager:
-    """The flow's pre-trade gateway: conservative kill-switch defaults.
+    """Reference pre-trade gateway config, kept as the qs-t435 regression-guard baseline.
+
+    No longer wired to any trading path in this module (its only caller, the NON-PROD SMA
+    demo, was retired in qs-6yyk.5) — kept as a live import for
+    ``tests/risk/test_risk_gateway.py`` and ``tests/probes/test_qs_t435.py``, which pin the
+    invariant that the production book gateway (``book_engine``'s ``RiskManager``) must not
+    be WEAKER than this reference on the controls it sets (price band / order-rate cap /
+    per-symbol position cap). Deleting this function would silently drop that regression
+    guard rather than fix the gap it watches for.
 
     ``max_orders_per_window`` guards against runaway order loops, not batch
     size — it must stay above any legitimate full-universe rebalance (the
@@ -871,172 +853,6 @@ def flow_protection_manager() -> ProtectionManager:
     return default_live_protections()
 
 
-def signals_to_target_weights(
-    signals: dict[str, int],
-    broker: PaperBroker,
-    *,
-    equity: float,
-    marks: dict[str, float],
-    notional: float = 10_000,
-) -> dict[Symbol, float]:
-    """Map SMA entry/exit actions onto LiveEngine target weights.
-
-    Entry (1) → stake ``notional/equity``; exit (-1) → 0 (close long); 0 keeps
-    the current weight for held names so a flat signal does not liquidate.
-    """
-    if equity <= 0:
-        return {}
-    stake = notional / equity
-    held = {str(p.symbol): p.qty for p in broker.positions()}
-    targets: dict[Symbol, float] = {}
-    for sym_str, action in signals.items():
-        sym = Symbol.parse(sym_str)
-        mark = marks.get(sym_str)
-        if mark is None or mark <= 0:
-            continue
-        if action == 1:
-            targets[sym] = stake
-        elif action == -1:
-            targets[sym] = 0.0
-        elif held.get(sym_str, 0.0) > 0:
-            # Keep current weight so a zero signal does not force a flatten.
-            targets[sym] = (held[sym_str] * mark) / equity
-    return targets
-
-
-def demo_broker(market: str, *, cash: float, mode: VenueMode | None = None) -> PaperBroker:
-    """The NON-PROD SMA demo's venue — resolved through the switch, then proven paper.
-
-    A demo places orders from a toy signal. It must never be able to reach a real venue,
-    and until qs-e1nu.8 the only thing standing between it and one was that the line said
-    ``PaperBroker(...)`` — which is a guarantee about the code as written, not about the
-    configuration it runs under. Going through :func:`resolve_brokers` means the demo
-    obeys the same one switch as everything else, and the hard reject below means a
-    ``sandbox``/``live`` operator gets a refusal instead of a demo order on a real venue.
-
-    ``PaperBroker`` (not the wider ``BaseBroker``) as the return type is deliberate: the
-    caller's ``BootClearance.for_simulated_venue`` exemption is only sound for a venue that
-    is provably in-process, and this is where that proof is made.
-    """
-    m: VenueMode = mode or venue_mode()
-    broker = resolve_brokers(market, mode=m, initial_cash=cash)[0]
-    if not isinstance(broker, PaperBroker):
-        raise LiveBrokerConfigError(
-            f"the NON-PROD SMA demo never runs against a real venue; venue_mode={m!r} "
-            f"resolved {type(broker).__name__} for {market!r} — use book=BookSpec(...) for "
-            f"the production path"
-        )
-    return broker
-
-
-@task
-def place_paper_orders(
-    signals: dict[str, int],
-    broker: PaperBroker,
-    notional: float = 10_000,
-    *,
-    manager: ProtectionManager | None = None,
-    equity_curve: pd.Series | None = None,
-    now: datetime | None = None,
-) -> None:
-    """NON-PROD SMA demo: reconcile signal targets via LiveEngine + ProtectionManager.
-
-    Each call is one schedule tick: ``manager.update`` → locked → ``tick(..., locked=)``.
-    ``manager=None`` skips locks (tests / opt-out); daily flow injects
-    :func:`flow_protection_manager` by default. Not a promoted-book path — see
-    ``book=BookSpec(...)`` on :func:`daily_flow` for the production weight-reconcile seam.
-
-    Honest limit: without a persisted ``equity_curve`` (Trade DB, qs-1yp.3) the
-    fallback is a single-point series from current account equity, so
-    ``MaxDrawdownStop`` has no history and cannot trigger — the protocol is wired,
-    but the drawdown kill-switch only becomes live once qs-1yp.3 supplies history.
-
-    ``broker`` is checked at RUNTIME (qs-e1nu.8). ``boot_reconcile``'s own list of the
-    five ``for_simulated_venue`` users called this one "the weakest of the five" because
-    ``broker: PaperBroker`` was a type ANNOTATION only — and an annotation is not a
-    guarantee to a runtime caller. The exemption minted below claims this venue is
-    in-process; one ``isinstance`` makes that claim structural rather than aspirational.
-    """
-    if not isinstance(broker, PaperBroker):
-        raise LiveBrokerConfigError(
-            f"place_paper_orders is the NON-PROD SMA demo over an in-process paper venue; "
-            f"got {type(broker).__name__} — a real venue needs the production book path "
-            f"(daily_flow(book=BookSpec(...))) and a real BootClearance"
-        )
-    rm = flow_risk_manager()
-    store = DuckDBStore()
-    try:
-        marks: dict[Symbol, float] = {}
-        mark_by_key: dict[str, float] = {}
-        for sym_str in signals:
-            sym = Symbol.parse(sym_str)
-            bars = store.read_bars(sym, "1d")
-            if bars.empty:
-                continue
-            mark = float(bars["close"].iloc[-1])
-            broker.set_mark(sym, mark)
-            marks[sym] = mark
-            mark_by_key[sym_str] = mark
-        # Also mark held names so exits can value without a fresh signal row.
-        for p in broker.positions():
-            key = str(p.symbol)
-            if key in mark_by_key:
-                continue
-            bars = store.read_bars(p.symbol, "1d")
-            if bars.empty:
-                continue
-            mark = float(bars["close"].iloc[-1])
-            broker.set_mark(p.symbol, mark)
-            marks[p.symbol] = mark
-            mark_by_key[key] = mark
-
-        account = broker.account()
-        targets = signals_to_target_weights(
-            signals, broker, equity=account.equity, marks=mark_by_key, notional=notional
-        )
-        if not marks and not targets:
-            return
-
-        router = BrokerRouter([broker])
-        engine = LiveEngine(
-            router,
-            rm,
-            min_trade_notional=0.0,
-            # qs-e1nu.1: NON-PROD SMA demo over a caller-supplied in-process PaperBroker
-            # (typed) — no external venue, nothing that could have drifted.
-            clearance=BootClearance.for_simulated_venue(
-                "place_paper_orders: NON-PROD SMA demo over an in-process PaperBroker"
-            ),
-        )
-        tick_now = now or datetime.now(tz=UTC)
-        ctx: ProtectionContext | None = None
-        candidates: list[str] | None = None
-        if manager is not None:
-            eq = equity_curve
-            if eq is None:
-                eq = pd.Series([account.equity], index=[pd.Timestamp(tick_now)], name="equity")
-            ctx = ProtectionContext(now=tick_now, equity=eq)
-            candidates = sorted({*mark_by_key, *[str(s) for s in targets]})
-
-        result = protected_tick(
-            engine,
-            manager,
-            marks=marks,
-            target_weights=targets,
-            ctx=ctx,
-            candidates=candidates,
-            now=tick_now,
-        )
-        for order in result.submitted:
-            logger.info("Order {} → {} qty={}", order.symbol, order.side.value, order.qty)
-        for key in result.locked:
-            logger.info("Protection lock blocked entry/increase: {}", key)
-        for order, reason in result.blocked:
-            logger.warning("Risk block {}: {}", order.symbol, reason)
-    finally:
-        store.close()
-
-
 @task
 def run_data_health(
     symbols: list[str] | None = None,
@@ -1056,7 +872,7 @@ def run_cross_source_reconcile(
     lookback_days: int = 400,
 ) -> RoutineResult:
     return evaluate_cross_source_reconcile(
-        symbols, fetch_pair=default_eodhd_yahoo_fetcher(lookback_days=lookback_days)
+        symbols, fetch_pair=default_reconcile_fetcher(lookback_days=lookback_days)
     )
 
 
@@ -1360,7 +1176,6 @@ def daily_flow(
     asof: Any = None,
     mark_field: str = "close",
     now: Any = None,
-    sma_demo: bool = False,
     alert_path: str | Path = DEFAULT_ALERT_PATH,
     webhook_url: str | None = None,
     run_patrol: bool = True,
@@ -1389,11 +1204,9 @@ def daily_flow(
     every time. ``None`` (default) keeps the pre-qs-1kr fresh-broker-per-call
     behavior — unchanged for hermetic tests / one-shot runs.
 
-    **NON-PROD**: ``sma_demo=True`` (with ``symbols=[...]``) keeps the legacy SMA
-    crossover → paper orders path for smoke demos only — not for promoted books.
-    ``symbols`` alone, without ``book=`` and without explicit ``sma_demo=True``,
-    is a caller error (raises) rather than a silent demo fallback: a scheduled
-    deployment that forgot ``book=`` must fail loud, not quietly place SMA orders.
+    ``symbols`` alone, without ``book=``, is a caller error (raises) rather than a silent
+    fallback: a scheduled deployment that forgot ``book=`` must fail loud. ``symbols`` still
+    overrides the patrol universe when ``book=`` is set (default: the book's own universe).
 
     When ``decay_inputs`` is supplied (promoted books + their paper/live streams), the
     ``promoted-decay`` patrol runs alongside ``data-health``: each book's DecayReport is
@@ -1441,63 +1254,8 @@ def daily_flow(
             )
         )
         patrol_symbols = symbols or [f"{book_spec.market}.{c}" for c in book_spec.universe]
-    elif sma_demo:
-        if not symbols:
-            raise ValueError("sma_demo=True requires symbols=[...]")
-        logger.warning(
-            "NON-PROD: daily_flow sma_demo path (SmaCrossover) — not for promoted books; "
-            "use book=BookSpec(...) → LiveEngine.tick"
-        )
-        parsed = fetch(symbols)
-        signals = generate_signals(parsed)
-        logger.info("Signals: {}", signals)
-        # qs-e1nu.8: the third and last direct `PaperBroker(...)` in this module. Even a
-        # NON-PROD demo goes through the venue switch, so "which broker does this process
-        # trade through" has exactly ONE answer everywhere — and so a machine, not a
-        # reviewer's memory, is what stops a demo reaching a real venue: `demo_broker`
-        # resolves via `resolve_brokers` and then hard-rejects anything non-paper.
-        #
-        # Reported, not raised — the same rule the book path follows, and for the same
-        # reason: an exception escaping here skips `publish_routine_alerts` entirely, so
-        # the refusal would be the ONE outcome in this flow that never reaches the alert
-        # stream. (Review of #655 caught this branch doing exactly that.)
-        try:
-            broker = demo_broker(parsed[0].market_full if parsed else "us.stock", cash=cash)
-        except LiveBrokerConfigError as exc:
-            results.append(
-                RoutineResult(
-                    name="signals",
-                    ok=False,
-                    n_output=0,
-                    detail=f"venue_mode={venue_mode()!r} rejected the NON-PROD demo ({exc})",
-                    data={"non_prod": True, "path": "sma_demo", "venue": "rejected"},
-                )
-            )
-        else:
-            place_paper_orders(signals, broker, manager=flow_protection_manager())
-            acct = broker.account()
-            logger.info(
-                "Final equity={} cash={} positions={}", acct.equity, acct.cash, len(acct.positions)
-            )
-            results.append(
-                RoutineResult(
-                    name="signals",
-                    ok=bool(signals),
-                    n_output=len(signals),
-                    detail=(
-                        f"{len(signals)} symbols with actions"
-                        if signals
-                        else "zero signals produced"
-                    ),
-                    data={"actions": signals, "non_prod": True, "path": "sma_demo"},
-                )
-            )
-        patrol_symbols = symbols
     else:
-        raise ValueError(
-            "daily_flow requires book=BookSpec(...) (production) or "
-            "sma_demo=True with symbols=[...] (NON-PROD demo)"
-        )
+        raise ValueError("daily_flow requires book=BookSpec(...)")
 
     if run_patrol:
         results.append(run_data_health(patrol_symbols))
@@ -1531,11 +1289,3 @@ def daily_flow(
         # raise that skipped it would trade one blind spot for a worse one.
         raise TradingHaltedError(next(r.detail for r in results if r.name == FLOW_SUMMARY_ROUTINE))
     return results
-
-
-if __name__ == "__main__":
-    # NON-PROD smoke only — production callers pass book=BookSpec(...).
-    daily_flow(
-        ["us.stock.AAPL", "us.stock.MSFT", "crypto.spot.BTC/USDT"],
-        sma_demo=True,
-    )

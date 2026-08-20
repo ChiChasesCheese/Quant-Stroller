@@ -56,8 +56,8 @@ alpha 就会误判"找到了 0.9 的策略"。实测教训两则:52 周高点择
 基本面/业绩预告/两融/龙虎榜)+ **zoo**(Alpha101+GTJA191);`DataProvider` 按需求供面板
 (`resolve_bundle` 合并为 **bundle**);**跨模态** jungle(`mine_from_requirements`)在价量
 之外搜基本面/做空/宏观,family=`crossmodal_jungle`。**测试队列**
-(`quant.experiment.alpha_queue`)数据无关地跑闸,`n_jobs` 并行 + Prefect
-`alpha_queue_flow` 编排。加一条数据轴 = 加一个 provider,队列零改动。US 空头面板键是
+(`quant.experiment.alpha_queue`)数据无关地跑闸,`n_jobs` 并行(`run_queue` 直调,
+qs-6yyk.5 起不再有 1:1 Prefect flow 包装)。加一条数据轴 = 加一个 provider,队列零改动。US 空头面板键是
 **`short_interest`**(≠ CN `short_ratio`)。US Fundamental/Short/Macro 与 CN peer 一样可自加载
 (EDGAR / FINRA / `macro_panel`);`resolve_bundle` 从 ohlcv ``close`` 推导 ``dates``/``codes``
 下传。

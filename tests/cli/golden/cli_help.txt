@@ -662,8 +662,7 @@ Usage: quant triage-run [OPTIONS]
 
   定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
 
-  cron 友好;`BEADS_ACTOR` 可覆盖默认 ``scout-triage:<reviewer>``。Prefect 等价入口: ``uv run python -m
-  quant.scheduler.flows.triage``(flow name ``scout-triage``)。
+  cron 友好;`BEADS_ACTOR` 可覆盖默认 ``scout-triage:<reviewer>``。
 
 Options:
   --root PATH      想法漏斗根目录

@@ -109,7 +109,6 @@ campaign 规模;`--dry-run` 只规划不落账;搜索分永不冒充判决。入
 
 ```bash
 uv run quant jungle-autoloop --dry-run --batch-size 3
-uv run python -m quant.scheduler.flows.jungle_autoloop --dry-run
 ```
 
 ## 延伸

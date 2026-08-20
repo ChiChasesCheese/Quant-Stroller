@@ -38,22 +38,24 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 
 # sha256 of GOLDEN_PATH's bytes. Second lock — see the regolding ritual above.
 #
-# Regolded twice now, neither time by a pure move:
-#   - #666 (qs-e1nu.31): rewrote the ``--root`` help of ``macro`` and ``macro-ingest``
-#     (relative paths now anchor at the repo root).
-#   - qs-6yyk.4: deleted the click-forwarding layer (`review-sync` / `review-inbox` /
-#     `review-rubric` / `review-merge-gate` / `review-check-guard`) — `python -m
-#     quant.review <sub>` is the sole front door now (`rubric`/`check-guard` themselves
-#     were also deleted as zero-consumer dead code, see quant.review.__main__).
+# Regolded twice, and neither time by a decoupling refactor:
+# - #666 (qs-e1nu.31) rewrote the ``--root`` help of ``macro``/``macro-ingest`` (relative
+#   paths now anchor at the repo root).
+# - qs-6yyk.5 deleted the Prefect ``scout-triage`` flow wrapper (``quant triage-run``'s help
+#   text named it as an equivalent entry point; that mention is gone, ``triage-run`` itself
+#   is unchanged) — no command was added or removed, so N_ROOT_ENTRIES/N_HELP_SCREENS hold.
+# Each is a real, intended change to the user-visible surface, so the snapshot had to follow
+# it; the move itself stays byte-pure, checked rather than asserted, by rendering main's OWN
+# post-change cli.py through the walker below and confirming the two sides agree.
 #   before #666 (and equal to the pre-refactor cli.py):
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
-#   before qs-6yyk.4 (5 review-* commands still present):
+#   before qs-6yyk.5 (post-#666):
 #     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
-HELP_DIGEST = "63e8e076162995a3f24f875e7e1c1b010d4ea6daf7e385d83c654211e273200d"
+HELP_DIGEST = "32143882f1928ef3577d708d80b6c8038566faa028e34c5cf6292fe5dd3d9f03"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 32  # what `quant --help` lists: 31 commands + the 2 groups
+N_ROOT_ENTRIES = 32  # what `quant --help` lists: 36 commands + the 2 groups
 N_HELP_SCREENS = 38  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
