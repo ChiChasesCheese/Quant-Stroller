@@ -200,8 +200,8 @@ def load_ledger(
       this function did before the option existed.
     * ``True`` — read file by file, skip what cannot be read, and NAME every dropped file in a
       :class:`LedgerReadDegraded` warning. For display seams only (``quant scoreboard``, the web
-      console, the docs build, the Streamlit dashboard): one bad byte must not blank a whole
-      page, and none of them charge anybody for what they render.
+      console, the docs build): one bad byte must not blank a whole page, and none of them
+      charge anybody for what they render.
 
     The asymmetry is the point. A degraded read is a *smaller* history, and smaller is the
     lenient direction for a multiple-testing charge — the one direction this module must never

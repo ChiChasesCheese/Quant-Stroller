@@ -1,8 +1,9 @@
 """UI-agnostic reporting module — pure functions, testable without a browser.
 
-Streamlit (``quant.app.dashboard``), the CLI, and the web backend (``quant.web``) are THIN
-rendering shells; every number/series they show is produced here so the logic is
-unit-tested (``tests/app/test_app_views.py``) and reusable from notebooks. Two labs:
+The CLI and the web backend (``quant.web``) are THIN rendering shells; every number/series
+they show is produced here so the logic is unit-tested (``tests/reports/test_reports_views.py``)
+and reusable from notebooks. (The legacy Streamlit dashboard that used to share this layer was
+retired in qs-6yyk.6 — ``quant.web`` is the only console now.) Two labs:
 
 * :func:`factor_lab` — the F1/F3/F4/F5 story on one panel: risk model -> factor-neutralized
   momentum book -> PnL attribution (factor vs specific) -> deployability -> transient factor.

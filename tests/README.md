@@ -8,7 +8,6 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | Directory | Mirrors | Notes |
 | --- | --- | --- |
 | `tests/alpha/` | `quant.alpha` | factors, providers, formulaic, smallcap… |
-| `tests/app/` | `quant.app` / reports UI | Streamlit/dashboard views |
 | `tests/architecture/` | repo import contracts | `.importlinter` / `lint-imports` (qs-gkh) |
 | `tests/backtest/` | `quant.backtest` | Vector/Nautilus engines, costs, metrics |
 | `tests/broker/` | `quant.broker` | |
@@ -25,6 +24,7 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | `tests/notify/` | `quant.notify` | |
 | `tests/papertrack/` | `quant.papertrack` | |
 | `tests/portfolio/` | `quant.portfolio` | allocation, sizing, book |
+| `tests/reports/` | `quant.reports` | UI-agnostic reporting layer consumed by `quant.web` |
 | `tests/risk/` | `quant.risk` | |
 | `tests/review/` | `quant.review` | Cloud Review Loop / Bugbot coord |
 | `tests/scheduler/` | `quant.scheduler` | |

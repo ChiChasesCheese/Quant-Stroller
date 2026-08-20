@@ -4,8 +4,8 @@ The bars baseline (~90 us.stock names, 2004->present, defined by
 ``config/baseline_universe.yaml``) lives in the gitignored vendor cache filled by
 ``quant.data.provision.ensure_remote_baseline`` (EODHD, total-return close). This module
 pivots those CSVs into ``(date x ticker)`` close/open/volume panels so ``quant
-factor-report``/``quant experiment`` (CLI), the web reports and the Streamlit dashboard
-all read the exact same local data through one function.
+factor-report``/``quant experiment`` (CLI) and the web reports read the exact same local
+data through one function.
 """
 
 from __future__ import annotations

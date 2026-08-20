@@ -1,6 +1,6 @@
 """行情回测与数据健康 endpoints — SMA-crossover backtest + store-wide health audit.
 
-Mirrors the Streamlit ``tab_market`` block (``src/quant/app/dashboard.py``): reads the
+Mirrors the retired Streamlit ``tab_market`` block (qs-6yyk.6): reads the
 ``CsvBarStore`` baseline cache (offline, no network), runs the vectorized research
 backtest (``quant.reports.sma_backtest`` — next-bar close-to-close fills, the cloud
 fallback; the execution-realistic verdict stays with ``NautilusEngine`` locally) and the

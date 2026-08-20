@@ -5,7 +5,7 @@
 ## 1. 装 + 自检
 
 ```bash
-uv sync --extra dev --extra backtest --extra app --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
+uv sync --extra dev --extra backtest --extra scheduler --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
 uv run pytest -q          # ~30s,看到 "xxx passed"
 uv run ruff check . && uv run mypy src                              # 规范 + 严格类型
 ```
@@ -58,8 +58,7 @@ cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :80
 React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
 / 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见(只读,建票走 agent/CLI)/ 信号集成优化器 /
 研究记分板 / 宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
-本地基线缓存上。Streamlit `quant.app.dashboard` 仍可用,是迁移前的 legacy 备用界面
-(上述报表已迁到 Web;新功能只加 Web)。
+本地基线缓存上。Web 是唯一的研究看板(迁移前的 Streamlit legacy 备用界面已在 qs-6yyk.6 删除)。
 
 ## 命令速查
 

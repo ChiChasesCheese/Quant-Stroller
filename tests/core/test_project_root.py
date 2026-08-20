@@ -1,11 +1,11 @@
-"""Spec for project-root resolution — in-repo vs pip-installed (Streamlit Cloud).
+"""Spec for project-root resolution — in-repo vs pip-installed (hosted-notebook deployment).
 
 In a source checkout, ``src/quant/config.py`` sits two parents below the repo root, so
-``parents[2]`` is right. When the package is *pip-installed* (e.g. Streamlit Community Cloud
-installs ``.[app]`` into a venv), ``parents[2]`` lands in ``site-packages/../..`` — a directory
-with no ``market_data/`` — and every committed-data path breaks. The resolver must detect the
+``parents[2]`` is right. When the package is *pip-installed* into a venv from a mounted repo
+checkout, ``parents[2]`` lands in ``site-packages/../..`` — a directory with no
+``market_data/`` — and every committed-data path breaks. The resolver must detect the
 installed case (no repo markers next to the package) and fall back to the process cwd, which on
-Streamlit Cloud is the mounted repo checkout.
+such hosts is the mounted repo checkout.
 """
 
 from __future__ import annotations
