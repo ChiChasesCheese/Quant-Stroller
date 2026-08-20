@@ -103,7 +103,7 @@ flowchart TB
 
 - **契约形状不同**:A 是 `bars→entries/exits`(单标的);B 是 `面板→权重`(横截面)。
 - **回测分工不同(不冗余)**:A 用 `NautilusEngine`(e2e 执行保真,真实成交);B 用 `VectorEngine.oos_returns`(向量化研究闸,purged-CV / DSR)。一个策略"两闸都过"才算 confirmed(`quant.experiment.promote`)。
-- **桥接**:`strategy/adapter.py` 的 `strategy_signal_fn`(单标的 `Strategy`)和 `portfolio_signal_fn`(多资产 `PortfolioStrategy`)都把策略编译成世界 B 的 `SignalFn`,截断时因果重算 —— 于是两类 legacy 策略都能穿过 chokepoint 的闸门。
+- **桥接**:`strategy/adapter.py` 的 `strategy_signal_fn`(单标的 `Strategy`)把策略编译成世界 B 的 `SignalFn`,截断时因果重算,于是 legacy 策略也能穿过 chokepoint 的闸门。`portfolio_signal_fn`(多资产 `PortfolioStrategy`)迁到 `research/strategies/adapter.py` 随整条 `PortfolioStrategy` 线一起(qs-6yyk.14,0 生产子类)。
 
 > `backtest/engine.py`(`BacktestEngine` 缝)与 `strategy/adapter.py` 把两个世界桥接;引擎已收敛到 `VectorEngine`(研究闸,`session_aware=True` 日内)+ `NautilusEngine`(e2e 闸),旧 VBT/BT/Grid/Portfolio/IntradaySession 退役。
 

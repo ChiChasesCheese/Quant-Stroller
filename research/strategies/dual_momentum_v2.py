@@ -66,8 +66,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.strategy.portfolio_base import PortfolioStrategy
-from quant.strategy.regime import realized_vol
+from research.strategies.portfolio_base import PortfolioStrategy
+from research.strategies.regime import realized_vol
 
 
 class DualMomentumV2(PortfolioStrategy):

@@ -17,13 +17,20 @@ and the adapter recomputes the signal on future-truncated bars on every call.
 
 from __future__ import annotations
 
+import sys
+from pathlib import Path
+
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1])
+)  # make `research.strategies` importable
+
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.strategy.adapter import strategy_signal_fn
-from quant.strategy.bb_reversion import BBReversion
+from research.strategies.bb_reversion import BBReversion
 
 
 def main() -> None:

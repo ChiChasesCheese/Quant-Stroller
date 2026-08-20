@@ -271,9 +271,7 @@ sentiment	test_sentiment_indicators.py
 sentiment	test_sentiment_ingest.py
 sentiment	test_sentiment_source_alt_me.py
 sentiment	test_sentiment_store.py
-strategy	test_bb_reversion.py
 strategy	test_exits.py
-strategy	test_portfolio_strategy_contract.py
 strategy	test_protections.py
 strategy	test_strategy_adapter.py
 strategy	test_strategy_contract.py

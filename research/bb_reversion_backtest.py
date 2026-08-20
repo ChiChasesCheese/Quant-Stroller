@@ -23,13 +23,16 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
+sys.path.insert(
+    0, str(Path(__file__).resolve().parents[1])
+)  # make `research.strategies` importable
 
 from data_loader import fetch_coin, fetch_vix, slice_window
 
 from quant.backtest.metrics import compute_metrics
 from quant.strategy.base import Signal, Strategy
-from quant.strategy.bb_reversion import BBReversion
 from quant.strategy.sma_crossover import SmaCrossover
+from research.strategies.bb_reversion import BBReversion
 
 # ---------------------------------------------------------------------------
 # Lightweight close-to-close backtester. We avoid vectorbt here so we can

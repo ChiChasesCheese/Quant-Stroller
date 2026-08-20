@@ -58,7 +58,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.strategy.portfolio_base import PortfolioStrategy
+from research.strategies.portfolio_base import PortfolioStrategy
 
 
 class DualMomentumRotation(PortfolioStrategy):

@@ -17,7 +17,6 @@ import numpy as np
 import pandas as pd
 
 from quant.strategy.base import Signal, Strategy
-from quant.strategy.bb_reversion import BBReversion
 from quant.strategy.event_window import EventWindowStrategy, verify_parity
 
 
@@ -68,12 +67,50 @@ def test_window_pure_strategy_proves_parity() -> None:
     assert report.n_compared > 200
 
 
+class _MaxHoldStrategy(Strategy):
+    """Enters on a fixed schedule and holds every position for exactly ``max_hold`` bars
+    before a forced exit, regardless of price — the same *shape* of path-dependent memory as
+    BBReversion's time-stop (a carried position + a hold-counter that a fixed-size window
+    cannot see past), without needing the whole indicator stack. Price-independent by design
+    so the fixture's entry count is deterministic rather than depending on the random walk."""
+
+    name = "max_hold_stub"
+
+    def __init__(self, entry_every: int = 30, max_hold: int = 52) -> None:
+        self.entry_every = int(entry_every)
+        self.max_hold = int(max_hold)
+        self.params = {"entry_every": self.entry_every, "max_hold": self.max_hold}
+
+    def signals(self, bars: pd.DataFrame) -> Signal:
+        n = len(bars)
+        entries = np.zeros(n, dtype=bool)
+        exits = np.zeros(n, dtype=bool)
+        held = 0
+        in_pos = False
+        for t in range(n):
+            if not in_pos and t > 0 and t % self.entry_every == 0:
+                in_pos = True
+                held = 1
+                entries[t] = True
+            elif in_pos:
+                held += 1
+                if held > self.max_hold:
+                    in_pos = False
+                    exits[t] = True
+        index = bars.index
+        return Signal(
+            long_entries=pd.Series(entries, index=index),
+            long_exits=pd.Series(exits, index=index),
+        )
+
+
 def test_path_dependent_strategy_is_caught_not_silently_wrong() -> None:
-    """BBReversion carries a position forward and counts held bars for its max_hold stop, so
-    its memory exceeds any fixed window. The verifier must SAY so — that is the whole value:
-    a loud pre-deployment failure instead of a book that quietly drifts from its backtest."""
+    """A strategy that carries a position forward and counts held bars for a max-hold stop has
+    memory exceeding any fixed window shorter than that hold. The verifier must SAY so — that
+    is the whole value: a loud pre-deployment failure instead of a book that quietly drifts
+    from its backtest."""
     bars = _bars()
-    inner = BBReversion(bb_window=20, trend_window=50, use_trend_filter=False)
+    inner = _MaxHoldStrategy(entry_every=30, max_hold=52)
     assert int(inner.signals(bars).long_entries.sum()) >= 5  # fixture has teeth
 
     report = verify_parity(inner, bars, window=50)

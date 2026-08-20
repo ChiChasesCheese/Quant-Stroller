@@ -42,7 +42,7 @@
 
 **结论:REJECT —— 门控是纯噪音(打不赢自己的无门控孪生兄弟),那 ~0.79 的 Sharpe 全是科技 beta 不是 alpha。**
 
-- 代码:`src/quant/strategy/relief_gated_rotation.py`;评测:`research/pods/podC_relief_rotation/eval.py`;完整数字表见仓库内 `research/pods/BATCH_REPORT.md`(跑批产出的 results.json 走 gitignore);票号 qs-i2c。
+- 代码:`research/strategies/relief_gated_rotation.py`(REJECT 后随策略 zoo 迁出 src,见 qs-6yyk.14);评测:`research/pods/podC_relief_rotation/eval.py`;完整数字表见仓库内 `research/pods/BATCH_REPORT.md`(跑批产出的 results.json 走 gitignore);票号 qs-i2c。
 - 真实数据(QQQ/DIA 2005→2025 日线 + 本仓已落地的宏观序列 VIX/UST/HYG/LQD)完整验收(fornax 跑)。
 
 **决定性对照——门控 vs 它自己的无门控孪生兄弟**:

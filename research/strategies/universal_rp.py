@@ -36,8 +36,8 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.strategy.portfolio_base import PortfolioStrategy
-from quant.strategy.regime import apply_vol_target
+from research.strategies.portfolio_base import PortfolioStrategy
+from research.strategies.regime import apply_vol_target
 
 
 def per_asset_regime_mask(

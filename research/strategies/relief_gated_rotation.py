@@ -39,7 +39,7 @@ For the two-column close panel ``[growth, defensive]``:
    propshop-appropriate for two ETFs.
 
 Rebalancing every ``holding`` bars (recompute daily, act every ``holding``) throttles
-turnover, mirroring :class:`~quant.strategy.cs_momentum.CSMomentum`.
+turnover, mirroring :class:`~research.strategies.cs_momentum.CSMomentum`.
 """
 
 from __future__ import annotations
@@ -53,7 +53,7 @@ from quant.macro.indicators import (
     rolling_z,
     term_spread,
 )
-from quant.strategy.portfolio_base import PortfolioStrategy
+from research.strategies.portfolio_base import PortfolioStrategy
 
 
 class ReliefGatedRotation(PortfolioStrategy):
