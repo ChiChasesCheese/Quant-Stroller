@@ -20,6 +20,1805 @@ DIRTY),碎片目录让每个 PR 各写各的新文件,结构上零冲突。条�
 
 ---
 
+## 2026-08-19 · experiment 收缩再收窄:只剩三模块下沉 + 两 Protocol 收回(qs-6yyk.3,#686)
+
+- **收窄理由(2026-08-18/19 用户判据,两轮)**:静态「0 importer」≠ 没用——agent 会临时 import
+  工具模块、不留代码痕迹;shrink 只准删 RETIRED / OUTDATED / DUPLICATE,能力型模块不删不迁。
+  原提交把 `alpha_league` / `research_loop`+CLI 组 / `tracking` / `xref` 当零消费者删掉,
+  第一轮已恢复四者。第二轮进一步发现:CLI `quant experiment` / `quant book` 也不是灰区
+  demo——`research_loop` 的 `gate` 相位就硬编码接在 `quant experiment` 上
+  (`DEFAULT_PHASE_CLI["gate"]`),两条命令是 research-loop 的**真实消费者**,删了它们等于
+  砍断 research_loop 唯一能自动前进(非 HITL)的相位。**两条命令也恢复**,`DEFAULT_PHASE_CLI`
+  与 ADR-0007 相应备注一并复原到 `origin/main` 原样。
+- 全部恢复项均与 `origin/main` **逐字节一致**:`alpha_league.py` / `research_loop.py`
+  (含 `ClickPhaseRunner`)/ `tracking.py` / `xref.py` / `commands.py` 的
+  `experiment`/`book`/`research-loop` 三条命令组,各自测试(含
+  `tests/cli/test_cli.py` 的 3 条 e2e/synthetic 用例、`tests/experiment/test_tracking_sink.py`)、
+  `experiment/__init__` 再导出、`tests/integration/test_public_api.py` pin、
+  `tests/LAYOUT.tsv` 行、相关 docs 段落(ADR-0007、`CONTEXT.md`、`alpha-league.md`、
+  `hf-ai-gap-plan.md`、`experiment-framework.md` tracking 小节、`06-design-patterns.md`
+  Null Object 表、`for-agents.md`、`getting-started.md`、`citadel-framework-prd.md`、
+  `capabilities.md`)、`family_aliases.registered_alias_pairs`。
+  探针 `tests/probes/test_qs_6yyk_3.py` 四模块 + 三命令全翻阳性对照。
+- **本票现在唯一站得住的变更**(真正符合 RETIRED/OUTDATED/DUPLICATE 或纯移动语义,均保留):
+  - `events.py` → `research/events.py`、`causal_audit.py` → `research/causal_audit.py`、
+    `qlib_gate_loop.py` → `scripts/qlib_gate_loop_lib.py`(跟唯一消费者走,不是删除)。
+  - `DeskProjection` / `DecayMonitor` 两个单实现 Protocol 收回成具体类
+    (`FileDeskProjection` / `DefaultDecayMonitor`)。
+- CLI help golden 恢复到 `origin/main` 原样:根条目 38、screen 44(与第一轮收窄的中间态
+  36/42 相比,`experiment`/`book` 回归后再涨 2/2,数值与 main 完全重合)。
+
+## 2026-08-18 · A股基本面因子源进 catalog:填补「2271 个因子全是价量」的空白(qs-v6mg / qs-2ry9,#703)
+
+- **新增**:`quant.alpha.fundamental_cn` + `fundamental_cn_specs` —— **73 个 A 股基本面因子、
+  9 个会计维度**(Value 13 / Quality 10 / Profitability 9 / Investment 9 / ProfitGrowth 7 /
+  LowLeverage 7 / DebtIssuance 7 / Accruals 6 / Size 4),接进 `catalog.build_entries()`,
+  origin=`fundamental_cn`,是 catalog 九个 origin 之外**第一个非价量源**。family 按 cluster
+  分而非一个大桶 —— 同一 family 会让未来每次基本面实验继承整块 trial 历史,正是 `tabat_cn`
+  从 154 累到 2310 的那个效应。(#703)
+- **新增**:`CnFundamentalPanels` 一次性吃掉全部 PIT 复杂度(pubDate asof 而非 statDate、
+  年初至今累计转单季、TTM min_periods=4、550 天陈旧剔除),73 个因子体因此退化成一行比值。
+  PIT 是唯一能悄悄毁掉研究的环节,所以它只存在于一个有测试的地方。12 个测试各钉一种真实
+  错法:用未发布的数字 / 把累计当单季 / 三季度冒充 TTM / 跨缺口做差 / 死公司永远沿用最后
+  一份报表 / 重述改写历史。(#703)
+- **新增**:`cn_ashare` 补三个数据轴 `fin_income` / `fin_balance` / `fin_cashflow`。(#703)
+- **实测(fornax 真实 jqdata,181 月 × 4933 codes)**:73/73 算出、0 skipped、覆盖率多数
+  >99%;|t|>2 的 27/73。最强两个是本次新增的「增速差」构造 —— `inv_gr_sale`(存货增速−营收
+  增速,t=**−5.74**)与 `ar_gr_sale`(应收增速−营收增速,t=**−5.54**),压货与虚增收入的经典
+  检测,把 Accruals 维度的 |t| 中位从 1.01 提到 1.90。**归档的真正理由是正交性**:跨组
+  (基本面×价量)|ρ| 中位 **0.038** vs 基本面组内 0.097。(#703)
+- **裁决(qs-2ry9,REJECT)**:设计跑前写死在票上、事后未改(全量不做 IC 预筛、等权、
+  grid=1、不做个股空头)。charge=**1**,n=181 月时 DSR 门槛 benchmark_SR 仅 **0.134**,
+  而 45bps 下 Sharpe 只有 +0.08、dsr_prob 0.54 —— 连这个极低门槛都够不着。
+  **qs-ijga 那条铁律的第三次验证:记账修正不造 alpha。** 这批因子的价值在组合构建
+  (风险暴露维度、其他 sleeve 的中性化、与价量联合建模的输入),不在自己单独跑 sleeve。(#703)
+- **修复(自查,如实记录)**:第一版合成器直接平均 raw rank、**未对齐因子方向**,而这个块
+  混着经济符号相反的因子(`ebit_ev` IC +0.036 vs `inv_gr_sale` −0.018),等权让它们抵消、
+  多数符号决定整本书方向 → 负 Sharpe。那是坏的合成器而非关于因子的证据。PIT expanding IC
+  定向值 +0.12 Sharpe,IC 加权再值 +0.12;两步都用因果 expanding IC、无可调超参,charge 仍为 1。(#703)
+
+## 2026-08-18 · ledger 加 source_script 列,script↔判决关联不再只靠字面量反查(qs-6yyk.25,#699)
+
+- **新增**:`run_experiment` 现在把调用方脚本自动写进 ledger 行的 `source_script`
+  (`__main__.__file__`/`sys.argv[0]` 相对仓根解析,解不出或不在仓内时为 `None`)。此前
+  ledger 68 列里没有任何一列记录「这行是哪个脚本产出的」——反查只能靠 `exp_id`/`family`
+  字面量在 `research/**/*.py` 里 grep,一次清杂审计的 33 个脚本仅靠这条脆弱链路才保住
+  attribution。段 B `finish_experiment` 新增可选形参 `source_script=`(schema-tolerant,
+  老行读 `NULL`);只有 `run_experiment` 自动填,直接调用 `finish_experiment` 的批跑路径
+  (`alpha_queue.run_queue`)默认 `None`,除非显式传入。
+- **回填**:一次性脚本 `scripts/backfill_ledger_source_script.py` —— AST 解析
+  `research/**/*.py`,把每行的 `family`(优先)/`exp_id` 与脚本实际写出的字面量匹配,唯一
+  命中才填,同一字面量出现在 >1 个脚本(如 `cn_ew_bench` 这类跨 pod 共享的基准 family)标
+  ambiguous 留空。**只跑在 in-repo 镜像上**(`research/ledger_snapshot.parquet`):449 行
+  存量里 251 填上、36 歧义、162 未匹配。canonical ledger(`~/.quant/ledger`,worktree 外)
+  未动——脚本 docstring 里留了给 operator 的一行回填命令。
+- **审计(part B,facts only)**:`tests/experiment/test_pod_verdicts_reach_the_ledger.py` 新增
+  一套独立判据 —— AST 解析每个 `research/pods/pod*/eval.py` 实际写出的 `family=` 字面量,
+  对**committed mirror**逐个断言(区别于既有 `pod_verdicts_without_ledger`:那条读 JSON
+  payload、对 `readable_ledger()`——开发机上优先 canonical——断言)。17 个 (pod, family) 对
+  当前追不到 mirror,标 `pytest.mark.xfail(strict=True)`:podA(`cn_vrp_overlay`)、
+  podD(`margin_flow_long`/`margin_flow_ls`/`margin_flow_naked_long`)、
+  podE(`billboard_flow`)、podF(`earnings_preannouncement`/`cn_ew_bench`)、
+  podF2(`earnings_preannounce_neutral`/`cn_ew_bench`)、
+  podI(`cn_lockup_supply`/`cn_ew_bench`)、podJ(`cn_call_auction`/`cn_ew_bench`)、
+  podK(`cn_futures_member`/`cn_fut_tsmom_control`)、podL(`earnings_preannounce_neutral`/
+  `cn_ew_bench`)。两套判据在 podG 上分歧(`shareholder_count` 在这套字面量判据下已入账,
+  旧的 JSON 判据仍视为未计费)——如实记录,不在本票调和,归 qs-pfpf 的白名单。
+- **探针**:`tests/probes/test_qs_6yyk_25.py`(ADR-0012),同 PR 内先红后绿,无 xfail
+  (task 票收尾探针,往后当永久回归守卫)。
+
+## 2026-08-18 · 17 个已 REJECT 的 pod 因子模块迁出 src/quant/alpha(qs-6yyk.12,#698)
+
+- **变更**:`cn_lockup_supply`/`cn_futures_member`/`cn_call_auction`/
+  `earnings_preannouncement{,_v2,_tail}`/`billboard_flow`/`margin_flow`/
+  `shareholder_count`/`index_reconstitution`/`fundamental_events`/
+  `overnight_execution`/`net_share_issuance`/`ipo_event`/`directional_change`/
+  `intraday`/`expiry_calendar`(~3.7k LOC)从 `src/quant/alpha` 迁到
+  `research/pods/<pod>/`(无单一 pod 归属的落 `research/pods/_shared/`)。审计
+  A1(AST 入向普查)确认这 17 个模块在 `src` 里零消费者——唯一的消费方是各自
+  pod 的 `eval.py` 和它们自己的 tests,且每一个都已在 ledger /
+  `research/pods/BATCH_REPORT.md` 判过 REJECT。纯代码搬家,无因子逻辑/成本
+  模型/闸门改动;未用旋钮 `cn_lockup_supply.LOCKED_COLS` 顺手删除;
+  `.importlinter` 里 `quant.alpha.margin_flow -> quant.risk.neutralize` 的
+  ignore 因边已不存在而移除(`lint-imports` 报 unused-ignore)。3.3k LOC 专属
+  tests 按惯例删除(research 代码不测试),`tests/probes/test_qs_e1nu_7.py`
+  改指向而非削弱。**`orthogonalize.py` 留在 `src/quant/alpha`**(用户
+  2026-08-18 判据收窄:静态「零 importer」≠ 没用,收缩只准删
+  RETIRED/OUTDATED/DUPLICATE,不是通用工具箱函数——`gram_schmidt_orthogonalize`/
+  `symmetric_orthogonalize` 不是某个 REJECT 因子的私有实现,`alpha/__init__.py`
+  的再导出保留不变);`research/pods/podF2_preannounce_neutral/
+  earnings_preannouncement_v2.py` 照常 `from quant.alpha.orthogonalize import
+  gram_schmidt_orthogonalize`。详见 PR #698。
+
+## 2026-08-18 · data 缝收缩:折叠单适配器 ABC + 面板去重 + 诊断迁 research(qs-6yyk.22,#696)
+
+- **变更**:`data/{insider,ipo,issuance,trends,sentiment}/base.py` 各自定义的
+  `InsiderSource`/`IPOCalendarSource`/`IssuanceSource`/`TrendSource`/`SentimentSource`
+  ABC 折叠进各自唯一的具体 `source.py`(sentiment 折进
+  `sentiment/sources/alt_me_fng_src.py`)——每条只有一个同包具体子类,ABC 从未
+  作为真正的缝存在过。列契约常量(`RECORD_COLS`/`empty_records`/`empty_series`/
+  `is_spac`/`SentimentAccessError`)随具体类搬家;`quant.data.macro.base.MacroSource`
+  (12 适配器的真实缝)不动。
+- **不变更(收窄)**:`data/panel_view.py`(cadence-generic 面板原语,design:
+  `docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md`)本轮曾一度
+  连同其 5 个 test 文件一起删除,复审后按用户新判据(2026-08-18:静态「零 importer」
+  不等于没用——agent/研究者常临场调用取结果、不留 import 痕迹;收缩只删
+  RETIRED/OUTDATED/DUPLICATE,能力型原语不删)回退——`panel_view.py` 与其 5 个
+  test 文件保留原样,`panel.py` 的 `_rescale_prices` 仍从这里回导。
+- **变更**:`crypto_universe.crypto_panel`(与 `ohlcv_panels("crypto.spot", codes=…)`
+  重复的面板构造器)、`panel.sp500_panel`(0 调用)、`Panel`/`UniversePanel` Protocol
+  (0 nominal 实现)一并删除;`crypto_top_n` 保留。
+- **变更**:`data/reconcile.py` 里 qs-thq 遗留的一次性 NVDA adj 诊断函数
+  (`diagnose_adj_divergence`/`check_split_boundary`/`ohlc_close_adj_consistency`,
+  ≈280 行,`src/` 消费者 0)迁到 `research/adj_diagnostics.py`;`_to_close_returns`
+  与 `health._to_returns` 重复,改为直接导入后者,不再各留一份。
+  `reconcile_domain`/`SourceRef`(真正的多源对账引擎,`xsource_us_eod_reconcile.py`
+  在用)不动。
+
+## 2026-08-18 · 退役 quant.data.feed 整包(qs-6yyk.2,#695)
+
+- **删除**:`src/quant/data/feed/`(7 文件,1,301 LOC)+ `tests/data/feed/`(978
+  LOC)。审计(D1 + X12,PROBED):`FeedTransport` 唯一实现是测试替身
+  `ReplayTransport`;`LiveFeed` 唯一实现是 `ReconnectingFeed`;零 src/research/scripts
+  消费者(仅自己的 5 个测试文件);`execution/engine.py`(`LiveEngine`,ADR-0010
+  KEEP)从不 import 它;ADR-0008 把 L1 feed handler 归为 Nautilus `DataClient`
+  原生。`feed/marks.py::FeedMarks`「shaped for LiveHeartbeat.run」但
+  `execution/heartbeat.py` 从不 import——随包一并删除(heartbeat 自身去留是另一票
+  qs-6yyk.26,未动)。`quant.data.__init__.py`(前门)本就零 feed 导出(只有
+  feed 子包自己的 `__init__.py` 内部重新导出 30 个名字),前门无需改动。
+- **变更**:文档随之更新——
+  `docs/architecture/live-and-event-driven.md`(§1/§2.1/§5.1 标注「已退役 →
+  Nautilus DataClient(ADR-0008)」)、`docs/reference/capabilities.md`(`data.feed`
+  行标注已退役)、`docs/adr/0008-live-event-driven-nautilus-not-lean.md`(`qs-lve.10`
+  行加一句状态注)、`tests/README.md`(live/dry-run 表格行加删除线)。
+- **新增**:`tests/probes/test_qs_6yyk_2.py` 作永久回归守卫——
+  `find_spec("quant.data.feed")` 及其 6 个子模块 → `None`,`quant.data.__all__`
+  与 9 个前 feed 导出名不相交,阳性对照钉住 `quant.data.base`/`quant.data.tick`/
+  `quant.execution.engine.LiveEngine`/`quant.execution.heartbeat` 仍可 import。
+
+## 2026-08-18 · quant.core.io — 收敛原子写/jsonl 读(qs-6yyk.19,#694)
+
+- **新增**:`quant.core.io.atomic_write_text/atomic_write_bytes/atomic_write_json/read_jsonl` ——
+  同目录 tmp + fsync + `os.replace`(POSIX 原子)+ 失败清理 tmp 的一个深模块,收敛此前 8 处
+  手写站点里的 4 处(`scout/triage.py`、`scout/insights.py` x2、`data/archive_health.py`)。
+  另外 4 处(`experiment/ledger.py` x2、`experiment/ledger_sync.py`、
+  `papertrack/sellvol_forward.py`)写的是 parquet(pandas/`shutil`),不是 text/JSON,刻意
+  不动。`quant.review.inbox.load_inbox` 的读循环语义与 `read_jsonl` 一致但**未路由**——
+  `quant.review` 被 `tests/review/test_review_module.py` 钉成 stdlib-only、零耦合于
+  `quant.*`,import `quant.core` 会踩碎那道闸。(#694)
+- **新增**:探针 `tests/probes/test_qs_6yyk_19.py`(ADR-0012)—— AST 扫描
+  `src/quant` 下 `os.replace(` 调用点,对照显式、可校验的 4 处 parquet 白名单必须归零;
+  正对照钉住 `quant.experiment.ledger` 仍可 import、`quant.review.inbox` 仍零耦合。(#694)
+
+## 2026-08-18 · 策略 zoo 迁出 src(qs-6yyk.14,#693)
+
+- **重构**:`PortfolioStrategy` ABC(0 生产子类)+ 9 个从未过闸的子类(cs_momentum /
+  dual_momentum / dual_momentum_v2 / momentum_tilted_rp / topk_momentum_rp /
+  trend_following / risk_parity / universal_rp / regime.HedgedStrategy)+ `grid.py`
+  (`GridStrategy`,引擎 3553c178 已退役,0 引用)全部从 `src/quant/strategy/` 迁到
+  `research/strategies/`。`regime.py` 的 helper(`apply_vol_target` / `realized_vol` /
+  `ma_crossover_regime`)审计后发现只被本次一并迁走的策略消费,整文件随
+  `HedgedStrategy` 一起迁。`adapter.py::portfolio_signal_fn` 迁到
+  `research/strategies/adapter.py`(唯一消费者是被迁的 `PortfolioStrategy` 桥测试);
+  `strategy_signal_fn` / `position_from_signal`(sma_crossover 走的路径)留在 src。(#693)
+- **重构**:已 REJECT 的 `bb_reversion.py`(REJECT×1)、`overnight_anomaly.py`、
+  `relief_gated_rotation.py`(REJECT×12)、`research_adapter.py`(src 调用 0)同批迁出。
+  研究脚本(`research/strategy_gated_e2e.py`、`research/bb_reversion_backtest.py`、
+  `research/pods/podC_relief_rotation/eval.py`)的导入随之改指 `research.strategies.*`。
+  研究代码按惯例不带测试:`tests/strategy/test_bb_reversion.py`、
+  `test_portfolio_strategy_contract.py`、`test_research_conforms.py`、
+  `tests/test_relief_gated_rotation.py` 删除;`tests/alpha/test_overnight_anomaly.py`
+  / `tests/strategy/test_strategy_adapter.py` 拆分,只留 kept-src 部分;
+  `tests/strategy/test_event_window_parity.py` 里对 `event_window.verify_parity`
+  的路径依赖测试换成一个自包含的合成 max-hold 策略,不再依赖被迁的 `BBReversion`。(#693)
+- **依据**:审计脚本 `strat_refs.py`(`src_nonstrat=0` / `cli=0` / `config=0`)+ ledger
+  查询无一个 family 命中;`quant backtest --strategy` 只认 `sma_crossover`;
+  `BOOK_REGISTRY` 三本 book(`papertrack/books.py` / `cn_pead.py`)内联自己的权重函数,
+  确认不引用任何被迁类。探针 `tests/probes/test_qs_6yyk_14.py`(红→绿)。(#693)
+
+## 2026-08-17 · 均价 upsert 收敛为一份 helper,删掉常驻持仓 keeper(qs-6yyk.16,#697)
+
+- **新增**:`quant.broker._position_math.apply_fill` —— 加权平均 / 减仓保留 / 反手贴成交价
+  三格逻辑,原来在 `PaperBroker._upsert_position`、`PaperOptionsBroker._upsert`、
+  `execution.positions.PositionState.apply` 里逐字拷贝了三份(qs-9f45 原话「逐字拷贝」)。
+  两个 paper broker 改为调用同一份 helper,行为不变——`tests/probes/test_qs_7hjy.py` /
+  `test_qs_9f45.py` 全绿,`tests/broker/test_position_math.py` 用原版 `PositionState.apply`
+  生成的数字把语义钉死。(#697)
+- **移除**:`src/quant/execution/positions.py`(1,229 LOC,`PositionKeeper` /
+  `LivePositionMonitor` / `PositionState` / `ReconcileReport` / `PositionBreak`)+ 它的
+  测试(`tests/execution/test_positions*.py`,1,116 LOC)。审计 T3/T4:生产构造点为 0
+  (`rg 'PositionKeeper\(|LivePositionMonitor\('  src` 只命中 docstring),持仓 SoT 归
+  broker 账本 + Nautilus `Position`(ADR-0010)。两条 bug 探针(`test_qs_7hjy.py` /
+  `test_qs_9f45.py`)拿 `PositionState.apply` 当参照实现的那半改指向
+  `_position_math.apply_fill`,`quant.execution.boot_reconcile`(常驻对账留下的那一半)
+  不受影响。(#697)
+- **跳过 step 2**(`PaperOptionsBroker` 继承 `PaperBroker`):15 个同名方法逐一读下来,
+  真正字节相同的只有 `_require`/`get_order`/`positions()` 三个(共 ~10 LOC);其余
+  (`submit`/`_submit_limit`/`_submit_market`/`acknowledge`/`_process_resting`/`_fill_at`/
+  `set_mark`/`cancel`/`open_orders`)同名但实现结构性不同——spot 侧是单一 `mark` +
+  滑点/排队近似模型,期权侧是双边 `bid`/`ask` 报价 + 保证金检查 + 结算币种换算 +
+  到期结算,连 `_fill_at` 的签名都不一样(多一个 `taker: bool`,现金闸的失败语义也不同:
+  "premium 付现金" vs "notional 超现金拒单")。继承进来要么把这些方法几乎全部 override
+  (拿不到 200 LOC 的净删除,只多一层用不上的父类状态如 `slippage`/`queue_ahead_multiple`),
+  要么强行共享两个经济模型不同的实现,埋隐患。step 1 已经把两者真正共享的那一份逻辑
+  (均价 upsert)收敛掉了;剩下的重名不是重复,是两个 `BaseBroker` 兄弟实现各自领域的
+  必然结构。(#697)
+- **新增**:`tests/probes/test_qs_6yyk_16.py`(ADR-0012 任务探针)—— AST 指纹钉住「均价
+  upsert 只剩一份实现」,`find_spec` 钉住模块存在/退休状态,五条阳性对照覆盖
+  boot_reconcile / 两个 paper broker / qs-9f45 探针本身仍然是绿的。(#697)
+- **文档**:`docs/architecture/live-and-event-driven.md` §2.5 三行 + §2.7b 整节、
+  `docs/reference/capabilities.md` 的 `execution.positions` 行标记为「已退休,SoT =
+  broker 账本 + Nautilus Position」;`docs/interview/08-market-microstructure.md` 的
+  crash-recovery 叙事改成过去式;`broker/paper.py` / `broker/paper_options.py` /
+  `execution/trade_db.py` / `tests/execution/test_trade_db.py` 里指向
+  `quant.execution.positions` 的注释改指向新 helper 或标注已退休。`bd qs-lve.14` 收口
+  留痕。(#697)
+
+## 2026-08-17 · scheduler 收缩:删 triage flow、折叠 jungle/alpha_queue 的 Prefect 1:1 包装、daily.py 去 sma_demo 非生产路径(qs-6yyk.5,#692)
+
+- **修复**:`scheduler/flows/triage.py` 的 `triage_flow`(Prefect `@flow`)0 个生产消费者——
+  `quant triage-run` CLI 一直直调 `run_triage_agent`,从未走这层包装。整文件 + 测试删除。(#692)
+- **变更**:`scheduler/flows/alpha_queue.py` 的 `alpha_queue_flow` 是 `run_queue` 的 1:1
+  Prefect 包装,唯一调用方是 `research/alpha_queue_run.py --prefect`。删包装,脚本永远直调
+  `run_queue`(`--prefect` 保留为 no-op 别名,兼容旧调用)。(#692)
+- **变更**:`scheduler/flows/jungle_autoloop.py` 的 `jungle_autoloop_flow` 是
+  `quant.experiment.jungle_autoloop.run_autoloop` 的第二层 Prefect 包装。折叠:
+  `quant jungle-autoloop` CLI 直调 `run_autoloop`,provider 组装逻辑(`default_providers`)
+  搬进库,CLI 保持同样的 options/help(golden 未变)。(#692)
+- **修复**:`daily.py`(1,542 LOC)里自标 NON-PROD 的 SMA-crossover demo 路径整条删除
+  (`generate_signals` / `signals_to_target_weights` / `demo_broker` / `place_paper_orders` /
+  `sma_demo=True` 分支 / `__main__` demo 入口)——生产消费者只有 `papertrack.track` 和
+  `daily_flow(book=BookSpec(...))`。`flow_risk_manager` 例外保留:它没有交易路径调用方了,
+  但 `tests/probes/test_qs_t435.py` 拿它当永久回归守卫的参照基线,删掉会悄悄丢掉那条守卫。
+  `default_eodhd_yahoo_fetcher`(EODHD key 自 2026-07-31 起全 401)在生产 patrol 路径上被
+  调用(`run_cross_source_reconcile`),改走 `quant.data.ingest.default_source_for` 而不是
+  直接删除该 patrol 检查。(#692)
+- **新增**:`tests/probes/test_qs_6yyk_5.py` 作永久回归守卫,同一 PR 内验证先红后绿。3 个
+  scheduler 测试文件的 demo 用例随删(~35 个),patrol 相关测试改走 `book=` 生产路径注入
+  (镜像 `test_cost_drift_patrol.py` 既有模式)而不是随 demo 一起删除。(#692)
+
+## 2026-08-17 · 小研究包迁出 src:sit / sentiment(qs-6yyk.13,#690)
+
+- **迁移**:`quant.sit`(876 LOC,7 文件,torch 在 src 里唯一的落点)迁到
+  `research/sit_reproduction/sit/`,作为 `reproduce.py` 的同级包(相对导入)。ledger
+  family `sit` 3/3 REJECT,唯一消费方本就是 `research/sit_reproduction/reproduce.py`;
+  删除 `pyproject.toml` 里 `quant.sit.model`/`quant.sit.train` 的 2 条 mypy override。
+- **迁移**:`quant.sentiment`(126 LOC,4 个纯函数,0 src 消费方)并入
+  `quant.macro.indicators`(它本就依赖后者的 `rolling_z`);包删除,测试改名到
+  `tests/macro/test_macro_sentiment_indicators.py`。`quant.data.sentiment`(采集层,
+  同名前缀但是另一个包)未动。
+- **范围收窄**:Grinold 四模块(`quant.alpha.{decay,orthogonalize,breadth,forecast}`,
+  287 LOC)原计划迁 decay/breadth/forecast 三个到 `research/grinold_*.py`(仅
+  `orthogonalize` 因 `earnings_preannouncement_v2` 的真实消费而留 src)。用户新判据
+  (2026-08-18):静态「零 importer」不等于「没用」——agent 常临场用工具取结果、不留档式
+  import,收缩只准删 RETIRED / OUTDATED / DUPLICATE,工具箱模块不迁出 `quant.*` 命名空间。
+  Grinold 四模块因此**全部回退**,原样留在 `quant.alpha`,`__all__` 不变,两个集成测
+  (`test_full_pipeline_integration.py` / `test_alpha_to_book_integration.py`)的
+  `quant.alpha.*` 导入不变。
+- **新增**:`tests/probes/test_qs_6yyk_13.py` —— sit/sentiment 两组迁移的永久回归探针
+  +Grinold 四模块「原地不动」的阳性对照(#690)。
+
+## 2026-08-17 · 表面层零消费者清理:Streamlit dashboard / intraday-accumulate / 2 个 OUTDATED 一次性脚本(qs-6yyk.6,#689)
+
+- **删除**:`src/quant/app/`(Streamlit legacy dashboard,422 行)+ `tests/app/test_dashboard.py`。
+  web 控制台 23 个 `/api` 端点已镜像全部 6 个 dashboard tab,是唯一看板;`[app]` extra
+  (streamlit/plotly/redis)从 pyproject 删除,`prefect`(`quant.scheduler.flows.*` 的硬
+  import,原与 streamlit 混装同一 extra)搬到新的 `[scheduler]` extra,CI/docs 的
+  `uv sync` 行同步改名。`tests/app/test_app_views.py`(测的是 UI 无关的 `quant.reports`
+  计算层,非 dashboard 本身)搬到 `tests/reports/test_reports_views.py`。
+- **删除**:`quant.data.intraday_accumulate`(71 行)+ CLI `intraday-accumulate` + 其测试
+  ——唯一源 EODHD 1m 已死,零文档/routine/CLI 测试引用。`tests/cli/golden/cli_help.txt`
+  重新生成(37 顶层入口,43 屏)。
+- **删除**:2 个 OUTDATED 一次性脚本 `migrate_ledger.py`(ADR-0009 一次性迁移已完成)、
+  `seed_crypto_options_tickets.sh`(票已建完)。
+- **回退(用户判据 2026-08-18)**:静态「零 importer」≠ 没用——agent 常临场用工具取结果
+  不留档,收缩只准删 RETIRED / OUTDATED / DUPLICATE,能力型工具不删。原提案里的
+  `scripts/video_harvest_batch.sh`(视频线去留待 qs-6yyk.26 裁决)、
+  `scripts/ingest_top_crypto.py`(取数工具)、`scripts/seed_sentiment_data.py`
+  (数据种子工具)、`quant.notify` 的 `data_quality_alert` / `build_notify_manager` /
+  `DEFAULT_EXPERIMENT_ALERT_PATH` 及其测试、`research/notify_demo.py` 全部恢复,与
+  `origin/main` 逐字节一致。
+- 探针 `tests/probes/test_qs_6yyk_6.py`(RED→GREEN,永久回归守卫)只钉住实际保留删除的
+  四项(`quant.app`/`[app]` extra、`intraday-accumulate`、两个 OUTDATED 脚本);阳性对照
+  钉住 web 23 端点 / `NotificationManager` / `data-health` / `scripts/resolve_market_configs.py`
+  / 四个回退文件均须保持在。见 #689。
+
+## 2026-08-17 · review 包收敛:单一前门 + bd_cli 去重(qs-6yyk.4,#687)
+
+- **删除**:`quant.review.commands`(click 转发层,5 条 `quant review-*` 命令只是 argv
+  拼装再转发给 `python -m quant.review`)——保留 argparse 前门(pure-stdlib 是设计目标,
+  `tests/review/test_review_module.py` 硬闸),`.claude/skills` + docs 全部改用
+  `python -m quant.review <sub>`。CLI help golden 同步重生成
+  (`N_ROOT_ENTRIES` 38→33,`N_HELP_SCREENS` 44→39)。
+- **修复**:`quant.review.bd_cli` 与 `quant.core.bd_cli` 是字节级近重复(仅差一行
+  loguru warning)——`core/bd_cli.py` 去掉 loguru 依赖(改 `warnings.warn`)保持
+  stdlib-only,`review/coord.py` 改用它,删掉 `review/bd_cli.py`,
+  `test_review_module.py` 的零耦合闸新增一条精确 allowlist。
+- **收窄(2026-08-18)**:原计划的第三步(删 `quant.review.check_guard` / `.rubric`,
+  审计标记零消费者)已回退——用户新判据:静态零 importer 不等于没用,agent 常临场用
+  工具取结果不留档,收缩只删 RETIRED/OUTDATED/DUPLICATE,不删能力型工具。两个模块 +
+  argparse 子命令(`rubric` / `check-guard`)+ 各自 tests 与 `main` 保持一致地保留。
+
+## 2026-08-16 · 配置收口:删 Settings 7 个零读者字段 + CN_DATASET/FORNAX_DATASET 统一走 cn_ashare(qs-6yyk.8,[#688](https://github.com/ChiChasesCheese/Quant-Stroller/pull/688))
+
+- **变更**:`rg -w` 审计确认 `Settings` 23 字段里 `binance_api_key/secret/testnet`、
+  `polygon_api_key`、`tushare_token`、`pmdata_api_key`、`quant_log_level` 共 7 个字段读者数为
+  0(`pmdata_api_key` 唯一读者 `scripts/pmdata_archive.py` 改直读
+  `os.environ.get("PMDATA_API_KEY")`),从 `Settings` 与 `.env.example` 删除。
+- **变更**:`CN_DATASET`/`FORNAX_DATASET` 此前各有 3 处独立 `os.environ.get` 读取
+  (`cn_ashare.py` 正典 + `sources/cn_stock_src.py`/`sources/spliced_cn_src.py` +
+  `data/crossasset.py`/`data/options/provider.py`)。统一改调
+  `cn_ashare.cn_root()`/`cn_archive_root()`;`crossasset.py` 原模块级 `DS` 常量(import 时读一次、
+  不可 monkeypatch)改成按调用求值的函数调用。
+- **新增**:`tests/architecture/test_env_reads_whitelist.py` —— ast 扫描全仓 `os.environ` 字面量
+  读取,兜住 `Settings` 之外剩余的 10 个数据面 env 键(`QUANT_RAW_ROOT`/`QUANT_LAKE`/
+  `QUANT_WAREHOUSE_INVENTORY`/`QUANT_YT_*`/`QUANT_REPO_ROOT`/`BD_BIN`/`DOCSGOV_PR_NUMBER`/
+  `CN_DATASET`/`FORNAX_DATASET`),新增裸 env 读会在这里先报红;白名单登记在
+  `quant/config.py` 模块 docstring。
+- **探针**(ADR-0012):`tests/probes/test_qs_6yyk_8.py`。
+
+## 2026-08-16 · research/ 清杂:删 6 零引用脚本 + 归档 20 + logs/ 收编 + import 可解析闸(qs-6yyk.11,#685)
+
+- **2026-08-18 收窄(用户规则)**:静态「全仓 rg -w 零引用」≠ 未用 —— agent 经常临时跑
+  probe 脚本做验证、不留调用痕迹;只有 RETIRED / OUTDATED / DUPLICATE 才可删,单纯的
+  可复用 probe/tool 脚本一律保留。据此把 `pm_probe_{favorite,reversal,sweep}.py`
+  (Polymarket 探针)与 `xs_exit_overlay_probe.py`(探针)从删除名单移出、从
+  `origin/main` 原样恢复(逐字节比对为空 diff);`tests/probes/test_qs_6yyk_11.py` 对这
+  四个文件的断言由「不存在」改为阳性对照「存在且未被归档」。实际删除的零引用脚本收窄到
+  6 个、553 LOC。
+- **删除**:`research/` 根下 6 个全仓 `rg -w` 零命中、无 sibling 产物、无 ledger family/exp_id
+  字面量的脚本(zz1000_positions、dryrun_us_momentum、xsource_funding_reconcile、
+  causal_audit_demo、risk_gateway_demo、scoreboard_e2e)+ 5 个 alpha-jungle 中间产物
+  `aj_*.json` + `worktree_ledger_leftovers_20260704.tar.gz`(227 个 worktree ledger 里
+  10 条孤儿判决 xs_momentum_sweep_0..5 / sizing_raw / sizing_capped / report_e2e /
+  full_report_e2e 先经 `promote_scratch` 进 canonical、并入
+  `research/ledger_snapshot.parquet`(449→459)再删)。
+- **归档**:20 个已出判决、无活跃消费者的 e2e/probe/demo → `research/archive/`
+  (`research/README.md` 登记纪律:只进不改,零引用且无判决的直接删)。
+- **变更**:`research/logs/` 从「README 说不提交、git 跟踪 21 个」收编为 `.gitignore`
+  整体忽略 + `logs/README.md` 白名单(7 份被 research-log / tests 点名的收据);8 个出处
+  脚本(`adhoc_measure_*` = `cost_profiles.csv` 出处、qs-3jxz 时间戳探针、baseline 重建)上提
+  到 `research/probes/`,`src/quant/core/cost_model.py` / `data/quality.py` /
+  `data/sources/{ccxt_src,eodhd_intraday_src}.py` 与 4 个 tests 的 docstring 路径同步。
+- **新增闸**:`tests/architecture/test_research_imports_resolve.py` 纯静态(ast)检查
+  `research/**/*.py` 的每个 `quant.*` import 都能对上 `src/quant` 的模块与顶层名
+  (267 脚本全过,收窄恢复 4 个后为 274;阳性对照证明检测器会响)。探针
+  `tests/probes/test_qs_6yyk_11.py` 钉住终态(先红 7/8 → 后绿 8/8;收窄后新增阳性对照,
+  10 项全绿)。
+
+## 2026-08-16 · data 域重复实现清理:yfinance_src + ParquetStore 删除,探针先红后绿(qs-6yyk.1,#684)
+
+- **变更**:代码库收缩 2026-08(qs-6yyk)第一刀。审计最初按「静态零 importer」列了七组
+  模块;**用户判据(2026-08-18)收窄**——静态零 importer ≠ 没用(agent 常临场 import 工具取
+  结果不留档),收缩只准删 RETIRED / OUTDATED / DUPLICATE,能力型工具不删不迁。最终只删两项
+  DUP:`sources/yfinance_src.py`(与 `yahoo_chart` 同后端,从不在 `_SOURCE_BUILDERS`)、
+  `storage/parquet_store.py` + `ingest.ingest(parquet=)` + `quant ingest --parquet`(四个 bar
+  store 对一个概念;日内 parquet 落盘归 `IntradayStore`)。`tick/nautilus_bars.py` →
+  `tests/helpers/nautilus_bars.py`(只是两个 R-vs-N 平价测试的 oracle,oracle 仍在)。
+  **按判据恢复、与 main 逐字节一致**:`options/reconcile.py`、`openbb/fundamental_src.py` +
+  `to_fundamentals.py`、`universe_pipeline.py`、`sources/gecko_src.py`、`storage/r2_artifacts.py`
+  及各自测试。KEEP 不动:`tick/aggregate.py`、`CsvBarStore`、EODHD 家族、`yahoo` builder。
+- **新增**:探针 `tests/probes/test_qs_6yyk_1.py`(ADR-0012,动手前先写):`yfinance_src` /
+  `parquet_store` / `tick.nautilus_bars` 的 `find_spec` 为 None、`ingest.ingest` 无 `parquet` 参数、
+  CLI 无 `--parquet`、`quant.data.__all__` 不再导出 `ParquetStore`、`tests/` 无残留导入;阳性对照
+  钉住 KEEP 清单 **与恢复的五项** 仍可导入、`yahoo`/`eodhd` builder 仍注册。留下来当永久回归守卫。
+- **变更(测试)**:数据源共享契约 / ts 约定登记表去掉 `yfinance`(fleet 15 → 14,tripwire
+  字面量随之改);`tests/probes/test_qs_e1nu_21.py` 的远端空帧代表由 `yfinance` 换成 `ccxt`
+  (主张不变);golden e2e 的 store 矩阵改为 duckdb + csv;CLI help golden 重生(`ingest` 少一个
+  开关,`HELP_DIGEST` 带注释更新)。
+- **文档**:`capabilities.md` / `glossary.md` / `getting-started.md` / `quant-dev-multifactor-and-infra.md`
+  / 两张 drawio 同步;历史 spec 里的旧路径按历史记录保留不改。
+
+## 2026-08-16 · backtest/execution 零调用收缩:costs 五适配器折叠(两个真收缩)、exit 回测迁 research(qs-6yyk.10,#683)
+
+- **2026-08-18 用户规则收窄(narrowed)**:静态"0 importers"≠未用 —— agent 也会临时 import 工具
+  模块,shrink 只能删 RETIRED / OUTDATED / DUPLICATE,能力模块(capability)留下。据此复核并**恢复**
+  原提交里被误判为零调用的一组:`quant.execution.policy`(`ExecutionPolicy`/`OrderIntent`)、
+  `quant.execution.optimal_execution`(Almgren-Chriss `optimal_execution_trajectory`)、
+  `LiveEngine` 的 `policy`/`ac_batch` 分支、`costs.ExecutionStyleCost`(执行风格是能力,不是
+  Nautilus `ExecAlgorithm` 在我们 `LiveEngine` 路径里的重复实现)、`strategy/event_window.py`
+  (qs-lve.13 batch-vs-bar-by-bar parity prover)、`sizing.scale_to_gross`。(#683)
+- **变更(backtest.costs,确认收缩)**:`ProfileCost` / `RealisticCost` 与 `FlatCost(bps)` /
+  `PanelCost(realistic_cost_bps(...))` 数值同构(`np.array_equal` 全 True,us/cn/crypto x
+  aggressive/central/conservative)——真重复,折叠为 `profile_cost(market, scenario, cadence=)`
+  工厂;`ExecutionStyleCost` 因为是能力而非重复,单独保留为类。
+  `tests/backtest/test_cost_model_protocol.py` 以 `check_exact=True`(atol=0)逐字复刻旧类公式作
+  回归守卫。`corwin_schultz_spread_bps` / `sqrt_impact_bps` / `realistic_cost_bps`(cost_profile
+  测量管线出处)保留。(#683)
+- **变更(research,确认收缩)**:`backtest/exit_backtest.py` + `backtest/xs_exits.py` `git mv` →
+  `research/`(`ExitBacktest`/`run_universe`/`apply_exit_overlay` 全仓只剩
+  `research/ichiV1_port.py` 一个消费者;声明式 `quant.strategy.exits` 不动);测试随迁改 import。(#683)
+- **删除(小件,确认收缩)**:`backtest/slippage.py`(`intraday_cost_bps` 内联进唯一调用方
+  `research/intraday_smoke_e2e.py`)、`turnover.portfolio_turnover`(真零调用重复,`cost_drag`
+  保留);`broker/alpaca.py` 的 `AlpacaPosition` 由字符串 cast 改为运行时引用(vulture 误报)。(#683)
+- **保留并说明**(审计误判,ADR-0012 探针后留下):`sizing.cap_position`/`max_positions`
+  (`research/ipo_first_month_model_e2e.py` #677 与 `research/sizing_e2e.py` 在用)、
+  `sizing.LotAllocation`(`lot_allocate` 的返回类型,`research/zz1000_positions.py` 在用)、
+  `live_arming.record_sandbox_smoke_venue`(`record_sandbox_smoke` 的实现体,且是 IB venue 唯一
+  武装入口)。(#683)
+- **探针**:`tests/probes/test_qs_6yyk_10.py` 收窄为三个仍退役模块(`exit_backtest`/`xs_exits`/
+  `slippage`)+ `turnover.portfolio_turnover`/costs 旧类的函数级负控;`policy`/`optimal_execution`/
+  `event_window`/`ExecutionStyleCost`/`scale_to_gross` 翻成阳性对照(`find_spec is not None`、
+  `LiveEngine.__init__` 有 `policy`/`ac_batch`)。(#683)
+
+## 2026-08-16 · 空头可借闸:借不到券的空头腿不是空头腿(qs-e0dc,#680)
+
+- **新增**:`quant.experiment.gates.borrow_availability_gate` —— 校验空头腿在每根 bar 上
+  **真的借得到券**。`MarketStructure` 早就能回答「这个市场可不可以做空」,其
+  `short_requires_borrow` 甚至点明了机制(「做空意味着要从别人那里借入标的」),
+  但没有任何东西验证借入是否存在,于是一个 book 可以在根本填不上的腿上被打分。
+  覆盖率按**空头 gross 加权**而非按只数计(一个大的不可借头寸后面跟一串小的可借头寸,
+  不该读成「基本没问题」);缺失/NaN 一律算不可借 —— 未知的 locate 不是获批的 locate,
+  数据拉取不全**失败关闭**。报告覆盖率(总体+逐年)而非裸判定。纯多头 book 平凡通过。(#680)
+- **新增**:`quant.data.cn_ashare.cn_shortable_panel` —— PIT(date × code)可借掩码,
+  取 margin 轴 `kind=='sec'`(融券标的)。`kind=='cash'` 是融资买入名单、是另一种权限,
+  混用等于凭空发放从未存在的 locate。发布日只前填不回填:2023 年上市的标的在 2018 年
+  不可借,这与终值幸存者宇宙是同一类前视。宿主无 margin 轴时全 False(保守方向)。(#680)
+- **依据**:2026-08 复核外部 A 股多空模型实测 —— **52.5% 的空头持仓在其持有当月不在
+  融券标的名单内**(2018 年覆盖率 27%,2025 年 65%);仅修正可得性就把该策略从
+  Sharpe 2.04 压到 1.12。改成「只在可融券池内选空头」反而更差(0.47 → 0.20):
+  在 A 股,有下跌 alpha 的票与借得到券的票几乎不相交。真实数据验收见 PR。(#680)
+
+## 2026-08-16 · DSR 计价区分「选择」与「合成」(qs-ijga,#678)
+
+- **新增**:`quant.experiment.battery` 增加 `charge_synthesis` / `SynthesisSpec` /
+  `resolve_charge` / `synthesis_provenance`——Deflated Sharpe 罚的是 `max over N trials`,
+  即**比较了多少个结果**,不是**喂进去多少个输入**。此前仓内只能表达前者:154 个因子
+  逐个测、报最好的 → `charge_batch(154)`;而「154 个因子作为特征进同一个模型、跑一次、
+  报这一个结果」根本没有 `max` 操作,不该按 154 计价,诚实的价码是合成器自己的超参网格。
+  后果有账可查:`tabat_cn` 家族 39 行全 REJECT 且全部死在 `gate_deflated_sharpe`,
+  `n_trials_effective` 随家族历史从 154 累积到 **2310**——同一个因子仅仅因为跑得晚就更难
+  过闸。细节见 `research/synthesis_arm.py` 与 ledger。(#678)
+- **变更**:无。**不碰** DSR 数学,也**不动** `gates.py` 的 never-loosen guard——即便打开
+  相关性折扣,154 次选择依然该付 154。默认路径逐字节不变:不传 `SynthesisSpec` 的调用方
+  继续按选择计价(有测试钉住)。(#678)
+- **新增**:合成臂脚本 `research/synthesis_arm.py`——同一批 ta 指标池改为聚合后过闸,
+  刻意做成无可调参数(不做 IC 预筛,否则选择成本只是转移到特征选择;方向取 PIT expanding
+  rank-IC 而非全样本搜索;等权;grid=1)。若在 charge=1 下仍不过闸,那就是因子的问题,
+  记账怎么改都救不回来。(#678)
+- **修复**:聚合是最容易作弊的地方,三道栅栏均有测试:价码由网格派生(无 trials 旋钮,
+  对齐 qs-ctdi 的反洗单契约);任何产出多于一个结果的活动一律拒绝(比较候选就是选择,
+  无论每个候选吃进多少特征);特征集必须预先声明 sha(看过单因子回测再挑因子并没有
+  消除那 154 次选择,只是把它搬进了特征选择)。`external_search` 仍然叠加,且只能抬价。(#678)
+
+## 2026-08-15 · 美股 IPO 上市事件轴:含退市的 cohort 与上市后第一个月研究(qs-ipo1m,#677)
+
+- **新增**:`quant.data.ipo` —— 上市事件轴(symbol x ipo_date x offer price),2019+ 全量
+  **含已退市/被并购发行人**。事件研究第一次需要「过去定义的 cohort」,而 Yahoo v8 对这些
+  ticker 返回 Not Found、`RawSource` 只在 fornax 说话:拿它们任何一条拼队列,少掉的正好是
+  失败与被收购的那一半。PIT 由 seam 强制——`delisted` 是**今天的快照**,存但绝不出
+  `quant.data.ipo.pit`;SPAC 按 $10.00 发行价机械分类(代价写在 `config/data_contracts/us_ipo.yaml`)。
+- **新增**:`quant.data.sources.stockanalysis_src` —— 同 vendor 日线,退市票照给。三个 vendor
+  特性写进适配器而非调用方:date-only 时间戳(按构造满足 `CONTEXT.md` 的收盘时刻约定)、
+  **缺上市当日 bar**(已对 Yahoo 在 UBER/LYFT/RIVN/ARM/IPSC 上逐日核对:共有日期收盘差
+  <0.5%,唯一缺的就是首日)、被并购 ticker 返回 301 时抛 `SymbolRedirectedError` 而不是把
+  收购方历史顶包。复用 ticker(`CYT` 是 2005 年 Cytec 而非 2021 年 Cyteir)由
+  `first_bar_matches_listing` 在 cohort 侧拦——adapter 只有 ticker,没有身份。
+- **新增**:`quant.alpha.ipo_event` 四个事件时间因子 + `research/ipo_first_month_e2e.py`
+  (20 格预注册网格,基准是 naive cohort 而非零)。结论见
+  [上市后第一个月](ideas/post-ipo-first-month.md)。长仓 only:次新股借券不可得,空腿是假成交。
+
+## 2026-08-14 · 记分板不再让「按自融资算的比率」当成未加限定的成绩(qs-e1nu.38,#676)
+
+- **修复**:`Tearsheet.financing_undisclosed` 与 `beta_dominated` 是同一形状的两个字段 —— 闸看见了、
+  行自己记下了,但 `unreviewable_passes` 的理由表里没有它,结论到不了记分板。现在增加第五条理由
+  `financing undisclosed`,读行**自己记的** `ts_financing_undisclosed`(Tearsheet 知道这本 book 是否
+  demonstrably 有杠杆,而在投影层裸看 `financing_source is None` 分不出「没申报」和「真不需要融资」)。
+  `gate_financing_disclosure` 仍然只 warn —— 一本真·自融资的 book 合法;但没定价的那本,它的 Sharpe
+  是算在别人替它付的那条腿上的。**动投影不动日志**(ADR-0004)。
+- **实测口径变化**(主账 478 行,只读投影):承 #674(qs-e1nu.34/.35)之后,榜上仅剩的两条 PASS
+  现在**全部带限定** —— `multiasset_tsmom`(0.606,全榜唯一 residual alpha 为正 +0.638)因
+  `financing undisclosed (no source declared)`,`risk_parity`(0.688)因
+  `beta dominated (residual alpha −1.428)`。**整张榜零条未加限定的 PASS**,14 个 PASS 行全部带理由。
+  这是结论不是故障:记账口径把最后一层遮挡去掉之后,主账上没有一条经得起不加限定地陈述的成绩。
+- 探针:`tests/probes/test_qs_e1nu_38.py`(ADR-0012),`xfail` 已摘除,连同三个阳性对照
+  (申报了来源的行不标 / 逐条钉住现有四条理由都不成立 / 抹掉 span 后检测器立刻开火)转为常驻契约。
+
+## 2026-08-14 · 记分板不再呈现同一本 book 最便宜的那次收费,也不再让 beta 冒充 alpha(qs-e1nu.34 / qs-e1nu.35,#674)
+
+- **修复**:同一本 book 换个 `family=` 名入账就被重新计费,而 `scoreboard` 只呈现收费最轻的那一支
+  (qs-e1nu.34)。投影层新增结果指纹 —— `sharpe` 的**位模式**(17 位有效数字)加上评分窗口/参数/
+  turnover/整张 tearsheet 全部逐字段相同,即判定为同一本 book —— 并按它**收费最高**的那一次的判决
+  呈现(`_verdict_at_highest_charge`)。这条正是 `_cumulative_trials` 早已写死的 never-lenient 规则:
+  账不许被免掉。**动投影不动日志**(ADR-0004):append-only 日志两行原样保留。
+- **修复**:`harness.py` 落 `ts_*` 扁平列时写明理由是「so the scoreboard can rank on ALPHA instead of
+  an absolute Sharpe that may be mostly market beta」,而这个意图从未实现(qs-e1nu.35)。现在
+  `unreviewable_passes` 增加第四条理由 `beta dominated`(读行**自己记的** `ts_beta_dominated`,未记录
+  的行不追认),记分板新增 `alpha_sharpe` 列,并在同一 (stack, market) 段内把自记 beta 支配的行排在
+  未支配的行之后。`gate_report_beta_dominated` 仍然只 warn —— 故意的 beta 倾斜 pod 合法,那是对的;
+  合法不等于可以顶着一个不是自己挣来的高度坐在真 alpha 前面,这个限定属于记分板。
+- **实测口径变化**(主账 478 行,只读投影):榜上 PASS **4 → 2**。`fx_value_full`(0.609,孪生兄弟
+  n_trials 3/4/9 全 REJECT)与榜首 `cn_ew_bench`(2.645,孪生收费 48 时 REJECT)双双降级;
+  `risk_parity`(0.688)保留 PASS 但标记 beta dominated(residual alpha −1.428);剩下唯一未加限定的
+  PASS 是 `multiasset_tsmom`(0.606),也是唯一 residual alpha 为正(+0.638)的一行。
+- 探针:`tests/probes/test_qs_e1nu_34.py` / `test_qs_e1nu_35.py`(ADR-0012),三条主张的 `xfail` 标记
+  已摘除,连同各自的阳性对照转为常驻契约。
+
+## 2026-08-14 · 期权 broker 反手按成交价重开新腿,判别式是幅度不是符号(qs-9f45,#673)
+
+- **修复**:`PaperOptionsBroker._upsert` 用 `existing.qty * qty_delta < 0` 判「减仓」,
+  而这个条件对**反手**同样为真——于是多头 +10 卖出 15 之后,那条新的空头 -5 带着旧的
+  多头入场价走下去(一个 venue 从没为它报过的价)。改用 qs-7hjy(#672)已在 `paper.py`
+  上被变异检验证明过的同一条判据 `reverses = abs(qty_delta) > abs(existing.qty)`,注释
+  也逐字对齐——同一条规则不该在两个 broker 里有两种写法。三格:同向加仓 → 加权平均,
+  纯减仓 → 保留旧均价,反手 → `fill_price`。(#673)
+- **修复**:期权侧的额外后果是抵押品——`_margin_of` 在腿没有 mark 时回落到 `avg_price`,
+  而反手正是「产生空头腿」的那个动作,按被它替换掉的多头入场价计押金会少留保证金、把
+  强平线往外推(探针里那格实测少留 19_000)。本票只修**喂给** `_margin_of` 的价,
+  **公式一个字没动**。需要说明的是这条回落分支在今天的成交路径上够不着:`_upsert` 恒
+  盖 mark、`submit` 又要求先有报价,所以「反手弄脏 avg_price」与「`market_price is None`」
+  不共存;探针把这条不变量也钉住了,哪天有人让 `_upsert` 不再盖 mark 就会响。(#673)
+- **新增**:`tests/probes/test_qs_9f45.py`(ADR-0012)——红版先行提交,2 条 strict-xfail
+  主张 + 5 条阳性对照(纯减仓 / 同向加仓 / 成交路径恒盖 mark / 探针读的是 `avg_price`
+  而非 mark / 本仓 `PositionState` keeper 的判决)。配套 5 个假修复变异体自检,`holes=0`:
+  「只看符号就贴 `fill_price`」被纯减仓那格抓住,「一律 `fill_price`」被两格抓住,
+  `>=` 那个是预期存活的等价变异(等号处 `new_qty == 0` 已按 flat pop)。(#673)
+- **影响面**:没有任何已提交的数字改变,两条各自充分的独立理由——(1) 唯一由本 broker
+  产出的已提交收据 `research/sellvol_ruin_boundary_results.json` 的字段全部走 equity /
+  `margin_used()` / `liquidations`,无一是 `avg_price` / `unrealized_pnl` 派生量;
+  (2) 那次运行根本没走到被改的分支(仓内所有期权订单都是 SELL,唯一 BUY/SELL 可变的是
+  perp 对冲腿,走另一个 broker)。细节见 #673。(#673)
+
+## 2026-08-13 · PaperBroker 反手保留旧 avg_price,给新腿贴上 venue 从没报过的价(qs-7hjy,[#672](https://github.com/ChiChasesCheese/Quant-Stroller/pull/672))
+
+- **修复**:`PaperBroker._upsert_position` 只按**符号**分支 —— `if existing.qty * qty_delta < 0:
+  avg = existing.avg_price  # shrinking`。注释说的减仓确实**对**(幸存腿的成本基础不变),
+  但同一个条件对**反手**也为真,而反手时旧腿已被平掉、新腿按成交价开出。实测(`slippage_bps=0`):
+  开多 100 @10 → 卖 150 @20 得到 `qty=-50 avg_price=10.0`(应为 20.0);空 100 @10 → 买 250 @5
+  得到 `avg_price=10.0`(应为 5.0)。判据改成**三格**,区分点是量级不是符号
+  (`abs(qty_delta) > abs(existing.qty)`):同向加仓=加权平均(未动)/ 纯减仓=保留旧均价
+  (原本就对,不许弄坏)/ 反手=`fill_price`。这正是本仓常驻 keeper 已在用的语义
+  (`quant.execution.positions.PositionState.apply` 的 "flipped past flat"),所以 break 一直在
+  PaperBroker 这侧,不在 keeper。
+- **影响面 —— 已确认没有改过任何已记录的判决数字**,两条各自充分的独立理由:(1) 仓内**没有任何
+  下单路径**能对单个标的做出多↔空翻转 —— 所有订单都经 `LiveEngine.tick` 一个瓶颈,
+  `residual = target_qty - cur` 在 `weight >= 0 && cur > 0` 时最差只到 flat;七本 book 里唯一
+  真正长短兼有的 `cn_pead_neutral` 是**符号稳定**的(`INDEX = -1.0` 恒为空,实测 19 次再平衡 0 次
+  变号),七份已提交 `target_*.csv` 里负权重只有那一行。(2) 唯一会把 PaperBroker 的 `avg_price`
+  写进收据的 sink(`LivePositionMonitor` → reconcile ledger,根目录 `research/ops/reconcile_ledger`)
+  **只在测试里被实例化过**(7 处调用点全在 `tests/`),该目录在磁盘上不存在、`research/ops` 下 0 个
+  在版本控制的文件。收据侧另做了一次独立枚举:485 个 JSON/JSONL **全部解析成功**、递归遍历每层
+  每个 key,0 个含 `avg_price|avg_cost|unrealized_pnl|breaks_json` 等字段;15 个 CSV / 12 个 parquet /
+  5 个 papertrack `.txt` 亦无(后者的数字源自 `account().equity`,而 equity 走 `market_value`,
+  **不读** `avg_price`)。另:`Position.market_value = qty * market_price`,所以 equity 从一开始就
+  没被污染 —— 脏的是 `unrealized_pnl` 和 reconcile 的 avg-cost 判据。
+- **新增证据**:`tests/execution/test_positions_e2e.py::test_e2e_a_long_to_short_reversal_still_reconciles_clean`。
+  qs-lve.14 的 e2e **刻意绕开了反手**(拆仓腿用 `{AAPL: 0.0}` 平到 flat,走 pop 分支够不着缺陷;
+  break 腿是同向加仓 25 股),于是「反手后对账仍在容差内」此前**没有证据**。这条测试有牙:换回
+  `origin/main` 的 `paper.py` 就红在 `assert 100.0 == 110.0`。同场景下 main 的对账实测
+  `BREAK price: average cost drift 909.1 bps > 25.0 bps`,且那条刚按 mark 开出的腿账面浮亏 −1850;
+  修复后 clean、浮亏 0。`BreakKind.PRICE` 此前结构性地看不见:全仓仅两处断言它,两处都用手工构造的
+  `FakeBroker`,没有一处让真的 `PaperBroker` 参与过这场比较。
+- **探针**(ADR-0012):`tests/probes/test_qs_7hjy.py`,红版先于修复单独提交(`620e1805`),修好后
+  XPASS 逼回来摘标记,现为永久回归守卫。四条阳性对照里两条专治**假修复** —— 「反号就贴成交价」会让
+  主张变绿而把减仓那格弄坏,「一律贴成交价」会把加仓那格从 15.15 变成 20.2。这不是纸上推理:
+  跑了变异验证,**5 个非等价变异全部被抓**(假修复 / 一律 fill_price / 还原原缺陷 / 两分支对调 /
+  阈值改 2x);2 个存活变异(`>=` 换 `>`、改用 keeper 的 `new_qty` 符号式)已证明与本实现**等价** ——
+  前者要求 `abs(qty_delta) == abs(existing.qty)`,那意味着 `new_qty == 0.0`(IEEE754 下 `a + (-a)`
+  恒为 0,2×10⁶ 随机双精度实测最大偏差 0.0),已被上面的 flat 分支 pop 掉,不可达。
+- **票面外、已另立票**:`PaperOptionsBroker._upsert`(`src/quant/broker/paper_options.py:492-496`)带着
+  **逐字同形**的缺陷,且后果更重 —— `_margin_of` 只对 `qty < 0` 的腿求和、`market_price` 缺失时回落到
+  `avg_price`,而反手正是**制造空头腿**的动作,于是会**少留抵押品**并把强平线往外推。实测开多 10 @500 →
+  卖 15 @900 得到 `avg=500.0`(应为 900.0)。已立 **qs-9f45**(P1,`discovered-from:qs-7hjy`),
+  本 PR 刻意不碰 —— 那是 margined venue,行为改动需要独立评估。
+
+## 2026-08-10 · CN 公开取数口 + 删 14 处 layer-gate 规避 + 白名单 6→0(qs-e1nu.7,#665)
+
+- **修复(规避)**:`tests/data/test_layer_discipline.py` 的 raw-marker 扫描按**字符串常量**匹配,
+  于是 `_CN_ENV = "CN_" + "DATASET"` 把 `CN_DATASET` 拆成两个常量,谁都不命中——闸门变绿,
+  访问原样。全仓 **16 处**这么拆 env key,其中 **14 处**折出来的是 `RAW_MARKERS` 里的
+  `CN_DATASET`,才是真正规避了闸门(13 个 pod 文件的 `_CN_ENV` + `research/cn_industry_st_e2e.py`
+  的 `_CN_ROOT_ENV`);podH:100 / podK:100 的 `"FORNAX_" + "DATASET"` 也是拆的,但 `FORNAX_DATASET`
+  从来不在 `RAW_MARKERS` 里,**从来不是命中**——上一版这里写 16 是把两件事加在了一起。
+  **今天 14 处全为 0**(用同一把扫描器跑 `origin/main` 得 14,跑本分支得 0)。
+- **守卫加固**:`test_no_split_marker_evasion` 从「只折两段相加」改成**递归常量折叠**:任意深度
+  `+` 链、`join` / `%` / `.format` / f-string、`Path(a) / b` / `os.path.join` / `os.sep`、
+  `bytes.decode`、字面量切片、`chr`、以及**单次赋值的字面量名**(变量中转)。18 种绕法的命中表
+  **4/18 → 18/18**(旧版连 `"CN" + "_" + "DATASET"` 都漏——外层 `BinOp.left` 是 `BinOp` 而不是
+  `Constant`,整个节点被跳过)。同时加了正/负对照:`ASSEMBLY_FORMS` 十五种拼法必须全被抓,
+  `RUNTIME_EXPRESSIONS` 四种普通代码必须全不报。**它抓不到什么写在 docstring 里**——只在运行期
+  才存在的值(`os.environ["HOME"] + "/dataset"`、从数据文件读、base64)照样过;这道闸挡的是手滑
+  复发和懒得绕,不是有意规避。豁免集与常量扫描对齐(`src/quant/data/**` + `DATA_LAYER_TOOLS`),
+  否则数据层自己的诚实路径会被它报出来。
+- **新增**:`quant.data.cn_ashare` 的公开取数口——`cn_root()` / `cn_archive_root()`(env key 只在
+  这两处读)、`cn_index_components()` / `cn_pit_universe()`(PIT 成分长表与 date×code 掩码)、
+  `cn_index_close()`、`cn_iter_price_frames()` / `cn_price_frames()` / `cn_price_panels()` /
+  `cn_adjusted_close()`(`close*factor`、丢 `paused` 行、UTC 索引)、`cn_axis()` /
+  `cn_axis_shards()` / `cn_axis_available()`(mtss / billboard / locked_shares / call_auction /
+  margin / holder_num / fin_forecast / industry_pit / is_st / valuation / fin_indicator 十一条
+  参考轴,一张表代替十六处手写路径)。`cn_axis_shards` 保留 podJ 需要的**分片流式 + 列裁剪**:
+  call_auction 是 11 分片 1052 万行,一次性 concat 会把研究机打爆。`cn_mtss` / `cn_billboard` /
+  `cn_fin_forecast` 改为委托 `cn_axis`,不留第二份实现。
+- **变更**:20 个文件改走公开口(13 个 pod 文件 + 7 个 e2e 脚本)。原则是**只把路径解析和公共变换
+  搬走,pod 自己的那几行原样留下**——podI 的 `at_limit` /流动性中位数、podF2 的 money→amount→
+  volume 偏好、podB 的 `factor` 缺省与 volume/money 回退,都还在 pod 里,因为它们本来就不共用。
+- **收缩**:`LEGACY_RAW_READERS` **6 → 0**(空集)。那六个 e2e 脚本各自只有**一处** marker——
+  就是那行 archive-root 表达式;换成 `cn_root()` / `cn_archive_root()` 后解析到同一目录。
+  `cn_ashare_smoke_e2e` / `cn_factors_e2e` 顺带把 `daily/price`、`daily/valuation`、
+  `financials/indicator.parquet` 三条子路径也收进访问口,所以整个 `research/` 现在零手写 raw 路径。
+- **验证(数值不变是硬判据,不是形容词)**:
+  - `tests/probes/test_qs_e1nu_7.py`(32 条)把**每个旧 loader 的函数体逐字钉在测试里**,在带
+    停牌行、缺 `money` 列、缺整份 parquet、多指数成分重叠的合成 jqdata 树上与新访问口
+    `assert_frame_equal(check_exact=True)`。「逐字」是可核的:AST 归一化(去 docstring、模块全局
+    换参数名、丢 `print`)后,13 个 `legacy_*` 里 **12 个与 `origin/main` 上 17 个 pod 函数逐一
+    相等**(`legacy_pit_universe_single` 一个人对上 podF/podF2/podI/podJ/podL 五份);第 13 个
+    (smoke e2e)多**一处已声明的偏离**——把 `print` 消费掉的 `fac_lo`/`fac_hi` 改成返回值,写在
+    它自己的 docstring 里。**上一版有一处未披露的删改**:`legacy_pit_universe_union` 少了 podD 的
+    `comp["code"].map(_norm_code)`。现已加回,并且「它在成分文件上是恒等」不再是注释而是断言
+    (`test_pod_d_norm_code_is_the_identity_on_component_files`,真档案上的计数进收据)。
+  - 新钉五处上一版漏掉的:**podB 的长表**(`cn_index_components` vs `_load_components`,断言行数
+    ——`pivot_table` 会把重复行折成同值,去重只在长表行数上可见,所以第 113 行那句
+    "the union must de-duplicate" 之前是空头支票);**podK 的取数规则**(见下);**流式缝**
+    (`cn_iter_price_frames` 拉一次只读一个文件,数 `read_parquet` 调用次数);**smoke e2e 的
+    factor 区间**(本轮唯一动了算术、不只是 I/O 的改写);**「有 parquet 但缺必需列」**(旧
+    fixture 只有「整份文件都没有」和「缺可选列 money」两种,必需列缺席这条契约从没被验过)。
+  - 变异测试:删去重 / 丢 `dtype=float` / 脏值改成 coerce / 让迭代器变 eager / 把折叠退回两段 /
+    去掉字面量环境 / 丢掉 `fields` 面板 / `need` 忘掉 adjust 列 / 让成分码变裸码——**9 条改坏
+    9 条被杀**。头两条在上一版是存活的;`need` 那条在补「有 parquet 但缺必需列」的档案之前也
+    存活,说明那个形状原来根本没被验过。
+  - fornax 真实档案(5511 只 / 2005-2026)上重跑等价性:**验证脚本本身进仓**
+    (`research/qs_e1nu7_fornax_equivalence.py`),它一边放 `main` 上的 loader 原文、一边**导入
+    本分支 pod 模块真身**来调,比的是交付代码路径与替换它的代码路径,而不是数据层的两种复述。
+    收据 `research/logs/qs_e1nu7_fornax_equivalence.json`:**16 条全 equal**,并带 provenance
+    (时间 / host=fornax / python 3.12.13 / pandas 2.3.3 / numpy 2.4.6 / pyarrow 24.0.0 /
+    archive root)与**八个被认证文件的 sha256**——自报的 commit 没法核,内容哈希可以。
+    (顺带:第一次跑出来的收据把 commit 写成了 `bb0e2b80 "ignore nested framework repo quant/"`
+    ——纯目录部署没有 `.git`,`git` 一路往上找到了别人的仓;已改成只在 toplevel 就是本仓时才信
+    git,否则退回 env 并在 `commit_source` 里讲明。)
+    关键数字:podB 长表 332,886 行(去重前 345,560,**去重真的动了 12,674 行**)/ 3557 码;
+    `_norm_code` 在 3557 个成分码上**恒等**(0 例外);podD (close, money) 双 [5215, 2006],
+    列普查 `money_and_factor=2006, money_no_factor=0`——**「有 money 没 factor」在真档案上是 0
+    个**,所以列判据那次合并确实动不了任何名字;podI zz1000 [2831, 2781] / nan 5,138,308 /
+    at_limit 194,884、hs300 [5138, 939] / nan 3,326,664 / at_limit 81,726(与旧收据逐位相同);
+    podJ 2782 份帧 0 处不等、七张面板 [5215, 2782];call_auction 11 分片 10,523,038 行;
+    000300 收盘 `close_dtype=float64`、`n_non_numeric=0`,所以 podK 的 coerce 与新口的 raise
+    在它跑过的每一个字节上同值。上一版收据是 PR 首个 commit 时代的产物,此后
+    `cn_adjusted_close` 从两次调用合并成一次(turnover 那路的列判据从 `{date,paused,money}` 变成
+    `{date,paused,close,factor}`),它认证的正是那对面板,所以那张收据已经不作数。
+- **内存(更正上一版的说法)**:上一版写「要并排持有帧的调用方(podB/podI/podJ/podF2)显式调
+  `cn_price_frames` 自己付这个代价」——**只有 podJ 在 `main` 上本来就并排持有**;podB /
+  podI / podF2 / `cn_ashare_smoke_e2e` / `lot_feasibility` 在 `main` 上都是**一次一份**,是本 PR
+  把它们改成了 O(n) 帧全列(podI 的 zz1000 是 2781 只 × ~2831 行 × 十几列,按模块自己的估法
+  ~1GB,而且跑在**借来的**机器上)。现已把流式缝 `cn_iter_price_frames` 暴露出来,这五处回到
+  一次一份;`cn_ashare_smoke_e2e` 改成一趟 `cn_price_panels(fields=("factor",))` 同时拿到面板和
+  factor 区间。podJ 保留 `cn_price_frames`——它的 `_price_panels(frames)` 真的需要并排,而且它
+  在 `main` 上就是这样。
+- **行为变更(不是等价替换,单独记)**:
+  - `research/alpha_zoo_e2e.py` 原本是 `Path(os.path.expanduser("~/dataset"))`——**硬编码、不看
+    env**;现在是 `cn_archive_root()`——**读 `FORNAX_DATASET`**。实测 `FORNAX_DATASET=/mnt/other`
+    时 main 仍解析 `~/dataset/stock_data/us`、本分支变 `/mnt/other/stock_data/us`。语义从「硬编码」
+    变成「env 可覆盖」,这是改进,但它不属于「一行根路径替换、逐字节等价」那一类。
+  - `cn_index_close()` 沿用 podH 的 `to_numpy(dtype=float)`:close 有脏值时**抛异常**;podK 原来
+    是 `pd.to_numeric(errors="coerce")`(脏值→NaN)。对指数点位来说抛出是对的(NaN 会一路漏进
+    beta),但对 podK 是行为变更,已钉在探针里,并在收据里记了真档案的 `close_dtype` 与
+    `n_non_numeric`。
+  - `cn_root()` 展开字面量 `~`(podK 原本就手工展开)。单向的「静默无数据 → 有数据」,改不动任何
+    已交付数字。
+- **已知边界**:pod 的 `results_synthetic.json` 与今天重跑的数字对不上,这是**本票之前**就有的
+  漂移(`origin/main` 与本分支重跑得到完全相同的数字,而两者都与 committed 不同)——已单独立票
+  **qs-qrrd**,不在本 PR 处理。`RAW_MARKERS` 只有五个串,全仓另有 19 处 `os.environ` 里的
+  `*DATASET|ARCHIVE|_ROOT|_DIR|_PATH`(`QUANT_CN_EXT_DIR` / `FINRA_ROOT` / `QUANT_FOREX_DIR` /
+  `FX_ARCHIVE` / `INSIDER_ROOT` …)不在词表里——既有问题,不在本票。
+
+## 2026-08-09 · cli.py 从神接口拆成加载器 + 每包 commands.py::register(qs-e1nu.11,#668)
+
+- **变更**:`quant/cli.py` 从 **2085 行 / 38 条顶层入口 / 51 个 `quant.*` 模块扇出 / 全历史
+  47 个 commit 改过它(其中最近 400 个 commit 里 16 次)**,缩到一个 93 行的加载器,它
+  **不知道任何一条命令的名字**。命令搬进
+  各自包的 `commands.py::register(cli)`(data / backtest / execution / experiment /
+  factortiming / papertrack / reports / review / scheduler / scout 十个包),形状照抄
+  `quant.web.app` 的 `include_router`:`COMMAND_MODULES` 一包一行,没有扫盘、没有 entry
+  point、没有导入顺序玄学。九域解耦审计的结论是「耦合不在依赖图里,在神接口」——没人错误
+  import `cli.py`,问题是**每个包长新功能都得回来改它**。这条边现在断了。
+- **变更**:`quant/reports.py` → `quant/reports/__init__.py`(`git mv`,内容一字未动),为了给
+  `reports/commands.py` 腾位置。**落位由「契约」和「约定」共同决定,说清哪条管哪段**:契约
+  真的排除了一个选项——`factor-report` 要够到 `experiment.capacity` 与 `reports.ensemble_lab`,
+  两者都 import `quant.risk`,所以放 `quant.risk` 会闭出 `.importlinter` acyclic-siblings 禁止
+  的环(实测 **8 kept / 1 broken**);但契约并没有唯一确定 `quant.reports`——另建一个薄包
+  (如 `quant.clishell`)也是 **9 kept / 0 broken**。真正把命令按到 `reports` 的是**「命令住在
+  拥有它的包里」这条约定**,不是 lint 规则。同理 `replay-decisions` / `shadow-diff` 落
+  `papertrack`,`parse_date` / `load_us_stock_panels` 落 `quant.data.commands`(三个消费方
+  experiment / papertrack / reports 都已经依赖 data)。鉴于 git 把这次移动认成
+  **100% 纯 rename、0 行内容改动**,保留它是明显正确的;这里改的只是措辞。
+  `uv run lint-imports` 前后同为 **9 kept / 0 broken**,`.importlinter` 文件本身一字未动
+  (`git diff 5708c07e..HEAD -- .importlinter` 为空),shrink-only 棘轮完好。
+- **新增**:`tests/cli/golden/cli_help.txt` —— 全 44 屏 `--help` 金样(root + 36 命令 + 2 组 +
+  5 条子命令),固定终端宽度与 `info_name` 链渲染,digest 二次上锁。**搬运本身没有一次
+  regold**:金样先立、后搬码,搬完逐字节不变——这就是「纯搬运」唯一诚实的定义。
+  唯一一次 regold **不是搬运引入的**:开着这个分支期间 #666(qs-e1nu.31)合进 main,改写了
+  `macro` / `macro-ingest` 两条 `--root` 的 help 文本(相对路径改为锚仓根),这是真实的用户
+  可见变更,金样必须跟上。**「仍是纯搬运」是核出来的不是声称的**:把 main **自己的**
+  post-#666 `cli.py` 当独立模块、用金样自己的 walker 渲染 → sha256
+  `7a61342fc3e9bd51db…`,与本分支(加载器 + 各包 `commands.py`)渲染出来的**逐字节相同**;
+  金样 diff 也只有 **7 insertions / 2 deletions**,全在那两条 help 上,44 屏 / 38 顶层入口不变。
+- **新增**:两条验收探针,各带阳性对照。`tests/cli/test_cli_is_a_loader.py` 用 AST 断言加载器
+  **不说任何命令名、不定义任何命令、不 import 任何 `quant` 模块**(精确 token 比对,不是子串
+  ——子串会把 `show_default` 报成 `show`),并真的从包侧注册一条玩具命令跑通;
+  `tests/cli/test_cli_import_is_cheap.py` 在**干净子进程**里断言 `import quant.cli` 不再拉
+  duckdb / macro 源,`quant.*` 只剩 `quant` 与 `quant.cli` 两个。六次变异注入(改 help 文案 /
+  删一条注册 / 在加载器里写命令名 / 在加载器里定义命令 / 加载器顶层 import 数据面 /
+  改成 eager 注册)**全部被抓红**;复审又加了第七条(docsgov 退回只扫 `cli.py`),也红。
+- **代价如实披露:import 便宜了,dispatch 变贵了**。省的那一侧很大且是真的——本机干净子进程
+  实测 `import quant.cli` **202** 个模块 vs 旧 `cli.py` **1089**,少 **887** 个(绝对值随装了
+  什么依赖漂移,**delta 才是稳定量**,所以测试里的断言写成比值而不是绝对数)。受益方是**只
+  import 不 dispatch** 的进程:web、以及一堆为了拿 `cli` 对象建 `CliRunner` 的测试。
+  但**真跑一条命令变贵了约 2.4 倍**:`quant --help` 从 1090 模块 / 0.42s 变成 1904 模块 /
+  1.00s(best of 3,干净子进程;`quant symbols` 同量级)。根因是结构性的,不是疏忽:
+  `_register_all()` 在 click 第一次发问时就 import 全部十个包,而重的**不是 `commands.py`
+  自己,是父包的 `__init__.py`**——单独 `import quant.papertrack` 就 1721 个模块、
+  `quant.reports` 1690、`quant.experiment` 1677,而各自的 `commands.py` 只再加约 28 个。
+  AC2 禁止加载器知道哪个包拥有哪个命令名,所以注册只能全有或全无。
+- **新增**:`test_every_commands_module_is_listed` —— 把注册表的反方向也焊死。原来只有正向
+  (`COMMAND_MODULES` 里每一条都必须真注册)。反向缺口是**静默**的:某个包长出
+  `commands.py` 却忘了加那一行,命令就直接死掉(`get_command` 返回 `None`、`--help` 不列),
+  而 `docsgov.refs.cli_commands_from_ast` 用 `rglob("commands.py")` 找命令、**不与
+  `COMMAND_MODULES` 对账**,于是它会把这条根本没注册的命令算成已注册,docs 里写
+  `` `quant some-dead-cmd` `` 还能过闸。实测该场景下加载器的十条断言 + 金样 **16 passed
+  全绿**,docsgov 报 45 个名字(正常 44)而 CLI `get_command` 返回 `None`。今天磁盘集合与
+  `COMMAND_MODULES` 集合相等(10 == 10),所以这是**守卫缺口而非活 bug**;新测试负责让它
+  保持相等,并带一条指向假包树的阳性对照证明这个扫描真会红。
+- **修复(第三处「代码搬了、闸没跟上」,复审也没抓到)**:`.github/workflows/frontend.yml` 的
+  触发路径里写着 `src/quant/reports.py`——本 PR 把它 rename 成了 `reports/__init__.py`,于是
+  这条过滤器**匹配不到任何文件**,前端「OpenAPI → TS 类型契约无漂移」那道闸从此对
+  `quant.reports` 的改动静默失效(web 层有 5 处 `from quant.reports import ...`,它的返回
+  形状直接进 OpenAPI schema)。最有力的证据就是这个 PR 自己:合完 main 后它**确实改了**
+  `src/quant/reports/__init__.py`,而 frontend job 不会被触发。改成 `src/quant/reports/**`。
+- **修复**:两处「代码搬了、闸没跟上」。`quant.docsgov.refs.cli_commands_from_ast` 只读
+  `src/quant/cli.py`,搬完只剩 1 个名字,docs 里每一处 `quant <cmd>` 反引号都会被判成
+  「不是注册的子命令」——**不修的话闸会大声变红**(不是绿着什么都不守;真正「绿着什么都不
+  守」的是上一条那个反方向的缺口)。现在扫加载器 + 每个包的 `commands.py`,44 个名字;
+  `tests/probes/test_qs_zadr.py` 的路径同样更新,否则它会因为「函数不在那个文件里」抛断言
+  而**红得理由不对**(它自己的 docstring 警告过的 qs-ge8a 失效模式),主张一行未动、仍 XFAIL。
+- **合并 main 时解掉一个语义冲突**:#662(qs-e1nu.23)在 `cli.py` 的 `scoreboard_cmd` 里把
+  `load_ledger(Path(ledger))` 改成了 `load_ledger(..., tolerate_unreadable=True)`,而本 PR
+  把整个函数搬到了 `experiment/commands.py`。git 给的「取删除」能解掉文本、却会**静默回退**
+  #662 的行为(`quant scoreboard` 重新会被一个坏文件打死)。正确解法是把那个关键字连同它的
+  理由注释一起**移植到 `experiment/commands.py:113`**。两边都没有测试能抓住错误解法(main
+  的两条 CLI 级 scoreboard 测试喂的都是可读 ledger),所以补了
+  `test_scoreboard_degrades_past_an_unreadable_file` + 阳性对照:移植前实测红
+  (`assert 1 == 0`,`InvalidInputException: No magic bytes found at end of file`),移植后绿。
+- **同一个陷阱的第二次(#666)**:`main` 随后又走一步,#666(qs-e1nu.31)改了 `cli.py` 里
+  `macro` / `macro-ingest` 的 `--root` help。同样地,「取删除」会**静默丢掉**这两条用户可见
+  说明,所以照样移植到 `data/commands.py`(两条都保住「相对路径锚仓根」,`macro-ingest` 那条
+  额外保住「它是**写**路径,`--root scratch` 会往仓里写且不被 gitignore」)。**这一次金样
+  应当变**,验证方式见上。**结论**:`cli.py` 从「每个包长功能都得回来改它」变成加载器之后,
+  它仍会因为**别的 PR 改命令**而与本分支冲突——但冲突的解法从此永远是
+  「移植到命令的新家」,而不是二选一。
+- **核过但不是缺口**:`config/docsgov-impact.json` 里 `src/quant/cli.py → getting-started /
+  capabilities` 那条映射,在 cli.py 变成加载器后确实几乎不再被命令改动触发——但本 PR 已经在
+  `a03fa409` 补了 `src/quant/*/commands.py` 的同款规则(**保留**旧规则而非替换:加载器变了
+  ——比如 `COMMAND_MODULES` 多一行=多一族命令——也确实该看文档)。实测该规则用
+  `fnmatch`(其 `*` **跨** `/`),十个 `commands.py` 全部命中,连假想的嵌套
+  `src/quant/data/macro/commands.py` 也命中。**所以这不是第四个实例,无需改动。**
+- **刻意没做**:`factor-report` 与 `reports.factor_lab` 的「同数据两把尺」(`market_exposures`
+  vs `style_exposures`)未收敛,`ExposureSpec` 与 web 侧 20 处 cast 未动——那是行为改动,
+  混进这个纯搬运 PR 会让复审无法区分搬了什么和改了什么。已切出 **qs-e1nu.37**。
+  `cli.py:266` 的过期 `--ledger research/ledger` 默认值与 `cli.py:827` 的错 help 文本
+  **逐字节原样搬走**:它们属于 qs-e1nu.9,在这里顺手修会夺走那张票的红探针。
+- **残留(已知、未修,不假装修了)**:
+  1. **dispatch 的 2.4x / 1904 vs 1090 模块是设计固有的**(见上)。优化路径清楚但需要另一张票:
+     每包一份轻量 `COMMAND_NAMES` 索引(轻到不 import 包本体就能读),让 `get_command` 只
+     import 命中的那一个包而不是十个。它有自己的验收标准,不该混进这次纯搬运。
+  2. **新包仍需改 `cli.py` 一行**(已在 `test_cli_is_a_loader.py` 的标题与首段写准)。这是
+     「显式注册」换来「参与者一屏可读」的定价,不是遗漏。
+  3. **`tests/review/test_review_module.py` 用 `glob` 而非 `rglob`**,子包能逃逸:复审实测建
+     `src/quant/review/_mutantpkg/__init__.py`(import adapter + click)后仍 **4 passed 存活**。
+     `quant.review` 今天是扁平的,且 glob-only 是**从旧的两条测试继承**来的、不是本 PR 引入,
+     所以低危;但新测试 docstring 里「包内没有任何别的模块 import 它」这句的作用域确实被
+     `glob` 限窄了。
+  4. **加载器里按模块路径(而非命令名)做 per-package 特判**不会被十条断言抓住,只有
+     `MAX_LOADER_LINES=150` 兜底。属于设计取舍。
+
+## 2026-08-09 · 宏观仓的相对根让每个 Sharpe 跟着 cwd 走(qs-e1nu.31,#666)
+
+- **修复**:`short_rate_series` 建的是 `MacroStore(root="market_data/macro")` —— **相对路径**,
+  按进程 cwd 解析,而 `MacroStore.__init__` 会把它 mkdir 出来,`load_macro` 随后发现是空仓就
+  **从 vendor 取**。它是 `run_experiment`(`harness.py:640`)的融资费率来源,所以**从仓根以外
+  的任何目录跑批 = 静默联网 + 判决数字漂移 + 在别人目录里建树**。qs-e1nu.14(#660)用真 vendor
+  实测:从 `/tmp` 跑创建了 `/tmp/market_data/macro/UST3M.csv`(114KB),融资费均值
+  `0.005739 → 0.000555`,每条 Sharpe 跟着动。(**这个 0.005739 量在一条 2010-2019 的 B-day
+  日历索引上**,2607 天;baseline golden 钉的 `financing/mean_rate_over_panel` 走的是面板自己的
+  2516 个交易日,值 `0.005734`。同一条 UST3M、两条索引,差 5.4e-06,引用时要带索引。)
+  修后实测:baseline golden 三个 case(`low_vol_long` / `momentum_12_1_ls` / `high_52w_long`)
+  从仓根与从临时目录跑,verdict / Sharpe / financing_rate **逐位相同**且与 #660 的 GOLDEN 钉
+  一致,vendor 调用数 0/0,临时目录未被污染。
+- **变更**:`MacroStore` 的相对 `root` 现在锚在 `PROJECT_ROOT`(AST 计数:仓内 18 个**字面**
+  调用点都写着 `"market_data/macro"`,它们说的都是「committed 那个仓」;绝对字面调用点 0 个);
+  绝对路径照旧。注意还有 43 个调用点的 root 是**变量**而非字面量 —— `quant macro` /
+  `quant macro-ingest` / `scripts/seed_macro_data.py` 的三个 `--root` 默认值就在这一类里,
+  grep 字面量看不见它们(所以第三个默认值第一轮被漏掉了)。建仓对象**不再 mkdir** —— 目录推迟到
+  写路径(`write` / `record_fetch`)才建,只读调用方(web dataset 列表、offline 的短端利率)不会
+  因为「问一句有没有」就在别人的树里留下空目录。
+- **`PROJECT_ROOT` 不是无条件 cwd 无关的**:`quant.config._resolve_project_root` 在 pip 安装态
+  (`parents[2]` 找不到仓标记)会回落到 `Path.cwd()`。那种宿主上换 cwd 依然拿到空仓 —— 但读已经是
+  offline,于是退成 `default` 4% 兜底、标签也如实说 `default`,而不是顶着 `ust3m` 静默重取。
+  锚定杀掉的是源码 checkout 里的 footgun,offline 杀掉的是它**静默**的那一半(全宿主)。
+- **新增**:`load_macro` / `macro_panel` 的 `offline=` —— 只服务仓里已有的,不建 source、
+  不取 gap、也**不记 fetch envelope**(记了会把没取过的窗口标成已覆盖)。判决路径要的就是
+  这个模式:一个「可能被 vendor 应答、也可能没有」的数字不可复现。同时给
+  `short_rate_series` 加 `store=` / `allow_network=`,默认 offline。
+- **变更**:`source` 标签在 `short_rate_series` 这一层能区分缓存与网络。此前无论缓存命中还是
+  联网重取都返回 `"ust3m"`(它标的是哪条**序列**应答,不是从哪个**仓**读),
+  `assert source == "ust3m"` 这类守卫在重取时照样绿 —— #660 只能靠「数字动了而标签没动」反推。
+  vendor 应答现在标 `"ust3m:network"`,且只有显式 `allow_network=True` 才可能发生。
+  **`allow_network=` 没有生产调用方**,它存在是为了让缓存臂有个可对照的网络臂(否则「能区分」
+  是句不可测的话);对 committed 仓它还是**惰性**的 —— 该仓记的 fetch envelope 是
+  1970-01-01..2037-02-27,仓里任何调用方建得出的索引都落在里面,`_gaps` 恒空 ⇒ 即使传
+  `allow_network=True` 也不会真取,标签仍是 `ust3m`。只有 envelope 盖不住窗口的仓(实践中=手工
+  造的空仓)才走得到 `ust3m:network`。
+- **文档**:`quant macro` / `quant macro-ingest` / `scripts/seed_macro_data.py` 三处 `--root` 的
+  help 补上「相对路径锚在**仓根**而非 cwd」——语义变了,help 原文(`Macro CSV store root`)不变
+  就等于没说。后两者是**写**路径(`load_macro` → `store.write` / `record_fetch`),故额外点名
+  `--root scratch` 会往 `<repo>/scratch` 写。**故意不把 `scratch/` 加进 `.gitignore`**:根
+  `.gitignore` 现在只有 `notebooks/_scratch/` 与 `/SCRATCH.md`,加一条等于默许往仓里写并把它藏起来;
+  留着不忽略,`git status` 会当场喊出来,这正是想要的显眼。
+- **新增**:`tests/probes/test_qs_e1nu_31.py`(ADR-0012)—— 六条主张 + 四条阳性对照,零联网
+  (vendor 缝换计数桩 + socket 守卫,「零联网」是数出来的不是承诺的)。红态提交 `dbb3a9cb` 当时
+  是五条主张 + 四条对照;`test_run_experiment_is_cwd_invariant_and_offline`(端到端那条)是绿态
+  补的,它对 main 的 src 同样红。红态实测:11 红 / 25 绿 → 修后 36 全绿(同一 scope)。另有
+  `tests/macro/` 的契约测试(相对根锚定 / 建仓不碰盘 / offline 三态)。
+- **已知未修**:`run_experiment` 把这个标签**丢掉**(`harness.py:640` 的
+  `_rate, _ = short_rate_series(...)`),ledger 的 `financing_source` 一律记 `"explicit"`,分不出
+  「真曲线」与「4% 兜底」。更强的事实:`financing_charge()` 是 `FinancingCharge` 的唯一构造点,
+  只硬编码产出 `"self-financing"` / `"default"` / `"explicit"` 三个值 ⇒ `FinancingCharge.source`
+  类型注释里那个 `"ust3m"` **全仓不可达**。所以验收判据第二条只在 `short_rate_series` 这条缝上
+  达成,**尚未接到 verdict/ledger 路径** —— 另立 qs-e1nu.33,因为接通它要 regold
+  `test_baseline_golden.py` 的三个 `financing_source` 钉,改 golden 钉的语义该带自己的 regold
+  证据单独走一条 PR。
+- **未在本 PR 修的同族问题**(均已立票,非本 PR 引入):qs-i8p3 —— `rates.py:91` 的 `.ffill()`
+  把最后一个已知值推满窗口,于是**尾部截断是静默的**:`covered` 仍算 1.0、标签仍是干净的
+  `ust3m`。本轮独立复现(committed 仓拷到 tmp 后按季逐点截尾,同一条 IDX,零联网):16 个截点
+  全部 `covered=1.0` / `source='ust3m'`,而均值落在 `0.000344`~`0.001745`,对诚实值 `0.005739`
+  是 3~17 倍的漂移 —— 标签一动不动。(票里记的 `0.000458` 对应复审当时那个截点,截点日期未记录,
+  故此处引自己复现的区间。)缺失 / 损坏 / 空仓 / 头部缺口都诚实标 `default` 或
+  `ust3m+default(50%)`,只有尾部这条腿哑。qs-z040 —— 同一个相对根 footgun 还有
+  `FactorReturnStore` / `SentimentStore` / `CsvBarStore` 三份,最后一个在 `research/` 有 33 个
+  相对调用点,而它是 **bar 仓**,换仓拿到的不是「没数据」而是「另一份数据」。
+
+## 2026-08-09 · 记分板投影诚实性:未申报的 arm 不再冒名榜首(qs-e1nu.23,[#662](https://github.com/ChiChasesCheese/Quant-Stroller/pull/662))
+
+qs-hbo7(#650)的诚实重判在**投影侧**留了三条尾巴。共同点是**日志是对的,读法是宽松的**——
+所以修的全是读模型,append-only 日志一行未动。按 ADR-0012 探针先行:先提交红版(4 条 strict
+xfail 全红 + 5 条阳性对照绿),再修,主张转绿后摘除 xfail 成为回归守卫。
+
+- **`arm` 空被 `fillna("strategy")` 静默追认成候选策略臂。** 把「不知道」读成「候选」是宽松方向,
+  而宽松正是一张存在意义就是让多重检验可见的表绝不许有的。代价可数:`quant scoreboard` 至今把
+  `top_overlay_rig` 的 **PASS 1.010** 排在整个 overlay 段第一 —— 那是 `research/top_overlay_e2e.py`
+  自己 docstring 里写着「an upper bound proving the rig, **never a result**」的 look-ahead oracle
+  行(重跑够不到它们:`n_trials_effective` 5/10 vs 同族 control 的 30-45,`benchmark_sharpe` 还停在
+  旧值)。现在 `arm` 空 = **未申报**,既不是 control 也不是候选。
+- **降级只落在两条窄判据上**,不是「一刀切掉整个 pre-arm 时代」(那会掏空 143 族里的 122 族,
+  一张没人读的表不是更严的表):(1) **该 family 已经会申报 arm 了** —— 兄弟行都申报了而它始终沉默,
+  那是陈旧不是 legacy(杀 `top_overlay_rig` 两行 oracle);(2) **stack 是 `overlay`** —— overlay 的判决
+  天生是比较性的(ΔSharpe vs 裸腿),一行不说自己站哪侧就撑不起这个主张(杀 `top_cn_issuance`:
+  六行 `arm` 全空,仅有的两个 PASS 是 `_base_voltarget` / `_guard_nearhigh`,而姊妹 family 里**完全
+  相同的 exp_id 后缀**被显式申报为 `arm="control"`)。`benchmark_sharpe` 分辨不了这件事——rig 给对照臂
+  也写 `benchmark=`。alpha 的判决是「vs 零」,是哪只臂不改变那个数字的含义,所以判据 (2) 停在 overlay。
+- **候选池为空的 family 留在榜上**,`n_runs` / `cum_trials` / `aliases` 一个字不动(诚实 N 绝不缩水),
+  但所有会陈述**结果**的列(`sharpe` / `verdict` / `blocked_by` / `dsr_prob` / `beats_control` /
+  `deployable` / `unreviewable`)按未申报呈现:`verdict` 读作 `UNDECLARED`,`sharpe` 空。`unreviewable`
+  也在里面 —— 它是**从被掩掉的那一行派生出来的 claim**(`True` 说「这个 PASS 复核不了」,`False` 更糟,
+  它在说「这一行没问题」),留着会让读者以为那一行仍有判决可谈。新增 `arm` 列(CLI / web / **文档站
+  `_SCOREBOARD_COLS`** 三面一致),读者一眼看得见榜首那一行到底是不是申报过的候选。
+- **三个投影全部改从候选池派生,不再各判各的。** `scoreboard` 之外还有两个面在自己挑「family 的最好
+  一行」,它们才是宽松被悄悄撤销的地方:
+  - `report.staged_alpha_report` 的阶段一/三直接筛 `ledger[verdict=="PASS"]`,于是被降级的行在**同一份
+    markdown** 里复活成「可部署 lead」——实测活账本 **14 条 PASS / 12 条 lead**,头条正是
+    `top_overlay_rig` **+1.01** 那条 oracle(还有 `macro_vol_target` ×3 与其别名 `mvt_mom` ×3 各占一个
+    lead 位),而阶段二的表里同一个 family 印着 `UNDECLARED`;两段走同一个 `ScoreboardResponse` /
+    同一个 Streamlit tab,自相矛盾会同屏出现。改读投影后:**4 族 PASS / 4 族 lead**,三个名字全部消失,
+    单位也从「条(run)」变成「族(canonical family)」,与阶段二表体同源。
+  - `alpha.catalog.join_ledger_status`(喂 `/api/reports/factor-catalog` 和文档站因子目录)对 `arm` 全盲。
+    **实测这不是潜在分歧而是活的**:同一份主账,目录报 **8 个 PASS** 对记分板的 4,并把 `top_overlay_rig`
+    以 **1.010** 挂在头条 —— 正是记分板刚停止呈现的那一行。候选判据现在由**调用方注入**
+    (`candidates=candidate_rows(ledger)`),而不是 import:`.importlinter` 的层序把 `quant.alpha` 排在
+    `quant.experiment` **之下**,这个模块够不到那条规则。有行但无候选的 family 报 `UNDECLARED`(不是
+    `untested` —— 搜索发生过,`n_runs` 照旧全数计),规则本身收口到 `ledger.candidate_rows`。
+    `catalog_table`(同模块的 deps-light 组合入口)一并透传候选池:它没有生产调用方,但它是公开、
+    有测试、且模块 docstring **曾指着它说**「web 端点原样提供这张表」的那一个 —— 而 web 端点其实
+    自己组合以便传候选池。一个没收窄的公开函数正是下一个接面把宽松那版拿回去的路;现在省略候选池
+    是调用点的**可见**选择。那句陈旧的 docstring 同时改掉。
+- **`load_ledger` 的并发读容错,收紧成「调用点显式 opt-in」。** ADR-0004 买的是无锁并行写,代价付在读侧:
+  三个脚本同时追加主账时 duckdb 抛过 `TProtocolException`(事后串行重读干净、无文件损坏)。**竞态靠重试
+  消解,这条对所有调用方一视同仁**,也就是生产那个症状的全部修复。真正需要选择的是「文件**持久**读不动」
+  时怎么办 —— 而那恰是计费路径最该拒绝的时刻:
+  - 默认 `tolerate_unreadable=False` = **抛**(main 的行为)。在修复前的那个 commit 上、用
+    `test_the_billing_path_refuses_to_charge_from_a_broken_ledger` 的同一个 fixture 实测:
+    `family_history` healthy 返回 `(40, 0.129)`,弄坏其中一个文件 → **`(30, 0.100)`,不抛异常,
+    只有一条 warning** —— 少收 25% 的多重检验 N,而这个被缩小的 N 会经 `finish_experiment` 永久写进
+    append-only 日志;修之后同一步抛 `duckdb.Error`。(此处早先写的 `0.153` 是另一次 ad-hoc 试验的
+    离散度,拿这个 fixture 复现不出来 —— 已改成能复现的数;载重的那个数 40→30 两次一致。)同理
+    `scripts/refresh_ledger_mirror.py`:它把读到的东西**写成**云端读的那份镜像,静默降级 = 提交一份被
+    截断的历史。
+  - 展示面显式 opt-in(`quant scoreboard` / web 三个 router / docs hook 两处 / Streamlit / desk report
+    card):一个坏字节不许让整页变白,而它们不给任何人计费。每个被丢掉的文件在 `LedgerReadDegraded`
+    警告里**点名**。
+  - 降级读改为「逐文件探明坏的 → 幸存者**一次**读回」,因为 `pd.concat` 会把 duckdb 的 `Int64` 上转成
+    `float64`(`realized_beta_eligible` `boolean`→`object`),那是一条没人测过的行为分叉。实测 478 文件
+    主账(3 次中位数):健康 glob 0.103s vs 降级两趟 0.517s,两条路径 `DataFrame.equals` 为 True、
+    dtype 零差异。
+  - 如实说明:`record()` 的临时文件是 `.{exp_id}.{pid}.tmp`,不匹配 `*.parquet`,所以生产那个异常不是读到
+    半写 parquet,而是 duckdb 对 churn 中目录做 listing 的竞态;测试用截断文件覆盖的是**同一条容错路径**,
+    不声称复现了那个异常。**留下的成本**:一个持久损坏的文件会让此后每一次容忍读都先付 3 次失败 glob +
+    100ms backoff —— 这是重试的代价,换的是竞态自愈;它意味着坏文件必须由人清掉,而不是被读侧养着。
+- **候选池收窄引入的一条新崩溃路径,两个投影都堵掉。** `idxmax` 现在跑在子集上,若某 family 的候选行
+  `sharpe` 全是 NA 而非候选行有真值,`idxmax` 返回 NaN、`df.loc[[nan]]` 抛 `KeyError`(并伴随 pandas
+  承诺将来改抛的 `FutureWarning`)。经 harness 不可达(`test_ledger_sharpe_is_finite` 是硬闸),但
+  `union_by_name` 会把缺 `sharpe` 列的旧 parquet 读成 NULL。现在退回该候选池的第一行当元数据载体
+  —— 仍然绝不去借非候选行的分数。
+  **`join_ledger_status` 有完全相同的一行**(`pool.groupby("family")["sharpe"].idxmax()`),而它的
+  `pool` 正是本票刚刚收窄的那个,所以同一个缺陷同一次被引入了两处;只修记分板那处等于把 bug 从一页
+  挪到另一页,何况这条路上的 `KeyError` 会把整个 `/api/reports/factor-catalog` 打成 500(不是只掉一族)。
+  两处各有测试,`_best_per_family` 与 `_headline_index` 是同一条规则的两侧。
+
+**动投影不动日志(ADR-0004)**:append-only 日志一行未改,`UNDECLARED` 永不写回 parquet,
+`family_history` / `_cumulative_trials` 一个字未动 —— 被降级的行照旧全额计费,搜索真的发生过,
+免它的费才是宽松方向。主账里那两行 oracle 的**物理**去留(retire vs 留档标注)是 owner 对日志的决策,
+不在本票;投影只负责不呈现。
+
+**验证**(同一份数据,origin/main 投影 vs 本票投影):canonical 主账 478 行 / 143 族,
+**PASS 7 → 4**(消失的三行:`top_overlay_rig` 1.010 oracle、`top_cn_issuance` 0.494 对照臂、
+`macro_vol_target` 0.785),family 数 143 → 143 一族不少;**`sum(cum_trials)` 13758 → 13758、
+`sum(n_runs)` 478 → 478 逐位不变,且 143 个 family 的 `family_history()` 返回值与 origin/main
+逐元素相同**(每次改动后重跑)。榜首位移仅 1 例且判决不变(`xs_momentum` 0.531 → 0.287,
+两端都是 REJECT)。overlay 段新的第一名是申报过的 `vrp_multihorizon_realvol` 0.987 REJECT。
+staged 报告 **14 条 PASS / 12 条 lead → 4 族 PASS / 4 族 lead**;因子目录 **8 PASS → 4 PASS**。
+git 镜像 `research/ledger_snapshot.parquet` 上 PASS 7 → 3(它比主账旧,三个 `top_*` 姊妹族的 arm
+申报还没同步进镜像)。全量 `uv run pytest` 绿,`mypy src` 无 issue。
+
+**明知未做,记在这里**:
+
+- `arm=""`(空字符串,不是 NULL)`notna()` 为真,于是被当成「已申报但不是 strategy」而降级,却渲染成
+  空白而不是 `undeclared`。经 harness 不可达(`run_experiment` 的校验会抛),但 `record()` 不做校验。
+- `best["stack"].map(list(STACKS).index)` 在 `stack=""` 时抛 `ValueError: '' is not in list`。main 上
+  同样存在,与本票无关,不在本次范围。
+- 主账里那两行 oracle 的**物理**去留(retire vs 留档标注)是 owner 对日志的决策,不在本票;投影只负责
+  不呈现。
+
+## 2026-08-09 · EODHD 凭据泄漏的四条残余:异常链根治 + 第四模块设防 + 正则引号(qs-e1nu.18)
+
+qs-wm55(#637)的 re-review 留下 N1-N4,四条都有最小复现,四条在 #637/#642 之后**全部仍活**
+(本票开工时逐条复跑确认,不是照抄评审)。#637 关掉的是**顶层消息**;这四条是同一个泄漏面上
+它没够到的部分。
+
+- **N1[MED] 异常链**:`requests` 的传输失败不是一个异常,是**一串**。`HTTPAdapter.send` 在
+  `except MaxRetryError as e:` **内部** `raise ConnectionError(e)` 且不带 `from` —— 于是带
+  `api_token=<key>` 的 URL 住在 `__context__` 挂着的 urllib3 原件里,就地改顶层 `args` 永远够不到。
+  新增 `quant.config.redact_exception_chain()`:走 `__cause__` **和** `__context__`(两者可指向
+  不同异常,可达集是图不是链,带 id-set),逐个脱敏。接进 `data/provision.py` 与
+  `sources/eodhd_eod_src.py` 两处。**这条泄的是活 key** —— 传输失败在 key 还有效时就会发生。
+- **N1 的另一半,以及为什么不是 SecretStr**:裁决前先量。对真 requests+urllib3 失败(连一个关着的
+  本地端口,适配器路径,`--tb=long`)实测,pytest 渲染里 key 出现 **12 次**;其中**只有 1 次**
+  在异常消息里(`__context__` 那一跳 —— 顶层那次 #637 已经关掉),**11 次是帧实参**
+  (urllib3 的 `url=`、requests 的 `params=`/`kwargs=`、以及 literal 的 HTTP 请求字节)。
+  链式脱敏把 12 → 11。裸 `requests.get`(绕开所有适配器)是 13 → 加上报告 hook 后 0。
+  **`SecretStr` 一次也关不掉**:`requests` 必须拿到明文
+  才能鉴权,`params` 里注定是明文,URL 里注定内嵌它 —— SecretStr 关的是 `repr(settings())` /
+  pydantic `ValidationError` 那条**另外**的向量(那正是 qs-08h7 note 给它的范围)。
+  所以本票走链式脱敏,**不**顺手做 SecretStr;若 qs-08h7 将来要做,爆炸半径是 7 个读取点
+  (`config.py:82`、`scheduler/flows/daily.py`、三个 EODHD 源、`provision.py`)+ 4 个测试 + 2 个
+  research 脚本,仓内现有 `SecretStr` 用法为 0。
+- **剩下那 11 次**由第二层关掉:`tests/conftest.py` 的 `pytest_runtest_makereport` wrapper 在
+  **渲染出来的报告文本**上再脱敏一次。刻意只作用于 pytest —— CPython 自己的 traceback 打印器
+  渲染源码行但**不**渲染帧实参,所以脚本里逃出去的异常没有这条向量,pytest(以及
+  `--showlocals`、IDE 调试器)才有。只在文本真的变了时才改写,普通失败保留 pytest 的富对象
+  (把每份报告拍平成字符串是整套失败诊断的实打实降级),并附一行说明,免得谁的测试主题本来就是
+  token 值时对着被编辑过的 diff 猜。
+  **据实说清覆盖面**:结构性根治是把凭据移出 query string(需要 vendor 支持 header 鉴权),
+  这不在本仓可及范围内;本票关掉的是「凭据进入人会读到的文本」这条路,不是「凭据不在内存里」。
+- **N2[LOW-MED] 第四个持凭据模块**:`macro/sources/eodhd_indicator_src.py:72` 的 `requests.get`
+  (params 含 `api_token`)**没有 try**,传输异常原样带着 query string 逃逸。另外三个 EODHD 模块
+  自 qs-wm55 起都设了防,这个漏了。现在包 try → 脱敏整链 → 抛 `MacroAccessError` 保住该模块
+  「每个失败都点名 endpoint」的契约,`from exc` 保住(已脱敏的)传输细节。
+- **N3[LOW] 正则的引号盲区**:值字符类 `[^&\s"'<>]+` 把引号排除掉,又只认 `=` 分隔 ⇒
+  `eodhd_api_key='SECRET'`(**pydantic 真 repr 的形态**)与 JSON / dict 形态**一个字符都不匹配**,
+  整条原样透出。改成五个捕获组(标识符 / 分隔符 / 开引号 / 值 / 闭引号),分隔符与引号原样保留
+  ⇒ 脱敏后的行仍读得出它本来是 JSON 还是 repr。分隔符收紧成两形(见下面的 F2)。
+  值段保持 `+` 而非 `*`:`eodhd_api_key=''` 因此**原样保留**,不会被打扮成 `'***'` ——
+  「没配」和「配了是秘密」是两种诊断,只有后者值得藏。
+- **N3 的另一半在测试里**:`tests/core/test_config.py::test_a_prefixed_identifier_is_covered` 的
+  docstring 声称覆盖「config repr」,喂的却是 `Settings(EODHD_API_KEY=s3cr3t-live, …)`
+  —— 大写 + 无引号,**真 repr 永远不会产出这个形态**。假信心:它承诺的那个形态,当时正好是
+  唯一漏的那个。docstring 收窄成它真正测的东西(env dump),真 repr 形态改由探针从
+  `repr(Settings(...))` **取材**断言,再也无法与 pydantic 的实际输出漂移。
+- **N4[LOW] 记录性**:`requests.RequestException` 继承 `OSError`,而 `OSError` 用 **>=2 个位置参**
+  构造时把前两个缓存进 `errno`/`strerror`,`__str__` 读的是**那两个属性**不是 `args` ⇒
+  「改 args 来脱敏」这个惯用法**一声不响地什么都没做**。`requests` 今天恒用单个位置参构造,
+  **没有活的泄漏路径**,所以不硬造一条:探针钉住机制本身,`redact_exception_chain` 顺带把
+  `errno`/`strerror`/`filename`/`filename2`(为 str 时)一并重建。只重建这四个、不遍历所有字符串
+  属性:vendor 异常的 `url`/`request` 是重试逻辑要用的,悄悄改写它会把一个泄密 bug 变成行为 bug。
+  **复审点出的一处不对称,如实记录**:同一个函数**确实**把链上每个异常(包括 urllib3 / requests
+  这些我们不拥有的)的 `args` 里的非 str 成员 `str()` 化了 —— 那和它拒绝改写 `url`/`request` 时
+  援引的顾虑是同一类附带损伤。取舍理由:`args` 里塞异常对象正是 #637 第一版被绕过的方式(不改
+  就漏),而 `url`/`request` 是 urllib3 重试逻辑**要读**的(改了就坏)。已扫过仓内的读取点:
+  `src/` 里读 `.args` 的只有 `cli.py:1908`(读的是 `KeyError`,不在这条链上)与本函数自己,
+  没有代码依赖 vendor 异常 `args` 的成员类型。风险记在这里而不是靠沉默。
+- **探针**:`tests/probes/test_qs_e1nu_18.py`(ADR-0012),零网络。红版是独立的一个 commit:
+  实跑 **12 failed / 4 passed** —— 每条缺陷主张都红过,每条阳性对照当时就绿。阳性对照钉住边界:
+  401 顶层路径仍 0 次(**#637 不回归**)、indicator 的 403 仍点名 endpoint、无凭据的文本逐字保留、
+  不含凭据的失败报告保留原对象不被拍平、以及「不脱敏时帧实参确实印得出来」(否则那条测试
+  从来没有能力答错)。
+
+### 修复轮:独立复审的 F1-F7(两个头牌机制在**默认开发环境**下都失效)
+
+上面那一版的两条 HIGH 都不是「没做」,是「做了但在真实环境里不成立」。逐条都有修复前/修复后的
+实测,不是照抄评审。
+
+- **F1[HIGH] 漏脱敏 —— ANSI 转义把 token 切开**。pytest 对断言比较解释做**语法高亮**,转义码在
+  *构造期*就烙进 `ExceptionChainRepr.lines`,`str(longrepr)` 原样带出来;`TerminalRepr.__str__`
+  自建的 `TerminalWriter` 还会在*渲染期*再加一层,而它的 `hasmarkup` 来自
+  `_pytest._io.terminalwriter.should_do_markup` —— **无视 `--color`**,只读
+  `PY_COLORS`/`NO_COLOR`/`FORCE_COLOR`/`isatty`。于是分隔符组跨不过 `\x1b[39;49;00m`,key 逐字打印。
+  修法:新增 `quant.config.redact_terminal_text()`,在**剥掉转义的投影**上匹配;只有确实命中凭据
+  时才返回(无色的)脱敏文本,否则**原样返回**,普通失败的颜色一个字节不掉。
+  **实测颜色矩阵**(11 条泄漏探针 —— 断言 diff / 帧实参 / 异常消息 / `__context__` /
+  捕获日志 / 捕获 stdout / `--showlocals` / xfail reason / skip reason / 真 urllib3 —— 覆盖
+  `--color=no|yes`、`PY_COLORS=1`、`FORCE_COLOR=1`、`PY_COLORS=1 --color=yes -vv` × 5 种 tb 风格,
+  外加 `--showlocals` 与 `script -q` 真 pty):`origin/main` 每格 **2–43 次**(`--showlocals` 43、
+  `--tb=long` 23);修复前的本分支 `--color=no` **2** 次 / 开色 **3** 次 / 真 pty **3** 次;
+  修复后 **31 个格子全 0**,真 pty 那一格确认渲染里有 263 个转义(颜色确实是开的)。
+- **F2[HIGH] 过脱敏 —— 加宽的分隔符把普通 traceback 改烂**。`['\"]?\s*[=:]\s*` 里的 `\s`
+  **能匹配换行**、又接受裸 `:`,于是普通源码被静默改写:`api_key: str` → `api_key: ***`、
+  `token = str(api_key)` → `token = ***`、`if not settings().eodhd_api_key:\n    raise RuntimeError(`
+  → `…:\n    *** RuntimeError(`(**吞掉下一行第一个词**)。以 `origin/main` 的 `src/` + `tests/`
+  (17 万行)为固定语料实测(python 扫,不用 grep —— bash grep 在本环境会静默截断):**113 行**
+  只要出现在 traceback 里就被改写,而 main 的 `=`-only 正则只中 20 行。
+  中招的里面就有死 key CI 金丝雀(qs-e1nu.15)自己的源码行 —— **最需要读懂的那次失败,被这个
+  「保护」它的东西改烂了**。修法:分隔符收紧成两形 —— (a) **裸 `=`**(两侧不许空白):query
+  string / env dump / pydantic repr 都是这个写法;(b) `=` 或 `:` 带**水平**空白,**且后面必须
+  跟引号**(lookahead):映射形态(JSON / dict repr / `params=` 帧实参)。收紧后 **65 行**,
+  比 main 多出来的 45 行**全部**是 `api_key="…"`(带引号的凭据赋值),正是 N3 要覆盖的形态,
+  不是结构性损伤。
+  **拿真金丝雀当判据**:把 `QUANT_BASELINE_STRICT=1` 跑出来的**那份真实报告**(561 行,
+  生产代码已把 URL 脱成 `api_token=***`,所以整份不含凭据)喂给四个变体 ——
+  main 的 `=`-only **0 行**、加宽版 **10 行**(含 `raise RuntimeError(` → `*** RuntimeError(`
+  这条吞词)、复审建议版 **2 行**(`"api_token": self.api_key,` 中招)、**本版 0 行**。
+  只有 0 行才意味着报告 hook **根本不触发**,金丝雀保住 pytest 原生的富对象、颜色和 `-ra` 摘要
+  (实测该摘要正是 `ERROR … - quant.data.provision.BaselineAuthError: the vendor rejected the
+  credential (HTTP 401) …`,而报告里一次凭据都没出现)。
+  **偏离复审建议**:复审给的是 `((?:['\"]\s*:\s*)|=)`(引号必须在冒号**前**)。本轮改成引号必须在
+  分隔符**后**,理由是同一张对照表跑下来更好:复审版仍会把 `"api_token": self.api_key` 和
+  `"apiKey": api_key,`(仓内活代码)改写成 `***`,本版不会 —— 上面那份真金丝雀就是它俩的分水岭;
+  本版还顺带覆盖了 `api_key = "SECRET"` 这种带空格写法(以及 `--showlocals` 的列对齐写法),
+  复审版漏掉它。同一语料计数:复审版 72 行,本版 65 行。
+  **刻意没做**的一步:再要求开闭引号配对(`(\3)` 反向引用)能再省几行 prose 误伤,但会让被截断的
+  `'api_token': 'LIVE-KEY…`(缺闭引号)**漏掉** —— 与本模块「宁可过度脱敏」的既定取向相反,不做。
+  **残留(与 main 一致,非本 PR 引入)**:`EODHDEODSource(api_key=api_key)` 这种关键字实参仍被写成
+  `api_key=***`,main 的 `=`-only 正则同样如此。
+
+  **同类残留,supervisor 复核时补记**:`:` 那一支要求分隔符**后**跟引号,所以**无引号的冒号写法**
+  `api_token: LIVE-KEY-…` 不被脱敏。与 main 一致(main 的 `=`-only 正则同样漏它),复审建议的变体
+  也漏它 —— 三个版本无一覆盖,**不是本 PR 的回归**。可达性低:仓内 adapter 走
+  `params={"api_token": key}`(repr 自带引号)与 `?api_token=KEY`(`=` 形态),都不产生这个形状;
+  能产生它的是有人手写 `logger.info("api_token: %s", key)` 这类日志。要覆盖它就得让 `:` 分支
+  接受无引号值,而那会把 `Missing token: see docs` 这类散文也吃掉 —— 与本模块
+  「宁可过度脱敏、但不许改烂无凭据源码」的取向冲突,故如实记录而不修。
+  **本 PR 引入的那一类残留,如实记录**:分隔符容忍**水平空白**,所以任何「凭据命名的标识符 +
+  空格 + `=` + 空格 + **带引号**的值」都会被脱敏,包括无辜的 `token      = 'none'` /
+  `csrf_token = 'abc123'`。这不是疏忽,是这条分支存在的**理由**:`--showlocals` 就是把帧局部
+  变量按列对齐印成这个样子,`api_token  = '<key>'` 正是这么进报告的。实测一份真的
+  `--showlocals` 报告:原文 43 次 → 本版正则 **0** 次 → 复审建议的「引号在分隔符前」变体
+  **1** 次,而当时**整套测试无一变红**。已补两条断言(`test_config.py` 的正则级 +
+  探针文件里用 pytest 自己的渲染器跑 `showlocals=True` 的载体级,自带阳性对照),变体一进来
+  五条一起红。以 `origin/main` 的 `src/`+`tests/` 为语料,这条空白分支的附带损伤是 **0 行**
+  ——多出来的 45 行全部来自引号支持,与空白无关。
+  **代价说全**:这类命中会让整份报告走进脱敏分支,于是连带付掉 F4(ii)(iii) 的账
+  (拍平 + 掉颜色 + 首行缩进)。实测把五种模式的**无凭据**失败报告与 `origin/main` 逐字节对比:
+  `--color=no/yes` × `--tb=long/short`、`-vv` **四种全部逐字节相同**;唯一不同的是
+  `--showlocals` 且帧里有个叫 `token` 的局部变量装着带引号的字符串 —— 那份报告确实被拍平了。
+- **修复轮复跑时自查发现之四:这个正则是二次的,而本 PR 刚把它的输入量放大了两个数量级。**
+  标识符前缀 `[\w.\-]*` 让整条正则对**一段不间断的 `[\w.-]` 串**长度呈二次:每个起始位置都要
+  把整段重走一遍找可以收尾的凭据词。实测(一段无分隔符、注定不匹配的串):1k 字符 14 ms、
+  4k 221 ms、16k **3.7 s**、32k **14.4 s**;120k 时 **204 秒**。
+  **这条二次不是本 PR 引入的** —— `origin/main` 的 `=`-only 版本逐点同速(32k 时 14.6 s)——
+  但在 main 上它只跑在**异常消息**上(几十到几百字符)。本 PR 让 `tests/conftest.py` 把
+  **整份渲染出来的报告**喂给它:实测真报告 30–75 KB,而捕获输出里一段 base64url blob 或一个长
+  `repr` 正好就是那种不间断串。也就是说,**一份泄漏的报告可能把它本该保护的那次跑挂死**。
+  修法:前缀改成有界的 `{0,64}?`。64 远超任何真实拼法(`EODHD_` / `self.` / `binance_`),
+  而且这个界**改不了输出** —— 第 1 组是原样回写的,被挡在匹配之外的前缀照样作为周围文本留下来。
+  实测:11 个必脱敏 + 9 个必逐字形态**零差异**,全仓爆炸半径仍是 65 行,颜色矩阵 28 格 + 真 pty
+  3 格仍全 0;性能 120k 从 204 s → **233 ms**,32k 从 14.4 s → 63 ms,真报告不变(5 ms / 9 ms)。
+  回归闸:`test_a_long_unbroken_token_does_not_take_the_run_down`(32k 字符,阈值 2 s ——
+  实测 63 ms 的 **32 倍**、无界版 14.4 s 的 **1/7**,只区分「有界/二次」,不当 benchmark 用)。
+- **F3[MED] reason 长得像凭据的 skip 会崩整个 run**。skip 的 `longrepr` 是三元组
+  `(path, lineno, reason)`,拍平成 `str` 会打爆 pytest 自己的断言。实测**两个**断言点,比复审报的
+  更严重:`-ra` 路径的 `_folded_skips`(本仓 addopts 默认带 `-ra`)是收尾时的未捕获 `AssertionError`;
+  `-v`/`-vv` 路径的 `_get_raw_skip_reason` 是 **INTERNALERROR,整跑在 skip 那一刻中途夭折**,后面的
+  失败一条都不再渲染。修法:三元组按三元组重建。探针把报告喂给 pytest **自己的** `_folded_skips`,
+  断言的是 pytest 的要求而不只是我们的输出形状,并带一条阳性对照证明那个不变量确实是硬的。
+- **F4(i) 已修**:拍平成 `str` 会让 `-ra` 摘要退化 —— `_get_line_with_reprcrash_message` 对
+  `isinstance(longrepr, str)` 特判,把**整条 traceback** 当摘要按终端宽度截断。改成一个只带
+  `__str__`/`toterminal`/`reprcrash` 的小壳。**证据来自 CI 上同一个 job 的前后两跑**
+  (`baseline` workflow,死 key 金丝雀):
+  修复前 `ERROR tests/cli/test_cli.py::test_experiment_end_to_end_on_baseline_data - root =
+  PosixPath('/home/chenheng/.../.baseline_cache')`;
+  修复后 `… - quant.data.provision.BaselineAuthError: the vendor rejected the credential
+  (HTTP 401) while provisioning the bars baseline — the key is missing, expired or
+  unentitled; rotate EODHD_API_KEY`。**刻意不带 `reprtraceback`** —— `_report_to_json`
+  只在两个属性都在时才做结构化序列化,否则回落 `str(longrepr)`,而结构化的那份正是刚拍平掉的。
+- **F4(ii)(iii) 残留,如实记录**:被脱敏的报告仍然会丢**首行缩进**(`TerminalRepr.__str__` 结尾
+  `.strip()`,信息在取文本那一刻就没了)和**渲染期加的颜色**(F1 的代价:要匹配就得先剥转义)。
+  两者都只发生在**确实带凭据**的那份报告上;不修的理由是替代方案要自建
+  `_pytest._io.TerminalWriter` 渲染路径,拿私有 API 换一行缩进不划算,而 `str(longrepr)` 是
+  pytest-xdist 自己都在用的那条稳定路径。
+- **F5[LOW] docstring 过度声称 —— 选择「把遍历补上」而不是「把话说小」**。`__notes__`(PEP 678)
+  与 `ExceptionGroup.exceptions` 都会被 `traceback` 渲染、都会漏。两者都补进遍历(各带一条探针)。
+  唯独 group **自己的** message 补不上:它在构造时被缓存进一个**只读**属性,`derive()` 又原样复制
+  —— 改 `args` 是静默无效的,和 N4 的 OSError 是同一个机制。探针把这条机制钉住,docstring 改成
+  与之一致的说法(「everything `traceback` would print」+ 明确点名够不到的那一处),不再说
+  「every exception reachable from it」。
+- **F6[LOW] xfail reason 绕过 hook —— 已修**(复审列为残留)。xfail/xpass 的短摘要打的是
+  `rep.wasxfail`,不经过 `longrepr`。既然这个 hook 对外宣称的是「报告级覆盖」,那就让它成立:
+  `wasxfail` 也过一遍脱敏。
+- **本轮自查发现,不在复审清单里:`report.sections`(捕获的 stdout/stderr/log)从来没被脱敏过。**
+  这不是理论上的 —— `urllib3.connectionpool` 打的日志里就带着完整 query string,任何一条在 debug
+  日志开着时失败的测试,都会在「Captured log call」里把 key 重新印一遍;`print` 出来的 URL 同理。
+  三种捕获(stdout / stderr / log)实测都漏,现在一并脱敏。**仍然够不到的**:`--log-cli-level` 的
+  实时日志走 logging handler 直接写终端,从不变成报告文本;`-s` 关掉捕获时同理。已写进 hook 的
+  docstring。
+- **修复轮复跑时自查发现之三:收集期的报告根本不经过这个 hook。** 一个测试模块在 **import**
+  期炸掉产出的是 `CollectReport`,由 `pytest_make_collect_report` 造 —— `pytest_runtest_makereport`
+  对它一次都不会被调。实测(import 期 `raise RuntimeError(f"… {带 key 的 URL}")`,**key 从环境
+  变量取**——不让源码里的字面量把计数灌水,真 key 也正是这么来的):收集错误段
+  `origin/main` **1** 次 → 接线后 **0** 次(`-ra` 摘要仍是
+  `ERROR … - RuntimeError: import-time trans…`,`reprcrash` 保住了)。
+  (更正:本轮第一版 commit message 写的是「2 → 0」,那是用一个把 key 写成源码字面量的探针量的,
+  「2」里有 1 次是那行字面量本身、接线后也不会消失 —— 名字不像凭据的标识符本来就不在这条正则的
+  射程内。真实形态的数是 1 → 0。)
+  scrub 逻辑抽成模块级 `_scrub_report`,两条 hook 共用同一套规则和同一套
+  失败模式。今天仓里没有 import 期发网络请求的模块,所以是**地雷不是活故障**;补它是因为 hook
+  对外宣称的是「报告级覆盖」。
+  **同时确认够不到、如实记录的第三条残留:warnings summary。** `UserWarning` 的消息带 URL 时,
+  它由 `pytest_terminal_summary` 从记录下来的 `warning_message` 对象渲染,**不经过任何 report**
+  —— 实测 `origin/main` 与本分支都是 1 次,接线前后不变。关它要去改写警告对象而不是报告,
+  与本 hook 的边界不同,不半修,写进 docstring。
+- **本轮自查发现之二:F3 的失败模式还有一个更宽的同类。** hook 对 `longrepr` 无条件 `str()`,
+  而 pytest 自己**是设防的**(`TestReport.toterminal` 把 `str(longrepr)` 包在 try 里,失败回落
+  `<unprintable longrepr>`)—— 我们在更早一步碰它,异常从报告 hook 逃出去就是整跑夭折。
+  今天仓里没有这种 repr(所以是地雷不是活故障),但失败方向必须选**闭**:读不出来的文本就是
+  脱不了敏的文本,不渲染它。同时把 11 种畸形报告(None / 纯 str / 非 dataclass 的 `reprcrash` /
+  没有 `message` 的 crash / 2 元组 / bytes section / 非 str 的 `wasxfail` / 没有 `sections` 属性 …)
+  逐个喂给 hook 实测:**无一抛异常,无一泄漏**。
+- **F7[INFO] changelog 算术已按实测改正**(见上面 N1 那条):`origin/main` 12 次 → 本分支链式脱敏
+  11 次 → 加报告 hook 0 次;裸 `requests.get` 13 → 0。旧文写的「14 次,其中 2 次在异常消息里」
+  两个数都不对 —— 那 2 次里有 1 次 #637 早就关掉了。`eodhd_eod_src.py` 里「整链 2 次」的注释同步
+  改成实测的 1 次。
+
+PR link: #661
+
+## 2026-08-09 · npz 数据契约的假 `pit: true` + crossasset 第二读者零警示(qs-e1nu.17,#659)
+
+- **修复**:三份读**同一批** fornax npz 矩阵的契约 —— `global.equity`(`stock_data/{country}`)、
+  `crypto.prices`(`crypto_data`)、`fx.rates`(`fx_data`)—— 都声明 `pit: true` 且 `notes` 对
+  宇宙怎么来的只字未提。`_TEMPLATE.yaml:28` 把 `pit` 定义为「point-in-time correct (no
+  lookahead)」,而 `pairs.txt` 是 vendor **今日在市名单向前回填**:在**宇宙构造**这一维就是
+  前视,退市/下架的名字根本不在矩阵里。按模板自己的定义,这个布尔是假的 ⇒ 翻成 `pit: false`,
+  真事实(构造、实测状态、用途边界)写进 `notes`。
+- **第二读者**:`quant.data.crossasset` 的 `global_equity_panel` / `fx_panel` / `crypto_panel`
+  绕开 qs-5kkj 已修的 `NpzMatrixSource`,读同一批 npz 而 docstring **零警示** —— 后两个根本
+  没有 docstring。一个人可以读完契约(`pit: true`)、调完 loader(无警示),全程没被告知任何
+  事。三个 loader、公共缝 `_npz_panel`、模块 docstring 都补上警示并指回 `NpzMatrixSource`。
+- **schema 裁决(本票 AC 第三问):不新增 `survivorship_free` 字段。** `Contract` 是固定字段
+  列表,`from_dict` 按硬编码 `known` 集**过滤**未知键 —— 只在 YAML 里加而不同时改
+  `contract.py` / `_TEMPLATE` / `to_dict` / `warehouse_report`,会被**静默丢弃**(YAML 里看着
+  有、代码里没有,比不写更坏)。而 `pit` 全仓只有两个消费方(`cli.py:1471` 打印 yes/no、
+  `warehouse_report.py:269` 拷进报告),**零闸依赖它**。零闸消费者的新字段不值那四处改动 ⇒
+  走轻量:布尔翻正 + notes 写实。裁决由
+  `test_an_unknown_contract_field_is_silently_dropped_schema_ruling` 钉成可执行事实。
+- **范围纪律(本次最容易出错的地方)**:只有 `stock_data/us` 被实测过(qs-5kkj,2026-08-02,
+  64 年零退市)。`fx_data` 是货币对宇宙、`crypto_data` 是交易对宇宙,**都不是股票退市宇宙,
+  谁也没量过**。所以它们只说「同款 currently-listed-snapshot 构造,**未实测**」,`pit: false`
+  记录的是**「PIT 这个主张没有证据」**,不是「偏差已被量化」。FX 尤其:货币对因改制/换锚/
+  欧元 legacy 退役离场而非破产,效应的大小甚至方向都未知。探针的 `borrows_us_evidence` 硬性
+  禁止把 ENRN / 51 687 那批 us 专属证据冒领过去 —— 用一次修复制造一条新的假事实,是**更难
+  发现**的那种,因为它长得像刚被核实过。
+- **探针**(`tests/probes/test_qs_e1nu_17.py`,ADR-0012):红版单独 commit,**4 xfail(strict)
+  + 5 阳性对照绿**;修复后摘标记,9 全绿。数据在 fornax、CI 摸不到,所以钉的是**规格文本**
+  而非数据(qs-5kkj 同款约束)。守卫**双向**:既要求真警示在(`warns_about_the_universe`),
+  也禁止越界主张回来(`borrows_us_evidence`)。检测器是**双语**的 —— 契约 notes 是英文、
+  `crossasset` docstring 是中文,一个只认英文的检测器等于在规定散文用哪种语言。
+- **防误伤的阳性对照**:全仓 32 份契约声明 `pit: true`,其中 `cn.index_components` /
+  `us.edgar_fundamentals` / `macro.vintage` 是**真 PIT**,探针要求它们**保持 `true`** ——
+  没有这条,「三份 npz 变 False」也可能只是有人把 `pit` 这个字段整体废掉了,而那不是诚实,
+  是把仪表拆了。探针还在修复过程中抓到了**本次修复自己的一个洞**:`global.equity` 的 notes
+  初稿说了构造、说了后果,却漏了 `survivor-biased` 这个词,读者搜不到也连不上那份实测。
+- **顺带**:`crossasset.py` 按 qs-5kkj 白名单注释的要求(「任何新的 npz 面板消费方都要加进
+  来」)加进 `test_qs_5kkj.py` 的 `_NOTES` —— 它此前一直因为**沉默**而在那条闸上是绿的;同时
+  删掉该测试 docstring 里写死的「五份抄本」计数(清单要随消费方增长,抄进散文的计数下次增长
+  就静默变成假话)。`docs/reference/capabilities.md` 的 `data.crossasset` 行补上同一句警示 ——
+  docsgov impact 硬闸点名,且它是对的:该行把三个 npz loader 与期货/期权/商品并列成同质能力,
+  而**紧挨着的下一行** `data.universe` 写着「去幸存者偏差 PIT S&P 500」。
+- **未跟进**:npz 数据本身与消费方逻辑(`alpha101` / `systematic` / 横截面实验的影响面)不在
+  本票,归 qs-22e7。`docs/deep/data-warehouse.md` 的 pit 列仍显示旧的 `yes` —— 那是生成器
+  (`quant warehouse-report`)的产物,需要一次 fornax 库存扫描才能重生成,离机重跑会把可达性
+  列清空,故留给下一次在 fornax 上的刷新。
+
+## 2026-08-09 · quant.data 正门 + TYPE_CHECKING 耦合守卫 + 三条待切缝金样(qs-e1nu.20,#658)
+
+- **变更**:`quant.data` 有正门了。150 文件的包此前 `__all__` 长度 1——没有接口,只有实现,
+  于是每个调用方都伸手进子模块,内部文件布局全部变成承重结构。现在钉 17 个符号
+  (`load_bars` / `ohlcv_panels` / `audit_bars` / `CsvBarStore` / `RawSource` +
+  `RawUnavailableError` / `ensure_remote_baseline` / `SP500Universe` / `DataSource` 缝等),
+  契约测试除存在性外还断言 **identity**(re-export 必须*就是*规范定义本身),并有反向的
+  curated 断言防止过度导出。刻意不导出 `ingest()` 函数——它与子模块同名,包级绑定会让
+  `from quant.data import ingest` 的返回值取决于导入顺序。
+- **新增**:TYPE_CHECKING 耦合守卫(`tests/architecture/test_type_checking_coupling.py`)。
+  `.importlinter` 的 `exclude_type_checking_imports = True` 开了个安静的洞:禁边塞进
+  `if TYPE_CHECKING:` 就能让 `lint-imports` 变绿而耦合分毫未动。已实证——注入
+  `data → experiment` 的类型级逃逸后 `lint-imports` 仍报 9 kept / 0 broken,本守卫红。
+  禁边从 `.importlinter` 契约派生而非硬编码。现状零违规,故是棘轮而非修复。
+- **修复(守卫自身,接手复审补)**:上述守卫的相对导入解析对**包根**少剥了一层。
+  `_module_name` 已把 `quant/data/__init__.py` 归一成 `quant.data`,`_resolve` 却仍按普通模块
+  再剥一层,于是该文件里的 `from ..experiment import gates` 解析成裸名 `experiment`,匹配不上
+  任何禁边——**假阴性**,守卫最不该有的失效方式。改为按 `is_pkg` 决定剥几层
+  (`node.level - 1 if is_pkg else node.level`),并补
+  `test_scanner_resolves_relative_imports_from_a_package_root` 钉死。这条恰好不是假想:
+  本票刚给 `quant/data/__init__.py` 写了正门,它现在是全仓最可能长出类型级导入的那个包根。
+- **变更(接手复审补)**:禁边集合补上 `acyclic` 契约的 shrink-only `ignore_imports`
+  四条(票据 AC 点名的「既有 ignore 边」)。它们比硬契约更需要这层保护:把 ignore 列表
+  「缩短」最省事的**假**做法,就是把那条导入塞进 `if TYPE_CHECKING:`——运行时图里的环消失、
+  ignore 行作为「已完成」被删掉、耦合原样还在。四条今天都是普通运行时导入,故新增零命中,
+  只在那种不诚实的收缩发生时才响;另加一条对应的注入式反例。
+- **新增**:三条待切缝的 digest 金样——`alpha→portfolio→book`、
+  `strategy→execution→broker`、`data→macro`。既有集成测试断的全是不等式且输入随机,
+  扛得过几乎任何重构;金样在冻结输入上钉住数字本身。
+- **新增**:`tests/fixtures/macro_store/` 冻结 macro 切片(五条规范序列
+  2019-01-02→2020-06-30,逐字节抄自 `market_data/macro/`)。**`data→macro` 此前没有数值
+  守卫的原因就是仓里没有冻结 fixture**;窗口含 2019-08 曲线倒挂 + COVID 崩盘 + 平静期,
+  使 `macro_risk_off_score` 真正走遍四档而非停在常数。刻意保留五条序列的日历不一致
+  (NaN 洞被静默映射成「非 risk-off」),冻住它正是重点。
+
+## 2026-08-09 · venue_mode 接进生产 book 路径 + 心跳保护 + 账户聚合 + clearance 加固(qs-e1nu.8,[#655](https://github.com/ChiChasesCheese/Quant-Stroller/pull/655))
+
+- **修复(主项)**:ADR-0008 的**唯一** venue 开关在唯一的生产 book 例程上**不可达**。
+  `scheduler/flows/daily._run_book_path`(`daily_flow(book=...)` 的全部实体)两个分支都直写
+  `PaperBroker(...)`;`resolve_brokers` 在该模块的唯一触达点 `book_engine` 只被
+  `rebalance_book` 的 `broker is None` 分支调用,而生产总是把自己 new 的 broker 传下去 ——
+  于是把 `VENUE_MODE` 设成 `sandbox`/`live` 的操作员得到的不是拒绝、不是告警,而是**一次读起来
+  完全成功的内存模拟成交**。装配改走新的 `_book_venue`:paper 由工厂给出模拟 venue、qs-1kr 快照
+  照旧种回、具名豁免照旧;`sandbox`/`live` 不种快照、无豁免、必须 `require_aligned_boot` 的真
+  clearance,且必须有 `trade_db_path`(「对着空气对完的账」与「从没对过账」是同一个主张)。
+  拒绝一律以 `ok=False` 的 `RoutineResult` 回报而非抛出流程外 —— 抛出会跳过
+  `publish_routine_alerts`,让漂移比 fail-closed 设计意图更不可见。
+- **不变量**:paper 模式**逐位不变**。`tests/scheduler/test_daily_venue_mode.py` 用改动前那份装配
+  逐字重建孪生体,跨两天(冷启 + 快照重建、mark 翻倍造成真实缩仓)比对 `TickResult` 的**每一个
+  字段**(仅剔除 uuid4 的 `order.id` 与墙钟 `created_at`)、`TradeDB` 快照与订单流水。
+- **变更**:`daily` 里**第三处也是最后一处**直构 `PaperBroker` —— NON-PROD SMA demo —— 也走开关
+  (新 `demo_broker`):resolve 之后**硬拒**任何非 paper venue。demo 拿玩具信号下单,此前挡在它
+  和真 venue 之间的只有「那一行写着 `PaperBroker(...)`」——那是关于**代码怎么写**的保证,不是
+  关于**它跑在什么配置下**的保证。`place_paper_orders` 同时补上运行时 `isinstance` 检查:
+  `boot_reconcile` 那份「五个豁免用户」清单管它叫「五个里最弱的一个」,正因为 `broker:
+  PaperBroker` 只是个**注解**,而注解对运行时调用者不构成任何保证。
+- **变更**:`place_book_orders` 对非 `PaperBroker` 的硬 `TypeError` 是把整条路径钉死在 paper 的
+  那一行,收成 `BaseBroker` 检查 + `_venue_clearance`:非模拟 venue 必须携带 `require_reconciled`
+  认可的 clearance —— **比原来的 isinstance 更强,不是更松**。`resolve_brokers` 新增
+  `positions=`(只给模拟 venue 种持仓;对真 venue 硬拒 —— 真 venue 的持仓就是真相,拿本地状态
+  去种它等于伪造 `boot_reconcile` 要检验的那个一致性)。
+- **修复(clearance 加固,#649 复审 F4 移交)**:`assert clearance.reconciled` —— 本票被预告会写的
+  那个自然拼法 —— 会放过三种「真的但是错的」clearance。三个洞一起关:(1) **per-mint token**
+  (`_boot_seal._MintToken`):封印只证明「铸造发生过」,token 证明「铸的就是这几个值」,
+  `dataclasses.replace` 改写出来的副本带着对不上的 token —— qs-e1nu.1 留下的 `known_limit`
+  测试按当时的约定**反转**;`__post_init__` 与 `require_reconciled` 各查一次,因为
+  `frozen=True, slots=True` 仍挡不住构造后的 `object.__setattr__`,那个只有读时检查抓得到。
+  (2) **venue 绑定**用对象身份而非指纹字符串(两个 `PaperBroker` 的类名与 `name` 完全相同,
+  字符串指纹会放行);token 持有 broker 对象,顺带消掉 `id()` 复用的隐患。(3) **新鲜度**:
+  `cleared_at` 从此有人读,默认上限 24h —— 宽松是有理由的(跨整个交易时段的长驻会话合法地
+  持有同一张),它要挡的是「上周对的账清今天第一单」。新增 `require_reconciled` /
+  `BootClearanceError` / `DEFAULT_CLEARANCE_MAX_AGE`。
+- **修复(#649 复审 F5 移交)**:「挂单」两个定义不对称。`BaseBroker.open_orders` 的 ABC docstring
+  写的是 "resting / **in-flight** orders — the set startup boot-reconcile diffs against the local
+  TradeDB",`CCXTBroker` 与 `TradeDB.open_orders` 都是「非终态」,**出格的是 `PaperBroker`**
+  (只报 `OPEN`)。后果:一张停在 `SUBMITTED` 等 ack 的 LIMIT 单,本地记为在途、venue 侧不报,
+  被判成 `missing_venue_orders` —— 为一张**就躺在这个 broker 自己 dict 里**的单每 tick 假 HALT
+  (上 `ExecutionPolicy` 或两书共用 `trade_db_path` 之日起)。`PaperBroker.open_orders` 收敛到
+  非终态;「能不能撤」是另一个问题,由在途屏障回答 —— `quant kill` 现在**看得见**这张在途单
+  并如实报「撤不掉」,严格优于此前的看不见。
+- **修复**:`TradeDB.open_orders(book=...)` —— qs-offm 给了 `book` 列却没给读侧过滤,共用一个
+  sqlite 的两本书互相把对方的在途单读成自己的漂移。过滤保留 **NULL 归属行**,这半边才是承重的:
+  qs-offm 的裁决是 NULL 诚实表示「无归属」(迁移前的行,或 `LiveHeartbeat` 这类不知道自己属于
+  哪本书的通用驱动),而 `book = ?` 会恰好滤掉最可能是真孤儿的那些行 —— 把一道靠多疑吃饭的闸
+  自己的输入收窄。把别人的单**留进来**是安全的,把无主的单**滤出去**不是。
+- **修复**:`execution/heartbeat.py` 直调 `engine.tick`,于是唯一为长驻实盘进程准备的驱动器,
+  是唯一前面没有 `ProtectionManager` 的驱动器(papertrack 与 daily 两条路径都走
+  `protected_tick`)—— 同一个引擎,换个循环就少一层保护。`LiveHeartbeat` 新增 `protections=`,
+  走 `protected_tick`;保护所需的权益历史读写 `TradeDB`(qs-84th 的家)—— 只读不写的 manager
+  是「接上了但不起作用」,正是 qs-84th 在 book 路径上抓到的形状。默认 `None` 下 tick 与
+  TradeDB 内容与改前一致。`protected_tick` 新增 `locked=`:调用方的锁集与 manager 的锁集取
+  **并集**,两者都是为了阻止敞口上升,fail-closed 合并是唯一不会让其中一个悄悄失效的合并方式。
+- **修复**:`BrokerRouter.account()` 跨币种静默相加、`currency` 最后写者赢 —— USD + JPY 得到一个
+  数值加总、币种随机的 `Account`,而 `LiveEngine.tick`(每个目标的名义金额)与 `RiskManager`
+  (敞口百分比)都拿它算数。同币种聚合照旧,异币种抛 `MixedCurrencyAccountError`:**换算需要
+  汇率,汇率需要来源和 as-of**,在 broker router 这层现编一个等于把未经审计的价格放进 sizing
+  路径。跨币种的书应当一个币种一个 router(或在本缝之上加换算层)—— 显式拒绝把这个选择摆到
+  台面上,而不是藏进一个数里。
+- **新增**:HALT 日的 flow 级信号。boot-reconcile HALT 此前只落在 `book-rebalance` 一条
+  `RoutineResult` 上,Prefect run 仍以 Completed 结束 —— 值班看 flow 状态是绿的,必须**已经知道**
+  要去 grep 告警 JSONL。新增 `summarize_trading_failures`:交易半场失败时追加一条
+  `flow-summary`(ERROR 级,进控制台/JSONL/webhook)+ flow 级 `logger.error`。正常日**不追加
+  任何东西**,绿色日的返回值与告警流与改前逐字一致。**Prefect 状态语义默认不改**,理由写在函数
+  docstring 里:(1) 返回 `list[RoutineResult]` 是全仓调用方和测试依赖的契约;(2) 该失败已经
+  fail-closed(一单未发),红色 flow 状态是**告警偏好**而非安全属性。想要红灯的部署设
+  `raise_on_trading_failure=True`,在**告警发布之后**抛 `TradingHaltedError`。
+- **独立复审(#655)后的修补**:(1) sma_demo 分支里 `demo_broker` 的拒绝原先**抛出** `daily_flow`,
+  于是它成了本 flow 里**唯一到不了告警流**的结局 —— 正是本碎片替 book 路径否掉的那条(抛出
+  跳过 `publish_routine_alerts`)。改为同款「回报不抛出」,并入 `flow-summary`。(2) 金标的
+  `_comparable` 原先还悄悄 pop 掉 `arrival_price`,与「仅剔除 id 与 created_at」的说法不符;
+  复审证明该 pop 不必要,而 `arrival_price` 恰是 `Order` 上唯一会被 venue 构造改动的执行质量
+  字段 —— 最不该静默丢的那个,已删。(3)「真 venue 绝不种本地持仓」此前只在**工厂**上有测,
+  **调用点**没有:给非 paper 分支加 `positions=` 能让全套测试保持绿(stub 吞 `**kw` 看不见),
+  而运行时首次 live(`snap_positions=None`)恰好静默过船 —— 现在断言在**入参**上。
+  (4) `_MintToken` 自身可变且经 `clearance._token` 可达,honest-limits 补一条:它把伪造从
+  「一行 `dataclasses.replace`(看起来像普通库用法)」变成「对私有字段做蓄意手术」,那是评审
+  能不能漏掉的真实差别,**不是**防篡改。
+- 探针:`tests/probes/test_qs_e1nu_8.py` —— 九条缺陷主张 + 九条阳性对照(红版在提交历史里,
+  修复后全部转绿并留作常绿回归守卫)。阳性对照守住两个方向:paper 模式下这条路径确实会成交
+  (否则「没成交」是同义反复),以及 venue 手上真没有的本地在途单必须**仍然**算漂移。
+
+## 2026-08-09 · DataSource 契约六件套:spliced_cn 崩溃 / 排序 / 域外守卫 / typed empty / 去重与 volume dtype(qs-e1nu.21,#653)
+
+- **修复(P1)**:`cn_splice.splice_bars` 遇重复 `ts` 抛 `TypeError`。它用
+  `float(j.loc[anchor, "close"])` 取 rebase 锚点,而锚点日重复时 `.loc` 回的是 Series。
+  `SplicedCnSource` 自称 **THE single A-share bars seam**,两个构件(`cn_stock` / `akshare_cn`)
+  当时都不去重,所以 jqdata parquet 里重复的一行、或 AkShare 重发的一天,能把**每一个** CN
+  消费方打崩。**取舍写在代码里**:另一半修法(把 `splice_bars` 挪进 `fetch_bars` 已有的
+  `except Exception: return hist`)只要两行且更省事,被**拒绝** —— 那个 fallback 只包住
+  AkShare 取数是有意的(端点不可达是 outage,退回许可档案只损失新鲜度),而重复 `ts` 是这个
+  函数完全处理得了的数据**形状**;降级会静默丢掉增量,CN paper track 的 OOS 时钟就此停走而
+  无人报错。改成双侧按 `ts` 去重(后到的赢),与紧邻的 `splice_guidance` 一致 —— 遗漏本来
+  就只发生在价格这条路上。**`SpliceError` 是另一件事,本票不裁**:重复 ts 是这个函数修得了的
+  数据**形状**,必须响;而「无重叠」是它修不了的数据**条件**(复审 #653 用一只跨整个 overlap
+  窗停牌的票就复现了),该不该显式 `except SpliceError` 降级归另一张票。
+- **修复(复审 #653 追加,同级严重)**:`cn_stock` 的去重位置。第一轮我把 `drop_duplicates`
+  放在 `_adjust` **之后** —— 而 `_adjust` 在 fornax 真实 schema 下走 `pre_close` 分支,把
+  `close/pre_close-1` 反向**累乘**成总收益指数,于是重复的一行把那天的收益放进 cumprod 两次:
+  10 → 11 → 12.1(+10%/天)的档案把中间那天写两遍,输出成 10.00 / 12.10 / 13.31,那天变 +21%
+  且**整条尾巴**被抬高。最坏的地方是它**形状完美**(有序、无重复 ts、dtype 全对),只断形状的
+  测试一律抓不到,而 `splice_bars` 会拿这个虚高锚点去重定基整条 AkShare 尾巴。去重移到
+  `_adjust` 之前,并补**值**断言(重复档案行不得改变任何 adjusted close)。
+  漏掉它的原因值得记:原探针 fixture 只写 `factor`,而 `factor` 分支是逐行相乘、对重复免疫 ——
+  探针从来没走过生产数据实际走的那条分支。新增 `_write_fornax_jqdata_parquet`(`pre_close`
+  有值、`factor` 恒 1.0)专门走它。
+- **修复(复审 #653 追加)**:`raw_bars` 的去重从 pandas 默认的 `keep="first"` 翻成
+  `keep="last"`。raw 区是会被**重摄入**的本地档案,EODHD 会在公司行动后重述 `adjusted_close`,
+  所以那里的重复行确实可能不同,默认留下的是陈旧那行;而且它与 `raw_adjustment_scale` 的
+  `keep="last"` 在同一份文件上选不同行 —— qs-spuj §2.2「复权乘数只在一处算出、绝不二次推导」
+  在有差异的重复行上早就是假的。两者现在按同一个(文件)顺序取同一行,并有断言钉住。
+- **修复**:`npz_matrix` 从不排序,原样按 `timestamps.npy` 的**文件序**返回。它至今没出事
+  靠的是 fornax 那条管线碰巧把日期轴写成单调且唯一的 —— 一个本仓不产出、也从不检查的文件的
+  性质。另:`supported_markets` 原本只在 `__init__` 里设,类级 introspection 扫到空 tuple。
+- **修复**:域外 symbol 静默回空(`cn_stock` / `akshare_cn` / `spliced_cn` / `npz_matrix`)。
+  这四个既不查 `supports()` 也不做 symbol 映射,于是一个 US ticker 就是一个缺失的文件,与
+  「这只 A 股确实没数据」不可区分,调用方把**路由 bug** 记成事实。现在抛 `ValueError`;
+  `spliced_cn` 的守卫刻意放在自己这一层,否则构件的拒绝会从 AkShare 那条腿的 best-effort
+  `try` 里出来、被洗成一次「增量暂时不可用」。
+- **修复**:14/14 适配器的空 frame 是 object dtype —— 空结果的 `ts` **不是**非空结果那个
+  `datetime64[ns, UTC]`。`df["ts"].dt` 因此在空结果上抛 `AttributeError`,而
+  `pd.concat([empty, populated])` 触发 pandas 2 关于「空条目参与 dtype 决议」的 FutureWarning,
+  文档明说未来版本要改行为 —— 本仓每个横截面面板都是这样按 symbol 扇入建起来的。单缝修:
+  新增 `quant.data.base.empty_bars()`,14 个手写构造全部改为调它。
+- **变更**:去重与 `volume` dtype **先写进契约再让适配器就范**(`quant.data.base.DataSource`
+  的 docstring),而不是「多数派怎么做就叫标准」。① 一个 `ts` 一行,且**后到的那份赢**
+  (重发要么完全相同、要么是修订);`ccxt`/`gecko`/`eodhd_eod`/`raw`/`openbb` 用
+  `keep="first"` 的既有写法在契约里点名说清为何不可观测,免得下一个人拿「统一」去动它们。
+  ② `volume` 一律 `float64`:int64 没有 NaN 的表示,于是「这根 bar 没有量的数字」唯一能写的
+  是 `0.0`,而 `0.0` 已经有含义(停牌 / 无成交)—— 恰好是流动性筛、成本模型、capacity 上界
+  要分的那件事。**只走了一步不是两步**:dtype 现在**装得下** NaN,但仍有四处主动写 `0.0` 表
+  「无量信息」(`openbb.to_bars` 的 `fillna(0.0)` / `polymarket`(端点根本没有量)/ `npz_matrix`
+  的 `np.zeros` / `cn_stock` 无 volume 列时)—— 歧义变成**可表达**,尚未**消除**;让这四处
+  改说 NaN 会动下游流动性筛看到的东西,归另一张票。`yahoo_chart` 的去重单独说:必须加在 `.dt.normalize()` **之后**,加在
+  `_parse` 的 `sort_values` 旁边删 0 行(那时两根 bar 还各自带着 14:30 / 20:00,重复是
+  normalize 才制造出来的)。
+- **探针**:`tests/probes/test_qs_e1nu_21.py`(ADR-0012)。25 条 strict-xfail 主张先落红版、
+  单独一个 commit,再逐条修到摘标记;10 条阳性对照分别证明 `float()` 作用在 `.loc[重复标签]`
+  上确实抛、npz fixture 的日期轴确实非单调、老写法的空 frame 确实让 `concat` 报警、int64 列
+  存 NaN 确实要么抛要么静默升型、四个适配器对**自家**市场里没数据的代码仍须回空 frame
+  (守卫不能宽到挡住自己),以及 `yahoo_chart` 的重复在 `_parse` 出口处**尚不存在** ——
+  最后这条同时是指路,让那个最自然的错误修法当场露馅。
+- **契约测试同步翻面**:`tests/data/test_datasource_contract.py`(qs-e1nu.4)是这条缝的可执行
+  证据层,五个「反向 pin」注册表(`CRASHES_ON_DUPLICATE_TS` / `DOES_NOT_SORT` /
+  `PASSES_DUPLICATE_TS_THROUGH` / `VOLUME_PASSES_VENDOR_DTYPE_THROUGH` /
+  `RETURNS_EMPTY_FOR_FOREIGN_MARKET`)连同它们的反向分支全部删除,14/14 一律走规范侧。
+  金样 `test_store_backend_must_not_change_the_report` 与 `test_source_swap_equivalence`
+  原样绿。PR #653
+- **已知残留(不在本票范围,列出而非静默)**:`data/storage/*` 的 BarStore 空 frame 仍是
+  object dtype;`data/tick/` 另有三处自己的空 frame —— `aggregate.py:55` 的私有 `_empty_bars`
+  与 `base.empty_bars()` 近乎重复(已带 dtype,但是第二份定义)、`histdata.py:167` 仍是裸
+  `pd.DataFrame(columns=...)`、`quotes.py:204` 是另一套 schema(`n_quotes`,不能直接并进来);
+  `openbb.to_bars` 的 `volume` 仍 `fillna(0.0)`;`ccxt`/`gecko`/`eodhd_eod`/`openbb` 的去重仍
+  用 `keep="first"`(它们对的是活的分页端点,重复是重发的已收盘蜡烛,内容相同)。
+
+## 2026-08-09 · 探针闸自身硬化:点号 id 映射 + 哑探针形状检测(qs-e1nu.22,#652)
+
+ADR-0012 的探针闸守着每一张缺陷票,但没有人守着它。qs-e1nu.19(PR #642)的实测暴露两条洞,
+共同点是**闸看起来是绿的,而它守的东西已经不在了**。两条都按 ADR-0012 探针先行:
+先提交红版(7 条 strict xfail 全红 + 3 条阳性对照绿),再修,主张转绿后摘除 xfail 成为回归守卫。
+
+- **`probe_path` 装不下带点号的票 id。** 它只把 `-` 换 `_`,于是 `qs-e1nu.19` 映射到
+  `test_qs_e1nu.19.py` —— pytest 默认 import 模式拿 basename 去 `import_module`,点号是**包分隔符**,
+  它会被读成「包 `test_qs_e1nu` 下的模块 `19`」,实测 `ModuleNotFoundError`。今天无害(闸只门
+  `bug` 型票,而带点号的 id 目前都是 `task`),但它是定时哑弹:出现一张带点号的**缺陷**票时,
+  闸会一边报 `missing`、一边要求一个装不进 pytest 的文件名,唯一的出路是绕过闸。
+  现在标识符以外的字符**一律**归一成 `_`,与人手先例 `tests/probes/test_qs_e1nu_19.py` 一致 ——
+  方向是**让代码追上先例**,`audit_probes` 的 `missing` 判定随之认得已存在的下划线命名。
+- **`Skipped` 逃逸让探针静默变哑。** `strict=True` 的 xfail 只裁决红(吸收)与绿(XPASS,逼你收尾),
+  **`skipped` 是它唯一不管的那一种** —— 一条会把自己变成 skip 的探针在 CI 上永远是一行安静的绿,
+  和「查过了、没问题」长得一模一样(qs-ge8a 的失败模式换了身衣服)。而 `Skipped` 继承
+  `BaseException` 不是 `Exception`,`pytest.raises` 拦不住它。新增两道**分工刻意**的检查:
+  - `quant.probes.probe_shape`(公开,gap kind `silent-skip`)—— AST 判据,抓探针文件**自己写得出来**
+    的形状:`except BaseException` / 裸 `except`(探针的裁决本身走 `BaseException`:`Skipped` 与
+    `pytest.fail()` 的 `Failed` 都不是 `Exception` 子类)、`pytest.skip()` / `importorskip()`
+    (模块级那种最狠:整个文件一次性消失,而 AST 上它仍是形状完美的探针)、压在主张上的
+    `mark.skip(if)`(skip 先于 xfail 结算,主张根本不被裁决)。
+  - `tests/probes/conftest.py` 的**结局守卫** —— 任何探针把自己报成 `skipped` 就地变失败
+    (xfail 的那种除外)。这一半补上 AST 的盲区:`Skipped` 由被调用的**生产代码**抛出、
+    穿过 `pytest.raises` 逃出探针体,正是 qs-e1nu.19 实测的那一种,静态不可见。
+    **刻意没有豁免开关** —— 一个「这条可以 skip」的标记会立刻变成下一条哑探针的藏身处。
+
+**验证**:`tests/probes` + `tests/architecture` 262 passed / 15 xfailed / **0 skipped**;
+既有 15 条 xfail 探针一条未动(证明结局守卫分得清 xfail 与真 skip);全量 18 个探针文件零误报,
+其中把仓里**最纠缠 skip 的真探针**(`test_qs_e1nu_19.py`:就地翻译 + 四处
+`pytest.raises(pytest.skip.Exception)`)当假阳性对照钉住 —— 这道闸的第一个受害者绝不能是
+仓里唯一一份写对了的先例。`uv run python -m quant.probes` 仍退出 0。
+
+判据的边界写在 `probe_shape` 的 docstring 和 `tests/probes/README.md` 的经验区里:
+**文件里写得出来的形状归 AST,跑出来才知道的归结局。**
+
+## 2026-08-09 · BootClearance:开机对账从「有人记得调」变成「不调就构造不出引擎」(qs-e1nu.1,[#649](https://github.com/ChiChasesCheese/Quant-Stroller/pull/649))
+
+- **修复**:`require_aligned_boot`(重启后发第一单前拉 venue 真实持仓/挂单与本地 `TradeDB`
+  对账、漂移即 HALT 的那道闸)**生产调用者为 0**,而 `LiveEngine.tick` 没有任何 boot gate ——
+  一道正确、被 19 条测试钉着、但从来没有跑在生产路径上的守卫。修法是**类型,不是规矩**:
+  `require_aligned_boot()` 现在铸造一枚 `BootClearance`,`LiveEngine` 把它设成**无默认值的
+  kw-only 必填字段**,「没对过账的引擎」从此不是一个能构造出来的状态。探针
+  `tests/probes/test_qs_e1nu_1.py` 记录了这条主张(立票时红),现已转绿并留作常绿回归守卫。
+- **变更**:闸的签名从单个 `BaseBroker` 收成 `BrokerRouter`(引擎是通过 router 交易的,只清一个
+  broker 等于清错了东西)。聚合按 **union** 而非逐 broker:本地账本跨所有 venue,一次只 diff
+  一个 venue 会把其它 venue 的在途单误判成 `missing_venue_orders` —— 在一本完全对齐的账上
+  凭空造出漂移并 fail-closed。单 broker 时新旧路径逐位一致,由
+  `tests/execution/test_boot_reconcile.py` 重放 `tests/broker` 既有录制的 Alpaca/ccxt 载荷钉住。
+  `reconcile_boot`(单 venue 原语)保留;新增 `reconcile_boot_router`。
+- **新增**:`BootClearance.for_simulated_venue(reason)` —— 唯一的合法旁路,给「venue 是自己三行前
+  new 出来的进程内 `PaperBroker`」那些驱动(`papertrack.track._replay` / `daily.book_engine`,
+  两者都对非 paper broker 硬拒)。刻意**不是** `Optional[BootClearance]`:可选字段会让「未对账」
+  重新变成安静的默认值,而具名构造器强迫每次豁免写下理由、且全部可 grep。
+- **新增**:铸造能力落在 import-linter `protected` 模块 `quant.execution._boot_seal`
+  (契约 `protect-boot-seal`,照抄 `_battery_seal` 的纪律),符号级 `from boot_reconcile import _SEAL`
+  由 `tests/architecture/test_import_linter_contract.py` 的 AST 闸挡住 —— 该闸同时被参数化,
+  新增一枚封印只是往 `SEALS` 加一行,不会被漏掉。**已知限制**(评审发现,写进模块 docstring
+  并由 `test_replace_can_upgrade_an_exemption_to_a_forged_clearance_known_limit` 钉住):
+  `dataclasses.replace` 会把真封印原样带过,因此能把一枚豁免改写成 `reconciled is True`
+  的伪币,且全程不 import 封印、两道闸都看不见。今天无活体利用(src 里没人读
+  `.reconciled`/`.venue_snapshot`),但 qs-e1nu.8 接真 venue 后自然会写的
+  `assert clearance.reconciled` 会让它变成真旁路 —— 彻底修法(per-mint nonce,读时校验)
+  随那张票落地。
+- **接线**:`scheduler/flows/daily._run_book_path` 在有 `trade_db_path`(唯一有持久化本地状态的
+  生产路径)时走**真闸**,clearance 经 `place_book_orders` → `rebalance_book` 下传;
+  papertrack replay / `book_engine` / `place_paper_orders` 用具名豁免。术语进 `CONTEXT.md`。
+
+## 2026-08-09 · 市场强制不再被自定义 construct 静默关闭:construct 从"槽位"改成"组合"(qs-e1nu.2,#647)
+
+- **修复**:`run_experiment(market="cn.stock", construct=<任意函数>)` 此前会**静默关掉** A 股
+  禁做空 / 涨跌停强制 —— harness 里两处条件都写成 `market is not None and construct is None`
+  (冻结分支的 `effective_signal`、walk-forward 重估分支的 `_ms_re` 三元式)。后果不是"少了一层
+  保护":实际成交簿里躺着散户借不到的空头,而 `trade_mode` 闸读的是**强制前**的 intended 簿,
+  所以它照样报 ok/fail,两边都不会说出「你真正成交的那个簿不合法」。ledger 行上还端端正正写着
+  `market=cn.stock`。现在 `market` 非空时,市场自己的强制**永远**追加在调用者 construct 之后。
+- **新增**:`quant.core.market_structure.compose_constructs(*fns)` —— construct 钩子的左到右
+  组合(`None` 跳过、空参即 identity)。construct 因此不再是一个两方要抢的**槽位**,而是一条
+  可以叠的链:调用者层在前、市场物理在最后。`MarketStructure.as_construct()` 同时收
+  `hedge_cols=`,把"申报对冲腿豁免单名规则"这条语义从 harness 的两份内联闭包收回到市场结构层
+  自己身上(默认空参与原来那一行**逐字节**相同)。
+- **变更(向后兼容)**:`run_experiment` / `precompute_experiment` 的 `construct=` 类型放宽为
+  `ConstructFn | Sequence[ConstructFn] | None`,可以直接传一叠钩子而不必手写嵌套(顺序因此也
+  不会写反)。关键字参数,现有调用者零改动。
+- **可执行形式**:`tests/probes/test_qs_e1nu_2.py`(ADR-0012)。两条主张各钉一处分支 —— 单点修
+  会让另一路径继续静默漏 —— 立票时红,修好后 XPASS 摘 strict xfail,文件留作永久回归守卫;
+  四个阳性对照锁住"探测器会响"和"没有过度强制"(无 `market=` 不强制、`us.stock` 仍可做空)。
+  金样 `tests/integration/test_strategy_golden_e2e.py` **零改动**九条全绿(`construct=None`
+  路径逐字节不变是本次修法的判据)。
+- **可删的补课(不在本票范围)**:`alpha/earnings_preannouncement_tail.as_construct(market=)`
+  与 `alpha/cn_lockup_supply.limit_aware_construct` 里手工重放 `ms.enforce` 的那一步现已冗余,
+  两处已就地注释标记 obsolete;删除归各自维护者。`limit_aware_construct` 的 `at_limit` 那一半
+  **不冗余**——那是推断规则复现不了的真实交易所涨跌停旗标。
+
+PR link: #647
+
+## 2026-08-08 · fold 几何随结果携带:同一个量不再被推导十一次(qs-shaj,#638)
+
+- **新增**:`quant.experiment.harness.FoldStats`(frozen、picklable)—— `spans` 逐折 OOS 测试窗
+  首末日 / `sharpes` 逐折年化 Sharpe / `worst_idx` / `n_folds` / `embargo`,挂在
+  `run_experiment` 结果的 `detail["folds"]`。折在段 A(`precompute_experiment`,`embargo =
+  max(lookback, holding)` 被推导出来的那一处)用 `purged_embargo_split` 按引擎拿到的同一组
+  `n_folds`/`embargo` 切,经 `PrecomputedExperiment` 新增字段传到段 B。`run_experiment` 签名
+  一字未动,金样 `tests/integration/test_strategy_golden_e2e.py` 零改动全绿。细节见
+  [实验框架](reference/experiment-framework.md)。
+- **修复(本 PR 评审轮自身发现)**:`_fold_stats` 原本用 `oos.reindex(test)`,对**重复时间戳**
+  索引抛 `ValueError` —— 而 `VectorEngine` 容得下重复戳、`data_quality_gate` 也不查索引唯一性,
+  于是这一处会让**此前跑得通**的手搓/重采样 bundle 在强制隘口上新崩。改为按标签切片(折是连续的)。
+  同时拒绝非 `DatetimeIndex`:`pd.DatetimeIndex(RangeIndex(5))` 不报错,它把 int 当纳秒纪元,
+  造出五个 1970-01-01 —— 那是**读起来像数据的虚构**,比崩溃更坏。
+- **记录(未修)**:十一个自己重切折的 pod 里**五个**推出了与 harness 不同的 embargo ——
+  podD `max(max(RET_WINDOWS), HOLDING)`=60 vs 20、podE `max(HOLD_DAYS, 20)`=20 vs 5、
+  podF/podF2/podL `max(LOOKBACK, HOLDING, STALE_DAYS//3)`=30 vs 20。可执行形式在
+  `tests/probes/test_qs_shaj.py`(ADR-0012;五条 strict xfail + 六个几何一致 pod 作阳性对照,
+  探针用 `ast` 读 pod 源文件,不 import fornax 侧依赖)。
+- **叙事更正(实测推翻了本 PR 的初版说法)**:初版声称这些 pod「量的是 OOS 从来没有按其生成的
+  窗口」「harness 侧欠 embargo」。**两句都不成立**:`purged_embargo_split` 的 embargo 只作用于
+  train,test 折位置只由 `n_folds`+索引长度决定,而冻结路径(这十一个 pod 全在上面)的
+  `VectorEngine.oos_returns` 根本不消费 train。实测 embargo 5/20/60/90 → OOS 逐字节相同;
+  lookback 5/20/60 → Sharpe / 逐折 Sharpe / spans 全同。真实缺陷是**漂移隐患**(一个量、十一处
+  推导、五处已不一致),外加两条会让它咬人的通道:**丢折**(120 根索引:embargo 5→5 折、60→4、
+  90→2,逐折清单与收益来源不再一一对应)与 **walk-forward 路径**(`reestimate != "none"` 时
+  `select_params` 确实在 train 上拟合,那里是真 purge)。podD 申报 `lookback=5` 而残差化真的回看
+  60 日,是 **ledger 行里的失实披露**,并会在改用 `reestimate` 的那天变成真漏 —— 不是今天的数值
+  错误。pod 侧迁移与该申报修正归后续票,所以探针现在是红的,这正是它该有的颜色。
+
+PR link:#638
+
+## 2026-08-08 · 一把失效的 key 曾让整条 baseline 闸报 ERROR,并把自己印进错误消息(qs-wm55,#637)
+
+- **修复**:`tests/conftest.py` 的 `baseline_data` 闸只认「**没有** key」这一种缺席。`.env` 里躺着
+  一把已失效的 key 时(qs-08h7:23/23 路由 401),`settings().eodhd_api_key` 非空 ⇒ 守卫放行 ⇒
+  `ensure_remote_baseline()` 撞上 401 ⇒ 异常从 `pytest_runtest_setup` 里逃出去 ⇒
+  `tests/cli/test_cli.py` 两条 e2e **collection ERROR**。缺席和被拒是**同一种处境**:缓存供给不上,
+  该 skip 并说明原因;报 ERROR 只是把一张过期账单翻译成了一次代码故障。
+- **变更**:`quant.data.provision` 新增 `BaselineAuthError`(带 `status`)——401/403 转它,其余照旧抛。
+  用**类型**而不是布尔来分流,因为调用点要据此做不同的事;一个「什么都算」的异常会让**损坏的数据**
+  也被 skip 掉,那比原来的 ERROR 更坏。闸只捕这一类,并把结论记在 session 里,不为同一把死 key 二次问价。
+- **修复(泄密)**:`requests` 的异常消息带**完整请求 URL**,而我们的 URL 带 `api_token=<key>`
+  —— 于是一把被拒的 key 变成一把**被公开的** key,落进 pytest 输出、CI 日志、和任何一次粘贴出去的
+  traceback。新增 `quant.config.redact_secrets()`(持有凭据的模块负责让它不进文本),在 EODHD 适配器的
+  抛出点与 provision 的循环上**就地**脱敏 `args`。
+- **更重的那一半是复审补上的**:第一版只捕 `HTTPError` 且只过滤字符串 `args`。而**传输类**失败
+  (`ConnectionError` 包着 urllib3 的 `MaxRetryError`)同样带完整 query,却把它藏在一个**异常对象**里,
+  字符串过滤器原样放行 —— 且这条路径在 key **还活着**时就会走(网络抖动、CI 出网受限),泄的是
+  当前有效凭据,比 401 泄死 key 更重。现在两处都捕 `requests.RequestException` 并对每个 arg 取 `str`。
+  同一轮补上全仓唯二把 vendor 异常写进 **log sink** 的地方(`macro/sources/eodhd_src.py`、
+  `eodhd_intraday_src.py`)。
+- **覆盖面(据实,别读宽了)**:脱敏覆盖的是**顶层异常消息**与 **log sink**。
+  **异常链(`__cause__` / `__context__`)与 traceback 帧实参不在覆盖面内。**
+  实测:401 路径整条 traceback **0 次**泄漏;而传输路径顶层干净、`__context__` 里那个 urllib3
+  原件仍持有活 key(`exc.request.url` 同理),于是它仍会随 traceback 打印出去。
+  就地改 `args` 只能管住我们**自己**抛的那一层,管不了 `requests` 在 `except` 里替我们
+  链上的上一层。根治要么把 key 移出 query、要么 `SecretStr`,随 qs-08h7 与 follow-up 票走。
+- **正则也漏了一种拼法**:`\b` 挡在 `_` 上,于是 `EODHD_API_KEY=<key>`(env dump 里最可能的写法)
+  完全不被匹配。改成吸收前缀标识符,并接受「宁可多脱敏」——少脱一次是公开凭据,多脱一次只是少一段诊断串。
+- **「就地」是有代价换来的**:第一版写的是 `raise 新异常 from None`。探针的第二条主张当场抓到——
+  `from None` 只是让默认打印器**不显示**原件,未脱敏的原文仍然挂在 `__context__` 上,任何走异常链的
+  工具(错误上报、调试器)照样读得出来。就地改 `args` + 裸 `raise` 则不再**自己**造原件,
+  且保住完整 traceback ——但管不住 `requests` 替我们链上的那一层,见上条「覆盖面」。
+- **探针**:`tests/probes/test_qs_wm55.py`(ADR-0012)。零网络——在 `requests.get` 的缝上塞 401 应答,
+  真 `EODHDEODSource` → 真 `load_bars` → 真 `ensure_remote_baseline` → 真 conftest 闸整条跑一遍。
+  两条主张下红上绿(红的那一版在提交历史里),多条阳性对照钉住边界:无 key 照旧 skip / 无标记的测试
+  不受影响 / **非 auth 的 500 与传输类失败必须继续响亮地抛** / 泄漏检测器对已知泄漏真的会响。
+  **已知盲区**:探针构造异常时不在 `except` 块里,于是 `__context__` 恒为空 —— 上面那条
+  链式残留正因此逃过了探针,是 re-review 实测抓出来的。
+- **CI 假绿已在本票堵上一半**:`baseline-remote` job 是全仓唯一的死 key 探测器(周二 cron 金丝雀),
+  而 401→skip 会把它从红变绿。conftest 现在认 `QUANT_BASELINE_STRICT`:设了就对 auth 失败照旧抛。
+  workflow 里加那一行环境变量归 **qs-e1nu.15**(本 PR 不改 workflow)。「marker 收集为 0 ⇒ exit 5」
+  的既有机制不受影响(实测仍为 5)。
+
+## 2026-08-08 · npz 全球面板不是 survivorship-free,而 docstring 把它写成了规格(qs-5kkj,#636)
+
+- **修复**:`NpzMatrixSource` 的 `close_panel` / `ohlcv_panels` / `fetch_bars` 曾在四行里声明
+  「survivorship-free by construction」。实测(2026-08-02,fornax `~/dataset/stock_data/us`,
+  51 687 ticker × 16 778 日,1962→2026):在有 ≥250 观测的 46 657 只里,**末次观测年份只有 6 个
+  不同取值且全部 ≥2021 —— 64 年零退市记录**;ENRN / LEH / WCOM / TWTR / ATVI / SIVB / FRC
+  一只都不在 `pairs.txt` 里。改为如实描述:当前在市 ticker 快照 + 向前回填,幸存者偏差极重。
+- **根因**:把「NaN 单元被保留、没有前向填充」读成了「退市的名字在矩阵里」—— 前者是**填充
+  规则**,后者是**覆盖范围**。五处抄本(adapter + `research/fornax_data_cache.md` /
+  `fornax_data_prep.py` / `intl_cross_section_e2e.py` + `qlib_lab/configs/us_dev25_demo.yaml`
+  ——最后这份经 `stage_close_panel` 吃的正是同一张 3000 名面板)全是这同一个误读的复制,
+  已同步修正。
+- **判据方向**:偏差是让结果变好看,所以该面板**安全地站在一个已经为负的判决背后,但不能站在
+  一个为正的判决背后** —— 既有 REJECT 仍然成立(甚至被低估),而任何 PASS 在换成含退市的宇宙
+  重跑之前都不可采信。新的类 docstring 把用途边界写死:对冲腿 / 机制原型 / 管道测试可用,
+  横截面选股判决不可用。
+- **探针**(ADR-0012):数据在 fornax、CI 摸不到,所以 `tests/probes/test_qs_5kkj.py` 钉的是
+  **假规格本身** —— 读 adapter 源码(AST 取 docstring,全文取注释),问它还有没有这条主张。
+  立票时 2 xfail,修好后 8 passed 并摘掉 xfail,留仓作永久回归守卫。守卫是**双向**的:既禁止
+  假话回来,也**要求真话留着**(类 docstring 必须含 survivor-biased + 票号)—— 这个缺陷活了
+  几个月靠的不是有人写错,是没人被告知,而沉默的 docstring 和骗人的 docstring 对读者是同一
+  件事。五个阳性对照里有两个是探针自己踩的坑:第一版逐行匹配,对 `intl_cross_section_e2e.py:7`
+  报了「干净」,因为那行把 `survivorship-` / `free:` 断在了行尾;「真话在吗」那条最初大小写
+  敏感,一句以句首 `Survivor-biased` 开头的合规警告会被误判成不存在。两个形状都已钉死。
+- **闸的边界是白名单,不是全仓扫**:实测检测器跑遍全仓命中 **74 文件 / 127 行**,绝大多数是
+  **合法**主张(EODHD SP500-PIT 与 CN-PIT 宇宙**确实**含退市名)。改成全仓扫会立刻常亮,
+  而常亮的闸等于没有闸。要扩的是消费方清单本身。
+- **未跟进**:消费方影响面(`alpha101` / `systematic` 及 us + 10 国的横截面工作)、
+  `data_quality` 里的 survivorship 自检、ledger 正结果复查,均留在 qs-5kkj 的 note 里。
+
+## 2026-08-08 · 订单状态单调化:迟到的 OPEN 不再把 FILLED 退回未成交(qs-p6sx,#635)
+
+- **修复**:`TradeDB.record()` 的 `orders` 表接上单调守卫。此前它的
+  `ON CONFLICT(order_id) DO UPDATE SET status=excluded.status` **无条件覆盖**,而
+  `daily.py:1044`(book 换仓)、`heartbeat.py:51`(心跳循环)、`router.py:205`(kill sweep)
+  三个生产写入点走的全是它。
+- **范围要说准:这是潜伏缺陷,不是正在发生的生产回归。** 今天没有生产路径会对同一个
+  `order_id` 调两次 `record()`(每个 tick 记的是当 tick 新建的单)。要打响它,需要的正是这本账
+  **存在的理由**那几条路径:崩溃重放、boot-reconcile 对账、将来回写 venue 状态的轮询循环。
+  判据因此是「账本不可被倒退」,不是「已经被倒退过」—— 这本账被写下来就是为了在崩溃之后
+  被信任。后果也不止记账难看:`open_orders` 用 status 判在途集,被退回 OPEN 的已成交单会被
+  boot-reconcile 当成还挂在场上的活单。这正是 `CONTEXT.md`「order lifecycle」那条 _Avoid_。
+- **守卫存在,只是装错了地方**:`record_submit()`(`order_lifecycle` 表,`client_id` 键)
+  有 rank 守卫、19 条测试钉着,**生产调用者 0 个**。合并逻辑抽成共享的
+  `_monotonic_merge()`,两个入口同一个函数,两本账不可能对同一条乱序消息给出两个答案。
+- **为什么放在账本里而不是三个调用点**:改调用点走 `record_submit` 会写到另一张表,
+  `orders`/`fills`(TCA 与 kill sweep 的审计线)直接断供;而「乱序 venue 消息不能倒退持久化
+  状态」本就是这本账的不变量,不是每个写入者要记得的礼节 —— 挂在调用点上等于把同一个错误
+  形状复制三份,下一个新调用者照样漏。
+- **变更**:被守卫判负的消息**不再贡献它自己的 `avg_fill_price`**,终态之后任何消息都不再改价。
+  只冻 status 会造出比原缺陷更坏的东西:`FILLED 10@100` 后迟到 `PARTIAL 5@99` 会留下一行
+  内部自洽(仍 filled、仍 10)但成交价是陈旧的 99 —— 自洽的行读起来像一笔真实执行,原来那行
+  至少还自己嚷嚷。冻价与「先到的终态胜出」「终态后 `updated_at` 不再跳」是同一个判断:终态之后
+  这行就完了;venue 重报价是**更正**,而静默覆盖已执行价格正是账本不能做的事。
+- **变更**:`fills` 行跟随**合并后**的 status,不是消息自己的。CANCELED 之后迟到的 FILLED
+  不是这张单的结局,照写会让 `fills` 与 `orders` 互相打脸 —— 而
+  `PositionKeeper.sync_from_trade_db` 崩溃恢复时从 `fills()` 重建整本账,会为一张本账判定
+  已撤销的单复活一个持仓。`created_at` 改 `COALESCE`(迟到的纯状态消息不带它,不该抹掉创建时间)。
+- **新增**:`quant.broker.order_state.advance()`,`alpaca.py` / `ccxt_broker.py` 的 venue 状态
+  映射改经它(两文件此前零 `transition()` 调用)。映射表保留(回答"venue 这个字符串什么意思"),
+  `advance` 回答"生命周期能不能从当前状态走到那儿":合法单跳直接过;venue 把
+  `submitted→open→filled` 压成一条同步应答时按**可达性**放行;既非法又不可达的吞掉返回原状态
+  而不抛 —— 乱序 venue 消息是常态,不该在下单中途把进程带走。
+  **诚实标注:这两处是 defense-in-depth,今天不是活着的闸** —— 订单进 `submit()` 恒为 `PENDING`,
+  两张映射表的整个值域都从 `PENDING` 可达,所以生产上 `advance` 恒等。接线的理由是真正的防线在
+  账本里,而将来订单携带前序状态到达时(reconcile/轮询循环重发已恢复的单)这处已经是对的。
+- **新增**:`advance` 的安全性依赖 `_ALLOWED` 的可达闭包对 `_STATE_RANK`(在另一个模块)单调 ——
+  一个没人强制的跨模块巧合。补了覆盖全部 8×8 状态对的 property 测试:秩不许下降、终态不许移动。
+  实测它认得复审者假设的退化路径(给 `_ALLOWED[PARTIAL]` 加 `OPEN` ⇒
+  `advance(partial, open) = open lowered the rank`)。
+- **探针**:`tests/probes/test_qs_p6sx.py`(ADR-0012)。主张走生产写入路径 `record()`
+  重放「FILLED 后迟到 OPEN」;阳性对照分别证明该序列确是倒退、正向推进仍照常落库
+  (防止"修复"退化成不再更新 status)、以及 `LiveHeartbeat.run_once` 落的正是这张表。
+  红 → `XPASS(strict)` → 摘 xfail 转常绿回归守卫。
+
+## 2026-08-01 · FX 数据面:可交易 universe、quote-bounce 闸、HistData 第二源
+
+外汇 transformer replay 的地基。起因是一次数据真相普查:EODHD `FOREX` 档案的 994 条"货币对"
+里,只有个位数是能下单的标的,而档案本身是**至少两个 vendor feed 的拼接**——同一标的两个方向
+(`EURUSD` / `USDEUR`,6288 个重叠日)的日收益相关只有 **0.17**(`USDCHF`/`CHFUSD` 是 0.9988,
+所以这不是倒数运算的问题,是序列本身的问题),且 `EURUSD` 有 **12.9% 的日线 `high == low`**。
+
+**新增**
+
+- `quant.data.fx`:FX 参考数据的单一落点。`fx_tradeable_universe(tier)` 给出去重、按市场惯例
+  定向的可交易 universe;`canonical_pair` 把 `USDEUR` 归一到 `EURUSD`(档案两个方向都存,直接
+  用会把同一笔敞口当成两个独立押注);`tradeable_start` 给出**双腿都存在且都自由浮动**的最早
+  日期(EUR 1999-01-04、NZD 1985-03-04、其余 1973-03-19 史密森协定瓦解),挡住回填代理与钉住
+  期——钉住期的序列近零波动加左尾,会系统性美化一切风险调整指标。
+- `quant.data.tick.histdata.HistDataQuoteSource`:独立于 EODHD 的第二个 FX 源,按月 zip 的
+  **真实 bid/ask 报价流**。时间戳是 US/Eastern 含夏令时且无 tz 标记(这个数据集最常见的坏法),
+  显式 DST 处理后转 UTC。这是个 **quote** 源不是成交源:vendor 的 `vol` 恒为 0,`fetch_ticks`
+  只是为满足 ABC 而合成 mid 打点,拿它做 volume bar 没有意义。
+- `quant.data.tick.quotes`:`quote_bars` 从 L1 报价流切 bar,并把 `spread_bps_{mean,median,p95}`
+  **和价格放在同一行**;`measured_spread_bps(by="hour")` 给出成本档的输入。成本假设放在三级目录
+  外的 YAML 里会静默漂移,放在 close 隔壁的列里不会。与 qs-cob4 对 Deribit 做的是同一件事,这里
+  是它与市场无关的形式(任何 L1 源都能用)。
+
+**变更**
+
+- `audit_bars` 增加 `quote_bounce` 检查:逐序列 lag-1 收益自相关 + 周末打点占比。
+  `_check_staleness` 抓的是"价格不动",这条抓的是相反且更危险的一种——价格来回跳。当打点在
+  买卖价之间交替(或一个"货币对"其实是两条陈旧腿的商),相邻收益机械负相关,均值回复模型就能
+  在回测里赚到一笔**它要付的价差本身制造出来的**收益。我们所有统计闸都放行过这类序列
+  (PSR 1.00、PBO 0.00),因为信号确实在数据里,只是不在市场里。严重度沿用
+  `_check_ccxt_exchange_verified` 的先例:探索时 WARN,`weight_bearing=True` 时 FAIL。
+
+- `quant.data.fx.EODHD_FX_SNAPSHOT_HOUR_UTC` + `snapshot_hours()`:**实测**的逐对快照时刻。
+  把我们自己的日线在 24 个 UTC 切点上逐一对齐档案,取相关最高的小时:`EURUSD`/`GBPUSD` 落在
+  **22:00**(0.994/0.992),其余七对落在 **00:00**(0.87-0.98),`AUDUSD` **24 小时全平没有峰**
+  (0.42-0.73)。对齐后 0.94-0.99,对错了掉到 0.12-0.30。也就是说档案数据本身是好的,但同一个
+  目录、同一套 schema 下面 EUR/GBP 比其余七对早两小时快照,而那两小时正好夹着纽约收盘。
+  横截面排序跨这两个时钟 = 部分在给时钟排序:21 日横截面反转在档案上读 **+0.60** Sharpe,
+  在按单一时钟切的 bar 上是 **+0.30**。`AUDUSD` 记 `None` 是判决而非未知——没有一致快照时刻的
+  序列不该在书里带权重。
+- `quant.data.fx.usd_per_unit` / `usd_per_unit_panel`:报价惯例归一(`USDJPY` 是 JPY-per-USD,
+  `EURUSD` 是 USD-per-EUR)。此前这条领域规则在 **11 个 `research/fx_*.py` 里各写了一遍**,
+  即十一次独立出错的机会且无任何测试。不归一直接排序,九个主流对里有四个是反着进的。
+- `quant.data.tick.quotes.resample_quote_bars`:把 quote bar 粗化到更宽的区间,点差按 `n_quotes`
+  加权(平均数会把只有 3 个报价的清淡分钟和 800 个报价的活跃分钟同等对待)。
+
+**修复**
+
+- `parse_tick_csv` 按文件实测交叉率识别 **vendor 列序颠倒**:HistData 2007-2009 的 tick 文件把
+  ask 写在 bid 前面(EURUSD 2007-01 的 156,836 行 **100%** ask<bid)。原先按"交叉报价=坏 tick,
+  丢弃"处理,于是**整整三年的点差静默变成 NaN,而 OHLC 完好无损**——只毁掉你要*测量*的东西、
+  不动你会*看*的东西,这种缺陷能活很多年。用实测阈值而非日期分界,因为后者是对 vendor 历史的
+  猜测,前者是对手上字节的观察。已修 214 个存量月份(`fetch_histdata.py --repair`)。
+- `quote_bars` 增加 `crossed_share` 列,让上面那种窟窿可数。
+
+关联:qs-m8ez · 后续票 qs-jmcq(FX 融资口径)/ qs-sbws(Yahoo FX 源缺陷标注)· 首发 PR #630,
+经 fornax 回收线合入 PR #641
+
+## 2026-08-01 · v0.8 架构评审的每一条缺陷主张现在都有可执行探针(#628)
+
+- **新增**:`tests/probes/` 下 10 个探针,覆盖 v0.8 评审候选 A2/C/D/E/G/H 及 qs-pg3r /
+  qs-sa5e / qs-q3dn / qs-g8ml。每个 = 一个 `xfail(strict=True)` 主张 + 阳性对照(ADR-0012)。
+  `LEGACY_UNPROBED_BUGS` 由 11 清零;那条「白名单不许为空」的守卫**反向**改为
+  「存量为零,再出现要交代」—— 强度只增不减。
+- **报告的三处不准,探针按事实写**:(1) Yahoo 构造点是 **28** 个不是 32,传 `adjusted=` 的是
+  **0** 个不是 2(那 2 个是 `EODHDEODSource`);(2) Yahoo **在** `_SOURCE_BUILDERS` 里,
+  所以「被排除不是闸」的论证不成立 —— 真缺陷更锐利:它是唯一默认不复权**且忽略**
+  `data.adjusted` 配置键的价格源,同一个 yaml 键在不同 vendor 上意思相反;
+  (3) `ts_sharpe` 在 src/ 里 grep 不到,一度看似证伪了 D,实际是 f-string 拼列名,主张成立。
+- **两次被机制当场抓住**:qs-3dwd 的配置键判据最初写成 `{"adjusted": False} -> False`,
+  在默认已是 False 时**恒真** —— strict xfail 立刻 XPASS;qs-t435 的两条主张一度因
+  `Order`/`Account` 构造错误而红,阳性对照同时挂掉,正是它们存在的意义。
+  qs-pj1g 的对照也修过一次:`_realized_dispersion` 不足三行返回 `None`,两行的对照量到的是
+  那个阈值而不是 book 行的可见性 —— 与 qs-ge8a 被撤回同一类错误。
+- **几条探针把后果钉成了断言**,不再只是叙述:三行纯 `gate_book` 行足以定出 family 的 DSR
+  离散度而 `prior_trials == 0`(qs-pj1g);生产 book 网关放行 5 倍胖手指而自称 NON-PROD demo
+  的网关拒了它(qs-t435);成本档混入离散度后门槛 >4.0,**没有任何真实策略在这条线之上**
+  (qs-pg3r);同一批标的、同一只退市股,只改档案是否按日历填充,survivorship 判据就翻面
+  (qs-g8ml)。
+- **全部离线可跑**:raw 读盘、CLI 数据缓存、ledger 都用桩或合成数据,fornax 不是前置条件。
+  一条会在没有数据的机器上因**别的原因**变红的探针,和一条量错东西的探针一样坏。
+
+## 2026-08-01 · 每一条缺陷主张都必须携带可执行的证伪探针(qs-fpy1,#627)
+
+- **新增**:`quant.probes` + `tests/architecture/test_every_bug_claim_has_a_probe.py` ——
+  一道仓库级的闸,要求**每一张开放的 `bug` 票**在 `tests/probes/test_<票号>.py` 里有一个探针。
+  接进 `.githooks/pre-push`(无条件跑,因为它判的是票据状态而不是代码)。
+- **为什么**:2026-08-01 那轮 v0.8 架构评审里,**跑过证伪检查的 8 条主张有 3 条被证伪、
+  2 条被修正 —— 62% 需要改**(ADR-0012 逐条记录)。每一条被证伪的主张都离一次廉价的证伪
+  检查只差一步:「A股宇宙有幸存者偏差」只需要拿一只已知退市股看它的行长什么样。
+  失败模式不是判断力,而是**在跑那一步之前就先报了** —— 而没有长期记忆时它会反复发生。
+- **探针的形状**:一个 `xfail(strict=True)` 的**主张** + 一个 `positive_control` 的**阳性对照**。
+  strict xfail 让三件事同时成立且不需要任何人记得:立票时 CI 绿(主张已记录且可复跑)、
+  修好时 **XPASS ⇒ CI 红**(强制回来关票)、伪造的缺陷立刻 XPASS(写不出红探针 ⇒ 证明不了
+  缺陷存在)。**探针因此同时是主张、验收判据和永久的回归守卫。**
+- **阳性对照不是形式主义**:已撤回的 qs-ge8a 用 `max(date)` 检验幸存者偏差,而档案是
+  **按完整日历填充**的 —— 那个探针**从来没有能力答对**,却看起来完全正常。
+- **刻意不做**:(1) 不门 task/feature —— 它们说「应该有 X」不说「X 是坏的」,门它们会让这道
+  闸对所有在建工作常亮,而常亮的闸等于没有闸;(2) 不覆盖 refactor —— 「行为不变」的可执行
+  形式是 characterization test,形状不同,且无法从 diff 可靠判断一次改动是不是 refactor;
+  (3) `stale-allow` 只建立在**探针文件存在**这个正向事实上,不判「票已不在开放集」——
+  云端 CI 读的是滞后镜像,拿缺席当证据会在唯一没人能绕过的地方给出整批假红。
+- **存量**:落地时 10 张既有缺陷票进 `LEGACY_UNPROBED_BUGS`,**只能变短** —— 一张已经有探针
+  却留在白名单里的票会被闸自己报出来。与 `LEGACY_RAW_READERS` / `LEGACY_UNCHARGED_PODS`
+  同一条纪律。约定与写法见 `tests/probes/README.md`。
+
+## 2026-08-01 · fill 日志现在能读回它自己写出去的东西(qs-eqnr,#626)
+
+- **修复**:`fill_log._decode` 尊重 `arrival_price: float | None`。
+  `None` 是**只在实盘出现**的值 —— 引擎在场馆不戳到达价时刻意保留它
+  (`engine.py`:"Do NOT fall back to decision_price"),而只有 paper broker 会戳。
+  编码端写成 JSON `null`(正确),解码端却做 `float(...)` ⇒ **`TypeError`**,
+  而 `load_fills` 的 guard 只捕 `(JSONDecodeError, KeyError, ValueError)`。
+- **后果**:`fills.jsonl` 是 append-only 且无修复路径,`daily_flow` 无条件调 `load_fills`
+  ⇒ **一笔实盘成交写进去,此后每次 daily flow 都崩,不可逆。** 已端到端复现,修复后正常读回。
+- **没有选择放宽 guard**:那会**静默丢掉**这笔成交。一条没有 arrival 的实盘成交仍然是一笔成交,
+  丢掉它会低估成交数并污染 TCA 样本量。guard 的职责是「最后一行写坏了别把整段历史带走」,
+  不是「解码写错了就假装没这条」。
+- **领域层本来就是对的**:`FillTCA` 标注 `float | None`,且 `arrival_known` / `delay_bps` /
+  `trading_bps` / `is_bps` 四个属性全部显式处理 None —— 缺 arrival 时 delay **不可测**(报 0 并标
+  unknown,不是「零延迟」),而 IS 依然可信。只有解码端违反了它自己的类型。
+- **根因记档**:唯一的 broker fake 是 `PaperBroker`,而它拥有真实 adapter 没有的能力
+  (`set_mark`/`charge_fee`/瞬时 arrival)。所以「只在实盘出现的形状」从未被测试触达。
+  新测试显式构造**实盘形状**,而不是又一次用 paper 的形状。
+
+## 2026-08-01 · IB 实盘武装闸移到构造入口:守卫从「可选」变「结构性」(qs-qi6c,#625)
+
+- **修复**:`require_live_armed_venue` 现在在 `build_ib_node_config` **入口**执行,条件仅为
+  `trading_mode == "live"`,**与 `dockerized` 无关**。此前它位于 `build_ib_gateway_config` 内,
+  而后者只在 `dockerized=True` 时构造 —— 三处默认值都是 `False`(本模块刻意跑自己的容器),
+  于是**门是真的、却装在一条默认不走的岔路上**。
+- **复现(修复前,未武装、磁盘无 attestation)**:
+  `build_ib_node_config(trading_mode="live", orders_enabled=True)` 成功构造出连
+  **4001 实盘端口**、允许下单的执行客户端。修复后抛 `LiveArmingError`。
+- **只读也拦**:只读会话同样连实盘账户,而下一次改动只需把 `orders_enabled` 翻成 True ——
+  fail-closed 不就「这次不下单」讨价还价。
+- **测试此前测错了函数**:五个既有调用点全部指向 `build_ib_gateway_config`,
+  它们证明的是「没人走的那扇门是锁着的」。新增五条测试钉住**所有实盘路径必经的构造点**,
+  其中一条专门钉住**成因**(守卫不得只在 `dockerized=True` 时生效)。
+- **文档从负债变回资产**:模块 docstring 此前断言 IB 走了这道门 —— 那是假的。
+  现在它成立了,并且**点名了调用位置**,让读者能去核对而不是只能相信。
+
+精确定级:这是 **API 层的潜在 fail-open,不是当时活着的实盘通路**
+(`trading_mode` 默认 `"paper"`,唯一生产调用方不传它)。但 fail-closed 的全部意义
+就是下一个调用方绕不过去。
+
 ## 2026-08-08 · 更正:IBKR 10141 免责声明不是勾选项,是首次连接时的模态框 (#639)
 
 **修复(文档错误,但会让人白费时间)**
