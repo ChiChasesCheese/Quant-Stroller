@@ -314,8 +314,19 @@ def test_fresh_ledger_run_is_charged_less_than_its_serial_position(tmp_path: Pat
 
 def test_precompute_then_finish_matches_run_experiment_single_call(tmp_path: Path) -> None:
     """``run_experiment`` IS ``finish_experiment(precompute_experiment(...))`` — the split
-    must not change single-call behavior (the hard "signature stays byte-compatible" AC)."""
-    from quant.experiment.harness import finish_experiment, precompute_experiment
+    must not change single-call behavior (the hard "signature stays byte-compatible" AC).
+
+    ``source_script`` (qs-6yyk.25) is the one deliberate exception: ``run_experiment`` resolves
+    its OWN caller automatically, while a caller composing the two stages by hand must say so
+    explicitly (``finish_experiment`` cannot see who invoked ``precompute_experiment``). Passing
+    the same ``_resolve_source_script()`` call here reproduces byte-identical output — the split
+    changes WHO computes the value, not what it means.
+    """
+    from quant.experiment.harness import (
+        _resolve_source_script,
+        finish_experiment,
+        precompute_experiment,
+    )
 
     bundle, signal = _bundle_and_signal(15)
     direct = run_experiment(
@@ -331,7 +342,9 @@ def test_precompute_then_finish_matches_run_experiment_single_call(tmp_path: Pat
     pre = precompute_experiment(
         signal, bundle, family="split_check", lookback=15, holding=5, n_trials=6, exp_id="solo"
     )
-    composed = finish_experiment(pre, ledger_root=tmp_path / "composed")
+    composed = finish_experiment(
+        pre, ledger_root=tmp_path / "composed", source_script=_resolve_source_script()
+    )
 
     assert composed.verdict == direct.verdict
     assert composed.sharpe == pytest.approx(direct.sharpe)
