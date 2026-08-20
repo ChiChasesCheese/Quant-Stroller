@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 24 · kernel 15 · wired 106 · tool 261 · test-only 3 · private 4(共 413 个模块)。
+**汇总**:entry 24 · kernel 15 · wired 106 · tool 263 · test-only 3 · private 4(共 415 个模块)。
 
 ### 基础 tier
 
@@ -87,7 +87,7 @@
 | `quant.data.factors.store` | 110 | wired | Git-friendly factor-return store: one append-only CSV per factor. | src:2 · tests:2 · research:3 · scripts:0 | — |
 | `quant.data.fundamentals` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.fundamentals.base` | 44 | wired | Fundamentals typed family: point-in-time financial data keyed by filing date. | src:1 · tests:4 · research:0 · scripts:0 | — |
-| `quant.data.fundamentals.bulk` | 318 | tool | SEC EDGAR bulk fundamentals — the Financial Statement Data Sets ingest path. | src:0 · tests:3 · research:5 · scripts:1 | — |
+| `quant.data.fundamentals.bulk` | 456 | tool | SEC EDGAR bulk fundamentals — the Financial Statement Data Sets ingest path. | src:0 · tests:4 · research:6 · scripts:1 | — |
 | `quant.data.fundamentals.edgar` | 119 | wired | SEC EDGAR fundamentals via the free companyfacts JSON API (point-in-time). | src:1 · tests:1 · research:5 · scripts:0 | — |
 | `quant.data.fundamentals.ingest` | 36 | tool | Incremental fundamentals ingest — cache-first. | src:0 · tests:1 · research:5 · scripts:0 | — |
 | `quant.data.fundamentals.pit` | 53 | wired | Point-in-time alignment of long-format fundamentals onto a trading-date axis. | src:1 · tests:3 · research:8 · scripts:0 | — |
@@ -164,7 +164,7 @@
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.provision` | 182 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:6 · scripts:0 | — |
 | `quant.data.quality` | 954 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:35 · research:27 · scripts:0 | runtime caller: scheduler |
-| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:15 · scripts:3 | — |
+| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:16 · scripts:3 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.registry` | 31 | tool | Backing lookup for market→source factories, keyed by ``(market_full, mode)``. | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -237,8 +237,10 @@
 | `quant.alpha.field_catalog` | 151 | tool | One owner for every cross-modal panel field name and its LLM semantic card (qs-06b). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.alpha.forecast` | 39 | tool | Turn a raw signal into an expected-return forecast — Grinold's refinement rule. | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.alpha.formulaic` | 107 | wired | Compile formula strings into panel factors — the gate for internet-sourced alphas. | src:1 · tests:2 · research:6 · scripts:0 | — |
-| `quant.alpha.fundamental_cn` | 337 | tool | A-share fundamental factor library — the first NON price-volume source in our catalog. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.alpha.fundamental_cn` | 342 | tool | A-share fundamental factor library — the first NON price-volume source in our catalog. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.alpha.fundamental_cn_specs` | 586 | tool | The A-share fundamental factor definitions — one expression each, all 13 JKP clusters. | src:0 · tests:2 · research:0 · scripts:0 | — |
+| `quant.alpha.fundamental_us` | 282 | tool | US fundamental factor block from SEC EDGAR — the A-share block's counterpart (qs-co3z). | src:0 · tests:0 · research:1 · scripts:0 | — |
+| `quant.alpha.fundamental_us_specs` | 538 | tool | US fundamental factor definitions — deliberately mirroring the A-share cluster layout. | src:0 · tests:0 · research:2 · scripts:0 | — |
 | `quant.alpha.generator` | 333 | tool | Combinatorial formulaic-alpha generator — propose factors, the gates dispose. | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.alpha.jungle` | 109 | tool | Alpha-Jungle — LLM proposes, MCTS searches, our gates dispose. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.alpha.jungle.dsl` | 233 | wired | Alpha-Jungle operator DSL — evaluate LLM-emitted formulaic alphas from the AAAI2026 paper. | src:1 · tests:6 · research:0 · scripts:0 | — |
@@ -317,7 +319,7 @@
 | `quant.experiment.alpha_league` | 298 | tool | Alpha League — internal vault signal sharing + low-corr combination entry (G2.5). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.alpha_queue` | 336 | wired | Data-agnostic alpha test queue — consumes AlphaDefs, runs the standard gate. | src:1 · tests:6 · research:2 · scripts:0 | runtime caller: scheduler |
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:3 · scripts:0 | — |
+| `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
 | `quant.experiment.book` | 177 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
 | `quant.experiment.book_e2e` | 154 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:2 · research:3 · scripts:0 | — |
 | `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:2 · tests:1 · research:2 · scripts:0 | — |
@@ -325,7 +327,7 @@
 | `quant.experiment.decay_monitor` | 365 | wired | DecayMonitor:把散落的 alpha-decay / live-vs-paper 证据收成一个深模块出口。 | src:2 · tests:3 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:15 · scripts:0 | — |
+| `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:16 · scripts:0 | — |
 | `quant.experiment.harness` | 1128 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:32 · research:120 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -344,7 +346,7 @@
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
 | `quant.experiment.search` | 355 | tool | Parameter sweep with the multiple-testing haircut baked in. | src:0 · tests:3 · research:6 · scripts:0 | — |
 | `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:8 · research:15 · scripts:0 | — |
-| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:27 · scripts:0 | — |
+| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:28 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.vault_gate` | 147 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:1 · research:15 · scripts:1 | — |

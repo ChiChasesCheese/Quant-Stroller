@@ -76,6 +76,97 @@ CONCEPT_TAGS: dict[str, tuple[str, ...]] = {
         "StockholdersEquityIncludingPortionAttributableToNoncontrollingInterest",
     ),
     "Assets": ("Assets",),
+    # --- balance sheet levels (qs-co3z: the 9 concepts above were built for the ROE/PEAD
+    # and net-share-issuance studies; a fundamental factor block needs the whole statement).
+    # Alias order matters and is not cosmetic: US filers report the same quantity under
+    # different tags and the spelling drifts across eras (ASC 606 moved most revenue to
+    # RevenueFromContractWithCustomer*, and CostOfRevenue/CostOfGoodsAndServicesSold split
+    # by filer). First match wins per filing, so the most specific/modern spelling leads.
+    "Liabilities": ("Liabilities",),
+    "AssetsCurrent": ("AssetsCurrent",),
+    "LiabilitiesCurrent": ("LiabilitiesCurrent",),
+    "AssetsNoncurrent": ("AssetsNoncurrent",),
+    "LiabilitiesNoncurrent": ("LiabilitiesNoncurrent",),
+    "Cash": (
+        "CashAndCashEquivalentsAtCarryingValue",
+        "CashCashEquivalentsRestrictedCashAndRestrictedCashEquivalents",
+        "CashAndDueFromBanks",
+    ),
+    "Inventory": ("InventoryNet",),
+    "Receivables": (
+        "AccountsReceivableNetCurrent",
+        "ReceivablesNetCurrent",
+        "AccountsAndOtherReceivablesNetCurrent",
+    ),
+    "Payables": (
+        "AccountsPayableCurrent",
+        "AccountsPayableAndAccruedLiabilitiesCurrent",
+    ),
+    "PPE": ("PropertyPlantAndEquipmentNet",),
+    "Goodwill": ("Goodwill",),
+    "IntangiblesExGoodwill": (
+        "IntangibleAssetsNetExcludingGoodwill",
+        "FiniteLivedIntangibleAssetsNet",
+    ),
+    "RetainedEarnings": ("RetainedEarningsAccumulatedDeficit",),
+    "LongTermDebt": (
+        "LongTermDebtNoncurrent",
+        "LongTermDebt",
+        "LongTermDebtAndCapitalLeaseObligations",
+    ),
+    "ShortTermDebt": (
+        "ShortTermBorrowings",
+        "OtherShortTermBorrowings",
+        "DebtCurrent",
+    ),
+    # --- income statement flows
+    "CostOfRevenue": (
+        "CostOfRevenue",
+        "CostOfGoodsAndServicesSold",
+        "CostOfGoodsSold",
+        "CostOfServices",
+    ),
+    "GrossProfit": ("GrossProfit",),
+    "OperatingIncome": ("OperatingIncomeLoss",),
+    "PretaxIncome": (
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesExtraordinaryItemsNoncontrollingInterest",
+        "IncomeLossFromContinuingOperationsBeforeIncomeTaxesMinorityInterestAndIncomeLossFromEquityMethodInvestments",
+    ),
+    "IncomeTax": ("IncomeTaxExpenseBenefit",),
+    "ResearchAndDevelopment": ("ResearchAndDevelopmentExpense",),
+    "SellingGeneralAdmin": (
+        "SellingGeneralAndAdministrativeExpense",
+        "GeneralAndAdministrativeExpense",
+    ),
+    "InterestExpense": ("InterestExpense", "InterestExpenseDebt"),
+    "DepreciationAmortization": (
+        "DepreciationDepletionAndAmortization",
+        "DepreciationAmortizationAndAccretionNet",
+        "DepreciationAndAmortization",
+    ),
+    # --- cash flow
+    "OperatingCashFlow": (
+        "NetCashProvidedByUsedInOperatingActivities",
+        "NetCashProvidedByUsedInOperatingActivitiesContinuingOperations",
+    ),
+    "InvestingCashFlow": (
+        "NetCashProvidedByUsedInInvestingActivities",
+        "NetCashProvidedByUsedInInvestingActivitiesContinuingOperations",
+    ),
+    "FinancingCashFlow": (
+        "NetCashProvidedByUsedInFinancingActivities",
+        "NetCashProvidedByUsedInFinancingActivitiesContinuingOperations",
+    ),
+    "CapEx": (
+        "PaymentsToAcquirePropertyPlantAndEquipment",
+        "PaymentsToAcquireProductiveAssets",
+    ),
+    "Dividends": (
+        "PaymentsOfDividends",
+        "PaymentsOfDividendsCommonStock",
+    ),
+    "ShareBasedComp": ("ShareBasedCompensation",),
+    "StockIssued": ("StockIssuedDuringPeriodValueNewIssues",),
     # Share-count facts (uom == "shares", not "USD" — see _SHARE_CONCEPTS below). Each
     # tag is its OWN canonical concept (single-element tuple), not merged into one
     # "Shares" bucket: quant.alpha.net_share_issuance.SHARE_CONCEPTS reads these as
@@ -227,6 +318,53 @@ _SUB_COLS = ["adsh", "cik", "form", "filed"]
 # `segments` only exists in post-2024 zips, so usecols is a predicate (a plain list would
 # ValueError on the older ones) — parse_quarter tolerates its absence.
 _NUM_COLS = ["adsh", "tag", "version", "coreg", "segments", "ddate", "qtrs", "uom", "value"]
+
+
+def archive_quarters(root: Path | str | None = None) -> list[Path]:
+    """Every ``<yyyy>q<q>.zip`` in a downloaded FSDS archive, oldest first.
+
+    The data layer owns raw-zone access (layer discipline): research reaches for this rather
+    than globbing ``raw/edgar/fsds`` itself, which is what ``test_layer_discipline`` enforces.
+    ``root`` defaults to the raw zone the data layer already resolves (env or repo default),
+    so callers need not know where the archive lives — knowing that is itself a layering
+    violation the gate checks for."""
+    from quant.data.raw import raw_root
+
+    base = raw_root(root)
+    fsds = base if base.name == "fsds" else base / "raw" / "edgar" / "fsds"
+    return sorted(fsds.glob("*.zip"))
+
+
+def read_archive(
+    root: Path | str | None = None, *, cik_to_ticker: Mapping[str, str] | None = None
+) -> pd.DataFrame:
+    """Parse an entire FSDS archive into one long record frame.
+
+    A quarter that fails to parse is skipped rather than raised: a 65-quarter build must not
+    die on one corrupt download, and a silently short frame is easier to spot downstream (via
+    coverage) than a crash is to recover from mid-run."""
+    frames: list[pd.DataFrame] = []
+    for path in archive_quarters(root):
+        try:
+            frames.append(read_quarter_zip(path, cik_to_ticker=cik_to_ticker))
+        except Exception:  # one bad quarter cannot kill a 65-quarter archive
+            continue
+    return pd.concat(frames, ignore_index=True) if frames else empty_records()
+
+
+def company_ticker_map(root: Path | str | None = None) -> dict[str, str]:
+    """SEC's ``company_tickers.json`` as ``{10-digit cik: ticker}`` (empty when absent)."""
+    from quant.data.raw import raw_root
+
+    base = raw_root(root)
+    path = base / "raw" / "edgar" / "company_tickers.json"
+    if not path.exists():
+        path = base / "company_tickers.json"
+    if not path.exists():
+        return {}
+    raw = json.loads(path.read_text())
+    rows = raw.values() if isinstance(raw, dict) else raw
+    return {str(r["cik_str"]).zfill(10): str(r["ticker"]) for r in rows if r.get("ticker")}
 
 
 def read_quarter_zip(

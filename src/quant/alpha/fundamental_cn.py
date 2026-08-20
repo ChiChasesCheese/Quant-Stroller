@@ -9,7 +9,7 @@ fundamental x price-volume cross-correlation runs at a median |rho| of 0.043, ve
 *within* the fundamental block. The block is genuinely orthogonal to what we already own —
 new information, not a re-spelling of momentum.
 
-**Design**: :class:`CnFundamentalPanels` swallows the whole point-in-time problem exactly
+**Design**: :class:`FundamentalPanels` swallows the whole point-in-time problem exactly
 once — asof-joining statements by ``pubDate``, converting year-to-date cumulative flows to
 single quarters, rolling TTM, dropping stale reports — so a factor definition collapses to
 one expression over aligned panels. That is deliberate: PIT correctness is the part that
@@ -130,14 +130,14 @@ _STALE_DAYS = 550  # ~18 months: an accounting number older than this is not "cu
 class FundamentalSpec:
     """One accounting characteristic: cluster label, human formula, and the expression.
 
-    ``compute`` receives the aligned :class:`CnFundamentalPanels` and returns a
+    ``compute`` receives the aligned :class:`FundamentalPanels` and returns a
     (month x code) panel. Every PIT concern is already handled by the panels object, so a
     body that looks like a naive ratio genuinely is one."""
 
     name: str
     cluster: str
     formula: str
-    compute: Callable[[CnFundamentalPanels], Panel]
+    compute: Callable[[FundamentalPanels], Panel]
     source: str = JKP_SOURCE
     license: str = JKP_LICENSE
 
@@ -172,7 +172,7 @@ def _ttm(frame: pd.DataFrame, cols: Sequence[str]) -> pd.DataFrame:
 
 
 @dataclass
-class CnFundamentalPanels:
+class FundamentalPanels:
     """PIT-aligned accounting + market panels — the one place the timing problem is solved.
 
     Pipeline, in order, because each step depends on the previous being right:
@@ -218,6 +218,11 @@ class CnFundamentalPanels:
 
     def nan(self) -> Panel:
         return pd.DataFrame(np.nan, index=self.months, columns=self.codes)
+
+
+# The panels object is market-agnostic — the US block (quant.alpha.fundamental_us) builds
+# the same shape from EDGAR. Alias kept so existing CN callers and tests are untouched.
+CnFundamentalPanels = FundamentalPanels
 
 
 def _pivot(long: pd.DataFrame, value: str, months: pd.Index, codes: list[str]) -> Panel:
@@ -279,7 +284,7 @@ def build_panels(
     *,
     root: str | Path | None = None,
     extra: dict[str, Panel] | None = None,
-) -> CnFundamentalPanels:
+) -> FundamentalPanels:
     """Assemble PIT-aligned accounting panels for the requested months and universe.
 
     ``market_cap`` is passed in rather than read here so the caller owns the market side
@@ -290,7 +295,7 @@ def build_panels(
     makes elsewhere."""
     months_idx = pd.Index([str(m) for m in months], name="month")
     codes = list(codes)
-    panels = CnFundamentalPanels(
+    panels = FundamentalPanels(
         months=months_idx, codes=codes, mcap=market_cap, extra=dict(extra or {})
     )
 
