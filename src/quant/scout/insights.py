@@ -24,15 +24,14 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 import re
-import uuid
 from collections.abc import Mapping
 from dataclasses import asdict, dataclass
 from pathlib import Path
 
 import pandas as pd
 
+from quant.core.io import atomic_write_json
 from quant.scout.models import VideoItem
 from quant.scout.sources import ScoutResult
 
@@ -272,17 +271,11 @@ def _item_path(root: Path, insight: Insight | Mapping[str, object]) -> Path:
 
 
 def _write_item_if_missing(path: Path, payload: dict[str, object]) -> bool:
-    # write-once:exists-check + 唯一 tmp + os.replace,并发下 last-writer-wins。
+    # write-once:exists-check + core.io 的原子 tmp+os.replace,并发下 last-writer-wins。
     # 不用 .lock 文件:SIGKILL 遗留的孤儿锁会让此后每次保存静默 no-op(盘上却什么都没有)。
     if path.exists():
         return False
-    tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
-    try:
-        tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
+    atomic_write_json(path, payload, indent=1)
     return True
 
 
@@ -386,11 +379,5 @@ def attach_ticket(insight_id: str, ticket_id: str, *, root: Path | None = None) 
     if data.get("ticket_id") == ticket_id:
         return path
     data["ticket_id"] = ticket_id
-    tmp = path.with_name(f".{path.stem}.{os.getpid()}.{uuid.uuid4().hex}.tmp")
-    try:
-        tmp.write_text(json.dumps(data, ensure_ascii=False, indent=1), encoding="utf-8")
-        os.replace(tmp, path)
-    finally:
-        if tmp.exists():
-            tmp.unlink()
+    atomic_write_json(path, data, indent=1)
     return path

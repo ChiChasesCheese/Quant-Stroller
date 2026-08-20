@@ -35,7 +35,6 @@ Entry point: :func:`run_health_check`. The ``quant eodhd-health`` CLI command an
 from __future__ import annotations
 
 import json
-import os
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
 from pathlib import Path
@@ -44,6 +43,7 @@ from typing import Any
 import pandas as pd
 from loguru import logger
 
+from quant.core.io import atomic_write_text
 from quant.data.contract import Contract, load_catalog
 from quant.data.quality import Check, Severity
 
@@ -467,9 +467,8 @@ def _clear_done_keys(done_path: Path, keys: set[str]) -> None:
     vendor call from the monitor itself.
     """
     remaining = [k for k in done_path.read_text(encoding="utf-8").split() if k not in keys]
-    tmp = done_path.with_suffix(".txt.tmp")
-    tmp.write_text("\n".join(remaining) + ("\n" if remaining else ""), encoding="utf-8")
-    os.replace(tmp, done_path)
+    text = "\n".join(remaining) + ("\n" if remaining else "")
+    atomic_write_text(done_path, text)
 
 
 def _append_worklist(worklist_path: Path, entries: list[tuple[str, str]]) -> int:
