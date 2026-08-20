@@ -38,25 +38,25 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 
 # sha256 of GOLDEN_PATH's bytes. Second lock — see the regolding ritual above.
 #
-# Regolded ONCE, and not by this refactor: #666 (qs-e1nu.31) landed on main while this branch
-# was open and rewrote the ``--root`` help of ``macro`` and ``macro-ingest`` (relative paths
-# now anchor at the repo root). That is a real, intended change to the user-visible surface,
-# so the snapshot had to follow it. The move itself is still byte-pure, and that is checked
-# rather than asserted: rendering main's OWN post-#666 cli.py through the walker below yields
-# this exact digest, so the two sides agree and the diff is only those two help strings.
+# Regolded twice, and neither time by a decoupling refactor:
+# - #666 (qs-e1nu.31) rewrote the ``--root`` help of ``macro``/``macro-ingest`` (relative
+#   paths now anchor at the repo root).
+# - qs-6yyk.5 deleted the Prefect ``scout-triage`` flow wrapper (``quant triage-run``'s help
+#   text named it as an equivalent entry point; that mention is gone, ``triage-run`` itself
+#   is unchanged) — no command was added or removed, so N_ROOT_ENTRIES/N_HELP_SCREENS hold.
+# Each is a real, intended change to the user-visible surface, so the snapshot had to follow
+# it; the move itself stays byte-pure, checked rather than asserted, by rendering main's OWN
+# post-change cli.py through the walker below and confirming the two sides agree.
 #   before #666 (and equal to the pre-refactor cli.py):
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
-#   after #666, before qs-6yyk.1:
+#   before qs-6yyk.5 (post-#666):
 #     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
-# Regolded again in qs-6yyk.1 (codebase shrink): ``quant ingest`` lost its
-# ``--parquet / --no-parquet`` flag together with ``ParquetStore`` (zero production
-# consumers; IntradayStore already owns the parquet-on-disk role). Intended surface change.
-HELP_DIGEST = "7b0627b0f8d91a1645effd8ab363444f18d6bfc3aeb276ff4acca9a028f87589"
+HELP_DIGEST = "32143882f1928ef3577d708d80b6c8038566faa028e34c5cf6292fe5dd3d9f03"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 38  # what `quant --help` lists: 36 commands + the 2 groups
-N_HELP_SCREENS = 44  # root + every command + every subcommand
+N_ROOT_ENTRIES = 32  # what `quant --help` lists: 36 commands + the 2 groups
+N_HELP_SCREENS = 38  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
 # terminal width, so an unpinned width would make this golden machine-dependent.

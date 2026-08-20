@@ -84,8 +84,8 @@ C7 FP-BAB)。复核一个 weak-lead 时,四条都不可少:
 
 ## PR 开出之后:读 Cloud Reviewer
 
-开 draft PR 后跑 `uv run quant review-sync --pr <N> --json` 拉评审,再跑
-`uv run quant review-merge-gate --pr <N>`——**本仓 CI 绿即可 squash-merge**;Bugbot
+开 draft PR 后跑 `uv run python -m quant.review sync --pr <N> --json` 拉评审,再跑
+`uv run python -m quant.review merge-gate --pr <N>`——**本仓 CI 绿即可 squash-merge**;Bugbot
 额度用尽/没跑/NEUTRAL **绝不**挡合并。有真实 findings 时尽量清 inbox(best-effort)。
 详见 [Cloud Review 闭环](guides/cloud-review-loop.md) / `/consume-review`。
 

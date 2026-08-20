@@ -25,7 +25,7 @@ Cloudflare 仪表盘 → **Workers & Pages → `quant-stroller-2-the-moon` → S
 ```bash
 uv run --extra docs mkdocs serve     # http://127.0.0.1:8000
 ```
-> ⚠ `--extra docs` 会把本地 `.venv` 同步成"base + docs"、**卸掉 dev/backtest/app 等 extra**。预览完想跑测试,记得恢复:`uv sync --extra dev --extra backtest --extra app`。
+> ⚠ `--extra docs` 会把本地 `.venv` 同步成"base + docs"、**卸掉 dev/backtest/scheduler 等 extra**。预览完想跑测试,记得恢复:`uv sync --extra dev --extra backtest --extra scheduler`。
 
 ## 备注
 - 不再用 GitHub Pages(私有仓 + 免费 plan 不支持),也不用 GitHub Action 部署 —— CF 原生构建直接搞定,零 secret。

@@ -1,7 +1,7 @@
 """Hermetic: daily Prefect book path == papertrack LiveEngine for same weights.
 
 AC (qs-1yp.14): daily_flow takes BookSpec / target weights through LiveEngine.tick;
-SMA demo is non-prod; positions must match papertrack wiring for identical inputs.
+positions must match papertrack wiring for identical inputs.
 """
 
 from __future__ import annotations
@@ -10,7 +10,6 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import pytest
 
@@ -159,41 +158,9 @@ def test_daily_flow_book_path_ticks_live_engine() -> None:
     assert pos[str(bbb)] == pytest.approx(800.0)
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
-def test_sma_demo_path_is_explicit_non_prod(monkeypatch: pytest.MonkeyPatch) -> None:
-    """SMA path only when sma_demo=True; still hermetic with mocked store/ingest."""
-    from unittest.mock import MagicMock, patch
-
-    bars = pd.DataFrame(
-        {
-            "ts": pd.date_range("2024-01-01", periods=80, freq="D", tz="UTC"),
-            "open": np.linspace(60, 100, 80),
-            "high": np.linspace(61, 101, 80),
-            "low": np.linspace(59, 99, 80),
-            "close": np.linspace(60, 100, 80),
-            "volume": 1e6,
-        }
-    )
-    store = MagicMock()
-    store.read_bars.return_value = bars
-    with (
-        patch("quant.scheduler.flows.daily.ingest"),
-        patch("quant.scheduler.flows.daily.DuckDBStore", return_value=store),
-    ):
-        out = daily_flow(
-            ["us.stock.AAPL"],
-            cash=100_000.0,
-            run_patrol=False,
-            sma_demo=True,
-        )
-    assert "signals" in {r.name for r in out}
-    assert "book-rebalance" not in {r.name for r in out}
-
-
 def test_rebalance_book_with_manager_blocks_entry_on_drawdown() -> None:
-    """qs-jl1: rebalance_book must accept the SAME ProtectionManager protocol
-    place_paper_orders (the retiring SMA demo) already had — the production book
-    path must not be LESS safe than the demo it replaces."""
+    """qs-jl1: rebalance_book must accept the ProtectionManager protocol (the production
+    book path is the desk's only trading entrypoint, and must not run unprotected)."""
     from datetime import timedelta
 
     from quant.execution.protections import MaxDrawdownStop, ProtectionManager
@@ -501,12 +468,9 @@ def test_daily_flow_book_path_persists_equity_curve_for_protections(tmp_path: Pa
     assert len(curve) == 3  # one point per day, causal (loaded before, saved after each tick)
 
 
-def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:
-    """The SMA demo must be actually retired from the production entrypoint: passing
-    ``symbols=`` alone (no ``book=``, no explicit ``sma_demo=True``) must raise, not
-    silently fall back to demo trades — the exact misconfiguration risk this ticket
-    exists to close off (a scheduled deployment forgetting ``book=`` must fail loud,
-    not quietly place SMA-crossover paper orders).
-    """
-    with pytest.raises(ValueError, match="sma_demo=True"):
+def test_symbols_without_book_raises_not_silently_reachable() -> None:
+    """``symbols=`` alone (no ``book=``) must raise, not silently no-op — a scheduled
+    deployment that forgot ``book=`` must fail loud (qs-6yyk.5: the NON-PROD SMA-crossover
+    fallback this test used to pin has been retired outright, not merely made explicit)."""
+    with pytest.raises(ValueError, match="book=BookSpec"):
         daily_flow(["us.stock.AAPL"], cash=100_000.0, run_patrol=False)

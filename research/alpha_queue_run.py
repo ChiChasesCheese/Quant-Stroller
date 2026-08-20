@@ -74,7 +74,10 @@ def main() -> None:
     ap.add_argument(
         "--prefect",
         action="store_true",
-        help="run via Prefect alpha-queue flow (retries / observability)",
+        help=(
+            "no-op alias, kept for old cron invocations (qs-6yyk.5 removed the 1:1 Prefect "
+            "flow wrapper — this always calls run_queue directly now)"
+        ),
     )
     args = ap.parse_args()
 
@@ -104,12 +107,7 @@ def main() -> None:
         ledger_root=args.ledger_root,
         n_jobs=args.n_jobs,
     )
-    if args.prefect:
-        from quant.scheduler.flows.alpha_queue import alpha_queue_flow
-
-        results = alpha_queue_flow(**run_kw)  # type: ignore[arg-type]
-    else:
-        results = run_queue(**run_kw)  # type: ignore[arg-type]
+    results = run_queue(**run_kw)  # type: ignore[arg-type]
     passed = sum(r.verdict == "PASS" for r in results)
     print(f"ran {len(results)} (rest idempotent-skipped); {passed} PASS -> {args.ledger_root}")
 

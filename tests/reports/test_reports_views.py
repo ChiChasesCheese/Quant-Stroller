@@ -1,7 +1,8 @@
-"""Spec for the dashboard's pure computation layer (quant.reports).
+"""Spec for the UI-agnostic reporting layer (quant.reports).
 
-The Streamlit dashboard must be a THIN rendering shell: every number/series it shows comes
-from these pure functions, so the dashboard's correctness is testable without a browser.
+``quant.web`` must be a THIN rendering shell: every number/series it shows comes from these
+pure functions, so correctness is testable without a browser (the legacy Streamlit dashboard
+that used to make the same claim was retired in qs-6yyk.6 — web is the only console now).
 ``factor_lab`` packages the F1/F3/F4/F5 story (risk model -> neutralized book -> attribution ->
 deployability -> transient); ``ensemble_lab`` packages F2 + the constrained optimizer
 (signals -> blended book -> equity curves -> target weights).

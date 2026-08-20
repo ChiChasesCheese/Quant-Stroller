@@ -5,7 +5,7 @@
 ## 1. 装 + 自检
 
 ```bash
-uv sync --extra dev --extra backtest --extra app --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
+uv sync --extra dev --extra backtest --extra scheduler --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
 uv run pytest -q          # ~30s,看到 "xxx passed"
 uv run ruff check . && uv run mypy src                              # 规范 + 严格类型
 ```
@@ -58,8 +58,7 @@ cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :80
 React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
 / 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见(只读,建票走 agent/CLI)/ 信号集成优化器 /
 研究记分板 / 宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
-本地基线缓存上。Streamlit `quant.app.dashboard` 仍可用,是迁移前的 legacy 备用界面
-(上述报表已迁到 Web;新功能只加 Web)。
+本地基线缓存上。Web 是唯一的研究看板(迁移前的 Streamlit legacy 备用界面已在 qs-6yyk.6 删除)。
 
 ## 命令速查
 
@@ -77,13 +76,13 @@ uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubri
 uv run quant triage-run              # 定时:queue→rubric→apply(actor=scout-triage:<reviewer>)
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
 uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 accept verdict → bd 票
-uv run quant jungle-autoloop --dry-run  # Jungle 无人值守一轮:proposer→run_queue→REJECT 变异再提(dry-run 只规划不落账)
+uv run quant jungle-autoloop --dry-run  # Jungle 无人值守一轮:proposer→run_queue→REJECT 变异再提(dry-run 只规划不落账;CLI 直调 run_autoloop,qs-6yyk.5 起无 Prefect flow 中间层)
 uv run quant jungle-autoloop --n-jobs 8   # 同一条判决路径,只把 run_queue 换成 8 个 loky 进程(默认 1=串行);
                                            # qs-u201 起对同 family 批次也安全并行(账本计费段永远串行、按队列序执行)
-uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
-uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
-uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
-uv run quant review-check-guard --pr N --timeout-minutes 10 --json  # 预期 check-suite 超时未出现则告警
+uv run python -m quant.review sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
+uv run python -m quant.review merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
+uv run python -m quant.review rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
+uv run python -m quant.review check-guard --pr N --timeout-minutes 10 --json  # 预期 check-suite 超时未出现则告警
 uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.json>  # 状态页 + 交叉验证节
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
 uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)

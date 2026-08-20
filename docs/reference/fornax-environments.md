@@ -46,7 +46,7 @@ CN_DATASET=~/dataset/cn_stock PYTHONPATH=src \
 ```bash
 cd ~/workspace/zc/quant
 export PATH="$HOME/.local/bin:$PATH"          # uv 装在这里,不在默认 PATH
-uv sync --python 3.11 --extra dev --extra backtest --extra app --extra nautilus --extra web
+uv sync --python 3.11 --extra dev --extra backtest --extra scheduler --extra nautilus --extra web
 ```
 
 `--extra` 要给全:只给一部分(例如只给 `--extra web`)会把 dev 依赖剪掉,

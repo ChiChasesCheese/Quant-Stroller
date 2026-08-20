@@ -109,7 +109,7 @@ def _replay(
     """Drive LiveEngine over every (bar, mark field) tick; return (equity, weight rows, fills).
 
     ``manager=None`` (default) skips locks — same opt-in convention as
-    ``daily.rebalance_book`` / ``place_paper_orders``. When set, each tick's
+    ``daily.rebalance_book``. When set, each tick's
     ``ProtectionContext`` uses the equity built up so far *this replay* (not a
     single-point fallback), so ``MaxDrawdownStop`` gets real multi-tick history
     within one ``run_track`` call (qs-jl1)."""
@@ -185,7 +185,7 @@ def _replay(
             if manager is not None:
                 # Equity built up so far THIS replay (causal: excludes this tick's
                 # own outcome) — real history, not the single-point fallback
-                # daily.rebalance_book/place_paper_orders need across-call.
+                # daily.rebalance_book needs across-call.
                 # ctx.now MUST match eq_index's own tz-convention (asof, whatever
                 # the panel gave us — often tz-naive for CN books), NOT the
                 # RiskManager-only forced-UTC `now`: MaxDrawdownStop.evaluate does

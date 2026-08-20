@@ -19,7 +19,7 @@ Broker 之上（策略 / 风险 / 调度 / 研究台）与具体市场无关。
 ## 分层（现状）
 
 ```
-App         React 研究台 (FastAPI) / CLI / Streamlit(legacy)
+App         React 研究台 (FastAPI) / CLI
 Scheduler   Prefect flows（ingest → signal → order → reconcile）
 Execution   RiskManager · BrokerRouter · LiveEngine.tick
 Broker      BaseBroker  ├─ PaperBroker
@@ -43,7 +43,7 @@ Symbol：`<market>.<kind>.<code>` —— `us.stock.AAPL`、`crypto.spot.BTC/USDT
 需要 Python 3.11+ 与 [uv](https://docs.astral.sh/uv/)。
 
 ```bash
-uv sync --extra dev --extra backtest --extra app --extra nautilus
+uv sync --extra dev --extra backtest --extra scheduler --extra nautilus
 git config core.hooksPath .githooks
 cp .env.example .env   # 按需填 ALPACA_API_KEY / EODHD_API_KEY 等
 ```
@@ -65,9 +65,6 @@ uv run quant scoreboard
 uv sync --extra web
 uv run uvicorn quant.web.app:app --port 8000
 cd frontend && npm install && npm run dev   # :5173 → /api
-
-# Streamlit = legacy 离线备用
-# uv run streamlit run src/quant/app/dashboard.py
 ```
 
 `quant --help` 列出全部 CLI。工程师入职路径见 [`docs/engineer/index.md`](docs/engineer/index.md)。
@@ -89,7 +86,6 @@ src/quant/
 ├── scheduler/     Prefect flows
 ├── web/           FastAPI 研究台
 ├── scout/         想法漏斗（ADR-0005）
-├── app/           Streamlit（legacy）
 ├── config.py      Settings（pydantic-settings）
 └── cli.py         `quant` CLI
 

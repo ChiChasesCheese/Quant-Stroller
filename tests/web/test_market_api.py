@@ -1,8 +1,8 @@
 """Spec for the market report endpoints — SMA backtest + data-health audit.
 
-Both read the committed baseline (offline, no network) — mirrors the Streamlit
-``tab_market`` block in ``src/quant/app/dashboard.py``: vectorized SMA-crossover
-research backtest (``quant.reports.sma_backtest``) and the store-wide health audit
+Both read the committed baseline (offline, no network) — mirrors the retired Streamlit
+``tab_market`` block (qs-6yyk.6): vectorized SMA-crossover research backtest
+(``quant.reports.sma_backtest``) and the store-wide health audit
 (``quant.reports.data_health_table``).
 """
 

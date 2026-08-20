@@ -20,9 +20,10 @@ auction volume spike (vs ~10-90k on the adjacent pre-market minutes and ~200-300
 following minutes) — the auction print falls INSIDE the bar labeled ``13:30:00``, which is only
 possible if the vendor labels a bar by its START. A close-time label would have put that print
 in the bar timestamped ``13:29:00`` instead. This is priority-#1 in qs-3jxz (this source feeds
-``quant.data.intraday_accumulate`` and the CLI's intraday ingest route — not the daily
-``.baseline_cache``, which is ``EODHDEODSource`` only, see that module's docstring). Fixed here:
-``fetch_bars`` shifts every returned ``ts`` by one bar width (open + width = close)."""
+the CLI's ``quant ingest -t 1m`` intraday route — not the daily ``.baseline_cache``, which is
+``EODHDEODSource`` only, see that module's docstring; the forward-accumulation cron path,
+``quant.data.intraday_accumulate``, was retired as a zero-consumer surface in qs-6yyk.6). Fixed
+here: ``fetch_bars`` shifts every returned ``ts`` by one bar width (open + width = close)."""
 
 from __future__ import annotations
 

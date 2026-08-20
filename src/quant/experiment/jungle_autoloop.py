@@ -26,12 +26,32 @@ from pathlib import Path
 from typing import Any
 
 from quant.alpha.jungle.proposer import MutationProposer, Proposer, RefineRequest
-from quant.alpha.providers import DataProvider
+from quant.alpha.providers import DataProvider, OHLCVProvider
 from quant.alpha.spec import AlphaDef
 from quant.experiment.alpha_queue import run_queue
 from quant.experiment.harness import ExperimentResult
 
 RunQueueFn = Callable[..., list[ExperimentResult]]
+
+#: Default ledger root for the cron/CLI entry (``quant jungle-autoloop``); a bare research
+#: helper root, not the fornax lake.
+DEFAULT_LEDGER = Path("research/ledger/jungle_autoloop")
+
+
+def default_providers(market: str, *, start: str = "2010-01-01") -> list[Any]:
+    """OHLCV-only providers for the autoloop smoke path (cross-modal is out of scope).
+
+    Lives here (not in the CLI) so ``quant jungle-autoloop`` stays a thin wrapper over
+    :func:`run_autoloop` — provider assembly is autoloop-library concern, not click glue.
+
+    ``list[Any]`` (not ``list[DataProvider]``), matching ``research/alpha_queue_run.py``'s
+    own provider-list typing: ``OHLCVProvider.provides = ("ohlcv",)`` is a fixed 1-tuple
+    literal, which mypy infers as ``tuple[str]`` — invariant against the protocol's
+    ``tuple[str, ...]`` inside a ``list[...]``. A real type mismatch would still be caught
+    at :func:`run_autoloop`'s own ``providers: list[DataProvider]`` parameter.
+    """
+    _ = market  # reserved for future CN universe / cross-modal wiring
+    return [OHLCVProvider(start=start)]
 
 
 @dataclass(frozen=True)

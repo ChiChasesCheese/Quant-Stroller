@@ -53,7 +53,7 @@ flowchart TB
 
 - **默认 bars 源不变**:`config/markets/*.yaml` 的 `data.source: raw` 仍只读 fornax。  
 - OpenBB 仅 **opt-in**(`register(..., "openbb", ...)` 或显式构造 `OpenBBSource`)。  
-- OpenBB SDK **隔离安装**(勿并入主 `[app]` env——与 prefect/websockets 冲突):
+- OpenBB SDK **隔离安装**(勿并入主 `[scheduler]` env——与 prefect/websockets 冲突):
   `uv venv .venv-openbb && uv pip install --python .venv-openbb openbb`。
   主树只含 `quant.data.openbb` facade(懒导入)。
 
