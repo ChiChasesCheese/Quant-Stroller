@@ -1,9 +1,10 @@
 """File review findings as beads tickets for cross-platform agent pickup.
 
 Mirrors ``quant.scout.backlog.file_ticket``: injectable ``Runner``, idempotent
-by title / external-ref. Uses ``quant.review.bd_cli`` only (stdlib + self) so
-review stays decoupled from the rest of ``quant.*``. Default runner stamps
-``--actor review-coord``.
+by title / external-ref. Uses ``quant.core.bd_cli`` (stdlib-only, shared with
+``quant.scout`` — qs-6yyk.4 deleted the near-duplicate ``quant.review.bd_cli``)
+so review stays decoupled from the rest of ``quant.*`` beyond that one shared
+seam. Default runner stamps ``--actor review-coord``.
 """
 
 from __future__ import annotations
@@ -11,7 +12,7 @@ from __future__ import annotations
 import json
 from collections.abc import Callable
 
-from quant.review.bd_cli import bd_executable, run_bd
+from quant.core.bd_cli import bd_executable, run_bd
 from quant.review.models import ReviewFinding
 
 Runner = Callable[[list[str]], str]

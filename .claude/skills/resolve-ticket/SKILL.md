@@ -100,7 +100,8 @@ spec-driven dev)收敛出的最佳实践。**2026-07-13 起开放票唯一事实
    闸:`uv run python -m quant.docsgov all` + `uv run --extra docs mkdocs build --strict` 全绿。
 2. **PR 是对话,不是终点**(合并率最高的系统都闭了这个外环):push 分支 → 开 draft PR
    (正文带:票据链接、验收标准逐条勾选、audit/对比收据、图)→
-   `uv run quant review-sync --pr <N> --json` + `quant review-merge-gate --pr <N>`
+   `uv run python -m quant.review sync --pr <N> --json` +
+   `python -m quant.review merge-gate --pr <N>`
    (`quant.review` / `/consume-review`)。**合并闸 = 本仓 GitHub Actions CI 绿**;
    Cursor Bugbot 是 advisory(额度用尽/没跑/NEUTRAL **绝不**挡合并——其他 agent
    照常 squash-merge)。有真实人类/CI findings 则尽量清 inbox,但不为等 Bugbot 停工。

@@ -38,22 +38,23 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 
 # sha256 of GOLDEN_PATH's bytes. Second lock — see the regolding ritual above.
 #
-# Regolded ONCE, and not by this refactor: #666 (qs-e1nu.31) landed on main while this branch
-# was open and rewrote the ``--root`` help of ``macro`` and ``macro-ingest`` (relative paths
-# now anchor at the repo root). That is a real, intended change to the user-visible surface,
-# so the snapshot had to follow it. The move itself is still byte-pure, and that is checked
-# rather than asserted: rendering main's OWN post-#666 cli.py through the walker below yields
-# this exact digest, so the two sides agree and the diff is only those two help strings.
+# Regolded twice now, neither time by a pure move:
+#   - #666 (qs-e1nu.31): rewrote the ``--root`` help of ``macro`` and ``macro-ingest``
+#     (relative paths now anchor at the repo root).
+#   - qs-6yyk.4: deleted the click-forwarding layer (`review-sync` / `review-inbox` /
+#     `review-rubric` / `review-merge-gate` / `review-check-guard`) — `python -m
+#     quant.review <sub>` is the sole front door now (`rubric`/`check-guard` themselves
+#     were also deleted as zero-consumer dead code, see quant.review.__main__).
 #   before #666 (and equal to the pre-refactor cli.py):
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
-HELP_DIGEST = "a8cc8d5eea12085f353010320141ebe26c42c66ab4ce064c1b2e70ace50c415f"
+#   before qs-6yyk.4 (5 review-* commands still present):
+#     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
+HELP_DIGEST = "63e8e076162995a3f24f875e7e1c1b010d4ea6daf7e385d83c654211e273200d"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = (
-    37  # what `quant --help` lists: 35 commands + the 2 groups (qs-6yyk.6: -intraday-accumulate)
-)
-N_HELP_SCREENS = 43  # root + every command + every subcommand
+N_ROOT_ENTRIES = 32  # what `quant --help` lists: 31 commands + the 2 groups
+N_HELP_SCREENS = 38  # root + every command + every subcommand
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
 # terminal width, so an unpinned width would make this golden machine-dependent.

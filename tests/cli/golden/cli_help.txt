@@ -26,11 +26,6 @@ Commands:
   openbb                OpenBB ODP facade — probe / discovery (never the warehouse SoT).
   replay-decisions      Replay a registered book's decision sequence; diff it against a...
   research-loop         研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
-  review-check-guard    Alert if the expected check-suite never appears within a timeout...
-  review-inbox          Read the persisted review inbox for a PR (cross-platform agent handoff).
-  review-merge-gate     Repo-CI merge gate — ignores Cursor Bugbot (usage limits must never...
-  review-rubric         Local structural rubric for new modules...
-  review-sync           Pull Bugbot/human/CI review activity into the cross-agent inbox +...
   scoreboard            Print the honest research scoreboard: best Sharpe per family, what gate...
   scout                 Fetch real-time strategy ideas (arXiv q-fin + GitHub activity).
   scout-harvest         抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
@@ -467,84 +462,6 @@ Usage: quant research-loop tick [OPTIONS]
 
 Options:
   --checkpoint PATH  [default: research/ops/research_loop.json]
-  --help             Show this message and exit.
-
-=================================
-$ quant review-check-guard --help
-=================================
-Usage: quant review-check-guard [OPTIONS]
-
-  Alert if the expected check-suite never appears within a timeout (qs-cdk7).
-
-  Distinguishes never-dispatched (real CI-infra alert, exit 1) from still-pending (exit 0) from
-  conflicting/dirty (exit 2, rebase first) — see ``quant.review.check_guard``. "CI was never
-  scheduled" looks identical to "CI hasn't started yet" in the GitHub UI; this closes that gap.
-
-Options:
-  --pr INTEGER             [required]
-  --repo TEXT              owner/name (default: gh remote)
-  --check TEXT             expected check-run name (repeatable; default "lint · type · test")
-  --timeout-minutes FLOAT  [default: 10.0]
-  --poll-seconds FLOAT     [default: 20.0]
-  --json
-  --help                   Show this message and exit.
-
-===========================
-$ quant review-inbox --help
-===========================
-Usage: quant review-inbox [OPTIONS]
-
-  Read the persisted review inbox for a PR (cross-platform agent handoff).
-
-Options:
-  --pr INTEGER       [required]
-  --inbox-root PATH
-  --json
-  --help             Show this message and exit.
-
-================================
-$ quant review-merge-gate --help
-================================
-Usage: quant review-merge-gate [OPTIONS]
-
-  Repo-CI merge gate — ignores Cursor Bugbot (usage limits must never block merge).
-
-Options:
-  --pr INTEGER  [required]
-  --repo TEXT   owner/name (default: gh remote)
-  --json
-  --help        Show this message and exit.
-
-============================
-$ quant review-rubric --help
-============================
-Usage: quant review-rubric [OPTIONS]
-
-  Local structural rubric for new modules (design/tests/docs/changelog/coupling).
-
-Options:
-  --changed-file TEXT  path relative to repo root (repeatable)
-  --root PATH
-  --pr INTEGER
-  --json
-  --help               Show this message and exit.
-
-==========================
-$ quant review-sync --help
-==========================
-Usage: quant review-sync [OPTIONS]
-
-  Pull Bugbot/human/CI review activity into the cross-agent inbox + action plan.
-
-  Closes the ``subscribe_pr_activity`` gap: any coding agent (Cursor Cloud, Claude Code, fornax) can
-  re-sync the same PR and continue fixing. Merge policy: repo CI only — Bugbot is advisory.
-
-Options:
-  --pr INTEGER       Pull request number  [required]
-  --repo TEXT        owner/name (default: gh remote)
-  --inbox-root PATH  inbox dir (default: .review_inbox/)
-  --json             Emit JSON for agent consumption
-  --strict           exit 1 when open findings remain (default: 0 — Bugbot must not block agents)
   --help             Show this message and exit.
 
 =========================

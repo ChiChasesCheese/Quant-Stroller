@@ -19,7 +19,7 @@ description: 拉取 Cloud Reviewer(Bugbot)/人类/CI 评审 → 结构化 inbox 
 | Bugbot check 缺席 / `neutral` / usage-limit / 没跑 | —（这些**从不**挡合并） |
 
 ```bash
-uv run quant review-merge-gate --pr <N> --json   # exit 0 ⇒ 可 squash-merge
+uv run python -m quant.review merge-gate --pr <N> --json   # exit 0 ⇒ 可 squash-merge
 ```
 
 额度用尽、on-demand 未开、Bugbot paused → 一律当噪声丢掉，**其他 agent 照常合并**。
@@ -36,13 +36,13 @@ uv run quant review-merge-gate --pr <N> --json   # exit 0 ⇒ 可 squash-merge
 1. **同步**(不挡合并)
 
 ```bash
-uv run quant review-sync --pr <N> --json
+uv run python -m quant.review sync --pr <N> --json
 ```
 
 2. **合并闸**(只看本仓 CI)
 
 ```bash
-uv run quant review-merge-gate --pr <N> --json
+uv run python -m quant.review merge-gate --pr <N> --json
 ```
 
 `merge_allowed: true` → 按 CLAUDE.md 纪律 squash-merge，**不要等 Bugbot**。
