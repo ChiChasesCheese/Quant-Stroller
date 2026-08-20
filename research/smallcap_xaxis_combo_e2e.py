@@ -75,6 +75,10 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from fundamental_events import monthly_freeze, pit_event_panel, seasonal_sue
+
 from quant.alpha.combo import (
     annual_turnover,
     combine_sleeves,
@@ -84,7 +88,6 @@ from quant.alpha.combo import (
     sleeve_returns,
 )
 from quant.alpha.cross_section import high_52w_score, monthly_long
-from quant.alpha.fundamental_events import monthly_freeze, pit_event_panel, seasonal_sue
 from quant.data.fundamentals.bulk import (
     fsds_dir,
     load_bulk_records,

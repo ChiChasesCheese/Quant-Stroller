@@ -63,7 +63,7 @@ carry 那一侧的经济故事很扎实:**另一边是需要套期保值的产�
 
 拦截理由:5f-OOS 0.32 < 1.0、最差 fold −0.48 < 0、16 次记账试验下 deflated Sharpe 不过(p=0.20)。
 
-代码:`research/pods/podK_futures_member/`、`src/quant/alpha/cn_futures_member.py`;收据 `results_cn_futures.json`。
+代码:`research/pods/podK_futures_member/`(含 `cn_futures_member.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);收据 `results_cn_futures.json`。
 
 ## 延伸
 

@@ -38,7 +38,6 @@ import pandas as pd
 import pytest
 from pandas.testing import assert_frame_equal, assert_series_equal
 
-from quant.alpha.index_reconstitution import membership_panel
 from quant.data.cn_ashare import (
     cn_adjusted_close,
     cn_archive_root,
@@ -53,6 +52,7 @@ from quant.data.cn_ashare import (
     cn_price_panels,
     cn_root,
 )
+from research.pods.podB_index_recon.index_reconstitution import membership_panel
 
 REPO = Path(__file__).resolve().parents[2]
 

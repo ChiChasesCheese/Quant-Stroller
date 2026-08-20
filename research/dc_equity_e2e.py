@@ -21,13 +21,17 @@ Pipeline:
 
 from __future__ import annotations
 
+import sys
 from datetime import UTC, datetime
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.directional_change import dc_events, dc_trend, overshoot_ratio
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from directional_change import dc_events, dc_trend, overshoot_ratio
+
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
 from quant.data.sources.yahoo_chart_src import YahooChartSource

@@ -59,9 +59,6 @@ import pandas as pd
 
 from quant.core.market_structure import ConstructFn, MarketStructure
 
-# The jqdata ``get_locked_shares`` schema.
-LOCKED_COLS = ("day", "code", "num", "rate1", "rate2")
-
 Direction = Literal["ahead", "behind"]
 RatePref = Literal["rate2", "rate1", "auto"]
 

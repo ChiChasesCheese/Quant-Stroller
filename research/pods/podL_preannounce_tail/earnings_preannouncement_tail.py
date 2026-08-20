@@ -53,12 +53,17 @@ shapes it is.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Callable
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.earnings_preannouncement_v2 import ew_market_return
+sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "podF2_preannounce_neutral"))
+
+from earnings_preannouncement_v2 import ew_market_return
+
 from quant.core.market_structure import ConstructFn, MarketStructure
 from quant.portfolio.construction import vol_target
 from quant.portfolio.risk_overlay import drawdown_guard

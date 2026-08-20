@@ -32,18 +32,22 @@ cherry-picking, and the grid size below is what pays for the multiple testing):
 from __future__ import annotations
 
 import argparse
+import sys
 from collections.abc import Callable
 from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.ipo_event import (
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from ipo_event import (
     discount_to_offer,
     drift,
     pop,
     turnover_decay,
 )
+
 from quant.backtest.costs import realistic_cost_bps
 from quant.config import PROJECT_ROOT
 from quant.data.ipo.pit import event_age, first_bar_matches_listing, listings

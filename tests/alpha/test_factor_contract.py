@@ -19,15 +19,21 @@ The registry is the part that has to not rot. ``tests/strategy/test_portfolio_st
 is hand-maintained and the audit found it had silently missed ``OvernightAnomaly``; a conformance
 suite that a new adapter can quietly skip is worth very little. So ``_factors()`` is not trusted:
 :func:`_declared_factor_subclasses` AST-scans ``src/quant`` for every ``class X(Factor)`` (no imports,
-so a subclass in a module nothing imports is still found) and the two sets must be equal. Adding an
-eighth ``Factor`` anywhere under ``src/quant`` fails this file until it is covered.
+so a subclass in a module nothing imports is still found) and the two sets must be equal. Adding a
+seventh ``Factor`` anywhere under ``src/quant`` fails this file until it is covered.
 
 Standing caveat, recorded here because it is the reason this seam is easy to get wrong: as of writing
-the ``Factor`` ABC has **zero production callers** -- all 7 subclasses are instantiated only by tests,
+the ``Factor`` ABC has **zero production callers** -- all 6 subclasses are instantiated only by tests,
 and the strategies that need these quantities (``bb_reversion``, ``overnight_anomaly``, the momentum
 family) recompute them inline instead. See ``docs/architecture/seams.md`` and the disposition note on
 beads ticket ``qs-e1nu.5``. These tests pin the contract as it stands; they are deliberately silent
 on whether the seam should survive.
+
+**2026-08 (qs-6yyk.12):** the registry shrank from 7 to 6. ``PreannounceSurpriseFactor`` moved with
+the rest of ``quant.alpha.earnings_preannouncement`` (a REJECTed pod factor) to
+``research/pods/podF_preannounce_drift/`` — the AST scan no longer finds it under ``src/quant``, so
+it is no longer covered here. This file's contract is about ``Factor`` subclasses that ship in
+``src``; a research-only subclass is out of scope by construction.
 """
 
 from __future__ import annotations
@@ -40,15 +46,10 @@ import pandas as pd
 import pytest
 
 from quant.alpha.base import Factor
-from quant.alpha.earnings_preannouncement import PreannounceSurpriseFactor
 from quant.alpha.overnight import IntradayReturn, OvernightMomentum
 from quant.alpha.price_vol import BBPercentB, Momentum, Reversal, Volatility
 
 _N = 260
-_CODE = "AAA.XSHE"
-# Bar 60 of ``_bars()`` -- early enough that the announcement is live on BOTH sides of the
-# truncation point, so the causality check compares real values rather than NaN to NaN.
-_PUB = pd.date_range("2020-01-01", periods=61, freq="B", tz="UTC")[-1]
 
 
 def _bars(n: int = _N) -> pd.DataFrame:
@@ -77,19 +78,6 @@ def _bars(n: int = _N) -> pd.DataFrame:
     )
 
 
-def _forecast() -> pd.DataFrame:
-    """A one-row fin_forecast frame, the only constructor argument ``PreannounceSurpriseFactor``
-    needs beyond the bars."""
-    return pd.DataFrame(
-        {
-            "code": [_CODE],
-            "pub_date": [_PUB],
-            "profit_ratio_min": [20.0],
-            "profit_ratio_max": [60.0],
-        }
-    )
-
-
 def _factors() -> list[tuple[str, Factor]]:
     """Every concrete ``Factor`` in ``src/quant``, instantiated. Enforced complete by
     :func:`test_every_factor_subclass_under_src_is_covered`."""
@@ -100,7 +88,6 @@ def _factors() -> list[tuple[str, Factor]]:
         ("bb_pctb", BBPercentB(window=20, num_std=2.0)),
         ("overnight_momentum", OvernightMomentum(window=20)),
         ("intraday_return", IntradayReturn(window=20)),
-        ("preannounce_surprise", PreannounceSurpriseFactor(_forecast(), _CODE, stale_days=1000)),
     ]
 
 
@@ -275,7 +262,7 @@ def _declared_factor_subclasses() -> set[str]:
 
 def test_every_factor_subclass_under_src_is_covered() -> None:
     """The guard that keeps this file honest: the parametrised registry above must equal the set of
-    ``Factor`` subclasses that actually exist. An eighth factor fails here until it is covered."""
+    ``Factor`` subclasses that actually exist. A seventh factor fails here until it is covered."""
     declared = _declared_factor_subclasses()
     covered = {_qualname(type(f)) for f in FACTORS}
     assert declared, "the AST scan found no Factor subclasses at all -- the scan itself is broken"

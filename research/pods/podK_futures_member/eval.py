@@ -65,6 +65,7 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -72,7 +73,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.cn_futures_member import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cn_futures_member import (
     LONG_RANK,
     SHORT_RANK,
     VOLUME_RANK,
@@ -85,6 +88,7 @@ from quant.alpha.cn_futures_member import (
     tick_size_bps,
     ts_momentum_weights,
 )
+
 from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.data.cn_ashare import cn_archive_root, cn_index_close

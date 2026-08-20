@@ -20,12 +20,17 @@ tail does (no position once data stops). Thetas are larger than FX because crypt
 
 from __future__ import annotations
 
+import sys
 from datetime import UTC, datetime
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.directional_change import dc_trend, overshoot_ratio
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from directional_change import dc_trend, overshoot_ratio
+
 from quant.backtest.engine import SignalFn
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
