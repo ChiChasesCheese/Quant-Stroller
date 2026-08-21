@@ -1,0 +1,11 @@
+{
+  "idea_id": "d2b2de566d60",
+  "decision": "reject",
+  "rationale": "Concentrated liquidity (UniswapV3-style AMM) LP rebalancing via RL/stochastic impulse control. Off-thesis: repo has no on-chain AMM/DeFi LP execution path or pool data source (crypto default is OKX spot/perp via ccxt, not on-chain LP). Same saturated/off-thesis category as prior AMM/DeFi rejects (1375a4372848, 13a498cacb00, 703593b0eb94, 81949526ac6b): no data path, not this repo's tradeable universe (rubric b fails).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-21",
+  "ticket_id": ""
+}

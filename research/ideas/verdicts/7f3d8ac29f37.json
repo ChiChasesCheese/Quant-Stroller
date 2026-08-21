@@ -1,0 +1,11 @@
+{
+  "idea_id": "7f3d8ac29f37",
+  "decision": "reject",
+  "rationale": "Continuous-time CVaR-constrained portfolio optimization (dual bisection/golden-search control theory, Merton-policy recovery). Pure stochastic-control/optimization-algorithm paper, no predictive signal, no new data axis. Overlaps already-shipped qs-s9g mean-CVaR robust-portfolio module — same saturated category as prior rejects (0065cff063b6, 9be275f05c92, 9d264e122fd6, be41acf09900): risk-measure/allocation-technique, not testable alpha (rubric a/c fail).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-21",
+  "ticket_id": ""
+}
