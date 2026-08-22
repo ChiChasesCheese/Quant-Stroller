@@ -37,6 +37,11 @@ run_experiment(
     target_events=None,      # 危机/顶部类研究声明打的是哪个事件(qs-qqk):DEFAULT_REGIMES 里的
                              # 名字(["gfc_2008"]),或 {name: (start, end)} 显式窗口。
                              # 落在训练半区 = FAIL;不声明则只记录评分区间,不 block
+    factor_ids=(),           # qs-h5vb:这次实验由哪些 catalog 因子 id 构成,原样落 ledger 行
+                             # (list 列;老行读 NULL)。这是 catalog 与 ledger 的共同主键——
+                             # 实测两边命名体系(aj_pv_mom_norm vs accel+cci)136×6454 只交 9 个,
+                             # join_ledger_status 先按它匹配,再回落到 family/id 拼写。
+                             # gate_vault_factor / run_queue 自动填;策略级 run 留空即诚实。
 ) -> ExperimentResult
 ```
 

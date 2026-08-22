@@ -401,6 +401,41 @@ def _best_per_family(pool: pd.DataFrame) -> pd.DataFrame:
     return pool.loc[idx].set_index("family")
 
 
+def _explode_factor_ids(frame: pd.DataFrame) -> pd.DataFrame:
+    """One row per (run, factor id) from the ``factor_ids`` list column — empty if absent.
+
+    Legacy rows carry NULL under ``union_by_name``; they simply contribute nothing here and
+    keep matching by family/id spelling as before. Built over whatever frame the caller hands
+    in, so the candidate-pool narrowing and the honest full-ledger ``n_runs`` are both applied
+    by the caller exactly once, never re-derived in this helper."""
+    if frame.empty or "factor_ids" not in frame.columns:
+        return pd.DataFrame(columns=[*frame.columns, "factor_id"])
+    ex = frame.copy()
+    ex["factor_id"] = ex["factor_ids"].apply(
+        lambda v: list(v) if isinstance(v, (list, tuple)) or hasattr(v, "__array__") else []
+    )
+    ex = ex.explode("factor_id")
+    ex = ex[ex["factor_id"].notna()]
+    # explode keeps the source row's label on every child, so a run that declared two ids
+    # yields two rows sharing one label; the idxmax/.loc pass downstream would then return
+    # BOTH rows for that label and float() on the Series dies. Fresh labels make each
+    # (run, factor) row addressable on its own.
+    return ex.reset_index(drop=True)
+
+
+def _best_per_factor(pool: pd.DataFrame) -> pd.DataFrame:
+    """Mirror of :func:`_best_per_family` keyed by catalog factor id (qs-h5vb)."""
+    ex = _explode_factor_ids(pool)
+    if ex.empty:
+        return pd.DataFrame(index=pd.Index([], name="factor_id"))
+    scores = pd.to_numeric(ex["sharpe"], errors="coerce")
+    idx = [
+        grp.idxmax() if bool(grp.notna().any()) else grp.index[0]
+        for _, grp in scores.groupby(ex["factor_id"], sort=False)
+    ]
+    return ex.loc[idx].set_index("factor_id")
+
+
 def join_ledger_status(
     table: pd.DataFrame,
     ledger: pd.DataFrame | None,
@@ -437,9 +472,27 @@ def join_ledger_status(
     pool = ledger if candidates is None else candidates
     best = _best_per_family(pool)
     n_runs = ledger.groupby("family").size()  # honest N: every run, candidate or not
+    # qs-h5vb: the shared key. A run that declared which catalog factors it was built from is
+    # found by those ids even when its family spells nothing the catalog knows (136 ledger
+    # families vs 6454 catalog keys met in 9 rows before this). Same pool, same n_runs basis.
+    best_f = _best_per_factor(pool)
+    n_runs_f = _explode_factor_ids(ledger).groupby("factor_id").size()
 
     def _join(row: pd.Series) -> pd.Series:
-        # vault_<family>: gate_vault_factor's recorded name for battery-gated factors
+        fid = row["id"]
+        if fid in n_runs_f.index:
+            if fid in best_f.index:
+                hit = best_f.loc[fid]
+                row["status"] = str(hit.get("verdict", "untested"))
+                row["sharpe"] = float(hit.get("sharpe", float("nan")))
+                if "dsr_prob" in best_f.columns and pd.notna(hit.get("dsr_prob")):
+                    row["dsr_prob"] = float(hit["dsr_prob"])
+            else:  # searched under this id, but no row of it declared itself a candidate
+                row["status"] = UNDECLARED_STATUS
+                row["sharpe"] = float("nan")
+            row["n_runs"] = int(n_runs_f.loc[fid])
+            return row
+        # fallback — spelling match, unchanged: family, id, and gate_vault_factor's vault_ prefix
         for key in (row["family"], row["id"], f"vault_{row['family']}", f"vault_{row['id']}"):
             if key not in n_runs.index:
                 continue

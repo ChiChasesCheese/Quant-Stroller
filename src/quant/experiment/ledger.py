@@ -101,6 +101,58 @@ def record(row: dict[str, Any], *, root: LedgerRoot | Path | str) -> Path:
     return path
 
 
+# gate_vault_factor / screen_pool name a factor-derived run's family ``vault_<family>`` and
+# its exp_id ``<prefix>_<market>_<recipe id>`` (screen.py: ``f"{exp_id_prefix}_{market_short}_{rec.id}"``).
+# The recipe id IS the catalog id, recoverable by dropping the first two tokens.
+_VAULT_FAMILY_PREFIX = "vault_"
+
+
+def backfill_factor_ids(root: LedgerRoot | Path | str) -> int:
+    """One-shot migration: stamp ``factor_ids`` onto historical factor-derived rows (qs-h5vb).
+
+    Rows written before the column existed read NULL under ``union_by_name``. For the
+    ``vault_*`` rows the producer encoded the catalog id in ``exp_id`` — so it is recovered,
+    not guessed. Every other row gates a strategy and has no single factor to name; those
+    are left untouched, because inventing an id from a family name would be exactly the false
+    match the shared key exists to replace (acceptance ③: honest empty beats a guess).
+
+    Never overwrites a row that already carries ``factor_ids`` — a live producer's stamp is
+    the truth — and is therefore idempotent: a second run over a migrated ledger rewrites
+    nothing. Returns the number of rows rewritten. Each rewrite goes through :func:`record`,
+    so it is the same atomic ``os.replace`` every producer uses and the row keeps its
+    ``ledger_scope``.
+
+    Measured on the canonical ledger (454 rows, 58 ``vault_*``): 48 recover an id that exists
+    in the catalog. Those 48 were ALREADY matched by ``join_ledger_status``'s ``vault_`` prefix
+    fallback, so this migration adds no new matches today; its value is making the key
+    explicit data rather than a naming convention the join has to keep knowing about."""
+    lr = LedgerRoot.coerce(root)
+    if not lr.path.is_dir():
+        return 0
+    rewritten = 0
+    for path in sorted(lr.path.glob("*.parquet")):
+        frame = pd.read_parquet(path)
+        if frame.empty:
+            continue
+        row = frame.iloc[0].to_dict()
+        existing = row.get("factor_ids")
+        is_missing = existing is None or (isinstance(existing, float) and np.isnan(existing))
+        if not is_missing and len(list(existing)) > 0:
+            continue  # a producer already said what this run was built from
+        family = str(row.get("family", ""))
+        if not family.startswith(_VAULT_FAMILY_PREFIX):
+            continue
+        parts = str(row["exp_id"]).split("_", 2)
+        if len(parts) < 3 or not parts[2]:
+            continue  # not in the <prefix>_<market>_<id> shape; leave it honest
+        row["factor_ids"] = [parts[2]]
+        # record() stamps ledger_scope from the root it is given; re-stamping with the SAME
+        # root keeps the row's scope, which is what a migration must do.
+        record(row, root=lr)
+        rewritten += 1
+    return rewritten
+
+
 #: Whole-directory read attempts before degrading to file-by-file. ADR-0004's write model is
 #: lock-free (immutable parquet + atomic ``os.replace``), so a read that collides with a burst
 #: of writes is TRANSIENT: three research scripts appending to the canonical ledger in parallel

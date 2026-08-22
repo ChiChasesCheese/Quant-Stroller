@@ -423,6 +423,9 @@ class PrecomputedExperiment:
     #: the embargo is derived, and carried to stage B so it reaches ``detail["folds"]`` without
     #: anyone downstream re-deriving it. Picklable like every other field on this dataclass.
     folds: FoldStats
+    # qs-h5vb: the catalog factor ids this run was built from — the shared key that lets
+    # join_ledger_status find a run by WHAT it used, not by how its family was spelled.
+    factor_ids: tuple[str, ...] = ()
 
 
 def precompute_experiment(
@@ -457,6 +460,7 @@ def precompute_experiment(
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
     target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
+    factor_ids: Sequence[str] = (),
 ) -> PrecomputedExperiment:
     """Stage A (qs-u201): every ``run_experiment`` input except the three stage-B/ledger args
     (``ledger_root``, ``use_ledger_trials``, ``notify`` — :data:`STAGE_B_KWARGS`). Pass the
@@ -787,6 +791,7 @@ def precompute_experiment(
         decay_detail=decay_detail,
         reestimate=reestimate,
         folds=folds,
+        factor_ids=tuple(factor_ids),
     )
 
 
@@ -953,6 +958,8 @@ def finish_experiment(
         "oos_start": pre.coverage_gate.detail["oos_start"],
         "oos_end": pre.coverage_gate.detail["oos_end"],
         "oos_n_bars": pre.coverage_gate.detail["oos_n_bars"],
+        # qs-h5vb: list column; legacy rows read NULL under union_by_name.
+        "factor_ids": list(pre.factor_ids),
         **(
             {
                 "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),
@@ -1079,6 +1086,7 @@ def run_experiment(
     param_grid: Mapping[str, Sequence[Any]] | None = None,
     notify: NotificationManager | None = None,
     target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
+    factor_ids: Sequence[str] = (),
 ) -> ExperimentResult:
     """The mandatory chokepoint every backtest goes through — signature UNCHANGED by qs-u201.
 
@@ -1118,6 +1126,7 @@ def run_experiment(
         signal_factory=signal_factory,
         param_grid=param_grid,
         target_events=target_events,
+        factor_ids=factor_ids,
     )
     return finish_experiment(
         pre,
