@@ -120,6 +120,9 @@ def gate_vault_factor(
         holding=holding,
         n_trials=n_trials,
         ledger_root=ledger_root,
+        # qs-h5vb: the ledger row names the factor it gated, the same id StrategyMeta below
+        # has always carried — so catalog.join_ledger_status can find this run by it.
+        factor_ids=[factor_id],
         **experiment_kwargs,
     )
     result.detail["n_trials"] = n_trials

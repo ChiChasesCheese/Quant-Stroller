@@ -77,3 +77,54 @@ def test_runs_without_factor_ids_are_byte_for_byte_unchanged(tmp_path) -> None: 
     assert len(list(row["factor_ids"])) == 0
     assert row["verdict"] == res.verdict
     assert row["sharpe"] == res.sharpe
+
+
+def test_gate_vault_factor_declares_the_factor_it_gated(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The producer that has always known the id. ``gate_vault_factor`` already writes
+    ``factor_ids=[factor_id]`` into the vault's StrategyMeta (the existing end-to-end test
+    asserts that) and simply never told the ledger. The ledger row must now say the same
+    thing the vault does — expected value is the id the fixture chose, not the row's.
+
+    Fixture mirrors tests/vault/test_vault_gate.py so the row is produced by the same path
+    qlib_lab's gate loop and screen_pool go through."""
+    from quant import vault
+    from quant.experiment.vault_gate import gate_vault_factor
+
+    rng = np.random.default_rng(3)
+    idx = pd.bdate_range("2022-01-03", periods=400)
+    close = pd.DataFrame(
+        100 * np.exp(np.cumsum(rng.normal(0.0003, 0.012, (400, 6)), axis=0)),
+        index=idx,
+        columns=[f"S{i}" for i in range(6)],
+    )
+    long = (
+        close.pct_change(20, fill_method=None)
+        .rename_axis(index="datetime", columns="instrument")
+        .stack()
+        .rename("value")
+        .reset_index()
+    )
+    vault.save_factor(
+        long,
+        vault.FactorMeta(
+            factor_id="t_mom20",
+            name="mom20",
+            source="qlib",
+            metrics={"rank_ic": 0.03},
+            extra={"n_candidates": 7},
+        ),
+        root=tmp_path / "vault",
+    )
+
+    gate_vault_factor(
+        "t_mom20",
+        {"close": close},
+        vault_root=tmp_path / "vault",
+        ledger_root=tmp_path / "ledger",
+        lookback=20,
+        holding=21,
+        persist_strategy=False,
+    )
+
+    row = ledger.load_ledger(tmp_path / "ledger").iloc[0]
+    assert list(row["factor_ids"]) == ["t_mom20"]
