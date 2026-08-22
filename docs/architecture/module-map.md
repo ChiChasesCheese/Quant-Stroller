@@ -215,7 +215,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.vault` | 256 | wired | Unified research-artifact vault: factors, strategies, books — one addressable store. | src:8 · tests:8 · research:5 · scripts:1 | — |
+| `quant.vault` | 256 | wired | Unified research-artifact vault: factors, strategies, books — one addressable store. | src:8 · tests:9 · research:5 · scripts:1 | — |
 
 ### 信号 tier
 
@@ -227,7 +227,7 @@
 | `quant.alpha.alpha101` | 84 | tool | WorldQuant "101 Formulaic Alphas" (Kakushadze 2016, arXiv:1601.00991) as causal features. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.alpha.base` | 20 | tool | Factor ABC. A Factor maps a bars DataFrame into a numeric Series. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.alpha.breadth` | 85 | tool | The Fundamental Law of Active Management (Grinold-Kahn) and its estimators. | src:0 · tests:4 · research:1 · scripts:0 | — |
-| `quant.alpha.catalog` | 611 | wired | Unified factor catalog — every factor source normalized into one tagged schema. | src:1 · tests:2 · research:1 · scripts:0 | — |
+| `quant.alpha.catalog` | 664 | wired | Unified factor catalog — every factor source normalized into one tagged schema. | src:1 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.cn_option_variance` | 865 | tool | CN ETF-option **variance harvesting** — the sell-side book pod A said it could not build. | src:0 · tests:2 · research:2 · scripts:0 | — |
 | `quant.alpha.combo` | 149 | wired | Portfolio-combo primitives: blend several sleeve weight books into one book. | src:1 · tests:4 · research:2 · scripts:0 | — |
 | `quant.alpha.cross_section` | 109 | wired | Market-agnostic cross-sectional factors. | src:2 · tests:6 · research:18 · scripts:0 | — |
@@ -251,13 +251,13 @@
 | `quant.alpha.jungle.score` | 229 | tool | The five evaluation dimensions that steer the search. | src:0 · tests:3 · research:1 · scripts:0 | — |
 | `quant.alpha.jungle.seeds_crossmodal` | 148 | tool | Cross-modal seed alphas — public formula definitions combining price with fundamentals. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.alpha.jungle.zoo` | 80 | tool | The effective alpha repository — the paper's ``F_zoo``. | src:0 · tests:4 · research:0 · scripts:0 | — |
-| `quant.alpha.library` | 348 | wired | Unified factor library — the full public alpha zoos behind ONE spec/registry format. | src:1 · tests:5 · research:3 · scripts:0 | — |
+| `quant.alpha.library` | 348 | wired | Unified factor library — the full public alpha zoos behind ONE spec/registry format. | src:1 · tests:6 · research:3 · scripts:0 | — |
 | `quant.alpha.operators` | 166 | tool | Formulaic-alpha operator vocabulary (WorldQuant Alpha101 / GTJA Alpha191 primitives). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.alpha.orthogonalize` | 69 | tool | Decorrelate a set of alpha signals before combining them. | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.alpha.overnight` | 98 | tool | Overnight-return factors. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.alpha.price_vol` | 76 | tool | Classic price/volume factors. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.alpha.providers` | 994 | wired | Data providers for the decoupled alpha queue — the requirement->panels registry. | src:2 · tests:12 · research:6 · scripts:0 | — |
-| `quant.alpha.sources` | 281 | tool | Alpha sources — every authoring path emits ``AlphaDef``s into the one queue. | src:0 · tests:3 · research:1 · scripts:0 | — |
+| `quant.alpha.sources` | 281 | tool | Alpha sources — every authoring path emits ``AlphaDef``s into the one queue. | src:0 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.spec` | 48 | wired | AlphaDef — the declarative alpha artifact (decoupled design <-> test queue). | src:2 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.systematic` | 70 | tool | Systematic price-volume feature set (qlib Alpha158-style templates x windows) — the breadth engine. | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.alpha.top_states` | 7 | tool | Top-detection states (逃顶): market-level [0,1] risk scalars for TopOverlay. | src:0 · tests:0 · research:5 · scripts:0 | — |
@@ -317,7 +317,7 @@
 | `quant.experiment` | 193 | tool | Disciplined experiment toolkit — the project's anti-self-deception front door. | src:0 · tests:3 · research:1 · scripts:0 | — |
 | `quant.experiment._battery_seal` | 34 | private | Private mint capability for battery sealed tokens (qs-kuuy.2). | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.alpha_league` | 298 | tool | Alpha League — internal vault signal sharing + low-corr combination entry (G2.5). | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.experiment.alpha_queue` | 336 | wired | Data-agnostic alpha test queue — consumes AlphaDefs, runs the standard gate. | src:1 · tests:6 · research:2 · scripts:0 | runtime caller: scheduler |
+| `quant.experiment.alpha_queue` | 340 | wired | Data-agnostic alpha test queue — consumes AlphaDefs, runs the standard gate. | src:1 · tests:7 · research:2 · scripts:0 | runtime caller: scheduler |
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
 | `quant.experiment.book` | 177 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
@@ -328,11 +328,11 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:16 · scripts:0 | — |
-| `quant.experiment.harness` | 1128 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:32 · research:120 · scripts:1 | — |
+| `quant.experiment.harness` | 1137 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:33 · research:120 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1190 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:32 · research:100 · scripts:2 | — |
+| `quant.experiment.ledger` | 1242 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:33 · research:100 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 237 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |
@@ -349,7 +349,7 @@
 | `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:28 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.experiment.vault_gate` | 147 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:1 · research:15 · scripts:1 | — |
+| `quant.experiment.vault_gate` | 150 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:2 · research:15 · scripts:1 | — |
 | `quant.experiment.walk_forward` | 200 | tool | Rolling re-estimation walk-forward (Davey WF + purged/embargo splits). | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.xref` | 215 | tool | Cross-reference integrity checks for experiment ledger and vault artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
