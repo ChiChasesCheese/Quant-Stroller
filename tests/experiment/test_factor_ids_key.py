@@ -197,3 +197,160 @@ def test_run_queue_declares_each_alpha_by_its_catalog_id(tmp_path) -> None:  # t
     by_alpha = {a.name: a.content_id() for a in batch}
     assert list(led.loc[by_alpha["zoo_mom5"], "factor_ids"]) == ["zoo_mom5"]
     assert list(led.loc[by_alpha["zoo_rev20"], "factor_ids"]) == ["zoo_rev20"]
+
+
+# ------------------------------------------------------------------ ③ backfill
+#
+# 454 canonical rows predate the column. Of the 58 vault_* rows, 49 encode their factor id
+# in exp_id — screen_pool writes exp_id = f"{prefix}_{market}_{rec.id}" (screen.py:162), so
+# the id is recoverable by stripping the first two tokens. The other 401 rows gate strategies
+# and have no single factor to name; acceptance ③ says those stay honest (empty), not guessed.
+
+
+def _seed(root, rows):  # type: ignore[no-untyped-def]
+    for r in rows:
+        ledger.record(r, root=root)
+
+
+def test_backfill_recovers_the_id_screen_pool_encoded_in_exp_id(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """tabat_cn_ta_momentum_ppo is <prefix>_<market>_<recipe id>; the recipe id is the catalog
+    id. Expected value is the literal suffix, taken from the fixture's exp_id by eye."""
+    _seed(
+        tmp_path,
+        [
+            {
+                "exp_id": "tabat_cn_ta_momentum_ppo",
+                "family": "vault_ta_momentum",
+                "verdict": "REJECT",
+                "sharpe": 0.1,
+            }
+        ],
+    )
+
+    n = ledger.backfill_factor_ids(tmp_path)
+
+    row = ledger.load_ledger(tmp_path).iloc[0]
+    assert n == 1
+    assert list(row["factor_ids"]) == ["ta_momentum_ppo"]
+
+
+def test_backfill_leaves_strategy_rows_honestly_empty(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A promotion/search/overlay row has no single factor to name. Inventing one from its
+    family would be exactly the false match the shared key exists to replace."""
+    _seed(
+        tmp_path,
+        [
+            {
+                "exp_id": "e2e_mov_raw_raw",
+                "family": "macro_overlay",
+                "verdict": "PASS",
+                "sharpe": 0.9,
+            }
+        ],
+    )
+
+    n = ledger.backfill_factor_ids(tmp_path)
+
+    row = ledger.load_ledger(tmp_path).iloc[0]
+    assert n == 0
+    assert len(list(row["factor_ids"])) == 0 if "factor_ids" in row.index else True
+
+
+def test_backfill_never_overwrites_a_producer_written_id_and_is_idempotent(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """A row a live producer already stamped is the truth; backfill must not re-derive over
+    it. And running backfill twice must change nothing the second time — the migration has
+    to be safe to re-run on a ledger that is half-migrated."""
+    _seed(
+        tmp_path,
+        [
+            {
+                "exp_id": "tabat_cn_ta_trend_adx",
+                "family": "vault_ta_trend",
+                "verdict": "REJECT",
+                "sharpe": 0.4,
+                "factor_ids": ["already_set"],
+            },
+            {
+                "exp_id": "tabat_cn_ta_momentum_ppo",
+                "family": "vault_ta_momentum",
+                "verdict": "REJECT",
+                "sharpe": 0.1,
+            },
+        ],
+    )
+
+    first = ledger.backfill_factor_ids(tmp_path)
+    second = ledger.backfill_factor_ids(tmp_path)
+
+    led = ledger.load_ledger(tmp_path).set_index("exp_id")
+    assert first == 1 and second == 0
+    assert list(led.loc["tabat_cn_ta_trend_adx", "factor_ids"]) == ["already_set"]
+    assert list(led.loc["tabat_cn_ta_momentum_ppo", "factor_ids"]) == ["ta_momentum_ppo"]
+
+
+def test_the_three_pieces_compose_a_catalog_row_finds_a_pre_column_run(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """Seam A, the backfill and seam B are each green on their own; this is the only test
+    that shows they compose. A row written before the column existed, under a family the
+    ``vault_`` prefix fallback CANNOT match, is migrated and then found by the catalog — so
+    the match can only have come through ``factor_ids``.
+
+    The fallback is defeated on purpose: the catalog entry's family is ``mom_ratio`` while the
+    ledger family is ``vault_ta_momentum``; neither ``vault_mom_ratio`` nor the id
+    ``ta_momentum_ppo`` equals the ledger family. Before this ticket the row read untested."""
+    from quant.alpha.catalog import CatalogEntry, catalog_table
+
+    _seed(
+        tmp_path,
+        [
+            {
+                "exp_id": "tabat_cn_ta_momentum_ppo",
+                "family": "vault_ta_momentum",
+                "verdict": "PASS",
+                "sharpe": 0.51,
+            }
+        ],
+    )
+    entry = CatalogEntry(
+        id="ta_momentum_ppo",
+        name="ta_momentum_ppo",
+        family="mom_ratio",  # deliberately NOT the ledger family
+        origin="ta",
+        formula="ppo(close)",
+    )
+    before = catalog_table([entry], ledger.load_ledger(tmp_path)).iloc[0]
+    assert before["status"] == "untested"  # the gap this ticket closes, stated first
+
+    ledger.backfill_factor_ids(tmp_path)
+
+    after = catalog_table([entry], ledger.load_ledger(tmp_path)).iloc[0]
+    assert after["status"] == "PASS"
+    assert after["sharpe"] == 0.51
+    assert after["n_runs"] == 1
+
+
+def test_backfill_treats_a_null_column_as_missing_not_as_a_producer_stamp(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The real legacy shape. A pre-column row read back through union_by_name carries
+    ``pd.NA`` in ``factor_ids`` — not ``None``, not ``NaN``, and not an empty list. The three
+    fixtures above seeded via ``record()`` and never produced it; the dry run on the real
+    ledger did. NA must read as "nobody stamped this", or the migration would skip exactly
+    the rows it exists to migrate."""
+    _seed(
+        tmp_path,
+        [
+            {
+                "exp_id": "tabat_cn_ta_momentum_ppo",
+                "family": "vault_ta_momentum",
+                "verdict": "REJECT",
+                "sharpe": 0.1,
+                "factor_ids": None,  # parquet writes a null list; load_ledger reads pd.NA
+            }
+        ],
+    )
+    raw = ledger.load_ledger(tmp_path).iloc[0]["factor_ids"]
+    assert pd.isna(raw)  # the shape under test, stated not assumed
+
+    n = ledger.backfill_factor_ids(tmp_path)
+
+    row = ledger.load_ledger(tmp_path).iloc[0]
+    assert n == 1
+    assert list(row["factor_ids"]) == ["ta_momentum_ppo"]
