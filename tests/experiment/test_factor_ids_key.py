@@ -128,3 +128,72 @@ def test_gate_vault_factor_declares_the_factor_it_gated(tmp_path) -> None:  # ty
 
     row = ledger.load_ledger(tmp_path / "ledger").iloc[0]
     assert list(row["factor_ids"]) == ["t_mom20"]
+
+
+def test_run_queue_declares_each_alpha_by_its_catalog_id(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """The third producer. ``run_queue`` gates AlphaDefs from the zoo/library sources, and
+    the catalog keys those same factors by ``spec.name`` (``library_entries``). ``zoo_alphas``
+    sets ``AlphaDef.name = spec.name``, so the catalog id a queue row must declare is
+    ``alpha.name`` — verified by reading ``library_entries``, not assumed.
+
+    Fixture mirrors tests/alpha/test_zoo_queue.py. Expected ids are the spec names the
+    fixture chose; the ledger is read back by exp_id so the assertion is per-factor, not
+    "some row somewhere carries some id"."""
+    from quant.alpha.library import FactorSpec
+    from quant.alpha.sources import zoo_alphas
+    from quant.experiment.alpha_queue import run_queue
+
+    def _mom5(close: pd.Series) -> pd.Series:
+        return close / close.shift(5) - 1.0
+
+    def _rev20(close: pd.Series) -> pd.Series:
+        return -(close / close.shift(20) - 1.0)
+
+    specs = {
+        "zoo_mom5": FactorSpec(
+            name="zoo_mom5",
+            fn=_mom5,
+            inputs=("close",),
+            family="alpha101",
+            source="test",
+            license="MIT",
+            formula="close/close.shift(5)-1",
+        ),
+        "zoo_rev20": FactorSpec(
+            name="zoo_rev20",
+            fn=_rev20,
+            inputs=("close",),
+            family="alpha101",
+            source="test",
+            license="MIT",
+            formula="-(close/close.shift(20)-1)",
+        ),
+    }
+    idx = pd.date_range("2021-01-01", periods=300, freq="B", tz="UTC")
+    rng = np.random.default_rng(11)
+    close = pd.DataFrame(
+        100 * np.exp(np.cumsum(rng.normal(0, 0.01, (300, 6)), axis=0)),
+        index=idx,
+        columns=[f"S{i}" for i in range(6)],
+    )
+
+    class _OHLCVFake:
+        provides = ("ohlcv",)
+
+        def panels(self, market: str, **_: object) -> dict[str, pd.DataFrame]:
+            c = close
+            return {
+                "open_": c,
+                "high": c * 1.01,
+                "low": c * 0.99,
+                "close": c,
+                "volume": c * 0 + 1e6,
+            }
+
+    batch = zoo_alphas("us.stock", specs=specs)
+    run_queue(batch, providers=[_OHLCVFake()], ledger_root=tmp_path, library_specs=specs)
+
+    led = ledger.load_ledger(tmp_path).set_index("exp_id")
+    by_alpha = {a.name: a.content_id() for a in batch}
+    assert list(led.loc[by_alpha["zoo_mom5"], "factor_ids"]) == ["zoo_mom5"]
+    assert list(led.loc[by_alpha["zoo_rev20"], "factor_ids"]) == ["zoo_rev20"]

@@ -165,6 +165,10 @@ def _stage_a_precompute(
         n_trials=alpha.n_trials,
         market=alpha.market,
         exp_id=alpha.content_id(),
+        # qs-h5vb: the catalog keys this factor by spec.name, and zoo_alphas/library sources
+        # set AlphaDef.name = spec.name — so alpha.name IS the catalog id. content_id() is the
+        # market-specific experiment hash and is deliberately not used here.
+        factor_ids=[alpha.name],
         **stage_a_kwargs,
     )
 
