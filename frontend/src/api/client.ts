@@ -91,6 +91,56 @@ export function macroQueryOptions(params: { series: string[] }) {
   });
 }
 
+export type MacroflowPanelResponse =
+  paths["/api/reports/macroflow/panel"]["get"]["responses"]["200"]["content"]["application/json"];
+
+export type MacroflowStateResponse =
+  paths["/api/reports/macroflow/state"]["get"]["responses"]["200"]["content"]["application/json"];
+
+/** Descriptive flow state — polled like the snapshot so the page reads as live. */
+export function macroflowStateQueryOptions() {
+  return queryOptions({
+    queryKey: ["macroflow-state"] as const,
+    queryFn: async (): Promise<MacroflowStateResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/macroflow/state", {});
+      if (error) throw new Error("macroflow state request failed");
+      return data;
+    },
+    refetchInterval: 60_000,
+  });
+}
+
+export type MacroflowLatestResponse =
+  paths["/api/reports/macroflow/latest"]["get"]["responses"]["200"]["content"]["application/json"];
+
+/** Global liquidity monitor: the selected feature frame (+ the grouped feature catalog). */
+export function macroflowPanelQueryOptions(params: { features: string[] }) {
+  const features = params.features.join(",");
+  return queryOptions({
+    queryKey: ["macroflow-panel", features] as const,
+    queryFn: async (): Promise<MacroflowPanelResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/macroflow/panel", {
+        params: { query: { features } },
+      });
+      if (error) throw new Error("macroflow panel request failed");
+      return data;
+    },
+  });
+}
+
+/** The published rolling-OOS snapshot. Polled on an interval so the page reads as live. */
+export function macroflowLatestQueryOptions() {
+  return queryOptions({
+    queryKey: ["macroflow-latest"] as const,
+    queryFn: async (): Promise<MacroflowLatestResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/macroflow/latest", {});
+      if (error) throw new Error("macroflow latest request failed");
+      return data;
+    },
+    refetchInterval: 60_000,
+  });
+}
+
 export type EnsembleResponse =
   paths["/api/reports/ensemble"]["get"]["responses"]["200"]["content"]["application/json"];
 

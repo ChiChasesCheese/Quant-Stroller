@@ -627,7 +627,13 @@ class MacroProvider:
             return {f"macro_{sid}": pd.DataFrame() for sid in cols}
         # PIT lag lives in the data plane (dedup of weekend collisions + tz normalization);
         # this provider only broadcasts the aligned value across tickers.
-        aligned = macro_pit_panel(wide, dates_idx, lag_days=self.lag_days)
+        # Per-series publication lag from the catalog (monthly money supply != daily rate);
+        # ids the catalog does not know keep the uniform ``lag_days`` default.
+        from quant.data.macro.catalog import pub_lags
+
+        aligned = macro_pit_panel(
+            wide, dates_idx, lag_days=self.lag_days, lags=pub_lags([str(c) for c in wide.columns])
+        )
         # keys namespaced `macro_<sid>` so a FRED id can never collide with an OHLCV/fundamental
         # key when resolve_bundle merges bundles (e.g. a series literally named "close").
         return {

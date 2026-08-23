@@ -51,12 +51,13 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
 #   before qs-6yyk.5 (post-#666):
 #     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
-HELP_DIGEST = "32143882f1928ef3577d708d80b6c8038566faa028e34c5cf6292fe5dd3d9f03"
+HELP_DIGEST = "2f78851d1db535458f5b01d4fc0423960381e68fd284c9782a3b08abefa2fb2c"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
-N_ROOT_ENTRIES = 32  # what `quant --help` lists: 36 commands + the 2 groups
-N_HELP_SCREENS = 38  # root + every command + every subcommand
+N_ROOT_ENTRIES = 33  # what `quant --help` lists: 36 commands + the 3 groups
+#   +1 group `macroflow` (refresh/train/report) — the global liquidity axis (#709).
+N_HELP_SCREENS = 42  # root + every command + every subcommand (+macroflow group +3 subs)
 
 # Rendering knobs. Pinned, not inherited from the environment: click wraps help prose to the
 # terminal width, so an unpinned width would make this golden machine-dependent.

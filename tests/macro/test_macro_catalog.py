@@ -28,10 +28,10 @@ def test_ust10y_mapping() -> None:
     assert s.yahoo == "^TNX"
 
 
-def test_rate_series_yahoo_scale_is_tenth() -> None:
-    # ^TNX / ^IRX quote yield x10 (43.9 means 4.39%); EODHD GBOND is the plain yield.
-    assert SERIES["UST10Y"].yahoo_scale == pytest.approx(0.1)
-    assert SERIES["UST3M"].yahoo_scale == pytest.approx(0.1)
+def test_rate_series_yahoo_scale_is_plain_percent() -> None:
+    """Yahoo v8 chart prints ^TNX as 4.72 (percent) since 2026 — no x10 legacy scale."""
+    assert SERIES["UST10Y"].yahoo_scale == pytest.approx(1.0)
+    assert SERIES["UST3M"].yahoo_scale == pytest.approx(1.0)
 
 
 def test_cross_market_risk_reference_series() -> None:

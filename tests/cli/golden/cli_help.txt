@@ -23,6 +23,7 @@ Commands:
   kill                  Kill switch: cancel every open order (and, with --flatten, close every...
   macro                 List the macro-series catalog and the committed local coverage of each.
   macro-ingest          Cache-first fetch of one macro series (EODHD primary, Yahoo fallback)...
+  macroflow             Global liquidity / fund-flow monitor (spec 2026-08-23).
   openbb                OpenBB ODP facade — probe / discovery (never the warehouse SoT).
   replay-decisions      Replay a registered book's decision sequence; diff it against a...
   research-loop         研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
@@ -347,6 +348,65 @@ Options:
                      seeds <repo>/scratch, which is not gitignored. Pass an absolute path to stage
                      outside the repo.  [default: market_data/macro]
   --help             Show this message and exit.
+
+========================
+$ quant macroflow --help
+========================
+Usage: quant macroflow [OPTIONS] COMMAND [ARGS]...
+
+  Global liquidity / fund-flow monitor (spec 2026-08-23).
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  refresh  Pull new observations for the macroflow series into market_data/macro (idempotent).
+  report   Render research/macroflow/report.md from a run's metrics.json.
+  train    Rolling yearly OOS over all (model, target) pairs; writes artifacts/<run_id>/.
+
+================================
+$ quant macroflow refresh --help
+================================
+Usage: quant macroflow refresh [OPTIONS]
+
+  Pull new observations for the macroflow series into market_data/macro (idempotent).
+
+Options:
+  --start TEXT  [default: 1999-01-01]
+  --only TEXT   Comma-separated canonical ids (default: whole axis)
+  --help        Show this message and exit.
+
+===============================
+$ quant macroflow report --help
+===============================
+Usage: quant macroflow report [OPTIONS]
+
+  Render research/macroflow/report.md from a run's metrics.json.
+
+Options:
+  --artifacts TEXT  [default: artifacts/macroflow]
+  --run-id TEXT     Default: artifacts/latest.json pointer
+  --out TEXT        [default: research/macroflow/report.md]
+  --help            Show this message and exit.
+
+==============================
+$ quant macroflow train --help
+==============================
+Usage: quant macroflow train [OPTIONS]
+
+  Rolling yearly OOS over all (model, target) pairs; writes artifacts/<run_id>/.
+
+Options:
+  --models TEXT              [default: ridge,lightgbm,mlp]
+  --targets TEXT             Comma-separated targets (default: all)
+  --horizon INTEGER          [default: 21]
+  --min-train-years INTEGER  [default: 8]
+  --device TEXT              cpu | cuda:0 (mlp only)  [default: cpu]
+  --artifacts TEXT           [default: artifacts/macroflow]
+  --run-id TEXT
+  --publish / --no-publish   Also copy metrics.json to research/macroflow/latest.json (the
+                             committed, web-served snapshot)  [default: publish]
+  --help                     Show this message and exit.
 
 =====================
 $ quant openbb --help

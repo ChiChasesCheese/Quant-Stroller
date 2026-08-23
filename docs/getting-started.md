@@ -57,7 +57,7 @@ cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :80
 
 React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
 / 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见(只读,建票走 agent/CLI)/ 信号集成优化器 /
-研究记分板 / 宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
+研究记分板 / 宏观层 / 全球流动性 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
 本地基线缓存上。Web 是唯一的研究看板(迁移前的 Streamlit legacy 备用界面已在 qs-6yyk.6 删除)。
 
 ## 命令速查
@@ -68,6 +68,9 @@ uv run ruff format .                 # 自动格式化(ruff 就是格式化器,�
 uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
 uv run quant macro                   # 宏观数据目录 + 覆盖(--root 的相对路径锚在**仓根**、不随 cwd,qs-e1nu.31)
 uv run quant macro-ingest -s UST3M --start 2004-01-01  # 单序列 cache-first 补数;同样仓根锚定,且这条是**写**路径
+uv run quant macroflow refresh       # 全球流动性轴(Fed 净流动性/四国 M2/SOFR-IORB/稳定币/预测市场)补数
+uv run quant macroflow train         # 滚动年块 OOS 体检(ridge/LightGBM/MLP);发布快照供 /reports/macroflow 读
+uv run quant macroflow report        # → research/macroflow/report.md
 uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)

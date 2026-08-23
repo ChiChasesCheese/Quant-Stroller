@@ -44,6 +44,69 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/macroflow/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macroflow Panel
+         * @description Chart-ready frame for the requested liquidity features (grouped catalog in ``groups``).
+         */
+        get: operations["macroflow_panel_api_reports_macroflow_panel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/macroflow/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macroflow State
+         * @description Where money is right now: gauge levels + trailing percentile + realized flow legs.
+         *
+         *     Reads the committed macro store only. Nothing here forecasts — the predictive arm is
+         *     REJECT (research/macroflow/README.md), and this endpoint is the part that survives it.
+         */
+        get: operations["macroflow_state_api_reports_macroflow_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/macroflow/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macroflow Latest
+         * @description The published rolling-OOS snapshot (run id, metric matrix, latest features/predictions).
+         */
+        get: operations["macroflow_latest_api_reports_macroflow_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/ensemble": {
         parameters: {
             query?: never;
@@ -743,6 +806,90 @@ export interface components {
             term_spread: components["schemas"]["SeriesFrame"] | null;
         };
         /**
+         * MacroflowLatest
+         * @description The published rolling-OOS snapshot (empty-but-200 when nothing has been trained).
+         */
+        MacroflowLatest: {
+            /** Run Id */
+            run_id: string | null;
+            /** Generated At */
+            generated_at: string | null;
+            /** Latest Date */
+            latest_date: string | null;
+            /** Sample */
+            sample: {
+                [key: string]: unknown;
+            };
+            /** N Trials */
+            n_trials: number;
+            /** Models */
+            models: string[];
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            }[];
+            /** Yearly Ic */
+            yearly_ic: {
+                [key: string]: {
+                    [key: string]: number | null;
+                };
+            };
+            /** Importance */
+            importance: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Latest Features */
+            latest_features: {
+                [key: string]: unknown;
+            };
+            /** Latest Predictions */
+            latest_predictions: {
+                [key: string]: unknown;
+            };
+            /** Target Names */
+            target_names: {
+                [key: string]: string;
+            };
+            /** Corr */
+            corr: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * MacroflowPanel
+         * @description Global liquidity monitor: the grouped feature catalog + the selected feature frame.
+         */
+        MacroflowPanel: {
+            /** Groups */
+            groups: {
+                [key: string]: string[];
+            };
+            panel: components["schemas"]["SeriesFrame"];
+        };
+        /**
+         * MacroflowState
+         * @description Descriptive flow state: gauge readings with trailing percentile + realized flow legs.
+         *
+         *     This is the honest half of the monitor — the predictive study is REJECT, so the page's
+         *     job is 'where is money now / which way did it actually move', never a forecast.
+         */
+        MacroflowState: {
+            /** Asof */
+            asof: string;
+            /** Gauges */
+            gauges: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Realized */
+            realized: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * PromoteFunnelView
          * @description promote() dual-gate funnel counts projected from ledger rows (no re-run).
          */
@@ -980,6 +1127,77 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macroflow_panel_api_reports_macroflow_panel_get: {
+        parameters: {
+            query?: {
+                features?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroflowPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macroflow_state_api_reports_macroflow_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroflowState"];
+                };
+            };
+        };
+    };
+    macroflow_latest_api_reports_macroflow_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroflowLatest"];
                 };
             };
         };

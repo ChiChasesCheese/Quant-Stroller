@@ -92,6 +92,43 @@ class MacroResponse(BaseModel):
     term_spread: SeriesFrame | None
 
 
+class MacroflowPanel(BaseModel):
+    """Global liquidity monitor: the grouped feature catalog + the selected feature frame."""
+
+    groups: dict[str, list[str]]
+    panel: SeriesFrame
+
+
+class MacroflowState(BaseModel):
+    """Descriptive flow state: gauge readings with trailing percentile + realized flow legs.
+
+    This is the honest half of the monitor — the predictive study is REJECT, so the page's
+    job is 'where is money now / which way did it actually move', never a forecast.
+    """
+
+    asof: str
+    gauges: dict[str, dict[str, object]]
+    realized: list[dict[str, object]]
+
+
+class MacroflowLatest(BaseModel):
+    """The published rolling-OOS snapshot (empty-but-200 when nothing has been trained)."""
+
+    run_id: str | None
+    generated_at: str | None
+    latest_date: str | None
+    sample: dict[str, object]
+    n_trials: int
+    models: list[str]
+    metrics: list[dict[str, object]]
+    yearly_ic: dict[str, dict[str, float | None]]
+    importance: dict[str, dict[str, float]]
+    latest_features: dict[str, object]
+    latest_predictions: dict[str, object]
+    target_names: dict[str, str]
+    corr: dict[str, object] | None
+
+
 class Table(BaseModel):
     """A generic non-time-indexed table (``frame_to_table`` output, native JSON scalars)."""
 
