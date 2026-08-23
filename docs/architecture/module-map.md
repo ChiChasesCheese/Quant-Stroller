@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 24 · kernel 15 · wired 106 · tool 263 · test-only 3 · private 4(共 415 个模块)。
+**汇总**:entry 26 · kernel 15 · wired 109 · tool 272 · test-only 3 · private 4(共 429 个模块)。
 
 ### 基础 tier
 
@@ -39,7 +39,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:38 · tests:30 · research:13 · scripts:8 | runtime caller: papertrack |
+| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:39 · tests:30 · research:13 · scripts:8 | runtime caller: papertrack |
 
 **`quant.core`** —— Symbol / 交易日历 / MarketStructure / audit(GateResult+Severity)
 
@@ -115,9 +115,9 @@
 | `quant.data.lending` | 42 | wired | Securities lending / HTB (hard-to-borrow) PIT panels (qs-1yp.12 / G5.6). | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.liquidity` | 66 | wired | Liquidity filter — restrict a cross-sectional universe to tradeable names. | src:3 · tests:3 · research:5 · scripts:0 | — |
 | `quant.data.macro` | 9 | tool | Macro data family: source-agnostic acquisition of macro time series. | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.data.macro.base` | 46 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:18 · research:1 · scripts:0 | — |
-| `quant.data.macro.catalog` | 192 | tool | Canonical macro-series catalog: one id, mapped to each vendor's symbol. | src:0 · tests:5 · research:1 · scripts:1 | — |
-| `quant.data.macro.ingest` | 179 | wired | Cache-first macro load — the macro twin of :func:`quant.data.ingest.load_bars`. | src:1 · tests:4 · research:18 · scripts:1 | — |
+| `quant.data.macro.base` | 46 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:19 · research:1 · scripts:0 | — |
+| `quant.data.macro.catalog` | 491 | wired | Canonical macro-series catalog: one id, mapped to each vendor's symbol. | src:3 · tests:6 · research:1 · scripts:1 | — |
+| `quant.data.macro.ingest` | 224 | wired | Cache-first macro load — the macro twin of :func:`quant.data.ingest.load_bars`. | src:3 · tests:5 · research:19 · scripts:1 | — |
 | `quant.data.macro.rates` | 117 | wired | Short-rate resolution for financing costs (qs-be5w). | src:1 · tests:2 · research:1 · scripts:0 | — |
 | `quant.data.macro.reconcile` | 79 | tool | Level-based macro reconciliation (yields / indices). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources` | 1 | tool | Macro vendor adapters: EODHD (live), Yahoo (free fallback), composite. | src:0 · tests:0 · research:0 · scripts:0 | — |
@@ -126,14 +126,19 @@
 | `quant.data.macro.sources.cboe_volume_src` | 67 | tool | CBOE options volume + put/call — free ``totalpc.csv`` into macro store. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.cme_volume_src` | 61 | tool | CME exchange volume adapter — fixture CSV primary; live fetch optional. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.composite` | 37 | tool | CompositeMacroSource — primary vendor first, fallback fills only the gaps. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.sources.dbnomics_src` | 91 | tool | DBnomics — one keyless aggregator for ECB / NBS / IMF / BIS statistical series. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.sources.defillama_src` | 82 | tool | DefiLlama stablecoin aggregate — on-chain dollar liquidity as a macro series. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.deribit_src` | 106 | tool | Deribit macro source - free, keyless crypto implied-vol indices (DVOL). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.sources.eastmoney_src` | 112 | tool | Eastmoney data-center — full-history China money supply (M0/M1/M2), keyless. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.eodhd_indicator_src` | 105 | tool | EODHD macro-*indicator* source — paved today, dormant until the plan is upgraded. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.eodhd_src` | 89 | tool | EODHD macro source — reads priced macro series off the EOD endpoint. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.fred_csv_src` | 101 | tool | FRED via the public CSV endpoint — no API key, no entitlement, no vendor account. | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.data.macro.sources.okx_stat_src` | 88 | tool | OKX contract open-interest / volume stats — exchange-side crypto leverage as macro series. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.okx_structure_src` | 82 | tool | OKX crypto structure ratio — monthly perp quote vol / spot quote vol. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.sources.polymarket_src` | 168 | tool | Polymarket FOMC markets stitched into one macro series: P(cut at the *next* meeting). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.structure_ratio_src` | 119 | tool | US derivatives/spot monthly volume ratio — CBOE + CME over SPY share volume. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.yahoo_src` | 98 | tool | Yahoo macro source — free, keyless fallback via the v8 chart endpoint. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.data.macro.store` | 169 | wired | Git-friendly macro store: one append-only CSV per series under ``market_data/macro``. | src:2 · tests:5 · research:20 · scripts:1 | — |
+| `quant.data.macro.store` | 169 | wired | Git-friendly macro store: one append-only CSV per series under ``market_data/macro``. | src:3 · tests:5 · research:21 · scripts:1 | — |
 | `quant.data.macro.structure` | 130 | tool | Market structure ratios — parsers + causal extreme-drift helper (qs-hcm). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.openbb` | 39 | tool | OpenBB ODP facade — optional collection seam, never the warehouse SoT. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.openbb.archive` | 51 | tool | Idempotent materialization into ``raw/openbb/<provider>/<dataset>/``. | src:0 · tests:1 · research:0 · scripts:1 | — |
@@ -256,7 +261,7 @@
 | `quant.alpha.orthogonalize` | 69 | tool | Decorrelate a set of alpha signals before combining them. | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.alpha.overnight` | 98 | tool | Overnight-return factors. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.alpha.price_vol` | 76 | tool | Classic price/volume factors. | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.alpha.providers` | 994 | wired | Data providers for the decoupled alpha queue — the requirement->panels registry. | src:2 · tests:12 · research:6 · scripts:0 | — |
+| `quant.alpha.providers` | 1000 | wired | Data providers for the decoupled alpha queue — the requirement->panels registry. | src:2 · tests:12 · research:6 · scripts:0 | — |
 | `quant.alpha.sources` | 281 | tool | Alpha sources — every authoring path emits ``AlphaDef``s into the one queue. | src:0 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.spec` | 48 | wired | AlphaDef — the declarative alpha artifact (decoupled design <-> test queue). | src:2 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.systematic` | 70 | tool | Systematic price-volume feature set (qlib Alpha158-style templates x windows) — the breadth engine. | src:0 · tests:1 · research:2 · scripts:0 | — |
@@ -287,7 +292,7 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.macro` | 6 | tool | Macro domain: indicators derived from the macro data layer, plus a position | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.macro.indicators` | 305 | wired | Macro indicators — pure, strictly-causal functions on aligned pandas Series. | src:1 · tests:5 · research:15 · scripts:0 | — |
+| `quant.macro.indicators` | 305 | wired | Macro indicators — pure, strictly-causal functions on aligned pandas Series. | src:2 · tests:5 · research:15 · scripts:0 | — |
 | `quant.macro.overlay` | 153 | wired | MacroRegimeOverlay — turn a macro risk-on/off state into position scaling. | src:1 · tests:3 · research:3 · scripts:0 | — |
 
 ### 验证 tier
@@ -328,11 +333,11 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:16 · scripts:0 | — |
-| `quant.experiment.harness` | 1137 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:33 · research:120 · scripts:1 | — |
+| `quant.experiment.harness` | 1137 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:33 · research:121 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1242 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:33 · research:100 · scripts:2 | — |
+| `quant.experiment.ledger` | 1242 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:33 · research:101 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 237 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |
@@ -470,7 +475,7 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.web` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.web.app` | 80 | tool | FastAPI app: CORS for local dev, report routers, and SPA serving in prod. | src:0 · tests:17 · research:0 · scripts:0 | — |
+| `quant.web.app` | 82 | tool | FastAPI app: CORS for local dev, report routers, and SPA serving in prod. | src:0 · tests:18 · research:0 · scripts:0 | — |
 | `quant.web.arrow` | 34 | tool | Serialize DataFrames to Arrow IPC for the data-lab endpoints. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.web.datasets` | 260 | tool | Dataset registry for the data lab — availability probes, symbol listing, bounds. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.web.deps` | 21 | tool | Data access for the web tier — cached, offline, the local baseline cache. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -481,13 +486,14 @@
 | `quant.web.routers.factor_catalog` | 70 | entry | Factor-catalog endpoint — the unified factor library (quant.alpha.catalog), offline. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.insights` | 74 | entry | Scout 洞见端点 — 分档洞见 + 编码在模块里的方法论本体,离线只读。 | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.macro` | 46 | entry | Macro report endpoint — catalog choices + the selected-series panel + term spread. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.macroflow` | 97 | entry | macroflow endpoints — the global liquidity monitor panel + the published model snapshot. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.market` | 84 | entry | 行情回测与数据健康 endpoints — SMA-crossover backtest + store-wide health audit. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.pages` | 87 | entry | 研究结论 (findings) + 更新日志 (changelog) endpoints. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.reports` | 89 | entry | Report endpoints — call the reporting module, serialize, return the typed schema. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.research_os` | 167 | entry | 研究 OS 漏斗投影 — triage 深度 / jungle·queue 最近跑 / promote 计数。 | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.scoreboard` | 102 | entry | Scoreboard endpoint — stack-segmented ledger (alpha/overlay/book) + staged report + vault. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.warehouse` | 30 | entry | 数据仓库状态 endpoint — 契约 x 可达性 x 库存 x 新鲜度,一份实时对账的机器 JSON。 | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.schemas` | 321 | tool | Typed wire contract for the web reports — source of the OpenAPI schema. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.web.schemas` | 346 | tool | Typed wire contract for the web reports — source of the OpenAPI schema. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.web.serialize` | 65 | tool | Turn ``quant.reports`` DataFrame outputs into chart-ready JSON. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.scout`** —— 洞见采集 → triage → bd
@@ -542,7 +548,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.cli` | 92 | entry | quant — unified CLI entry point. | src:0 · tests:18 · research:0 · scripts:0 | CLI entry (`pyproject.toml [project.scripts]` / `quant.cli:main`) |
+| `quant.cli` | 93 | entry | quant — unified CLI entry point. | src:0 · tests:18 · research:0 · scripts:0 | CLI entry (`pyproject.toml [project.scripts]` / `quant.cli:main`) |
 
 **`quant.config_markets`** —— market_config() —— config/markets/*.yaml 市场规则读取
 
@@ -578,6 +584,19 @@
 | `quant.factortiming.predictors` | 67 | tool | Causal predictor panels for factor timing. | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.factortiming.shrinkage` | 116 | tool | The three-layer shrinkage of Lehnherr, Mehta & Nagel (2025). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.factortiming.timing` | 207 | tool | Expanding-window out-of-sample harness for high-dimensional factor timing. | src:0 · tests:2 · research:3 · scripts:0 | — |
+
+**`quant.macroflow`** —— (无 curated 简介 — 补 PACKAGE_BLURBS)
+
+| 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
+|---|---|---|---|---|---|
+| `quant.macroflow` | 28 | tool | macroflow — global liquidity / fund-flow feature panel + lightweight ML predictability check. | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.macroflow.commands` | 119 | entry | ``quant macroflow`` — refresh the liquidity axis, train the rolling-OOS check, render the report. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.macroflow.features` | 217 | wired | Liquidity / flow feature panel — pure pandas, causal, PIT-aligned by catalog lags. | src:1 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.model` | 189 | tool | Three lightweight learners behind one ``fit_predict`` seam: ridge / lightgbm / mlp. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.report` | 85 | tool | Markdown report from a macroflow run's ``metrics.json`` — the narrative twin of the artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.signals` | 30 | tool | OOS predictions -> gate-ready position weights. | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.macroflow.targets` | 49 | wired | Forward "where does money flow" targets — tradeable proxies, horizon h trading days. | src:1 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.train` | 238 | tool | Rolling-origin OOS evaluation + artifact writer. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.notify`** —— 通知 fan-out(freqtrade rpc/webhook 对标)
 
