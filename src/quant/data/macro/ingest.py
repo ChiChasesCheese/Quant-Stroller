@@ -7,6 +7,7 @@ EODHD primary with a free Yahoo fallback (:class:`CompositeMacroSource`)."""
 
 from __future__ import annotations
 
+from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pandas as pd
@@ -18,9 +19,15 @@ from quant.data.macro.sources.cboe_src import CBOEIndexSource
 from quant.data.macro.sources.cboe_volume_src import CBOEVolumeSource
 from quant.data.macro.sources.cme_volume_src import CMEVolumeSource
 from quant.data.macro.sources.composite import CompositeMacroSource
+from quant.data.macro.sources.dbnomics_src import DBnomicsSource
+from quant.data.macro.sources.defillama_src import DefiLlamaStablecoinSource
 from quant.data.macro.sources.deribit_src import DeribitVolSource
+from quant.data.macro.sources.eastmoney_src import EastmoneyMacroSource
 from quant.data.macro.sources.eodhd_src import EODHDMacroSource
+from quant.data.macro.sources.fred_csv_src import FredCsvMacroSource
+from quant.data.macro.sources.okx_stat_src import OKXContractStatSource
 from quant.data.macro.sources.okx_structure_src import OKXStructureSource
+from quant.data.macro.sources.polymarket_src import PolymarketFedSource
 from quant.data.macro.sources.structure_ratio_src import USStructureRatioSource
 from quant.data.macro.sources.yahoo_src import YahooMacroSource
 from quant.data.macro.store import MacroStore
@@ -46,7 +53,21 @@ def default_macro_source() -> MacroSource:
             CBOEIndexSource(), CompositeMacroSource(DeribitVolSource(), YahooMacroSource())
         ),
     )
-    return CompositeMacroSource(structure, classic)
+    # macroflow axis (spec 2026-08-23): keyless FRED latest, DBnomics (ECB/NBS/IMF),
+    # DefiLlama stablecoins, OKX contract stats, Polymarket FOMC stitch. Each owns only
+    # the catalog ids carrying its vendor field, so ordering among them is immaterial;
+    # FRED sits *after* EODHD/Yahoo so price/rate ids keep their historical vendor.
+    flow = CompositeMacroSource(
+        FredCsvMacroSource(),
+        CompositeMacroSource(
+            CompositeMacroSource(EastmoneyMacroSource(), DBnomicsSource()),
+            CompositeMacroSource(
+                DefiLlamaStablecoinSource(),
+                CompositeMacroSource(OKXContractStatSource(), PolymarketFedSource()),
+            ),
+        ),
+    )
+    return CompositeMacroSource(structure, CompositeMacroSource(classic, flow))
 
 
 def load_macro(
@@ -149,7 +170,11 @@ def macro_panel(
 
 
 def macro_pit_panel(
-    series: pd.DataFrame, dates: pd.DatetimeIndex, *, lag_days: int = 1
+    series: pd.DataFrame,
+    dates: pd.DatetimeIndex,
+    *,
+    lag_days: int = 1,
+    lags: Mapping[str, int] | None = None,
 ) -> pd.DataFrame:
     """PIT-align a wide ``date x series_id`` macro frame onto a trading-date axis.
 
@@ -164,6 +189,11 @@ def macro_pit_panel(
     before alignment (else the union index goes object-dtype and the panel silently returns all
     NaN); and weekend/holiday observations that ``BDay`` collapses onto the same next business
     day are de-duplicated (last wins) so the reindex cannot raise on duplicate labels.
+
+    ``lags`` (optional) overrides ``lag_days`` **per column** — the publication-lag contract
+    from :func:`quant.data.macro.catalog.pub_lags`. A monthly money-supply print dated the
+    1st of the month is not knowable until ~4 weeks later; aligning it with the daily-rate
+    default of one business day is a lookahead (macroflow spec §2.1).
     """
     dates = pd.DatetimeIndex(dates)
     if series.empty:
@@ -173,7 +203,17 @@ def macro_pit_panel(
         idx = idx.tz_localize(dates.tz)
     elif dates.tz is None and idx.tz is not None:
         idx = idx.tz_localize(None)
-    published = series.copy()
-    published.index = idx + pd.tseries.offsets.BDay(lag_days)
-    published = published[~published.index.duplicated(keep="last")].sort_index()
-    return published.reindex(published.index.union(dates)).sort_index().ffill().reindex(dates)
+    lag_map = dict(lags or {})
+    groups: dict[int, list[str]] = {}
+    for col in series.columns:
+        groups.setdefault(int(lag_map.get(str(col), lag_days)), []).append(col)
+    pieces = []
+    for lag, cols in groups.items():
+        published = series.loc[:, cols].copy()
+        published.index = idx + pd.tseries.offsets.BDay(lag)
+        published = published[~published.index.duplicated(keep="last")].sort_index()
+        pieces.append(
+            published.reindex(published.index.union(dates)).sort_index().ffill().reindex(dates)
+        )
+    out = pd.concat(pieces, axis=1)
+    return out.loc[:, list(series.columns)]

@@ -30,6 +30,16 @@ class MacroSeries:
     )
     fred: str | None = None  # FRED/ALFRED id — vintage PIT + OpenBB second-source recon
     structure: str | None = None  # structure-ratio adapter tag (qs-hcm)
+    # --- macroflow axis (2026-08-23 spec) ------------------------------------------
+    dbnomics: str | None = None  # "PROVIDER/DATASET/SERIES" served by DBnomicsSource
+    defillama: str | None = None  # DefiLlama stablecoin aggregate tag ("stablecoins_total")
+    okx_stat: str | None = None  # OKX contract stat "CCY:oi" | "CCY:vol" (USD)
+    polymarket: str | None = None  # stitched prediction-market rule tag ("fed_cut_next")
+    eastmoney: str | None = None  # Eastmoney data-center "report:COLUMN" (CN money supply)
+    freq: str = "D"  # native observation frequency: D / W / M
+    pub_lag_bdays: int = 1  # publication lag in business days — PIT alignment uses this
+    group: str = ""  # liquidity / money / rates / vol / credit / crypto / prediction / ref
+    country: str = "US"
 
 
 _SERIES = [
@@ -173,6 +183,279 @@ _SERIES = [
     ],
 ]
 
+
+# --- macroflow: global liquidity / money / funding-rate axis (spec 2026-08-23) -------
+# Everything here is served keyless. ``pub_lag_bdays`` is the publication lag that
+# ``macro_pit_panel`` applies per column: Fed H.4.1 is released Thursday for the prior
+# Wednesday (1 bday); US M1/M2 (H.6) about 3-4 weeks after month end; ECB BSI ~4 weeks;
+# NBS China money supply ~2 weeks but the DBnomics mirror trails further (conservative 25);
+# IMF IFS Japan broad money trails by months (conservative 60). Daily market rates and
+# on-chain aggregates are visible next day. Values are level units as published.
+def _mf(
+    sid: str,
+    kind: str,
+    desc: str,
+    *,
+    group: str,
+    country: str = "US",
+    freq: str = "D",
+    lag: int = 1,
+    **vendor: str | None,
+) -> MacroSeries:
+    return MacroSeries(
+        sid,
+        kind,
+        None,
+        vendor.pop("yahoo", None),
+        1.0,
+        desc,
+        freq=freq,
+        pub_lag_bdays=lag,
+        group=group,
+        country=country,
+        **vendor,
+    )
+
+
+_MACROFLOW = [
+    # Fed balance sheet & plumbing (weekly H.4.1 / daily)
+    _mf(
+        "FED_WALCL",
+        "index",
+        "Fed total assets (WALCL, $mn, weekly Wed)",
+        group="liquidity",
+        freq="W",
+        lag=1,
+        fred="WALCL",
+    ),
+    _mf(
+        "US_TGA",
+        "index",
+        "Treasury General Account at the Fed (WTREGEN, $mn, weekly)",
+        group="liquidity",
+        freq="W",
+        lag=1,
+        fred="WTREGEN",
+    ),
+    _mf(
+        "FED_RRP",
+        "index",
+        "Overnight reverse repo usage (RRPONTSYD, $bn, daily)",
+        group="liquidity",
+        freq="D",
+        lag=1,
+        fred="RRPONTSYD",
+    ),
+    _mf(
+        "FED_RESERVES",
+        "index",
+        "Reserve balances with Fed banks (WRESBAL, $mn, weekly)",
+        group="liquidity",
+        freq="W",
+        lag=1,
+        fred="WRESBAL",
+    ),
+    _mf(
+        "US_MBASE",
+        "index",
+        "US monetary base (BOGMBASE, $bn, monthly)",
+        group="money",
+        freq="M",
+        lag=20,
+        fred="BOGMBASE",
+    ),
+    # Money supply — US / EA / JP / CN / UK
+    _mf(
+        "M1_US",
+        "index",
+        "US M1 (M1SL, $bn, monthly SA)",
+        group="money",
+        freq="M",
+        lag=20,
+        fred="M1SL",
+    ),
+    _mf(
+        "M2_US",
+        "index",
+        "US M2 (M2SL, $bn, monthly SA)",
+        group="money",
+        freq="M",
+        lag=20,
+        fred="M2SL",
+    ),
+    _mf(
+        "M1_EA",
+        "index",
+        "Euro area M1 (ECB BSI, EUR mn, monthly)",
+        group="money",
+        country="EA",
+        freq="M",
+        lag=22,
+        dbnomics="ECB/BSI/M.U2.Y.V.M10.X.1.U2.2300.Z01.E",
+    ),
+    _mf(
+        "M2_EA",
+        "index",
+        "Euro area M2 (ECB BSI, EUR mn, monthly)",
+        group="money",
+        country="EA",
+        freq="M",
+        lag=22,
+        dbnomics="ECB/BSI/M.U2.Y.V.M20.X.1.U2.2300.Z01.E",
+    ),
+    _mf(
+        "M0_CN",
+        "index",
+        "China M0 currency in circulation (Eastmoney 2008->, NBS mirror fallback; CNY 100mn, monthly)",
+        group="money",
+        country="CN",
+        freq="M",
+        lag=25,
+        eastmoney="currency_supply:FREE_CASH",
+        dbnomics="NBS/M_A0D01/A0D0105",
+    ),
+    _mf(
+        "M1_CN",
+        "index",
+        "China M1 (Eastmoney 2008->, NBS mirror fallback; CNY 100mn, monthly)",
+        group="money",
+        country="CN",
+        freq="M",
+        lag=25,
+        eastmoney="currency_supply:CURRENCY",
+        dbnomics="NBS/M_A0D01/A0D0103",
+    ),
+    _mf(
+        "M2_CN",
+        "index",
+        "China M2 (Eastmoney 2008->, NBS mirror fallback; CNY 100mn, monthly)",
+        group="money",
+        country="CN",
+        freq="M",
+        lag=25,
+        eastmoney="currency_supply:BASIC_CURRENCY",
+        dbnomics="NBS/M_A0D01/A0D0101",
+    ),
+    _mf(
+        "M2_JP",
+        "index",
+        "Japan broad money (IMF IFS FMB_XDC, JPY mn, monthly)",
+        group="money",
+        country="JP",
+        freq="M",
+        lag=60,
+        dbnomics="IMF/IFS/M.JP.FMB_XDC",
+    ),
+    # Central-bank balance sheets & policy / funding rates
+    _mf(
+        "ECB_ASSETS",
+        "index",
+        "ECB total assets (ECBASSETSW, EUR mn, weekly)",
+        group="liquidity",
+        country="EA",
+        freq="W",
+        lag=3,
+        fred="ECBASSETSW",
+    ),
+    _mf(
+        "BOJ_ASSETS",
+        "index",
+        "BoJ total assets (JPNASSETS, JPY 100mn, monthly)",
+        group="liquidity",
+        country="JP",
+        freq="M",
+        lag=10,
+        fred="JPNASSETS",
+    ),
+    _mf(
+        "ECB_DFR",
+        "rate",
+        "ECB deposit facility rate (%)",
+        group="rates",
+        country="EA",
+        fred="ECBDFR",
+    ),
+    _mf("SOFR", "rate", "Secured overnight financing rate (%)", group="rates", fred="SOFR"),
+    _mf("EFFR", "rate", "Effective fed funds rate (%)", group="rates", fred="EFFR"),
+    _mf("IORB", "rate", "Interest on reserve balances (%)", group="rates", fred="IORB"),
+    _mf(
+        "SONIA",
+        "rate",
+        "Sterling overnight index average (%)",
+        group="rates",
+        country="GB",
+        fred="IUDSOIA",
+    ),
+    _mf(
+        "FED_DISCOUNT",
+        "rate",
+        "Fed primary credit (discount window) rate (%)",
+        group="rates",
+        fred="DPCREDIT",
+    ),
+    # Credit / vol / FX
+    _mf(
+        "HY_OAS",
+        "rate",
+        "ICE BofA US HY option-adjusted spread (%)",
+        group="credit",
+        fred="BAMLH0A0HYM2",
+    ),
+    _mf("IG_OAS", "rate", "ICE BofA US IG corporate OAS (%)", group="credit", fred="BAMLC0A0CM"),
+    _mf("MOVE", "index", "ICE BofAML MOVE rates-vol index", group="vol", yahoo="^MOVE"),
+    _mf("USDJPY", "price", "USD/JPY (DEXJPUS)", group="ref", country="JP", fred="DEXJPUS"),
+    _mf("USDCNY", "price", "USD/CNY (DEXCHUS)", group="ref", country="CN", fred="DEXCHUS"),
+    _mf(
+        "DXY_BROAD",
+        "index",
+        "Trade-weighted broad dollar index (DTWEXBGS)",
+        group="ref",
+        fred="DTWEXBGS",
+    ),
+    # Crypto on-chain / derivatives liquidity
+    _mf(
+        "STABLECOIN_MCAP",
+        "index",
+        "Total stablecoin circulating (DefiLlama, USD)",
+        group="crypto",
+        country="XX",
+        defillama="stablecoins_total",
+    ),
+    _mf(
+        "OKX_BTC_OI_USD",
+        "index",
+        "OKX BTC contracts open interest (USD, daily)",
+        group="crypto",
+        country="XX",
+        okx_stat="BTC:oi",
+    ),
+    _mf(
+        "OKX_BTC_CVOL_USD",
+        "index",
+        "OKX BTC contracts 24h volume (USD, daily)",
+        group="crypto",
+        country="XX",
+        okx_stat="BTC:vol",
+    ),
+    _mf(
+        "OKX_ETH_OI_USD",
+        "index",
+        "OKX ETH contracts open interest (USD, daily)",
+        group="crypto",
+        country="XX",
+        okx_stat="ETH:oi",
+    ),
+    # Prediction market
+    _mf(
+        "PM_FED_CUT_NEXT",
+        "index",
+        "Polymarket P(cut at next FOMC), stitched across meetings",
+        group="prediction",
+        polymarket="fed_cut_next",
+    ),
+]
+_SERIES.extend(_MACROFLOW)
+
 SERIES: dict[str, MacroSeries] = {s.id: s for s in _SERIES}
 
 
@@ -190,3 +473,18 @@ def fred_backed_ids() -> list[str]:
     via OpenBB are **non-PIT**; revised aggregates still need ``vintage=`` / ALFRED.
     """
     return sorted(s.id for s in _SERIES if s.fred)
+
+
+def pub_lags(series_ids: list[str] | None = None) -> dict[str, int]:
+    """Per-series publication lag (business days) — the PIT contract for ``macro_pit_panel``."""
+    ids = series_ids if series_ids is not None else list(SERIES)
+    return {sid: SERIES[sid].pub_lag_bdays for sid in ids if sid in SERIES}
+
+
+def ids_by_group(*groups: str) -> list[str]:
+    """Canonical ids whose ``group`` is in ``groups`` (macroflow axis selector)."""
+    return [s.id for s in _SERIES if s.group in groups]
+
+
+def macroflow_ids() -> list[str]:
+    return [s.id for s in _MACROFLOW]
