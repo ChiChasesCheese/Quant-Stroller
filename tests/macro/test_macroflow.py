@@ -87,6 +87,11 @@ def test_targets_are_forward_and_nan_at_the_end() -> None:
 
 @pytest.mark.parametrize("kind", ["ridge", "lightgbm"])
 def test_fit_predict_recovers_a_linear_signal(kind: str) -> None:
+    # ridge is pure numpy and always runs; lightgbm lives in the optional [ml] extra, which
+    # CI does not install — the seam raises a clear ImportError there rather than falling back
+    # to another learner, so the test skips instead of asserting on a model that never ran.
+    if kind == "lightgbm":
+        pytest.importorskip("lightgbm")
     rng = np.random.default_rng(0)
     x = rng.normal(size=(2000, 5))
     y = 2.0 * x[:, 0] - 1.0 * x[:, 1] + rng.normal(scale=0.1, size=2000)
