@@ -297,8 +297,10 @@ def _mlp(
     for _ in range(epochs):
         net.train()
         opt.zero_grad()
-        loss = wmse(net(xtr_), ytr_, wtr_)
-        loss.backward()  # type: ignore[no-untyped-call]
+        # typed as Any on purpose: with torch installed `.backward()` is an untyped call
+        # (strict mypy objects), without it the whole module is Any (an ignore is then unused)
+        loss: Any = wmse(net(xtr_), ytr_, wtr_)
+        loss.backward()
         opt.step()
         if not use_early_stop:
             continue
