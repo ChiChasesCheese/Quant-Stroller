@@ -88,6 +88,16 @@ test("renders the feature chart and the OOS metric matrix", async () => {
   expect(screen.getByText(/收益侧全 REJECT/)).toBeInTheDocument();
 });
 
+test("keeps the 28-feature selector collapsed so it does not bury the page", async () => {
+  mockApi();
+  renderPage();
+
+  // 28 features rendered as an always-open checkbox list pushed the chart a full screen down
+  await waitFor(() => expect(screen.getByText("流动性特征")).toBeInTheDocument()); // data loaded
+  expect(screen.getByTestId("feature-picker")).not.toHaveAttribute("open");
+  expect(screen.getByText(/已选 6 \/ 3/)).toBeInTheDocument();
+});
+
 test("marks the volatility control row apart from the return targets", async () => {
   mockApi();
   renderPage();

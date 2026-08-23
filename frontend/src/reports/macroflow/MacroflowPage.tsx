@@ -38,6 +38,7 @@ export function MacroflowPage() {
 
   const groups = panelQ.data?.groups ?? {};
   const allFeatures = Object.values(groups).flat();
+  const featureCount = allFeatures.length || DEFAULT_FEATURES.length;
   const latest = latestQ.data;
 
   return (
@@ -46,12 +47,22 @@ export function MacroflowPage() {
 
       <Card className={SECTION_CARD}>
         <CardContent>
-          <MultiSelect
-            label="特征"
-            options={allFeatures.length ? allFeatures : DEFAULT_FEATURES}
-            selected={selected}
-            onChange={setSelected}
-          />
+          {/* 28 features as an always-open checkbox list buried the chart a full screen down,
+              so the picker is a collapsed disclosure with the selection count in the summary. */}
+          <details data-testid="feature-picker">
+            <summary className="cursor-pointer text-sm text-stripe-slate">
+              特征{" "}
+              <span className="text-xs text-stripe-gray">{`已选 ${selected.length} / ${featureCount}`}</span>
+            </summary>
+            <div className="mt-3">
+              <MultiSelect
+                label="特征"
+                options={allFeatures.length ? allFeatures : DEFAULT_FEATURES}
+                selected={selected}
+                onChange={setSelected}
+              />
+            </div>
+          </details>
         </CardContent>
       </Card>
 
