@@ -1,0 +1,38 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: xa.bonds
+source: eodhd_shared
+stage: raw
+path: bonds/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '1987-01-05'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: none — these are YIELDS, not prices (see notes)
+timezone: naive
+pit: true
+legality:
+  min_rows: 500
+provenance: >-
+  EODHD .GBOND universe (AT/AU/DE/JP/UK/US ... x 1Y-30Y tenors), pulled by xch into
+  ~/dataset/eodhd/bonds. 240 curve points, ~35 MB, deepest history reaches 1987.
+owner: xa-data
+notes: >-
+  the OHLC columns carry a YIELD IN PERCENT, not a price — `close` on US10Y is 4.2 meaning
+  4.2%. Everything follows from that. Never run a return/pct_change pipeline over it and call the
+  output a bond return: yield differences are basis points, and a price return needs duration.
+  Never feed it to a bar-shaped factor that assumes price. And watch the units at the seam — the
+  Yahoo ^TNX x10 scale bug (fixed in the macroflow round) wrote 0.47 into the UST tails; that
+  class of error is silent because 0.47 and 4.7 both look like plausible numbers. 240 curve
+  points across countries is far wider than the handful of series quant.data.macro carries, so
+  this is the source for term-structure and cross-country rate work.

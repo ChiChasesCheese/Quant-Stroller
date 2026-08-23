@@ -1,0 +1,38 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.economic_events
+source: eodhd_shared
+stage: raw
+path: calendar/economic_events/economic_events_{yyyy}_{mmdd}.parquet
+grain: country x type x date
+schema:
+  type: object
+  comparison: object
+  period: object
+  country: object
+  date: object
+  actual: float
+  previous: float
+  estimate: float
+  change: float
+  change_percentage: float
+coverage:
+  start: '2019-05-23'
+  end: rolling
+cadence: event
+freshness_sla_days: 30
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 20
+provenance: >-
+  EODHD /economic-events, 404 on the old tier and unlocked by the 2026-08-20 All-In-One
+  key; pulled by xch into ~/dataset/eodhd/calendar/economic_events. Only 17 files.
+owner: macro-data
+notes: >-
+  SPARSE — 17 window files starting 2019, not a continuous macro calendar, and the windows
+  run forward to 2026-11-18 (scheduled releases carry estimate but no actual, same look-ahead
+  trap as us.calendar_earnings). Use it to timestamp event studies (which minute did the print
+  land), not as a macro history: for levels and revisions the PIT source is macro.vintage
+  (ALFRED), which keeps every vintage a forecaster could actually have seen.

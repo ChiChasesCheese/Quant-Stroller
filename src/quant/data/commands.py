@@ -311,7 +311,7 @@ def data_contracts_cmd(contract_id: str | None, as_json: bool) -> None:
     "--inventory",
     "inventory_path",
     default=None,
-    help="fornax inventory JSON (dump: scripts/eodhd_archive.py --inventory). "
+    help="fornax inventory JSON (dump: scripts/warehouse_inventory.py --out). "
     "Omit off-host for the declared-only view.",
 )
 @click.option(
