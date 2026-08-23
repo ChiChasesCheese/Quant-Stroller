@@ -86,7 +86,8 @@ uv run python -m quant.review sync --pr N --json   # 拉取 Bugbot/人类/CI 评
 uv run python -m quant.review merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
 uv run python -m quant.review rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
 uv run python -m quant.review check-guard --pr N --timeout-minutes 10 --json  # 预期 check-suite 超时未出现则告警
-uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.json>  # 状态页 + 交叉验证节
+python scripts/warehouse_inventory.py --out <inv.json>   # 在 fornax 上扫各物理根 → 库存快照(warehouse-report 的输入)
+uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.json>  # 状态页 + 交叉验证节(省略 --inventory = 只有声明的降级视图)
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
 uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
 uv run quant replay-decisions --book us_diversified --against golden  # 决策序列 replay vs golden(qs-x8s7,重构前后行为一致性证据;分歧非零退出)
