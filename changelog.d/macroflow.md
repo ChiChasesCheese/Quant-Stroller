@@ -1,4 +1,4 @@
-## 2026-08-23 · macroflow:全球流动性/资金流数据轴 + 轻量 ML 可预测性体检(#PR)
+## 2026-08-23 · macroflow:全球流动性/资金流数据轴 + 轻量 ML 可预测性体检(#709)
 
 - **新增**:`quant.data.macro` 上长出**全球流动性轴**——32 个免费无 key 序列进 catalog
   (Fed 资产负债表 WALCL/TGA/RRP/储备、美欧中日 M1-M2、ECB/BoJ 资产、SOFR/EFFR/IORB/SONIA/ECB DFR、
@@ -18,7 +18,7 @@
   family `macroflow_ml_timing`,n_trials=21)**12/12 REJECT 且每条腿都跑输自己的买入持有**
   (SPX 0.58/0.52/0.38 vs BH 0.73)。唯一稳的是非可交易对照 `spx_fwd_rv`(IC +0.29~+0.40,
   80~100% 年份同号)——**第四次独立复现「宏观 = 跨市场波动率定律,不是收益择时信号」**,
-  这次用的是一整根全新的流动性数据轴。细节见 `research/macroflow/report.md`。
+  这次用的是一整根全新的流动性数据轴。细节见 `research/macroflow/report.md`(#709)。
 - **修复**:Yahoo `^TNX`/`^IRX` 现在直接打印百分数(4.72),旧的 ×10 换算(`yahoo_scale=0.1`)
   在 EODHD 订阅到期后把 0.47 写进了 UST10Y/30Y/3M 的 2026-07 尾部;scale 改 1.0、污染行清除、
   尾部重拉。
