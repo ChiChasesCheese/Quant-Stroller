@@ -204,16 +204,21 @@ def macro_pit_panel(
     elif dates.tz is None and idx.tz is not None:
         idx = idx.tz_localize(None)
     lag_map = dict(lags or {})
-    groups: dict[int, list[str]] = {}
-    for col in series.columns:
-        groups.setdefault(int(lag_map.get(str(col), lag_days)), []).append(col)
+    aligned = series.copy()
+    aligned.index = idx
     pieces = []
-    for lag, cols in groups.items():
-        published = series.loc[:, cols].copy()
-        published.index = idx + pd.tseries.offsets.BDay(lag)
+    for col in series.columns:
+        lag = int(lag_map.get(str(col), lag_days))
+        # Drop this column's own NaN rows *before* shifting: on a calendar-day frame a weekend
+        # NaN shifted by BDay(lag) lands on the same business day as the preceding print and
+        # the keep="last" dedup would let the NaN overwrite the real observation.
+        obs = aligned[col].dropna()
+        published = obs.copy()
+        published.index = pd.DatetimeIndex(obs.index) + pd.tseries.offsets.BDay(lag)
         published = published[~published.index.duplicated(keep="last")].sort_index()
         pieces.append(
             published.reindex(published.index.union(dates)).sort_index().ffill().reindex(dates)
         )
-    out = pd.concat(pieces, axis=1)
-    return out.loc[:, list(series.columns)]
+    out = pd.concat(pieces, axis=1) if pieces else pd.DataFrame(index=dates)
+    out.columns = list(series.columns)
+    return out

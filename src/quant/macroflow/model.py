@@ -127,6 +127,12 @@ def _mlp(
         raise ImportError("torch missing: uv sync --extra ml") from exc
     torch.manual_seed(seed)
     dev = torch.device(device if (device == "cpu" or torch.cuda.is_available()) else "cpu")
+    if dev.type == "cpu":
+        # macOS ships one libomp with LightGBM and another with torch; entering a torch CPU
+        # parallel region after LightGBM has run deadlocks the process (a full `macroflow train`
+        # hung >10min while a lone MLP fit takes 0.08s). Single-threaded intra-op keeps torch out
+        # of OpenMP entirely — free here, since these nets are 64-wide on a few thousand rows.
+        torch.set_num_threads(1)
     hidden = int(params.get("hidden", 64))
     epochs = int(params.get("epochs", 200))
     lr = float(params.get("lr", 1e-3))

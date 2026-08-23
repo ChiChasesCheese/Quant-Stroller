@@ -38,6 +38,7 @@ COMMAND_MODULES: tuple[str, ...] = (
     "quant.execution.commands",
     "quant.experiment.commands",
     "quant.factortiming.commands",
+    "quant.macroflow.commands",
     "quant.papertrack.commands",
     "quant.reports.commands",
     "quant.scheduler.commands",
