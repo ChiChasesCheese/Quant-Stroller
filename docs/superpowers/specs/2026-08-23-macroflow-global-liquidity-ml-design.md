@@ -152,3 +152,15 @@ registry + icon + queryOptions 各一行。
 - 多国 M2 的 DBnomics 镜像有 1–6 个月滞后，`pub_lag_bdays` 按实测保守设置。
 - 训练用 fornax **RTX 3090**（实测 8 张，无 H100）。
 - 判决以 ledger 为准；REJECT 不影响监测页交付。
+
+## 3. 2026-08-24 追加:评估协议改为 CPCV,学习器接缝上移
+
+§2.4 的"年块滚动"是 v1 手写的单路径协议。判决落地后审视 ML 框架,发现仓内
+`combinatorial_purged_split` / `cpcv_pbo` 从未被 src 调用——新模块没伸手拿已有能力。改动:
+
+- 学习器接缝从 `macroflow.model`(私有)上移到 **`quant.model.learners`**,+`pcr`/`pls`,
+  全 kind 支持 `sample_weight`;`quant.model.weights.uniqueness_weights` 提供 de Prado 权重。
+- **`quant.experiment.cpcv_learn.cpcv_predict`** 成为 CPCV 的第一个真实调用方;
+  `macroflow train` 默认 `--protocol cpcv`(路径分布 + 跨学习器 PBO),`yearly` 保留对照。
+- 判据先写死后实测:降维 / 非重叠训练 / 种子集成三件主流缺件均不改判决 ⇒ 瓶颈是数据。
+  CPCV 是双向 CV,其 IC 不与 walk-forward 直接可比(详见 `research/macroflow/README.md`)。

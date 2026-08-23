@@ -1,4 +1,4 @@
-## 2026-08-24 · 学习器接缝上移 + CPCV 首次有真实调用方 + uniqueness 权重(#PR)
+## 2026-08-24 · 学习器接缝上移 + CPCV 首次有真实调用方 + uniqueness 权重(#711)
 
 - **变更(接缝上移)**:监督学习器接缝 `fit_predict(spec, xtr, ytr, xte, names)` 从
   `quant.macroflow.model`(私有)上移到 **`quant.model.learners`**(公共);macroflow 留 re-export。
