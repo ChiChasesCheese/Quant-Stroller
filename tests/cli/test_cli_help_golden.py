@@ -51,7 +51,7 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
 #   before qs-6yyk.5 (post-#666):
 #     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
-HELP_DIGEST = "2f78851d1db535458f5b01d4fc0423960381e68fd284c9782a3b08abefa2fb2c"
+HELP_DIGEST = "8d0b3aa0274d703784db2c1ac0182c64cdba43411abc661621fbc5d3bfeff690"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.
