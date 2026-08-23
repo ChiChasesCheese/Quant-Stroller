@@ -595,7 +595,7 @@
 | `quant.macroflow.model` | 189 | tool | Three lightweight learners behind one ``fit_predict`` seam: ridge / lightgbm / mlp. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.report` | 85 | tool | Markdown report from a macroflow run's ``metrics.json`` — the narrative twin of the artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.signals` | 30 | tool | OOS predictions -> gate-ready position weights. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.macroflow.state` | 251 | wired | Descriptive flow state — where money **is**, not where it will go. | src:1 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.state` | 249 | wired | Descriptive flow state — where money **is**, not where it will go. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.targets` | 49 | wired | Forward "where does money flow" targets — tradeable proxies, horizon h trading days. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.train` | 238 | tool | Rolling-origin OOS evaluation + artifact writer. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
