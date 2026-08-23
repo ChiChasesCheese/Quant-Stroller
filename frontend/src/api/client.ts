@@ -94,6 +94,22 @@ export function macroQueryOptions(params: { series: string[] }) {
 export type MacroflowPanelResponse =
   paths["/api/reports/macroflow/panel"]["get"]["responses"]["200"]["content"]["application/json"];
 
+export type MacroflowStateResponse =
+  paths["/api/reports/macroflow/state"]["get"]["responses"]["200"]["content"]["application/json"];
+
+/** Descriptive flow state — polled like the snapshot so the page reads as live. */
+export function macroflowStateQueryOptions() {
+  return queryOptions({
+    queryKey: ["macroflow-state"] as const,
+    queryFn: async (): Promise<MacroflowStateResponse> => {
+      const { data, error } = await apiClient.GET("/api/reports/macroflow/state", {});
+      if (error) throw new Error("macroflow state request failed");
+      return data;
+    },
+    refetchInterval: 60_000,
+  });
+}
+
 export type MacroflowLatestResponse =
   paths["/api/reports/macroflow/latest"]["get"]["responses"]["200"]["content"]["application/json"];
 

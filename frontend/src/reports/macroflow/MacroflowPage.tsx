@@ -1,9 +1,14 @@
 import { useQuery } from "@tanstack/react-query";
 import { useState } from "react";
-import { macroflowLatestQueryOptions, macroflowPanelQueryOptions } from "../../api/client";
+import {
+  macroflowLatestQueryOptions,
+  macroflowPanelQueryOptions,
+  macroflowStateQueryOptions,
+} from "../../api/client";
 import { MultiSelect } from "../../components/MultiSelect";
 import { TimeSeriesChart } from "../../components/TimeSeriesChart";
 import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/card";
+import { FlowState } from "./FlowState";
 
 const DEFAULT_FEATURES = [
   "netliq_chg_63",
@@ -29,6 +34,7 @@ export function MacroflowPage() {
   const [selected, setSelected] = useState<string[]>(DEFAULT_FEATURES);
   const panelQ = useQuery(macroflowPanelQueryOptions({ features: selected }));
   const latestQ = useQuery(macroflowLatestQueryOptions());
+  const stateQ = useQuery(macroflowStateQueryOptions());
 
   const groups = panelQ.data?.groups ?? {};
   const allFeatures = Object.values(groups).flat();
@@ -36,6 +42,8 @@ export function MacroflowPage() {
 
   return (
     <div className="space-y-6">
+      {stateQ.data && <FlowState state={stateQ.data} />}
+
       <Card className={SECTION_CARD}>
         <CardContent>
           <MultiSelect
@@ -81,7 +89,13 @@ export function MacroflowPage() {
             <CardContent>
               <p className="mb-3 text-xs text-stripe-gray">
                 run <code>{latest.run_id}</code> · 滚动年块 OOS · n_trials = {latest.n_trials} ·
-                灰底行 = 波动率对照目标 (既有裁决:宏观预测波动率,不预测收益)
+                灰底行 = 波动率对照目标
+              </p>
+              <p className="mb-3 rounded border border-amber-200 bg-amber-50 px-3 py-2 text-xs text-amber-900">
+                <strong>判决:收益侧全 REJECT。</strong>七个可交易目标的样本外 R² 全为负,闸门 e2e
+                12/12 未过且每条择时腿都跑输自己的买入持有。唯一稳的是波动率对照
+                <code>spx_fwd_rv</code>。这张表留在这里是<strong>为了不让人再试一次</strong>,
+                不是当作可用信号 —— 页面的可用部分是上面的「资金现状」与「已实现流向」。
               </p>
               <div className="overflow-x-auto">
                 <table className="w-full text-sm">

@@ -82,8 +82,10 @@ test("renders the feature chart and the OOS metric matrix", async () => {
   await waitFor(() => expect(screen.getByText("流动性特征")).toBeInTheDocument());
   expect(document.querySelectorAll(".recharts-responsive-container").length).toBeGreaterThan(0);
   expect(screen.getByText("样本外指标 (模型 × 目标)")).toBeInTheDocument();
-  expect(screen.getByText("spx_fwd_rv")).toBeInTheDocument();
+  // the verdict banner also names the control target, so assert on the table row itself
+  expect(screen.getByTestId("row-ridge-spx_fwd_rv")).toHaveTextContent("spx_fwd_rv");
   expect(screen.getByText(/n_trials\s*=\s*21/)).toBeInTheDocument();
+  expect(screen.getByText(/收益侧全 REJECT/)).toBeInTheDocument();
 });
 
 test("marks the volatility control row apart from the return targets", async () => {

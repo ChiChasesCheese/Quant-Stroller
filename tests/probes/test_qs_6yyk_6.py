@@ -100,14 +100,14 @@ def test_outdated_one_off_script_is_gone(rel_path: str) -> None:
 
 
 def test_web_console_still_importable_with_full_api_surface_positive_control() -> None:
-    """阳性对照:web 控制台是唯一看板,25 个 /api 端点全须保持在(镜像六 tab)。
+    """阳性对照:web 控制台是唯一看板,26 个 /api 端点全须保持在(镜像六 tab)。
 
-    2026-08-23 由 23 升到 25:macroflow 加了 /panel 与 /latest 两个只读端点(#709)。
+    2026-08-23 由 23 升到 26:macroflow 加了 /panel、/latest、/state 三个只读端点(#709)。
     这个数字是**下限守卫**——它防的是 Streamlit 退役时误删端点,不是禁止新增。"""
     from quant.web.app import app
 
     api_routes = [r for r in app.routes if getattr(r, "path", "").startswith("/api")]
-    assert len(api_routes) == 25
+    assert len(api_routes) == 26
 
 
 def test_notify_manager_still_importable_positive_control() -> None:

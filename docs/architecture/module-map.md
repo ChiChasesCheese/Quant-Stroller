@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 26 · kernel 15 · wired 109 · tool 272 · test-only 3 · private 4(共 429 个模块)。
+**汇总**:entry 26 · kernel 15 · wired 110 · tool 272 · test-only 3 · private 4(共 430 个模块)。
 
 ### 基础 tier
 
@@ -486,14 +486,14 @@
 | `quant.web.routers.factor_catalog` | 70 | entry | Factor-catalog endpoint — the unified factor library (quant.alpha.catalog), offline. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.insights` | 74 | entry | Scout 洞见端点 — 分档洞见 + 编码在模块里的方法论本体,离线只读。 | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.macro` | 46 | entry | Macro report endpoint — catalog choices + the selected-series panel + term spread. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.routers.macroflow` | 97 | entry | macroflow endpoints — the global liquidity monitor panel + the published model snapshot. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.macroflow` | 119 | entry | macroflow endpoints — the global liquidity monitor panel + the published model snapshot. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.market` | 84 | entry | 行情回测与数据健康 endpoints — SMA-crossover backtest + store-wide health audit. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.pages` | 87 | entry | 研究结论 (findings) + 更新日志 (changelog) endpoints. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.reports` | 89 | entry | Report endpoints — call the reporting module, serialize, return the typed schema. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.research_os` | 167 | entry | 研究 OS 漏斗投影 — triage 深度 / jungle·queue 最近跑 / promote 计数。 | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.scoreboard` | 102 | entry | Scoreboard endpoint — stack-segmented ledger (alpha/overlay/book) + staged report + vault. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.warehouse` | 30 | entry | 数据仓库状态 endpoint — 契约 x 可达性 x 库存 x 新鲜度,一份实时对账的机器 JSON。 | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.schemas` | 346 | tool | Typed wire contract for the web reports — source of the OpenAPI schema. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.web.schemas` | 358 | tool | Typed wire contract for the web reports — source of the OpenAPI schema. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.web.serialize` | 65 | tool | Turn ``quant.reports`` DataFrame outputs into chart-ready JSON. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.scout`** —— 洞见采集 → triage → bd
@@ -595,6 +595,7 @@
 | `quant.macroflow.model` | 189 | tool | Three lightweight learners behind one ``fit_predict`` seam: ridge / lightgbm / mlp. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.report` | 85 | tool | Markdown report from a macroflow run's ``metrics.json`` — the narrative twin of the artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.signals` | 30 | tool | OOS predictions -> gate-ready position weights. | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.macroflow.state` | 251 | wired | Descriptive flow state — where money **is**, not where it will go. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.targets` | 49 | wired | Forward "where does money flow" targets — tradeable proxies, horizon h trading days. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.train` | 238 | tool | Rolling-origin OOS evaluation + artifact writer. | src:0 · tests:1 · research:0 · scripts:0 | — |
 

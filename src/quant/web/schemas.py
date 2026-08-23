@@ -99,6 +99,18 @@ class MacroflowPanel(BaseModel):
     panel: SeriesFrame
 
 
+class MacroflowState(BaseModel):
+    """Descriptive flow state: gauge readings with trailing percentile + realized flow legs.
+
+    This is the honest half of the monitor — the predictive study is REJECT, so the page's
+    job is 'where is money now / which way did it actually move', never a forecast.
+    """
+
+    asof: str
+    gauges: dict[str, dict[str, object]]
+    realized: list[dict[str, object]]
+
+
 class MacroflowLatest(BaseModel):
     """The published rolling-OOS snapshot (empty-but-200 when nothing has been trained)."""
 

@@ -64,6 +64,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/macroflow/state": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macroflow State
+         * @description Where money is right now: gauge levels + trailing percentile + realized flow legs.
+         *
+         *     Reads the committed macro store only. Nothing here forecasts — the predictive arm is
+         *     REJECT (research/macroflow/README.md), and this endpoint is the part that survives it.
+         */
+        get: operations["macroflow_state_api_reports_macroflow_state_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/macroflow/latest": {
         parameters: {
             query?: never;
@@ -846,6 +869,27 @@ export interface components {
             panel: components["schemas"]["SeriesFrame"];
         };
         /**
+         * MacroflowState
+         * @description Descriptive flow state: gauge readings with trailing percentile + realized flow legs.
+         *
+         *     This is the honest half of the monitor — the predictive study is REJECT, so the page's
+         *     job is 'where is money now / which way did it actually move', never a forecast.
+         */
+        MacroflowState: {
+            /** Asof */
+            asof: string;
+            /** Gauges */
+            gauges: {
+                [key: string]: {
+                    [key: string]: unknown;
+                };
+            };
+            /** Realized */
+            realized: {
+                [key: string]: unknown;
+            }[];
+        };
+        /**
          * PromoteFunnelView
          * @description promote() dual-gate funnel counts projected from ledger rows (no re-run).
          */
@@ -1114,6 +1158,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macroflow_state_api_reports_macroflow_state_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroflowState"];
                 };
             };
         };

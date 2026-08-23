@@ -78,3 +78,27 @@ def test_latest_endpoint_reports_the_volatility_control_row() -> None:
     targets = {m["target"] for m in body["metrics"]}
     assert "spx_fwd_rv" in targets
     assert json.dumps(body)  # payload is JSON-serializable (no NaN leaking through)
+
+
+def test_state_endpoint_serves_gauges_and_realized_flows() -> None:
+    resp = _client().get("/api/reports/macroflow/state")
+
+    assert resp.status_code == 200
+    body = resp.json()
+    assert body["asof"]
+    assert "net_liquidity" in body["gauges"]
+    g = body["gauges"]["net_liquidity"]
+    assert g["label"] and g["group"] == "liquidity"
+    assert {"value", "percentile", "change", "change_days", "direction", "easier"} <= set(g)
+    keys = {r["key"] for r in body["realized"]}
+    assert {"em_vs_us", "credit_vs_duration", "crypto_vs_equity"} <= keys
+    row = body["realized"][0]
+    assert {"label", "long_leg", "short_leg", "r_1m", "r_3m", "r_12m", "note"} <= set(row)
+
+
+def test_state_endpoint_is_json_safe() -> None:
+    """NaN would break JSON.parse in the browser; missing readings must serialize as null."""
+    body = _client().get("/api/reports/macroflow/state").json()
+    assert json.dumps(body)
+    for g in body["gauges"].values():
+        assert g["percentile"] is None or 0.0 <= g["percentile"] <= 1.0

@@ -14,7 +14,7 @@ from typing import Any
 from fastapi import APIRouter
 
 from quant.config import PROJECT_ROOT
-from quant.web.schemas import MacroflowLatest, MacroflowPanel, SeriesFrame
+from quant.web.schemas import MacroflowLatest, MacroflowPanel, MacroflowState, SeriesFrame
 from quant.web.serialize import frame_to_series
 
 router = APIRouter()
@@ -44,6 +44,28 @@ def macroflow_panel(features: str = DEFAULT_FEATURES) -> MacroflowPanel:
         panel=SeriesFrame.model_validate(frame_to_series(frame))
         if not frame.empty
         else _EMPTY_FRAME,
+    )
+
+
+@router.get("/macroflow/state", response_model=MacroflowState)
+def macroflow_state() -> MacroflowState:
+    """Where money is right now: gauge levels + trailing percentile + realized flow legs.
+
+    Reads the committed macro store only. Nothing here forecasts — the predictive arm is
+    REJECT (research/macroflow/README.md), and this endpoint is the part that survives it.
+    """
+    from quant.macroflow.features import FEATURE_IDS, load_levels
+    from quant.macroflow.state import flow_state, realized_flows
+    from quant.macroflow.targets import TARGET_IDS
+
+    levels = load_levels(sorted(set(FEATURE_IDS) | set(TARGET_IDS)))
+    if levels.empty:
+        return MacroflowState(asof="", gauges={}, realized=[])
+    st = flow_state(levels)
+    return MacroflowState(
+        asof=st.asof,
+        gauges={k: {kk: _clean(vv) for kk, vv in v.items()} for k, v in st.gauges.items()},
+        realized=[{k: _clean(v) for k, v in row.items()} for row in realized_flows(levels)],
     )
 
 

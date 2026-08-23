@@ -25,3 +25,19 @@
 - **修复**:macOS 上 LightGBM 与 torch 各带一份 libomp,同进程内 LightGBM fit 之后再 fit MLP
   会死锁(整轮训练 >10 分钟无输出,而单独一次 MLP fit 只要 0.08 秒);CPU 路径固定
   `torch.set_num_threads(1)`,复现测试 `tests/macro/test_macroflow_openmp.py` 从 120 秒超时转为 3.9 秒通过。
+- **新增(前端转向)**:判决出来后 `/reports/macroflow` 重排为「现状在前、模型在后」——
+  新增 `quant.macroflow.state` 与 `/api/reports/macroflow/state`:14 个 gauge 分四组
+  (流动性水位/货币存量/融资条件/市场压力),每个带**三年滚动百分位**与「宽松/收紧」方向
+  (由 `up_is_easier` 声明,TGA 上升=收紧、VIX 下降=宽松),外加**已实现流向**表
+  (EM vs 美国 / 信用 vs 久期 / 加密 vs 股票 / 股票 vs 美元的 1/3/12 个月相对收益)。
+  相对收益不是流向的代理,它就是边际资金已做出的选择、按价格结算。模型矩阵降到页尾
+  并挂判决横幅。**这一节不预测,只描述。**(#709)
+- **新增(死因分析)**:回答「为什么打不赢 SPX」——(a) 样本内就没信号:28 特征拟合 283 个
+  独立观测的噪声地板 R²≈0.099,ridge 实测 +0.127,而对照 `spx_fwd_rv` +0.412;
+  (b) Fundamental Law 反解要 IR 0.58 需持续 IC 0.169,而 283 观测下 IC 的 2σ 上界仅 0.12
+  ——需求高于可测上界;(c) Goyal-Welch/Campbell-Thompson/组合预测/长视野/波动率缩放
+  五条文献修法全试,长视野 R²_GW 转正但 IC 全程为负(是校准不是排序);(d) 唯一未排除的
+  维度是 **breadth 不是特征数**——6 资产迷你截面 rank-IC +0.118、等风险多空 0.39,
+  仍在门槛下,扩到 fornax 面板才有余量(票 qs-5acp)。详见 `research/macroflow/README.md`(#709)
+- **修复**:`flow_state` 的变化窗口按**工作日**而非**打印次数**——月频 M2 上按 252 个打印
+  回看等于回看 21 年,曾渲染出「美国 M2 252 日 +16,642」(基数 23,155);修后 +799.9 = +3.5% yoy(#709)
