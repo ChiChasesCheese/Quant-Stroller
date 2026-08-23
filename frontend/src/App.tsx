@@ -12,6 +12,7 @@ import {
   Network,
   Table2,
   Trophy,
+  Waves,
 } from "lucide-react";
 import { NavLink, Route, Routes, useLocation } from "react-router-dom";
 import { ArchitecturePage } from "./architecture/ArchitecturePage";
@@ -33,6 +34,7 @@ const REPORT_ICONS: Record<string, LucideIcon> = {
   "/reports/ensemble": Blend,
   "/reports/scoreboard": Trophy,
   "/reports/macro": Globe,
+  "/reports/macroflow": Waves,
   "/reports/findings": BookOpenCheck,
   "/reports/changelog": History,
 };

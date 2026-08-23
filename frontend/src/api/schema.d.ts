@@ -44,6 +44,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/reports/macroflow/panel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macroflow Panel
+         * @description Chart-ready frame for the requested liquidity features (grouped catalog in ``groups``).
+         */
+        get: operations["macroflow_panel_api_reports_macroflow_panel_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/reports/macroflow/latest": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Macroflow Latest
+         * @description The published rolling-OOS snapshot (run id, metric matrix, latest features/predictions).
+         */
+        get: operations["macroflow_latest_api_reports_macroflow_latest_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/reports/ensemble": {
         parameters: {
             query?: never;
@@ -743,6 +783,69 @@ export interface components {
             term_spread: components["schemas"]["SeriesFrame"] | null;
         };
         /**
+         * MacroflowLatest
+         * @description The published rolling-OOS snapshot (empty-but-200 when nothing has been trained).
+         */
+        MacroflowLatest: {
+            /** Run Id */
+            run_id: string | null;
+            /** Generated At */
+            generated_at: string | null;
+            /** Latest Date */
+            latest_date: string | null;
+            /** Sample */
+            sample: {
+                [key: string]: unknown;
+            };
+            /** N Trials */
+            n_trials: number;
+            /** Models */
+            models: string[];
+            /** Metrics */
+            metrics: {
+                [key: string]: unknown;
+            }[];
+            /** Yearly Ic */
+            yearly_ic: {
+                [key: string]: {
+                    [key: string]: number | null;
+                };
+            };
+            /** Importance */
+            importance: {
+                [key: string]: {
+                    [key: string]: number;
+                };
+            };
+            /** Latest Features */
+            latest_features: {
+                [key: string]: unknown;
+            };
+            /** Latest Predictions */
+            latest_predictions: {
+                [key: string]: unknown;
+            };
+            /** Target Names */
+            target_names: {
+                [key: string]: string;
+            };
+            /** Corr */
+            corr: {
+                [key: string]: unknown;
+            } | null;
+        };
+        /**
+         * MacroflowPanel
+         * @description Global liquidity monitor: the grouped feature catalog + the selected feature frame.
+         */
+        MacroflowPanel: {
+            /** Groups */
+            groups: {
+                [key: string]: string[];
+            };
+            panel: components["schemas"]["SeriesFrame"];
+        };
+        /**
          * PromoteFunnelView
          * @description promote() dual-gate funnel counts projected from ledger rows (no re-run).
          */
@@ -980,6 +1083,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macroflow_panel_api_reports_macroflow_panel_get: {
+        parameters: {
+            query?: {
+                features?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroflowPanel"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    macroflow_latest_api_reports_macroflow_latest_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MacroflowLatest"];
                 };
             };
         };
