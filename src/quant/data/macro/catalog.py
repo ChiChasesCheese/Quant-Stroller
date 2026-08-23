@@ -6,10 +6,11 @@ quirks needed to normalize values to a single convention:
 
 * ``kind`` — ``rate`` (a yield in %), ``index`` (VIX/DXY level), or ``price``
   (a tradeable ETF; total-return / adjusted close is the meaningful "value").
-* ``yahoo_scale`` — Yahoo quotes the CBOE rate indices x10 (``^TNX`` prints
-  ``43.9`` for a 4.39% 10y yield); EODHD's ``.GBOND`` is the plain yield. The
-  scale brings Yahoo onto the EODHD/percent convention so the two sources are
-  interchangeable in the cache."""
+* ``yahoo_scale`` — a per-vendor unit fix. Yahoo's CBOE rate indices used to print
+  x10 (``^TNX`` = ``43.9`` for 4.39%); since 2026 the v8 chart endpoint returns the
+  plain percent (``4.72``), so the UST rows carry ``1.0`` (the 0.1 legacy scale wrote
+  0.47 into the July-2026 tail of UST10Y once EODHD lapsed — fixed 2026-08-23). Keep the
+  field: it is the only place a vendor unit quirk may live."""
 
 from __future__ import annotations
 
@@ -44,19 +45,19 @@ class MacroSeries:
 
 _SERIES = [
     MacroSeries(
-        "UST3M", "rate", "US3M.GBOND", "^IRX", 0.1, "US 3-month T-bill yield (%)", fred="DTB3"
+        "UST3M", "rate", "US3M.GBOND", "^IRX", 1.0, "US 3-month T-bill yield (%)", fred="DTB3"
     ),
     MacroSeries(
-        "UST2Y", "rate", "US2Y.GBOND", None, 0.1, "US 2-year Treasury yield (%)", fred="DGS2"
+        "UST2Y", "rate", "US2Y.GBOND", None, 1.0, "US 2-year Treasury yield (%)", fred="DGS2"
     ),
     MacroSeries(
-        "UST5Y", "rate", "US5Y.GBOND", "^FVX", 0.1, "US 5-year Treasury yield (%)", fred="DGS5"
+        "UST5Y", "rate", "US5Y.GBOND", "^FVX", 1.0, "US 5-year Treasury yield (%)", fred="DGS5"
     ),
     MacroSeries(
-        "UST10Y", "rate", "US10Y.GBOND", "^TNX", 0.1, "US 10-year Treasury yield (%)", fred="DGS10"
+        "UST10Y", "rate", "US10Y.GBOND", "^TNX", 1.0, "US 10-year Treasury yield (%)", fred="DGS10"
     ),
     MacroSeries(
-        "UST30Y", "rate", "US30Y.GBOND", "^TYX", 0.1, "US 30-year Treasury yield (%)", fred="DGS30"
+        "UST30Y", "rate", "US30Y.GBOND", "^TYX", 1.0, "US 30-year Treasury yield (%)", fred="DGS30"
     ),
     MacroSeries("VIX", "index", "VIX.INDX", "^VIX", 1.0, "CBOE volatility index", fred="VIXCLS"),
     # Revised macro aggregates — meaningful ONLY through vintage= (ALFRED PIT snapshots):

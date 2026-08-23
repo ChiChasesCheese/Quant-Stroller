@@ -32,11 +32,13 @@ def _chart(timestamp: list[int], close: list, adjclose: list | None = None) -> M
     return m
 
 
-def test_rate_scaled_to_percent() -> None:
-    # ^TNX prints 43.95 for a 4.395% 10y yield; yahoo_scale=0.1 normalizes it.
+def test_rate_passes_through_plain_percent() -> None:
+    # Yahoo v8 chart prints ^TNX as 4.395 for a 4.395% yield (live-checked 2026-08-23; the
+    # old x10 print is gone) — yahoo_scale=1.0, no rescale. A 0.1 scale wrote 0.47 into the
+    # UST10Y July-2026 tail once EODHD lapsed; the store was scrubbed with this fix.
     with patch(
         "quant.data.macro.sources.yahoo_src.requests.get",
-        return_value=_chart(_ts(3, 4), close=[43.95, 43.31]),
+        return_value=_chart(_ts(3, 4), close=[4.395, 4.331]),
     ):
         df = YahooMacroSource().fetch(["UST10Y"], _START, _END)
     assert list(df.columns) == MACRO_COLS
