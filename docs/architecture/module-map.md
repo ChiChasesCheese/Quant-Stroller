@@ -384,7 +384,7 @@
 | `quant.model` | 35 | tool | Cross-sectional model layer: combine feature panels into one score panel. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.model.combine` | 232 | tool | Combine many feature panels into one cross-sectional score panel. | src:0 · tests:0 · research:9 · scripts:0 | — |
 | `quant.model.ensemble` | 149 | wired | Weak-signal ensembling — blend many signal panels into one book (Citadel-PRD F2). | src:5 · tests:1 · research:2 · scripts:0 | — |
-| `quant.model.learners` | 325 | wired | Supervised learners behind one seam: ``fit_predict(spec, xtr, ytr, xte, names)``. | src:3 · tests:2 · research:0 · scripts:0 | — |
+| `quant.model.learners` | 327 | wired | Supervised learners behind one seam: ``fit_predict(spec, xtr, ytr, xte, names)``. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.model.weights` | 48 | wired | Sample weights for overlapping labels — de Prado's average uniqueness (AFML ch.4). | src:1 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.papertrack`** —— 前推纸面轨迹(BookSpec / run_track)
