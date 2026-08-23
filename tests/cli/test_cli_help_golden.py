@@ -51,7 +51,19 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 #     95f09f1145d0b5cfe3495da395204fbb202f8e9832e1d0ed1ed2de6c95de229a
 #   before qs-6yyk.5 (post-#666):
 #     7a61342fc3e9bd51dbcf6b61a09a1cae6db5041b74997d05c6e872cd65807113
-HELP_DIGEST = "2f78851d1db535458f5b01d4fc0423960381e68fd284c9782a3b08abefa2fb2c"
+#   before #709 (post-qs-6yyk.5):
+#     32143882f1928ef3577d708d80b6c8038566faa028e34c5cf6292fe5dd3d9f03
+# - #709 added the ``macroflow`` group (refresh/train/report). A real command *add*, so
+#   N_ROOT_ENTRIES/N_HELP_SCREENS moved with it — see the counts below.
+#   before #710 (post-#709):
+#     2f78851d1db535458f5b01d4fc0423960381e68fd284c9782a3b08abefa2fb2c
+# - #710 corrected ``warehouse-report --inventory``'s help, which named
+#   ``scripts/eodhd_archive.py --inventory`` as the way to dump the snapshot. That script
+#   does not produce one; the feeder is ``scripts/warehouse_inventory.py --out``. A help
+#   string that sends the reader to a flag that does not exist is a defect in the surface,
+#   so this regold fixes the text rather than blessing a drift — no command was added or
+#   removed, so N_ROOT_ENTRIES/N_HELP_SCREENS hold at #709's values.
+HELP_DIGEST = "c7e35eb5dc3600fafff907197771b35ed1cd96e6d937e756b43f214da6cbc537"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.

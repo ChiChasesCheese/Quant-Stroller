@@ -762,7 +762,7 @@ Usage: quant warehouse-report [OPTIONS]
   即得「只有声明」的降级视图。重跑即刷新。
 
 Options:
-  --inventory TEXT         fornax inventory JSON (dump: scripts/eodhd_archive.py --inventory). Omit
+  --inventory TEXT         fornax inventory JSON (dump: scripts/warehouse_inventory.py --out). Omit
                            off-host for the declared-only view.
   --out TEXT               write the mkdocs page here (default: docs/deep/data-warehouse.md; '-' =
                            stdout)
