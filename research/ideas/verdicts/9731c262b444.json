@@ -1,0 +1,11 @@
+{
+  "idea_id": "9731c262b444",
+  "decision": "reject",
+  "rationale": "统计方法论文(Multiscale Ball 条件均值独立性检验),非可测试 alpha 信号;论文自身在月度美国金融数据上的应用发现无独特非线性结构(仅同期均值依赖,不具预测性)——诊断/检验工具,不是因子或信号来源",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-24",
+  "ticket_id": ""
+}
