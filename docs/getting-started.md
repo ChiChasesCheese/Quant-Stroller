@@ -69,7 +69,7 @@ uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODH
 uv run quant macro                   # 宏观数据目录 + 覆盖(--root 的相对路径锚在**仓根**、不随 cwd,qs-e1nu.31)
 uv run quant macro-ingest -s UST3M --start 2004-01-01  # 单序列 cache-first 补数;同样仓根锚定,且这条是**写**路径
 uv run quant macroflow refresh       # 全球流动性轴(Fed 净流动性/四国 M2/SOFR-IORB/稳定币/预测市场)补数
-uv run quant macroflow train         # 滚动年块 OOS 体检(ridge/LightGBM/MLP);发布快照供 /reports/macroflow 读
+uv run quant macroflow train         # CPCV 体检(ridge/pcr/pls/LightGBM/MLP,路径分布+PBO);--protocol yearly 为旧对照
 uv run quant macroflow report        # → research/macroflow/report.md
 uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感

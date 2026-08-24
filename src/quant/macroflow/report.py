@@ -58,6 +58,28 @@ def render_markdown(summary: dict[str, Any]) -> str:
     lines.append(
         "- `yrs IC>0` below ~0.6 means a single regime carries the headline IC — treat as noise."
     )
+    if any("n_paths" in m for m in summary["metrics"]):
+        lines += ["", "## CPCV path spread (non-overlapping IC per path)", ""]
+        lines.append("| model | target | paths | IC min | IC max | IC std | paths IC>0 |")
+        lines.append("|---|---|---:|---:|---:|---:|---:|")
+        for m in summary["metrics"]:
+            if "n_paths" not in m:
+                continue
+            lines.append(
+                f"| {m['model']} | {m['target']} | {m['n_paths']} | {_f(m['ic_path_min'])} | "
+                f"{_f(m['ic_path_max'])} | {_f(m['ic_path_std'])} | {_f(m['ic_paths_positive'], 2)} |"
+            )
+    if summary.get("pbo"):
+        lines += ["", "## Probability of backtest overfitting (across learners, per target)", ""]
+        lines.append("| target | PBO | configs |")
+        lines.append("|---|---:|---:|")
+        for tgt, rep in summary["pbo"].items():
+            lines.append(f"| {tgt} | {_f(rep.get('pbo'))} | {rep.get('n_configs')} |")
+        lines.append("")
+        lines.append(
+            "- PBO ~0.5 = the in-sample best learner is a coin flip out of sample; -> 1 means the "
+            "IS winner systematically reverses. Read together with the path spread above."
+        )
     lines += ["", "## Top features by OOS importance", ""]
     for key, imp in summary.get("importance", {}).items():
         top = sorted(imp.items(), key=lambda kv: -kv[1])[:6]

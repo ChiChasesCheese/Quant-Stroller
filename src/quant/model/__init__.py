@@ -14,15 +14,22 @@ from quant.model.combine import (
     rolling_ridge_betas,
 )
 from quant.model.ensemble import combo_weights, ensemble_signals, signal_returns
+from quant.model.learners import KINDS, FitResult, ModelSpec, fit_predict
+from quant.model.weights import uniqueness_weights
 
 __all__ = [
+    "KINDS",
+    "FitResult",
+    "ModelSpec",
     "combo_weights",
     "ensemble_signals",
     "equal_weight",
+    "fit_predict",
     "ic_weight",
     "ic_weights",
     "rank_ic",
     "rolling_ridge",
     "rolling_ridge_betas",
     "signal_returns",
+    "uniqueness_weights",
 ]

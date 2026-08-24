@@ -136,7 +136,9 @@ def test_rolling_oos_trains_strictly_before_each_test_year(monkeypatch: pytest.M
         return real(spec, xtr, ytr, xte, names, **kw)
 
     monkeypatch.setattr(train_mod, "fit_predict", spy)
-    cfg = TrainConfig(models=("ridge",), targets=("spx",), min_train_years=5, horizon=21)
+    cfg = TrainConfig(
+        models=("ridge",), targets=("spx",), min_train_years=5, horizon=21, protocol="yearly"
+    )
     res = rolling_oos(x, y, cfg)
     years = sorted(set(res.preds.dropna().index.year))
     assert years[0] >= 2010  # >= 5 training years before the first scored year
@@ -177,3 +179,64 @@ def test_render_markdown_lists_every_metric_row(tmp_path: Path) -> None:
     assert "| ridge | spx | 100 | 3 | -0.010 | +0.020 | — | +0.510 | +0.50 |" in md
     assert "n_trials = 1" in md
     (tmp_path / "m.json").write_text(json.dumps(summary))
+
+
+def test_cpcv_protocol_reports_a_distribution_over_paths_and_a_pbo() -> None:
+    """Default protocol is CPCV: metrics carry per-path spread + PBO, not one fragile number."""
+    rng = np.random.default_rng(11)
+    idx = pd.bdate_range("2006-01-01", "2020-12-31", tz="UTC")
+    n = len(idx)
+    x = pd.DataFrame(rng.normal(size=(n, 3)), index=idx, columns=["a", "b", "c"])
+    y = pd.DataFrame({"spx": 0.5 * x["a"] + rng.normal(size=n)}, index=idx)
+    cfg = TrainConfig(models=("ridge", "pcr"), targets=("spx",), horizon=21)
+    assert cfg.protocol == "cpcv"
+    res = rolling_oos(x, y, cfg)
+    row = res.metrics.loc[("ridge", "spx")]
+    assert row["n_paths"] >= 5
+    # the headline ic is on the path-averaged prediction (less noisy than any single path),
+    # so it may sit above the per-path max; the spread itself is what must be reported
+    assert row["ic_path_min"] <= row["ic_path_max"]
+    assert row["ic_path_std"] >= 0.0
+    assert row["ic_paths_positive"] == 1.0  # a real signal is positive on every path
+    assert row["ic"] > 0.3
+    assert 0.0 <= res.pbo["spx"]["pbo"] <= 1.0
+    assert res.pbo["spx"]["n_configs"] == 2
+    assert cfg.n_trials == 2
+
+
+def test_cpcv_protocol_weights_overlapping_labels_by_uniqueness(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    """The trainer hands uniqueness weights to the learner — every split sees a weight vector
+    whose interior is ~1/horizon, not the equal weights that overstate n by ~horizon."""
+    import quant.experiment.cpcv_learn as cl
+
+    seen: list[np.ndarray] = []
+    real = cl.fit_predict
+
+    def spy(spec, xtr, ytr, xte, names, **kw):  # type: ignore[no-untyped-def]
+        if kw.get("sample_weight") is not None:
+            seen.append(np.asarray(kw["sample_weight"]))
+        return real(spec, xtr, ytr, xte, names, **kw)
+
+    monkeypatch.setattr(cl, "fit_predict", spy)
+    rng = np.random.default_rng(12)
+    idx = pd.bdate_range("2006-01-01", "2018-12-31", tz="UTC")
+    n = len(idx)
+    x = pd.DataFrame(rng.normal(size=(n, 3)), index=idx, columns=["a", "b", "c"])
+    y = pd.DataFrame({"spx": rng.normal(size=n)}, index=idx)
+    rolling_oos(x, y, TrainConfig(models=("ridge",), targets=("spx",), horizon=21))
+    assert seen, "no split received sample weights"
+    interior = np.concatenate([w[30:-30] for w in seen if len(w) > 60])
+    assert np.median(interior) == pytest.approx(1.0 / 21, rel=0.25)
+
+
+def test_yearly_protocol_is_still_available_for_comparison() -> None:
+    rng = np.random.default_rng(13)
+    idx = pd.bdate_range("2004-01-01", "2020-12-31", tz="UTC")
+    n = len(idx)
+    x = pd.DataFrame(rng.normal(size=(n, 3)), index=idx, columns=["a", "b", "c"])
+    y = pd.DataFrame({"spx": rng.normal(size=n)}, index=idx)
+    res = rolling_oos(x, y, TrainConfig(models=("ridge",), targets=("spx",), protocol="yearly"))
+    assert res.metrics.loc[("ridge", "spx"), "years"] >= 8
+    assert res.pbo == {}

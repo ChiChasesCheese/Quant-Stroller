@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 26 · kernel 15 · wired 110 · tool 272 · test-only 3 · private 4(共 430 个模块)。
+**汇总**:entry 26 · kernel 15 · wired 113 · tool 272 · test-only 3 · private 4(共 433 个模块)。
 
 ### 基础 tier
 
@@ -319,7 +319,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.experiment` | 193 | tool | Disciplined experiment toolkit — the project's anti-self-deception front door. | src:0 · tests:3 · research:1 · scripts:0 | — |
+| `quant.experiment` | 197 | tool | Disciplined experiment toolkit — the project's anti-self-deception front door. | src:0 · tests:3 · research:1 · scripts:0 | — |
 | `quant.experiment._battery_seal` | 34 | private | Private mint capability for battery sealed tokens (qs-kuuy.2). | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.alpha_league` | 298 | tool | Alpha League — internal vault signal sharing + low-corr combination entry (G2.5). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.alpha_queue` | 340 | wired | Data-agnostic alpha test queue — consumes AlphaDefs, runs the standard gate. | src:1 · tests:7 · research:2 · scripts:0 | runtime caller: scheduler |
@@ -329,6 +329,7 @@
 | `quant.experiment.book_e2e` | 154 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:2 · research:3 · scripts:0 | — |
 | `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:2 · tests:1 · research:2 · scripts:0 | — |
 | `quant.experiment.commands` | 378 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:1 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.experiment.cpcv_learn` | 174 | wired | CPCV x learner: one call turns a supervised learner into a *distribution* of OOS paths. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.decay_monitor` | 365 | wired | DecayMonitor:把散落的 alpha-decay / live-vs-paper 证据收成一个深模块出口。 | src:2 · tests:3 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
@@ -350,7 +351,7 @@
 | `quant.experiment.research_loop` | 269 | tool | Research OS state machine — durable checkpoint / HITL / replay wrapping CLI. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
 | `quant.experiment.search` | 355 | tool | Parameter sweep with the multiple-testing haircut baked in. | src:0 · tests:3 · research:6 · scripts:0 | — |
-| `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:8 · research:15 · scripts:0 | — |
+| `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:15 · scripts:0 | — |
 | `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:28 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -380,9 +381,11 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.model` | 28 | tool | Cross-sectional model layer: combine feature panels into one score panel. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.model` | 35 | tool | Cross-sectional model layer: combine feature panels into one score panel. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.model.combine` | 232 | tool | Combine many feature panels into one cross-sectional score panel. | src:0 · tests:0 · research:9 · scripts:0 | — |
 | `quant.model.ensemble` | 149 | wired | Weak-signal ensembling — blend many signal panels into one book (Citadel-PRD F2). | src:5 · tests:1 · research:2 · scripts:0 | — |
+| `quant.model.learners` | 327 | wired | Supervised learners behind one seam: ``fit_predict(spec, xtr, ytr, xte, names)``. | src:3 · tests:2 · research:0 · scripts:0 | — |
+| `quant.model.weights` | 48 | wired | Sample weights for overlapping labels — de Prado's average uniqueness (AFML ch.4). | src:1 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.papertrack`** —— 前推纸面轨迹(BookSpec / run_track)
 
@@ -590,14 +593,14 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.macroflow` | 28 | tool | macroflow — global liquidity / fund-flow feature panel + lightweight ML predictability check. | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.macroflow.commands` | 119 | entry | ``quant macroflow`` — refresh the liquidity axis, train the rolling-OOS check, render the report. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.macroflow.commands` | 139 | entry | ``quant macroflow`` — refresh the liquidity axis, train the rolling-OOS check, render the report. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.macroflow.features` | 217 | wired | Liquidity / flow feature panel — pure pandas, causal, PIT-aligned by catalog lags. | src:1 · tests:1 · research:0 · scripts:0 | — |
-| `quant.macroflow.model` | 189 | tool | Three lightweight learners behind one ``fit_predict`` seam: ridge / lightgbm / mlp. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.macroflow.report` | 85 | tool | Markdown report from a macroflow run's ``metrics.json`` — the narrative twin of the artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.model` | 11 | tool | Back-compat shim — the learner seam now lives in :mod:`quant.model.learners`. | src:0 · tests:2 · research:0 · scripts:0 | — |
+| `quant.macroflow.report` | 107 | tool | Markdown report from a macroflow run's ``metrics.json`` — the narrative twin of the artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.signals` | 30 | tool | OOS predictions -> gate-ready position weights. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.macroflow.state` | 249 | wired | Descriptive flow state — where money **is**, not where it will go. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.macroflow.targets` | 49 | wired | Forward "where does money flow" targets — tradeable proxies, horizon h trading days. | src:1 · tests:1 · research:0 · scripts:0 | — |
-| `quant.macroflow.train` | 238 | tool | Rolling-origin OOS evaluation + artifact writer. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.macroflow.train` | 329 | tool | Rolling-origin OOS evaluation + artifact writer. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.notify`** —— 通知 fan-out(freqtrade rpc/webhook 对标)
 

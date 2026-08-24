@@ -401,6 +401,8 @@ Options:
   --targets TEXT             Comma-separated targets (default: all)
   --horizon INTEGER          [default: 21]
   --min-train-years INTEGER  [default: 8]
+  --protocol [cpcv|yearly]   cpcv = combinatorial purged CV (paths + PBO); yearly = legacy single-
+                             path blocks  [default: cpcv]
   --device TEXT              cpu | cuda:0 (mlp only)  [default: cpu]
   --artifacts TEXT           [default: artifacts/macroflow]
   --run-id TEXT

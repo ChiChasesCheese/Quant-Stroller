@@ -54,6 +54,13 @@ def refresh_cmd(start: str, only: str) -> None:
 @click.option("--targets", default="", help="Comma-separated targets (default: all)")
 @click.option("--horizon", default=21, show_default=True)
 @click.option("--min-train-years", default=8, show_default=True)
+@click.option(
+    "--protocol",
+    default="cpcv",
+    show_default=True,
+    type=click.Choice(["cpcv", "yearly"]),
+    help="cpcv = combinatorial purged CV (paths + PBO); yearly = legacy single-path blocks",
+)
 @click.option("--device", default="cpu", show_default=True, help="cpu | cuda:0 (mlp only)")
 @click.option("--artifacts", default=DEFAULT_ARTIFACTS, show_default=True)
 @click.option("--run-id", default=None)
@@ -68,6 +75,7 @@ def train_cmd(
     targets: str,
     horizon: int,
     min_train_years: int,
+    protocol: str,
     device: str,
     artifacts: str,
     run_id: str | None,
@@ -80,6 +88,7 @@ def train_cmd(
     cfg = TrainConfig(
         horizon=horizon,
         min_train_years=min_train_years,
+        protocol=protocol,
         models=tuple(m for m in models.split(",") if m),
         targets=tuple(t for t in targets.split(",") if t) or tuple(TARGET_NAMES),
         device=device,
@@ -88,9 +97,20 @@ def train_cmd(
     click.echo(f"run dir: {out}")
     summary = json.loads((out / "metrics.json").read_text())
     for m in summary["metrics"]:
+        extra = ""
+        if "n_paths" in m:
+            extra = (
+                f" paths={m['n_paths']} ic_path=[{m['ic_path_min']:+.3f},{m['ic_path_max']:+.3f}]"
+                f" paths+={m['ic_paths_positive']:.2f}"
+            )
         click.echo(
             f"{m['model']:9s} {m['target']:12s} r2={m['r2_oos']:+.3f} ic={m['ic']:+.3f} "
-            f"ic_no={m['ic_nonoverlap']:+.3f} hit={m['hit_rate']:.3f} yrs+={m['ic_years_positive']:.2f}"
+            f"ic_no={m['ic_nonoverlap']:+.3f} hit={m['hit_rate']:.3f} "
+            f"yrs+={m['ic_years_positive']:.2f}{extra}"
+        )
+    for tgt, rep in (summary.get("pbo") or {}).items():
+        click.echo(
+            f"PBO {tgt:12s} {rep.get('pbo', float('nan')):.3f}  (configs={rep.get('n_configs')})"
         )
     if publish:
         dst = Path(COMMITTED_SUMMARY)
