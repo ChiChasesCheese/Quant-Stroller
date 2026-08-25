@@ -1,0 +1,11 @@
+{
+  "idea_id": "eb477024202a",
+  "decision": "accept",
+  "rationale": "多资产 growth-optimal(Kelly)组合构建,单模型 softmax 输出即持仓,loss 精确非 surrogate(解析梯度+对角/full Hessian,有限差分验证),现有价格面板可直接喂;与已完成的 qs-g6ri(conformal Kelly 分数仓位缩放,PR #546,half-Kelly 结论)方向相关但机制不同(ML 回归预测 growth-optimal 权重 vs conformal interval 缩放单一策略仓位)——作为组合构建方法补充实验而非重复,P2。[bd 数据库在本次云端会话不可用,ticket_id=PENDING-BD——需 bd 就绪会话读此判决落真实 beads 票]",
+  "priority": 2,
+  "module": "portfolio",
+  "title": "KellyBoost: 多资产 growth-optimal 组合构建(XGBoost 解析梯度/Hessian)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-25T02:37:18.247574+00:00",
+  "ticket_id": "PENDING-BD"
+}

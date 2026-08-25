@@ -1,0 +1,11 @@
+{
+  "idea_id": "9ba573219fdf",
+  "decision": "accept",
+  "rationale": "机制具体:杠杆 ETF daily-close rebalancing 反馈的 spectral-radius(loop-gain matrix)估计器只需价格+公开基金规模(无需签名订单流),论文仿真 RMSE 0.005;正交于纯价格动量(用基金结构而非价格本身),小容量友好(细分杠杆 ETF 复合体,非主流因子拥挤区);数据缺口:需新增公开基金 AUM/份额数据源(missing-data ticket 可清晰界定),暂列 P2。[bd 数据库在本次云端会话不可用,ticket_id=PENDING-BD——需 bd 就绪会话读此判决落真实 beads 票]",
+  "priority": 2,
+  "module": "strategy-research",
+  "title": "杠杆 ETF 复合体 loop-gain 反馈 -> cross-asset overnight reversal 信号可行性",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-25T02:37:18.247553+00:00",
+  "ticket_id": "PENDING-BD"
+}

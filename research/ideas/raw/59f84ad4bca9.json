@@ -1,0 +1,24 @@
+{
+  "idea_id": "59f84ad4bca9",
+  "source": "arxiv",
+  "title": "The Axiomatic Trader: Latent Regularity, Information Budgets, and the Canonical Form of a Quantitative Investment System",
+  "url": "http://arxiv.org/abs/2608.23416v1",
+  "summary": "Systematic trading rests on one article of faith: that regularities found in the past persist. We state it as a time-invariant mechanism driven by an unobserved latent state, and show that it leaves a researcher five constants to declare --- the recurrence bound $Lambda$ at a block length $b$, the invariance defect $epsilon_0$ of the representation it is declared of, the coherence times $ell_i$ of the state's coordinates, the signal ceiling $rho$ and the fraction $kappa$ of it contingent on the regime --- after which the architecture of a correct quantitative investment system is nearly forced.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-25",
+  "raw": {
+    "arxiv_id": "2608.23416v1",
+    "title": "The Axiomatic Trader: Latent Regularity, Information Budgets, and the Canonical Form of a Quantitative Investment System",
+    "summary": "Systematic trading rests on one article of faith: that regularities found in the past persist. We state it as a time-invariant mechanism driven by an unobserved latent state, and show that it leaves a researcher five constants to declare --- the recurrence bound $Lambda$ at a block length $b$, the invariance defect $epsilon_0$ of the representation it is declared of, the coherence times $ell_i$ of the state's coordinates, the signal ceiling $rho$ and the fraction $kappa$ of it contingent on the regime --- after which the architecture of a correct quantitative investment system is nearly forced.",
+    "authors": [
+      "Jiayu Li"
+    ],
+    "categories": [
+      "cs.LG",
+      "q-fin.PM"
+    ],
+    "published": "2026-08-24T15:58:15Z",
+    "updated": "2026-08-24T15:58:15Z",
+    "url": "http://arxiv.org/abs/2608.23416v1"
+  }
+}

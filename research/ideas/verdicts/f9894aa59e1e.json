@@ -1,0 +1,11 @@
+{
+  "idea_id": "f9894aa59e1e",
+  "decision": "reject",
+  "rationale": "论文自陈 gross edge 1.3bp/trade < 5bp round-trip cost,spot 上净为负;与仓内先例 research/rejected/overnight_anomaly.md 一致(anomaly real but dies at realistic cost);若要用 maker/passive 执行或永续 funding 捕获重新测试需非平凡改造,现阶段不接受",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-25",
+  "ticket_id": ""
+}
