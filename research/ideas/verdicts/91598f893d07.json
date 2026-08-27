@@ -1,0 +1,11 @@
+{
+  "idea_id": "91598f893d07",
+  "decision": "reject",
+  "rationale": "CFMM/AMM equilibrium microstructure theory (DeFi); no data path or testable trading signal for this repo's equity/crypto spot-perp stack",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "scout-triage:daily",
+  "reviewed_at": "2026-08-27",
+  "ticket_id": ""
+}

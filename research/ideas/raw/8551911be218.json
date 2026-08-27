@@ -1,0 +1,25 @@
+{
+  "idea_id": "8551911be218",
+  "source": "arxiv",
+  "title": "Generalizing Markowitz Portfolio Optimization by a Quadratic Risk Measure",
+  "url": "http://arxiv.org/abs/2608.24449v1",
+  "summary": "We show that the key optimization results of the classical Markowitz portfolio selection theory, originally formulated for variance as the risk measure, remain available in explicit closed form under a broader class of strictly convex quadratic risk measures. The proposed framework replaces the covariance matrix with an arbitrary symmetric positive definite matrix and allows additional linear and constant terms, thereby containing various models arising in transaction cost optimization, benchmark relative optimization, covariance regularization, and factor models. Closed-form formulas are obtained for the efficient frontier, the global minimum risk portfolio, the maximum Sharpe ratio portfolio, the Capital Market Curve, the tangency portfolio, and the maximum utility portfolio. In contrast to the classical Markowitz model, the tangency portfolio does not coincide with the maximum Sharpe ratio portfolio, revealing a new geometric phenomenon. A numerical example confirms the derived formulas.",
+  "bucket": "execution",
+  "harvested_at": "2026-08-27",
+  "raw": {
+    "arxiv_id": "2608.24449v1",
+    "title": "Generalizing Markowitz Portfolio Optimization by a Quadratic Risk Measure",
+    "summary": "We show that the key optimization results of the classical Markowitz portfolio selection theory, originally formulated for variance as the risk measure, remain available in explicit closed form under a broader class of strictly convex quadratic risk measures. The proposed framework replaces the covariance matrix with an arbitrary symmetric positive definite matrix and allows additional linear and constant terms, thereby containing various models arising in transaction cost optimization, benchmark relative optimization, covariance regularization, and factor models. Closed-form formulas are obtained for the efficient frontier, the global minimum risk portfolio, the maximum Sharpe ratio portfolio, the Capital Market Curve, the tangency portfolio, and the maximum utility portfolio. In contrast to the classical Markowitz model, the tangency portfolio does not coincide with the maximum Sharpe ratio portfolio, revealing a new geometric phenomenon. A numerical example confirms the derived formulas.",
+    "authors": [
+      "Ignas Gasparavičius",
+      "Andrius Grigutis"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "math.OC"
+    ],
+    "published": "2026-08-25T12:04:22Z",
+    "updated": "2026-08-25T12:04:22Z",
+    "url": "http://arxiv.org/abs/2608.24449v1"
+  }
+}
