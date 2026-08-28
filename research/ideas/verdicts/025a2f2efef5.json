@@ -1,0 +1,11 @@
+{
+  "idea_id": "025a2f2efef5",
+  "decision": "reject",
+  "rationale": "连续时间多资产约束动态组合选择的 adjoint/Pontryagin 求解算法,非交易信号——是给定预测收益模型后的最优配置求解器,不满足'可测机制'门槛;机构级最优控制复杂度与 propshop <$0.5M 资金规模/工程投入不成比例,现有 Michaud frontier(qs-4m3)已覆盖组合构造层需求",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-28",
+  "ticket_id": ""
+}

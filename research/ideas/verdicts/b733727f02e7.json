@@ -1,0 +1,11 @@
+{
+  "idea_id": "b733727f02e7",
+  "decision": "hold",
+  "rationale": "判决应为 ACCEPT P1 module=strategy-research,标题建议《跨 regime 贝叶斯优化的 XGBoost+TabNet 横截面选股 ensemble 复现》—— 但本次云端会话无可用 beads workspace(bd 二进制存在但 'bd list --json' 报 'no active beads workspace found',dolt 后端数据库未在此 host 就绪),而 _file_bd_ticket 的 md 回落通道已退役(见 triage.py 注释与 CLAUDE.md),故不可静默造票或写 research/backlog/*.md。理由:regime-robust 贝叶斯超参优化 + XGBoost/TabNet rank-aggregation ensemble 做美股大盘股横截面选股,论文报告年化 51.26%、Sharpe 2.44、CAPM alpha 0.423 (p=0.011,近零 beta,选股驱动非 beta 驱动);数据路径现成(既有 ohlcv_panels 覆盖标普大盘股日频,无需新数据轴);未见饱和(唯一相关票 eb477024202a KellyBoost 同用 XGBoost 但做 Kelly 组合构造而非横截面选股预测,机制不同);符合小资金/多因子取向。需下一个 bd 就绪会话读此判决并用 triage-apply 重跑或人工 bd create 落成真实 ticket。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-28",
+  "ticket_id": ""
+}
