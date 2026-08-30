@@ -77,6 +77,37 @@ The ticket text for qs-5fyc says "TDA 依赖(gudhi/ripser) … 复杂度较高" 
 blocker turns out to be **false**: both install cleanly. The real blocker is the data axis
 and the prior-art collision.
 
+## Correction found mid-flight: three of these were already built once, on a branch that never merged
+
+The `verdict_recon/` diagnostic turned up something that changes how this batch should be
+read. Three of the sixteen tickets have **closed predecessors** whose deliverables are not on
+`main`:
+
+| Open ticket | Closed predecessor | close_reason claimed | On `main` today |
+| --- | --- | --- | --- |
+| qs-i14g | `qs-bc9` (closed 2026-07-18) | `rmt_denoise_cov` + `FactorModel.fit(rmt_denoise=)` | **no** |
+| qs-z5bn | `qs-qst` (closed 2026-07-18) | `src/quant/experiment/tsbootstrap.py`, 7 hermetic tests | **no** |
+| qs-gh3h | `qs-9hf` (closed 2026-07-18) | `src/quant/alpha/clock_phase.py`, 10 hermetic tests | **no** |
+
+All three (plus five more tickets) were closed against commit `7844edcc`, which lives only on
+`origin/feat/scout-fanout-qs-i2c` and **is not an ancestor of `main`**. Roughly 1 500 lines of
+implementation and eleven test files are stranded there. Full evidence and the reproducing
+commands are in `verdict_recon/README.md` §C.
+
+Consequences for this batch, in order of importance:
+
+1. **The open tickets are correct to be open.** `main` genuinely contains none of that code,
+   so qs-i14g / qs-z5bn / qs-gh3h are real gaps, and the spikes here are not duplicates of
+   anything in the tree. The pre-merge `grep main` discipline was followed and came back
+   clean — the collision is with a *ticket record*, not with code.
+2. **Someone should triage that branch before more work lands on these tickets.** Either
+   merge it (after review — it is six weeks stale and predates the qs-6yyk shrink campaign)
+   or re-open the eight tickets. This agent did neither; it is a supervisor decision.
+3. **`family=crypto_clock_phase` may already carry cumulative `n_trials`.** qs-9hf's
+   close_reason records a synthetic `run_experiment` REJECT under that name. Any future
+   clock-phase run must read `family_history` before assuming a fresh budget — the
+   qs-gh3h note says so explicitly.
+
 ## Deliberately not built (a well-argued "don't build this" is a deliverable)
 
 * **qs-5fyc — TDA + sentiment diversification.** Two independent reasons. (1) The repo has
