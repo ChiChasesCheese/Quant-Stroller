@@ -1,4 +1,13 @@
-"""US derivatives/spot monthly volume ratio — CBOE + CME over SPY share volume."""
+"""US derivatives/spot monthly volume ratio — CBOE + CME over SPY share volume.
+
+**Structurally unbuildable today, and the reason is worth stating precisely.** The numerator's
+CBOE leg reads the same ``totalpc.csv`` mirror that froze on 2019-10-04, while the denominator
+(SPY share volume, Yahoo) runs to today; the CME leg answers HTTP 403 to this host. So the ratio
+can have no observation after 2019 — and if the numerator were ever repointed at a live source
+while the denominator kept its own basis, the series would resume with quietly wrong levels
+rather than a gap. ``_default_cboe`` therefore goes through the same freshness gate as
+:mod:`quant.data.macro.sources.cboe_volume_src` (probe:
+``tests/probes/test_cboe_frozen_feed.py``)."""
 
 from __future__ import annotations
 
@@ -9,7 +18,12 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.data.macro.base import MACRO_COLS, MacroSource, empty_series
+from quant.data.macro.base import (
+    MACRO_COLS,
+    MacroSource,
+    empty_series,
+    require_fresh_feed,
+)
 from quant.data.macro.catalog import SERIES
 from quant.data.macro.sources import cboe_volume_src, cme_volume_src
 from quant.data.macro.structure import (
@@ -42,14 +56,18 @@ class USStructureRatioSource(MacroSource):
         timeout: float = 20.0,
     ) -> None:
         self.timeout = timeout
-        self._cboe = cboe_opt_vol or self._default_cboe
+        # Kept as ``None`` rather than defaulted to the bound method: the default CBOE leg needs
+        # the request window (to decide truncation) while an injected test leg is zero-arg, and
+        # ``is``-comparing bound methods to tell them apart does not work — attribute access
+        # mints a fresh bound-method object every time.
+        self._cboe = cboe_opt_vol
         self._cme = cme_es_vol or self._default_cme
         self._spy = spy_volume or self._default_spy
 
     def fetch(self, series_ids: list[str], start: datetime, end: datetime) -> pd.DataFrame:
         if "US_DERIV_SPOT_VOL_RATIO" not in series_ids or "US_DERIV_SPOT_VOL_RATIO" not in SERIES:
             return empty_series()
-        cboe = self._cboe()
+        cboe = self._cboe() if self._cboe is not None else self._default_cboe(end)
         cme = self._cme()
         spy = self._spy()
         if (cboe.empty and cme.empty) or spy.empty:
@@ -69,11 +87,19 @@ class USStructureRatioSource(MacroSource):
             }
         ).reset_index(drop=True)[MACRO_COLS]
 
-    def _default_cboe(self) -> pd.Series:
+    def _default_cboe(self, requested_end: datetime) -> pd.Series:
         text = cboe_volume_src._get_text(cboe_volume_src._TOTALPC_URL, timeout=self.timeout)
         if not text:
             return pd.Series(dtype=float)
         df = parse_cboe_totalpc(text)
+        if not df.empty:
+            require_fresh_feed(
+                source="us_structure_ratio (CBOE numerator leg, totalpc.csv)",
+                last=df["date"].max(),
+                requested_end=requested_end,
+                max_stale_days=cboe_volume_src._MAX_STALE_DAYS,
+                remedy=cboe_volume_src.CBOE_TOTALPC_REMEDY,
+            )
         return df.set_index("date")["total"]
 
     def _default_cme(self) -> pd.Series:
