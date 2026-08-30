@@ -9,14 +9,21 @@
 - **新增**:具名豁免 `STANDING_RED_MARKER`(`"STANDING-RED"`)—— 写在 xfail 的 `reason` 里
   并跟上追踪票号,于是「故意留着的红」(如设计上的强制函数)变成一句 `rg` 得到、可审计的
   声明,而不再与「关了但没修」长得一模一样。写在注释里不算数,判据只读 `reason` 实参。
-- **新增**:存量名册 `LEGACY_CLOSED_STILL_RED` —— 清点当日 **9 张** closed 缺陷票的探针仍在
-  XFAIL(13 条主张):`qs-3dwd`(2)、`qs-g8ml`、`qs-pg3r`、`qs-pj1g`、`qs-q3dn`、`qs-sa5e`、
-  `qs-shaj`(3)、`qs-t435`(2)、`qs-zzrq`。每条**带一句逐张读关票理由之后写下的分类**,
-  这正是 qs-1kwa 要求的第一步:「有几张是真的假关票」现在说得出口。其中 `qs-t435` 的两条是
-  **安全主张**(生产网关的价带 / 六个控制),`qs-g8ml`/`qs-pj1g`/`qs-t435` 的关票理由自称
-  「探针 XPASS 转回归守卫」而探针仍 XFAIL —— 两者不可能同时为真。与 `LEGACY_UNPROBED_BUGS`
+- **新增**:存量名册 `LEGACY_CLOSED_STILL_RED`,每条**带一句逐张读关票理由之后写下的分类** ——
+  这正是 qs-1kwa 要求的第一步:「有几张是真的假关票」现在说得出口。与 `LEGACY_UNPROBED_BUGS`
   同一条棘轮:**只能变短**,一条已不再红的条目会被闸自己报成 `stale-standing-red`。
   **不允许**把假关票改标 STANDING-RED 来消红。
+- **这份名册第一天就自己缩了一次**,而这是本次唯一值得单独讲的验证:在 `059f2038` 上清点得
+  **9 张 / 13 条主张**(qs-3dwd×2、qs-g8ml、qs-pg3r、qs-pj1g、qs-q3dn、qs-sa5e、qs-shaj×3、
+  qs-t435×2、qs-zzrq)——与 qs-1kwa 票面**独立**测得的表逐条吻合。rebase 到 `2c02a8e4` 之后,
+  PR #629(「turn six v0.8 review findings from red probes into green ones」)已真的修好其中
+  **八张**并摘了标记,棘轮当场把它们报成 `stale-standing-red`,名册缩到 **1 张**。
+  也就是说这道闸在上线第一天就被两个方向各验证了一次:它抓得住,也肯放。
+  **一个数字要连同它所属的那棵树一起说** —— 「9」和「1」不是矛盾,是两次不同的测量。
+- **剩下的那一张是 `qs-shaj`**,而它恰恰是这道闸存在的理由:该票 notes 明写「PR #638 不 merge、
+  票不关」却处于 closed,三条 pod 重切几何主张仍红。qs-1kwa 票面**猜**它是「故意留作 pod 迁移
+  的强制收尾」——**没有核实过**,而今天仓里「故意延后的红」与「关了但没修」长得一模一样。
+  清掉它得先回答那个问题,然后二选一:重开该票,或在探针里具名声明 STANDING-RED。
 - **诚实限制**:两条腿都可以只靠已提交镜像 `research/backlog/tickets.jsonl` 工作(云端 CI
   装不了 `bd`),但镜像陈旧在两个方向上的形状不同:`closed` 方向刚关的票晚一拍才响(**只漏
   不误**),而**刚重开**的票会给出一次假红——代价是跑一次 `scripts/refresh_ticket_mirror.sh`。

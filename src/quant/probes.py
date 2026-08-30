@@ -85,9 +85,16 @@ LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset()
 #: 恰恰是 qs-1kwa 要消灭的东西。声明是**可 grep 的**:``rg "STANDING-RED" tests/probes``。
 STANDING_RED_MARKER = "STANDING-RED"
 
-#: 反方向的存量(qs-1kwa,清点于 2026-08-30):票**已 closed**,而它的探针仍在 XFAIL,
-#: 且没有 :data:`STANDING_RED_MARKER` 声明。值是逐张读关票理由后得到的分类,写在这里是为了
-#: 让「有几张是真的假关票」这个数字**说得出口** —— 这正是 qs-1kwa 要求的那一步。
+#: 反方向的存量(qs-1kwa):票**已 closed**,而它的探针仍在 XFAIL,且没有
+#: :data:`STANDING_RED_MARKER` 声明。值是逐张读关票理由后得到的分类,写在这里是为了让
+#: 「有几张是真的假关票」这个数字**说得出口** —— 这正是 qs-1kwa 要求的第一步。
+#:
+#: **这份名册的第一天就自己缩了一次,值得记下来。** 在 `059f2038` 上清点时是 **9 张 / 13 条
+#: 主张**(qs-3dwdx2 / qs-g8ml / qs-pg3r / qs-pj1g / qs-q3dn / qs-sa5e / qs-shajx3 /
+#: qs-t435x2 / qs-zzrq)——与 qs-1kwa 票面独立测得的表逐条吻合。随后 PR #629
+#: (「turn six v0.8 review findings from red probes into green ones」)真的把其中八张修好并摘了
+#: 标记,棘轮当场把它们报成 ``stale-standing-red``,于是名册缩到今天这一条。**一个数字要连同
+#: 它所属的那棵树一起说**,否则「9」和「1」看起来像矛盾,其实是两次不同的测量。
 #:
 #: 与 :data:`LEGACY_UNPROBED_BUGS` 同一条纪律:**只能变短**。一条已经不再 XFAIL 的票留在
 #: 这里会被 :func:`audit_probes` 报成 ``stale-standing-red``。清一条的正确做法是二选一:
@@ -95,15 +102,12 @@ STANDING_RED_MARKER = "STANDING-RED"
 #: 接手,这里就不该再有它)。把一条假关票改标 ``STANDING-RED`` 来消红是**不允许**的:
 #: STANDING-RED 的语义是「这条红是设计上的强制函数」,不是「我不想让 CI 红」。
 LEGACY_CLOSED_STILL_RED: dict[str, str] = {
-    "qs-3dwd": "关票理由称 yahoo builder 已翻成 adjusted=True 并读 data.adjusted;两条探针仍红",
-    "qs-g8ml": "关票理由自称「探针 XPASS 转回归守卫」,而探针仍 XFAIL —— 两者不可能同时为真",
-    "qs-pg3r": "关票理由称 _realized_dispersion 已改分档估计;成本档仍被计入离散度的主张仍红",
-    "qs-pj1g": "关票理由自称「探针 XPASS 转回归守卫」,而探针仍 XFAIL",
-    "qs-q3dn": "关票理由称 34 处退役读盘全部改完;「研究脚本仍指向退役 bars 路径」仍红",
-    "qs-sa5e": "关票理由是「无代码缺陷」—— 那条探针本该随票删除或降级,而不是继续 XFAIL",
-    "qs-shaj": "该票 notes 明写「不 merge、票不关」,却处于 closed;三条 pod 几何主张仍红",
-    "qs-t435": "关票理由自称「探针 XPASS 后转为永久回归守卫」,而两条**安全**主张(价带/六控制)仍红",
-    "qs-zzrq": "关票理由称审计闸已下沉进 gate_assembled_panels;幻影跳空直通的主张仍红",
+    "qs-shaj": (
+        "该票 notes 明写「PR #638 不 merge、票不关」,却处于 closed;三条 pod 重切几何主张仍红。"
+        "qs-1kwa 票面猜它是「故意留作 pod 迁移的强制收尾」——**没有核实**,而这正是这道闸"
+        "存在的理由:今天分不清「故意延后的红」与「关了但没修」。要清掉它,得先回答那个问题,"
+        "然后二选一:重开该票,或在探针里具名声明 STANDING-RED。"
+    ),
 }
 
 
