@@ -1,6 +1,6 @@
 {
-  "generated": "2026-08-30T11:33:48.657291+00:00",
-  "host": "isolated cloud container (fornax unreachable, no ssh, no data_lake)",
+  "generated": "2026-08-30T11:41:27.840894+00:00",
+  "host": "isolated cloud container — fornax not reachable (no ssh, no raw store)",
   "n_probes": 74,
   "results": [
     {
@@ -9,7 +9,7 @@
       "endpoint": "https://eodhd.com/api/eod/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 630,
+      "latency_ms": 767,
       "verdict": "AUTH-REJECTED",
       "note": "control arm — the baseline cache builder",
       "bytes": 12
@@ -20,7 +20,7 @@
       "endpoint": "https://eodhd.com/api/eod/LEH.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 511,
+      "latency_ms": 477,
       "verdict": "AUTH-REJECTED",
       "note": "survivorship-free universe",
       "bytes": 12
@@ -31,7 +31,7 @@
       "endpoint": "https://eodhd.com/api/intraday/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 536,
+      "latency_ms": 574,
       "verdict": "AUTH-REJECTED",
       "note": "us.intraday contract",
       "bytes": 12
@@ -42,7 +42,7 @@
       "endpoint": "https://eodhd.com/api/div/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 526,
+      "latency_ms": 490,
       "verdict": "AUTH-REJECTED",
       "note": "us_dividends contract",
       "bytes": 12
@@ -53,7 +53,7 @@
       "endpoint": "https://eodhd.com/api/splits/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 531,
+      "latency_ms": 512,
       "verdict": "AUTH-REJECTED",
       "note": "corporate actions",
       "bytes": 12
@@ -64,7 +64,7 @@
       "endpoint": "https://eodhd.com/api/fundamentals/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 501,
+      "latency_ms": 514,
       "verdict": "AUTH-REJECTED",
       "note": "value/quality axis",
       "bytes": 12
@@ -75,7 +75,7 @@
       "endpoint": "https://eodhd.com/api/bulk-fundamentals/US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 536,
+      "latency_ms": 555,
       "verdict": "AUTH-REJECTED",
       "note": "cross-section fundamentals",
       "bytes": 12
@@ -86,7 +86,7 @@
       "endpoint": "https://eodhd.com/api/exchanges-list/",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 535,
+      "latency_ms": 485,
       "verdict": "AUTH-REJECTED",
       "note": "what this key unlocks",
       "bytes": 12
@@ -97,7 +97,7 @@
       "endpoint": "https://eodhd.com/api/exchange-symbol-list/US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 531,
+      "latency_ms": 475,
       "verdict": "AUTH-REJECTED",
       "note": "us_symbol_lists contract",
       "bytes": 12
@@ -108,7 +108,7 @@
       "endpoint": "https://eodhd.com/api/exchange-symbol-list/US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 505,
+      "latency_ms": 477,
       "verdict": "AUTH-REJECTED",
       "note": "the dead names",
       "bytes": 12
@@ -119,7 +119,7 @@
       "endpoint": "https://eodhd.com/api/eod-bulk-last-day/US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 511,
+      "latency_ms": 472,
       "verdict": "AUTH-REJECTED",
       "note": "eodhd_bulk_eod contract",
       "bytes": 12
@@ -130,7 +130,7 @@
       "endpoint": "https://eodhd.com/api/calendar/earnings",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 539,
+      "latency_ms": 769,
       "verdict": "AUTH-REJECTED",
       "note": "true SUE / PEAD",
       "bytes": 12
@@ -141,7 +141,7 @@
       "endpoint": "https://eodhd.com/api/calendar/ipos",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 516,
+      "latency_ms": 582,
       "verdict": "AUTH-REJECTED",
       "note": "issuance axis",
       "bytes": 12
@@ -152,7 +152,7 @@
       "endpoint": "https://eodhd.com/api/calendar/splits",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 681,
+      "latency_ms": 509,
       "verdict": "AUTH-REJECTED",
       "note": "corporate-action audit",
       "bytes": 12
@@ -163,7 +163,7 @@
       "endpoint": "https://eodhd.com/api/news",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 1163,
+      "latency_ms": 475,
       "verdict": "AUTH-REJECTED",
       "note": "us_news contract",
       "bytes": 12
@@ -174,7 +174,7 @@
       "endpoint": "https://eodhd.com/api/sentiments",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 1181,
+      "latency_ms": 450,
       "verdict": "AUTH-REJECTED",
       "note": "us_news_sentiment contract",
       "bytes": 12
@@ -185,7 +185,7 @@
       "endpoint": "https://eodhd.com/api/insider-transactions",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 861,
+      "latency_ms": 478,
       "verdict": "AUTH-REJECTED",
       "note": "Form 4",
       "bytes": 12
@@ -196,10 +196,10 @@
       "endpoint": "https://eodhd.com/api/short-interest/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 404,
-      "latency_ms": 827,
+      "latency_ms": 551,
       "verdict": "NOT-FOUND",
       "note": "short axis (else FINRA-only)",
-      "bytes": 34959
+      "bytes": 34944
     },
     {
       "source": "EODHD",
@@ -207,7 +207,7 @@
       "endpoint": "https://eodhd.com/api/screener",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 632,
+      "latency_ms": 470,
       "verdict": "AUTH-REJECTED",
       "note": "universe construction",
       "bytes": 12
@@ -218,7 +218,7 @@
       "endpoint": "https://eodhd.com/api/technical/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 673,
+      "latency_ms": 477,
       "verdict": "AUTH-REJECTED",
       "note": "vendor indicators",
       "bytes": 12
@@ -229,7 +229,7 @@
       "endpoint": "https://eodhd.com/api/macro-indicator/USA",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 826,
+      "latency_ms": 509,
       "verdict": "AUTH-REJECTED",
       "note": "macro axis",
       "bytes": 12
@@ -240,7 +240,7 @@
       "endpoint": "https://eodhd.com/api/options/AAPL.US",
       "credential": "EODHD_API_KEY",
       "http_status": 401,
-      "latency_ms": 905,
+      "latency_ms": 375,
       "verdict": "AUTH-REJECTED",
       "note": "OPTIONS — the blocked vol-selling axis",
       "bytes": 12
@@ -251,7 +251,7 @@
       "endpoint": "https://eodhd.com/api/mp/unicornbay/options/eod",
       "credential": "EODHD_API_KEY",
       "http_status": 403,
-      "latency_ms": 635,
+      "latency_ms": 482,
       "verdict": "NOT-ENTITLED",
       "note": "OPTIONS — current marketplace route",
       "bytes": 6678
@@ -262,7 +262,7 @@
       "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/AAPL",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 612,
+      "latency_ms": 399,
       "verdict": "ALIVE",
       "note": "the only keyless US equity bars path off fornax",
       "bytes": 1672
@@ -273,7 +273,7 @@
       "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/EURUSD=X",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 753,
+      "latency_ms": 355,
       "verdict": "ALIVE",
       "note": "reachable, but qs-sbws rules it unusable for FX return research",
       "bytes": 1741
@@ -284,7 +284,7 @@
       "endpoint": "https://query1.finance.yahoo.com/v8/finance/chart/^VIX",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 428,
+      "latency_ms": 376,
       "verdict": "ALIVE",
       "note": "last leg of the default macro composite chain",
       "bytes": 1665
@@ -306,7 +306,7 @@
       "endpoint": "ccxt.okx public REST",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 2597,
+      "latency_ms": 2745,
       "verdict": "ALIVE",
       "note": "trust_env=True: fetch_ohlcv('BTC/USDT','1d') -> 3 rows, last bar opens 2026-08-30",
       "bytes": null
@@ -317,7 +317,7 @@
       "endpoint": "https://stockanalysis.com/api/symbol/s/AAPL/history",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 753,
+      "latency_ms": 482,
       "verdict": "ALIVE",
       "note": "the keyless delisted-inclusive US bars path (post-IPO cohorts)",
       "bytes": 25463
@@ -328,7 +328,7 @@
       "endpoint": "https://stockanalysis.com/ipos/2024/__data.json",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 540,
+      "latency_ms": 500,
       "verdict": "ALIVE",
       "note": "IPO calendar, pit=partial",
       "bytes": 90905
@@ -339,7 +339,7 @@
       "endpoint": "https://api.geckoterminal.com/api/v2/networks",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 392,
+      "latency_ms": 434,
       "verdict": "ALIVE",
       "note": "qs-dhj evaluation stub, not SoT",
       "bytes": 11141
@@ -350,7 +350,7 @@
       "endpoint": "https://www.histdata.com/download-free-forex-data/",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 883,
+      "latency_ms": 905,
       "verdict": "ALIVE",
       "note": "the FX second source qs-sbws routes new work to",
       "bytes": 32417
@@ -361,7 +361,7 @@
       "endpoint": "https://fred.stlouisfed.org/graph/fredgraph.csv",
       "credential": "none",
       "http_status": null,
-      "latency_ms": 25205,
+      "latency_ms": 25327,
       "verdict": "DEAD",
       "note": "ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=25.0)",
       "bytes": null
@@ -372,7 +372,7 @@
       "endpoint": "https://fred.stlouisfed.org/graph/fredgraph.csv",
       "credential": "none",
       "http_status": null,
-      "latency_ms": 25337,
+      "latency_ms": 25371,
       "verdict": "DEAD",
       "note": "ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=25.0)",
       "bytes": null
@@ -383,7 +383,7 @@
       "endpoint": "https://api.stlouisfed.org/fred/series",
       "credential": "none",
       "http_status": 400,
-      "latency_ms": 962,
+      "latency_ms": 301,
       "verdict": "ALIVE",
       "note": "host answered HTTP 400 — 400 (missing api_key) proves the org answers us; the keyless CSV hosts stall",
       "bytes": 191
@@ -394,7 +394,7 @@
       "endpoint": "https://alfred.stlouisfed.org/graph/alfredgraph.csv",
       "credential": "none",
       "http_status": null,
-      "latency_ms": 25586,
+      "latency_ms": 25473,
       "verdict": "DEAD",
       "note": "ReadTimeout: HTTPSConnectionPool(host='alfred.stlouisfed.org', port=443): Read timed out. (read timeout=25.0)",
       "bytes": null
@@ -405,7 +405,7 @@
       "endpoint": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX3M_History.csv",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 441,
+      "latency_ms": 500,
       "verdict": "ALIVE",
       "note": "free deep vol term structure",
       "bytes": 217387
@@ -416,7 +416,7 @@
       "endpoint": "https://cdn.cboe.com/resources/options/volume_and_call_put_ratios/totalpc.csv",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 463,
+      "latency_ms": 410,
       "verdict": "ALIVE-BUT-STALE",
       "note": "3253 rows, last observation 2019-10-04 (2522d old)",
       "bytes": 139830
@@ -427,7 +427,7 @@
       "endpoint": "https://cdn.cboe.com/data/us/options/market_statistics/daily/<YYYY-MM-DD>_daily_options",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 518,
+      "latency_ms": 542,
       "verdict": "ALIVE",
       "note": "parse_cboe_daily_options exists but no source calls it — answered for 2026-08-28",
       "bytes": 6703
@@ -438,7 +438,7 @@
       "endpoint": "https://www.cmegroup.com/market-data/volume-open-interest/equity-volume.csv",
       "credential": "none",
       "http_status": 403,
-      "latency_ms": 504,
+      "latency_ms": 404,
       "verdict": "NOT-ENTITLED",
       "note": "the CME leg of US_DERIV_SPOT_VOL_RATIO",
       "bytes": 602
@@ -449,7 +449,7 @@
       "endpoint": "https://www.deribit.com/api/v2/public/get_volatility_index_data",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 349,
+      "latency_ms": 323,
       "verdict": "ALIVE",
       "note": "the crypto VIX",
       "bytes": 4765
@@ -460,7 +460,7 @@
       "endpoint": "https://www.deribit.com/api/v2/public/get_funding_rate_history",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 532,
+      "latency_ms": 458,
       "verdict": "ALIVE",
       "note": "funding panel leg",
       "bytes": 3701
@@ -471,10 +471,10 @@
       "endpoint": "https://www.deribit.com/api/v2/public/get_instruments",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 510,
+      "latency_ms": 467,
       "verdict": "ALIVE",
       "note": "qs-knh4: live chain, but the archive is a 7-day snapshot",
-      "bytes": 890601
+      "bytes": 890600
     },
     {
       "source": "DefiLlamaStablecoinSource",
@@ -482,7 +482,7 @@
       "endpoint": "https://stablecoins.llama.fi/stablecoincharts/all",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 1231,
+      "latency_ms": 572,
       "verdict": "ALIVE",
       "note": "stablecoin aggregate",
       "bytes": 1256148
@@ -493,7 +493,7 @@
       "endpoint": "https://api.db.nomics.world/v22/series/ECB/BSI/M.U2.Y.V.M10.X.1.U2.2300.Z01.E",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 5858,
+      "latency_ms": 5376,
       "verdict": "ALIVE",
       "note": "ECB / NBS / IMF mirror",
       "bytes": 145047
@@ -504,7 +504,7 @@
       "endpoint": "https://datacenter-web.eastmoney.com/api/data/v1/get",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 1192,
+      "latency_ms": 1421,
       "verdict": "ALIVE",
       "note": "CN money supply primary",
       "bytes": 437
@@ -515,7 +515,7 @@
       "endpoint": "https://www.okx.com/api/v5/rubik/stat/contracts/open-interest-volume",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 617,
+      "latency_ms": 592,
       "verdict": "ALIVE",
       "note": "OI/volume regime feature",
       "bytes": 9729
@@ -526,10 +526,10 @@
       "endpoint": "https://www.okx.com/api/v5/market/candles",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 556,
+      "latency_ms": 527,
       "verdict": "ALIVE",
       "note": "perp/spot quote-volume ratio",
-      "bytes": 357
+      "bytes": 359
     },
     {
       "source": "PolymarketSource / PolymarketFedSource",
@@ -537,10 +537,10 @@
       "endpoint": "https://gamma-api.polymarket.com/events",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 491,
+      "latency_ms": 504,
       "verdict": "ALIVE",
       "note": "event-market probability bars",
-      "bytes": 26807
+      "bytes": 26806
     },
     {
       "source": "quant.data.polymarket.api",
@@ -548,7 +548,7 @@
       "endpoint": "https://clob.polymarket.com/markets",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 681,
+      "latency_ms": 574,
       "verdict": "ALIVE",
       "note": "price-history leg",
       "bytes": 1823355
@@ -559,7 +559,7 @@
       "endpoint": "https://api.alternative.me/fng/",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 494,
+      "latency_ms": 424,
       "verdict": "ALIVE",
       "note": "the only wired SentimentSource",
       "bytes": 301
@@ -570,7 +570,7 @@
       "endpoint": "https://www.sec.gov/files/company_tickers.json",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 482,
+      "latency_ms": 491,
       "verdict": "ALIVE",
       "note": "the PIT fundamentals backbone (qs-y58 says PIT production stays here)",
       "bytes": 795179
@@ -581,7 +581,7 @@
       "endpoint": "https://data.sec.gov/api/xbrl/companyfacts/CIK0000320193.json",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 336,
+      "latency_ms": 359,
       "verdict": "ALIVE",
       "note": "XBRL companyfacts (AAPL)",
       "bytes": 271819
@@ -592,7 +592,7 @@
       "endpoint": "https://www.sec.gov/Archives/edgar/full-index/2024/QTR1/form.idx",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 364,
+      "latency_ms": 555,
       "verdict": "ALIVE",
       "note": "issuance axis",
       "bytes": 57769909
@@ -603,7 +603,7 @@
       "endpoint": "https://www.sec.gov/files/structureddata/data/insider-transactions-data-sets/2024q1_form345.zip",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 419,
+      "latency_ms": 516,
       "verdict": "ALIVE",
       "note": "Form 4 quarterly TSVs",
       "bytes": 13874620
@@ -614,7 +614,7 @@
       "endpoint": "https://www.sec.gov/files/dera/data/financial-statement-data-sets/2024q1.zip",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 413,
+      "latency_ms": 396,
       "verdict": "ALIVE",
       "note": "DERA financial statement data sets",
       "bytes": 124336804
@@ -625,7 +625,7 @@
       "endpoint": "https://cdn.finra.org/equity/regsho/daily/CNMSshvol20240102.txt",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 458,
+      "latency_ms": 593,
       "verdict": "ALIVE",
       "note": "daily short volume",
       "bytes": 332699
@@ -636,7 +636,7 @@
       "endpoint": "https://api.finra.org/partitions/group/otcMarket/name/consolidatedShortInterest",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 938,
+      "latency_ms": 948,
       "verdict": "ALIVE",
       "note": "bi-monthly consolidated short interest",
       "bytes": 6371
@@ -647,7 +647,7 @@
       "endpoint": "https://publicreporting.cftc.gov/resource/6dca-aqww.json",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 590,
+      "latency_ms": 548,
       "verdict": "ALIVE",
       "note": "COT positioning",
       "bytes": 4720
@@ -658,7 +658,7 @@
       "endpoint": "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/F-F_Research_Data_Factors_CSV.zip",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 592,
+      "latency_ms": 562,
       "verdict": "ALIVE",
       "note": "the free factor-return benchmark, 1926->",
       "bytes": 13052
@@ -669,7 +669,7 @@
       "endpoint": "https://jkpfactors.s3.amazonaws.com/",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 394,
+      "latency_ms": 530,
       "verdict": "ALIVE",
       "note": "JKP global factor data — entitlement-gated",
       "bytes": 584
@@ -680,7 +680,7 @@
       "endpoint": "https://data.binance.vision/data/futures/um/monthly/fundingRate/BTCUSDT/BTCUSDT-fundingRate-2024-01.zip",
       "credential": "none",
       "http_status": 200,
-      "latency_ms": 519,
+      "latency_ms": 779,
       "verdict": "ALIVE",
       "note": "funding-rate archive",
       "bytes": 696
@@ -688,7 +688,7 @@
     {
       "source": "RawSource (registry default: us.stock / fx.spot / crypto.spot)",
       "axis": "us.stock / fx.spot / crypto.spot — the declared SoT",
-      "endpoint": "fornax raw store (~/workspace/zc/data_lake or $QUANT_RAW_ROOT)",
+      "endpoint": "fornax raw store (quant.data.raw.raw_root())",
       "credential": "none",
       "http_status": null,
       "latency_ms": null,
@@ -699,7 +699,7 @@
     {
       "source": "quant.data.raw",
       "axis": "raw zone root",
-      "endpoint": "~/workspace/zc/data_lake",
+      "endpoint": "quant.data.raw.raw_root()",
       "credential": "none",
       "http_status": null,
       "latency_ms": null,
@@ -710,7 +710,7 @@
     {
       "source": "CNStockSource (registry default: cn.stock)",
       "axis": "cn.stock",
-      "endpoint": "~/dataset/cn_stock",
+      "endpoint": "quant.data.cn_ashare.cn_root()",
       "credential": "none",
       "http_status": null,
       "latency_ms": null,
@@ -721,7 +721,7 @@
     {
       "source": "NpzMatrixSource",
       "axis": "global equity / fx / crypto npz panels (crossasset contracts)",
-      "endpoint": "~/dataset/{stock_data,fx_data,crypto_data}",
+      "endpoint": "cn_archive_root()/stock_data (+ fx_data / crypto_data)",
       "credential": "none",
       "http_status": null,
       "latency_ms": null,
@@ -732,7 +732,7 @@
     {
       "source": "xch shared EODHD mirror (PR #710, read-only)",
       "axis": "us options / fundamentals / earnings / bonds / global eod",
-      "endpoint": "~/dataset/eodhd",
+      "endpoint": "cn_archive_root()/eodhd",
       "credential": "none",
       "http_status": null,
       "latency_ms": null,

@@ -361,9 +361,30 @@ def _probe_module(spec: Spec) -> Result:
     return _blank(spec, ALIVE, f"`import {mod}` succeeds — {spec.why}")
 
 
+#: Where each fornax-resident zone lives, asked of the production accessors rather than
+#: re-derived here. Two reasons, and the second is the load-bearing one:
+#:
+#: * a recon that hardcodes the roots drifts from the code it is reconning the moment an env
+#:   key or a default changes — it would then confidently report on a directory nothing reads;
+#: * ``tests/data/test_layer_discipline.py`` scans research code for raw-zone path literals,
+#:   and its prescribed remedy is exactly this: call the accessor, which is the raw zone's one
+#:   honest door (``cn_root`` / ``cn_archive_root`` / ``raw_root``).
+def _fornax_roots() -> dict[str, Path]:
+    from quant.data.cn_ashare import cn_archive_root, cn_root
+    from quant.data.raw import raw_root
+
+    archive = cn_archive_root()
+    return {
+        "raw": raw_root(),
+        "cn_stock": cn_root(),
+        "npz": archive / "stock_data",
+        "eodhd_mirror": archive / "eodhd",
+    }
+
+
 def _probe_fornax_path(spec: Spec) -> Result:
     """A fornax-resident zone. No network: the question is whether the directory exists."""
-    root = Path(spec.params["path"]).expanduser()
+    root = _fornax_roots()[spec.params["zone"]]
     if root.exists():
         return _blank(spec, ALIVE, f"{root} present — {spec.why}")
     return _blank(spec, UNREACHABLE, f"{root} absent on this host (by design) — {spec.why}")
@@ -866,7 +887,7 @@ def build_specs() -> list[Spec]:
             key="raw.us_stock",
             source="RawSource (registry default: us.stock / fx.spot / crypto.spot)",
             axis="us.stock / fx.spot / crypto.spot — the declared SoT",
-            endpoint="fornax raw store (~/workspace/zc/data_lake or $QUANT_RAW_ROOT)",
+            endpoint="fornax raw store (quant.data.raw.raw_root())",
             why="ohlcv_panels and every default bars read land here",
             run=_probe_raw_source,
         ),
@@ -874,8 +895,8 @@ def build_specs() -> list[Spec]:
             key="raw.root_dir",
             source="quant.data.raw",
             axis="raw zone root",
-            endpoint="~/workspace/zc/data_lake",
-            params={"path": os.environ.get("QUANT_RAW_ROOT", "~/workspace/zc/data_lake")},
+            endpoint="quant.data.raw.raw_root()",
+            params={"zone": "raw"},
             why="raw/<vendor>/ adapters read from here",
             run=_probe_fornax_path,
         ),
@@ -883,8 +904,8 @@ def build_specs() -> list[Spec]:
             key="jqdata.cn_stock",
             source="CNStockSource (registry default: cn.stock)",
             axis="cn.stock",
-            endpoint="~/dataset/cn_stock",
-            params={"path": os.environ.get("CN_DATASET", "~/dataset/cn_stock")},
+            endpoint="quant.data.cn_ashare.cn_root()",
+            params={"zone": "cn_stock"},
             why="licensed jqdata parquet, frozen at 2026-06-26 per SplicedCnSource",
             run=_probe_fornax_path,
         ),
@@ -892,8 +913,8 @@ def build_specs() -> list[Spec]:
             key="npz.matrices",
             source="NpzMatrixSource",
             axis="global equity / fx / crypto npz panels (crossasset contracts)",
-            endpoint="~/dataset/{stock_data,fx_data,crypto_data}",
-            params={"path": "~/dataset/stock_data"},
+            endpoint="cn_archive_root()/stock_data (+ fx_data / crypto_data)",
+            params={"zone": "npz"},
             why="qs-22e7: survivorship-heavy, 64 years zero delistings",
             run=_probe_fornax_path,
         ),
@@ -901,8 +922,8 @@ def build_specs() -> list[Spec]:
             key="eodhd_shared.mirror",
             source="xch shared EODHD mirror (PR #710, read-only)",
             axis="us options / fundamentals / earnings / bonds / global eod",
-            endpoint="~/dataset/eodhd",
-            params={"path": "~/dataset/eodhd"},
+            endpoint="cn_archive_root()/eodhd",
+            params={"zone": "eodhd_mirror"},
             why="PR #710's 13 contracts live here; unverified-from-here",
             run=_probe_fornax_path,
         ),
@@ -1045,7 +1066,7 @@ def main() -> None:
     results = run(specs)
     payload: dict[str, Any] = {
         "generated": generated,
-        "host": "isolated cloud container (fornax unreachable, no ssh, no data_lake)",
+        "host": "isolated cloud container — fornax not reachable (no ssh, no raw store)",
         "n_probes": len(results),
         "results": [asdict(r) for r in results],
     }
