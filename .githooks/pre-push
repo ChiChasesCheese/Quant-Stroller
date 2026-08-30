@@ -1,59 +1,33 @@
 #!/bin/sh
-# 本地第二道闸(pre-push):push 前按 CI 口径跑 pre-commit 漏掉的**累积**文档/配置闸,
-# 把「本地绿、CI 红」挡在 push 之前。pre-commit 是逐 commit 的(ruff/mypy/mkdocs),
-# 但 docsgov 的 changelog-fragment-missing / inventory-missing 是「整分支 vs main」的累积判定
-# ——changelog 碎片可能在后一个 commit 才补,放 pre-commit 会误报,故归 pre-push。
+# **自举分发器**(qs-indz)——真正的钩子体在 .githooks/hooks.d/pre-push,这一层只解决
+# 「钩子体从哪棵工作树读」这一件事。
 #
-# 启用:git config core.hooksPath .githooks(与 pre-commit 同一次设置即可)
-# 逃生门:git push --no-verify(赶进度可跳过,CI 仍会兜底)
-# 约定:只 fail-loud,绝不自动改文件(修复动作留给你)。
+# 为什么需要它:core.hooksPath 是**仓级**配置,被所有 worktree 共享。它存成**绝对路径**时
+# (`git config core.hooksPath /abs/path/.githooks`,实测是主 checkout 上的常见写法),
+# 每个 worktree agent 推送时执行的,是**主 checkout 当前停在哪个 commit** 上的那份钩子——
+# 而主 checkout 长期不在 main 上(它是人在用的工作副本)。净效果:ADR-0012 最早的拦截点
+# 对每一个 worktree worker 都是死的(qs-indz 实测:主 checkout 的 pre-push 52 行、跑
+# docsgov+resolve;main 上 59 行、跑 docsgov+probes+resolve —— probes 那道闸压根没跑)。
 #
-# 跑什么(对齐 CI `lint · type · test` 的非 pytest 步骤):
-#   - quant.docsgov all            —— 改 src 必加 changelog.d/*.md 碎片;新 doc 页必登记 inventory/freshness
-#   - scripts.resolve_market_configs --check —— 改 config/markets 或相关 src 后 resolved 快照须同步
-# 不跑 pytest(3000+ 用例太慢,交给 CI;历次卡点是文档闸不是测试)。
-
+# 修法:钩子跟**被推送的那棵工作树**走,不跟某个 checkout 走。git 以工作树顶为 cwd 调用
+# 钩子,所以 `git rev-parse --show-toplevel` 给出的正是这次操作的工作树。
+#
+# 递归安全:re-exec 的目标是 hooks.d/ 里的**钩子体**,它自己不再分发,所以最多转手一次。
 set -e
 
-if ! command -v uv >/dev/null 2>&1; then
-    echo "[pre-push] uv 不在 PATH,跳过本地闸(CI 兜底)" >&2
-    exit 0
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+body="$self_dir/hooks.d/pre-push"
+
+top=$(git rev-parse --show-toplevel 2>/dev/null || true)
+if [ -n "$top" ] && [ -x "$top/.githooks/hooks.d/pre-push" ]; then
+    worktree_body=$(CDPATH= cd -- "$top/.githooks/hooks.d" && pwd -P)/pre-push
+    if [ "$worktree_body" != "$body" ]; then
+        # 诚实地说出发生了什么:一次沉默的重定向和一道沉默失效的闸一样难查。
+        echo "[pre-push] 钩子体取自本工作树:$worktree_body" >&2
+        echo "[pre-push]   (core.hooksPath 指向 $self_dir —— 相对值 '.githooks' 可免去这次重定向)" >&2
+        exec "$worktree_body" "$@"
+    fi
 fi
 
-# 本次 push 相对 origin/main 的累积改动(与 CI 的 base 对齐)。origin/main 不存在时跳过。
-base=$(git merge-base HEAD origin/main 2>/dev/null || true)
-[ -z "$base" ] && { echo "[pre-push] 无 origin/main 基线,跳过(CI 兜底)" >&2; exit 0; }
-
-changed=$(git diff --name-only "$base"...HEAD || true)
-[ -z "$changed" ] && exit 0
-
-src_changed=$(echo "$changed" | grep -E '^src/quant/.*\.py$' || true)
-docs_changed=$(echo "$changed" | grep -E '^(docs/|mkdocs\.yml$|mkdocs_hooks/)' || true)
-mkt_changed=$(echo "$changed" | grep -E '^(config/markets/|src/quant/config)' || true)
-
-fail() {
-    echo "" >&2
-    echo "[pre-push] ✗ $1 —— 修好再 push,或 git push --no-verify 跳过(CI 仍会查)" >&2
-    exit 1
-}
-
-# docsgov 是全局判定(读整棵树 + 与 main 比 changelog),src 或 docs 改了就跑。
-if [ -n "$src_changed" ] || [ -n "$docs_changed" ]; then
-    echo "[pre-push] docsgov all(changelog/​inventory 累积闸)"
-    uv run python -m quant.docsgov all || fail "docsgov all"
-fi
-
-# 探针闸(ADR-0012):每一张开放缺陷票都要有 tests/probes/test_<票>.py。
-# **无条件跑**,因为它判的是票据状态而不是代码 —— 一次"只改文档"的 push 之前同样可能刚立了
-# 一张没有探针的缺陷票。本地这一跑读的是 live 的 bd;CI 读的是滞后的镜像,所以这里才是
-# 新票被门到的**最早**时刻,CI 只是兜底。
-echo "[pre-push] probes(缺陷主张必须携带可执行探针)"
-uv run python -m quant.probes || fail "quant.probes"
-
-# resolved market-config 快照:改了 config/markets 或 config 代码后须同步。
-if [ -n "$mkt_changed" ]; then
-    echo "[pre-push] resolve_market_configs --check(resolved 快照同步)"
-    uv run python -m scripts.resolve_market_configs --check >/dev/null || fail "resolve_market_configs --check"
-fi
-
-echo "[pre-push] ✓ 本地闸全绿"
+[ -x "$body" ] || { echo "[pre-push] 找不到钩子体 $body —— 跳过(CI 兜底)" >&2; exit 0; }
+exec "$body" "$@"
