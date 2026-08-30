@@ -185,7 +185,7 @@
 | `quant.data.smallcap` | 216 | tool | US small-cap / micro-cap survivorship-free research universe. | src:0 · tests:2 · research:6 · scripts:0 | — |
 | `quant.data.sources` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.sources.akshare_cn_src` | 281 | tool | AksharedCNSource — free East-money A-share increment to thaw the frozen jqdata skeleton. | src:0 · tests:4 · research:0 · scripts:0 | — |
-| `quant.data.sources.ccxt_src` | 102 | tool | ccxt-based crypto data source (150+ exchanges, unified API). | src:0 · tests:6 · research:3 · scripts:0 | — |
+| `quant.data.sources.ccxt_src` | 111 | tool | ccxt-based crypto data source (150+ exchanges, unified API). | src:0 · tests:7 · research:3 · scripts:0 | — |
 | `quant.data.sources.cn_stock_src` | 140 | tool | CNStockSource — A-share daily bars from the fornax jqdata parquet (``~/dataset/cn_stock``). | src:0 · tests:5 · research:2 · scripts:0 | — |
 | `quant.data.sources.eodhd_eod_src` | 131 | tool | EODHD daily EOD source — ``/api/eod``, including delisted tickers. | src:0 · tests:5 · research:5 · scripts:0 | — |
 | `quant.data.sources.eodhd_intraday_src` | 161 | tool | EODHD intraday source — 1m/5m/1h bars off the ``/api/intraday`` endpoint. | src:0 · tests:4 · research:7 · scripts:0 | — |
@@ -459,7 +459,7 @@
 | `quant.broker._position_math` | 62 | private | Shared average-price / flip math for the paper brokers (qs-6yyk.16). | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.broker.alpaca` | 180 | wired | Alpaca broker adapter. Handles US equities + crypto via a single account. | src:1 · tests:4 · research:0 · scripts:0 | — |
 | `quant.broker.base` | 103 | wired | BaseBroker — the extension point for supporting new markets/venues. | src:5 · tests:8 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.broker.ccxt_broker` | 197 | wired | CCXT-based crypto broker adapter. Supports 150+ exchanges via a single API. | src:1 · tests:4 · research:0 · scripts:0 | — |
+| `quant.broker.ccxt_broker` | 200 | wired | CCXT-based crypto broker adapter. Supports 150+ exchanges via a single API. | src:1 · tests:5 · research:0 · scripts:0 | — |
 | `quant.broker.order_state` | 115 | tool | Explicit order lifecycle + in-flight confirmation barrier. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.broker.paper` | 327 | wired | Minimal in-memory paper broker. | src:3 · tests:23 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.broker.paper_options` | 641 | wired | In-memory paper broker for crypto **options** — the `crypto.option` order path. | src:3 · tests:6 · research:1 · scripts:0 | runtime caller: papertrack, scheduler |

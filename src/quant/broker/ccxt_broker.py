@@ -49,6 +49,9 @@ class CCXTBroker(BaseBroker):
             "apiKey": api_key,
             "secret": api_secret,
             "enableRateLimit": True,
+            # Same proxy trap as CCXTSource -- see the comment there. An order path that dies
+            # behind a proxy while the data path works is worse than either failing alone.
+            "requests_trust_env": True,
         }
         if passphrase:
             params["password"] = passphrase
