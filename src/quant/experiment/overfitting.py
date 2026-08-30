@@ -110,8 +110,20 @@ def probability_of_backtest_overfitting(
 
 
 def _series_sharpe(x: pd.Series) -> float:
+    """Sharpe of one reconstructed CPCV path; a zero-variance (inert) path scores ``-inf``.
+
+    Same semantics as :func:`_col_sharpe`, and for the same reason one layer down (qs-bzon).
+    ``path_sharpe`` is a paths x configs table someone will rank, and a flat path filled with
+    ``0.0`` sorts a config that never took a risk ABOVE every loss-making one — the exact
+    misreading qs-pbbj removed from the column scorer. A path that never moves has an undefined
+    Sharpe, not a zero one.
+
+    ``-inf`` rather than ``NaN`` because ``NaN`` is *skipped* by ``.mean()`` / ``.max()``: the
+    inert path would silently drop out of any ranking, which is the lenient direction. Within one
+    module "undefined Sharpe" gets one value.
+    """
     sd = float(x.std(ddof=0))
-    return float(x.mean() / sd) if sd > 0 else 0.0
+    return float(x.mean() / sd) if sd > 0 else -float("inf")
 
 
 def cpcv_pbo(
