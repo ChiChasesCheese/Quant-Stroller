@@ -1,4 +1,4 @@
-## 2026-08-30 · CPCV 路径 Sharpe:平坦路径不再报成 0.0(qs-bzon)
+## 2026-08-30 · CPCV 路径 Sharpe:平坦路径不再报成 0.0(qs-bzon,#712)
 
 - **修复**:`quant.experiment.overfitting._series_sharpe` 的零方差路径由 `0.0` 改为 `-inf`,
   与同模块 `_col_sharpe` 对齐(qs-pbbj / #555 已在列这一侧做过同一次修正,理由相同:把未定义

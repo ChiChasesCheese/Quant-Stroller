@@ -1,4 +1,4 @@
-## 2026-08-30 · ledger root 统一:CLI 与 web 对同一份账本不再给出不同答案(qs-e1nu.9)
+## 2026-08-30 · ledger root 统一:CLI 与 web 对同一份账本不再给出不同答案(qs-e1nu.9,#712)
 
 - **修复**:`quant scoreboard` 的 `--ledger` 默认值从字面量 `"research/ledger"` 改为
   `readable_ledger()` 那条缝(canonical `$QUANT_LEDGER` → git 快照 → 迁移前的仓内旧目录)。

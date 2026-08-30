@@ -1,4 +1,4 @@
-## 2026-08-30 · audit_bars 增 series 语义声明:负利率不再被当成坏数据(qs-e1nu.24)
+## 2026-08-30 · audit_bars 增 series 语义声明:负利率不再被当成坏数据(qs-e1nu.24,#712)
 
 - **新增**:`quant.data.quality.SeriesSemantics`(`"price"` | `"level"`),`audit_bars(...,
   semantics=)` 与 `cross_market_close_panel(..., semantics=)`。**默认 `"price"` 逐位不变**

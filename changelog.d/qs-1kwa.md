@@ -1,4 +1,4 @@
-## 2026-08-30 · ADR-0012 的反方向闸:票已关闭而探针仍 XFAIL 现在会红(qs-1kwa)
+## 2026-08-30 · ADR-0012 的反方向闸:票已关闭而探针仍 XFAIL 现在会红(qs-1kwa,#712)
 
 - **新增**:`quant.probes` 的**反方向**判据 —— `closed_bug_tickets()` +
   `ProbeShape.undeclared_claims` + gap kind `closed-still-red`。此前 ADR-0012 只守开票方向

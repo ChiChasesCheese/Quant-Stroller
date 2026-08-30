@@ -1,4 +1,4 @@
-## 2026-08-30 · CBOE totalpc.csv 冻在 2019,读端不再静默递出截断的序列(未立票,PR #633 顺手查出)
+## 2026-08-30 · CBOE totalpc.csv 冻在 2019,读端不再静默递出截断的序列(未立票,#712;线索由 PR #633 顺手带出)
 
 - **修复**:`quant.data.macro.sources.cboe_volume_src` 供的 `PCR_TOTAL` / `CBOE_OPT_VOL` 读的是
   CBOE 的 `totalpc.csv` 镜像,该镜像 **2019-10-04 就停止更新**,而 CDN 一直答 HTTP 200 + 3253 行
