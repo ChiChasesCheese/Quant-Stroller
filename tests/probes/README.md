@@ -105,3 +105,36 @@ uv run python -m quant.probes          # 退出码 1 = 有缺陷主张没有探�
 uv run pytest tests/architecture/test_every_bug_claim_has_a_probe.py   # 闸自己的正反用例
 uv run pytest tests/probes             # 结局守卫在这里生效
 ```
+
+## 反方向:票关了,探针还红着(qs-1kwa)
+
+上面整页说的都是**开票**方向。闭环还有另一条腿,而它**不会自己响**:
+`xfail(strict=True)` 在缺陷仍在时是**通过**的,所以「票已关闭 + 探针仍 XFAIL」在 CI 上
+就是一行安静的绿。`qs-zadr` 凭一个躺在未合并分支上的 commit 被关掉,这个矛盾躺了 7 天。
+
+`quant.probes` 现在两个方向都门:
+
+| 方向 | 判据 | gap kind |
+|---|---|---|
+| 立票 | open 的 bug 票必须有形状正确的探针 | `missing` / `no-claim` / `no-control` / `silent-skip` |
+| 关票 | closed 的 bug 票,探针不许仍有 `xfail(strict=True)` | `closed-still-red` |
+
+**收尾顺序因此是有约束的**,两道闸从两侧夹住它:先摘标记再关票,`no-claim` 会红
+(探针什么都不断言了,而票还开着);先关票再摘标记,`closed-still-red` 会红。
+正确的做法是**同一次推送里做完**:修好 ⇒ XPASS ⇒ 摘 `xfail` 标记 ⇒ 关票 ⇒
+`scripts/refresh_ticket_mirror.sh` 刷镜像(CI 读的是镜像,本地读的是 live `bd`)。
+
+### 故意留着的红要**具名声明**
+
+有些红是设计上的强制函数(例:一条主张留作某次迁移的强制收尾)。允许,但必须写出来:
+
+```python
+@pytest.mark.xfail(strict=True, reason="STANDING-RED qs-xxxx: 留作 pod 迁移的强制收尾")
+```
+
+写在注释里不算数 —— 判据只读 `reason` 实参。于是「故意」变成 `rg "STANDING-RED" tests/probes`
+搜得到、可审计的声明,而不是靠人记得。
+
+存量(清点当日 9 张 closed 票的探针仍红)在 `quant.probes.LEGACY_CLOSED_STILL_RED`,
+每条带一句逐张读关票理由后写下的分类,**只能变短**。清一条的正确做法是二选一:修好缺陷,
+或者把票重开。**把一张假关票改标 `STANDING-RED` 来消红是不允许的。**

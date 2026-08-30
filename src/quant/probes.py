@@ -26,6 +26,17 @@
 它让三件事同时成立,而且不需要任何人记得去做:立票时 CI 是绿的(主张已记录且可执行)、
 修好时 CI 变红(强制收尾)、伪造的缺陷立刻 XPASS(写不出红探针就证明不了缺陷存在)。
 
+## 反方向:票关了,而探针还红着
+
+同一个闭环有两条腿。上面那条守「立票必须带探针」;另一条守**关票**:一张 ``closed`` 的缺陷票,
+它的探针不许仍然是 ``xfail(strict=True)`` 的红。缺了这条腿的后果实测过 —— ``qs-zadr`` 凭一个
+躺在**未合并分支**上的 commit 被关掉,探针继续红,而 strict xfail 在缺陷仍在时**是通过的**,
+所以 CI 全绿,矛盾躺了 7 天没人发现(qs-1kwa)。
+
+例外要**具名**,不靠记忆:在 xfail 的 ``reason`` 里写 :data:`STANDING_RED_MARKER`,后面跟上
+追踪票号。于是「故意留着的红」变成一句可 grep、可审计的声明,而不是与「关了但没修」长得
+一模一样的沉默。
+
 ## 边界(刻意不做的)
 
 不覆盖 refactor。"行为不变"的可执行形式是 characterization test,形状不同,而且**无法从 diff
@@ -67,6 +78,33 @@ _FORBIDDEN_MARKS: frozenset[str] = frozenset({"pytest.mark.skip", "pytest.mark.s
 #: 而重新发明一个只减不增的白名单比留着一个空的更容易出错。
 LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset()
 
+#: 「这条红是故意留的」的具名声明 —— 写在 xfail 的 ``reason`` 里,后面跟追踪票号。
+#: 例:``@pytest.mark.xfail(strict=True, reason="STANDING-RED qs-xxxx: 留作 pod 迁移的强制收尾")``。
+#: 没有它,「故意延后的红」与「关了但没修」在仓里长得**一模一样**,谁也无法一眼分辨 —— 而这
+#: 恰恰是 qs-1kwa 要消灭的东西。声明是**可 grep 的**:``rg "STANDING-RED" tests/probes``。
+STANDING_RED_MARKER = "STANDING-RED"
+
+#: 反方向的存量(qs-1kwa,清点于 2026-08-30):票**已 closed**,而它的探针仍在 XFAIL,
+#: 且没有 :data:`STANDING_RED_MARKER` 声明。值是逐张读关票理由后得到的分类,写在这里是为了
+#: 让「有几张是真的假关票」这个数字**说得出口** —— 这正是 qs-1kwa 要求的那一步。
+#:
+#: 与 :data:`LEGACY_UNPROBED_BUGS` 同一条纪律:**只能变短**。一条已经不再 XFAIL 的票留在
+#: 这里会被 :func:`audit_probes` 报成 ``stale-standing-red``。清一条的正确做法是二选一:
+#: 修好缺陷(探针 XPASS ⇒ 摘 xfail 标记 ⇒ 从这里删),或者把票**重开**(重开之后正向那道闸
+#: 接手,这里就不该再有它)。把一条假关票改标 ``STANDING-RED`` 来消红是**不允许**的:
+#: STANDING-RED 的语义是「这条红是设计上的强制函数」,不是「我不想让 CI 红」。
+LEGACY_CLOSED_STILL_RED: dict[str, str] = {
+    "qs-3dwd": "关票理由称 yahoo builder 已翻成 adjusted=True 并读 data.adjusted;两条探针仍红",
+    "qs-g8ml": "关票理由自称「探针 XPASS 转回归守卫」,而探针仍 XFAIL —— 两者不可能同时为真",
+    "qs-pg3r": "关票理由称 _realized_dispersion 已改分档估计;成本档仍被计入离散度的主张仍红",
+    "qs-pj1g": "关票理由自称「探针 XPASS 转回归守卫」,而探针仍 XFAIL",
+    "qs-q3dn": "关票理由称 34 处退役读盘全部改完;「研究脚本仍指向退役 bars 路径」仍红",
+    "qs-sa5e": "关票理由是「无代码缺陷」—— 那条探针本该随票删除或降级,而不是继续 XFAIL",
+    "qs-shaj": "该票 notes 明写「不 merge、票不关」,却处于 closed;三条 pod 几何主张仍红",
+    "qs-t435": "关票理由自称「探针 XPASS 后转为永久回归守卫」,而两条**安全**主张(价带/六控制)仍红",
+    "qs-zzrq": "关票理由称审计闸已下沉进 gate_assembled_panels;幻影跳空直通的主张仍红",
+}
+
 
 @dataclass(frozen=True, slots=True)
 class ProbeGap:
@@ -99,17 +137,29 @@ def probe_path(ticket: str, *, root: Path | str = ".") -> Path:
     return Path(root) / PROBE_DIR / f"test_{_IDENTIFIER_UNSAFE.sub('_', ticket)}.py"
 
 
-def open_bug_tickets(*, root: Path | str = ".") -> list[str]:
-    """开放的缺陷票 —— 有 ``bd`` 就读 live,没有就回落已提交的镜像。
+def _bug_tickets(root: Path | str, status: str) -> list[str]:
+    """某个状态下的缺陷票 —— 有 ``bd`` 就读 live,没有就回落已提交的镜像。
 
     与文档站看板同一套取数策略(``mkdocs_hooks/live_research.py``):开发机上立票当场生效,
     云端 CI 只有镜像也能跑。滞后的镜像会让新票晚一个刷新周期才被门到,这是**刻意**的取舍 ——
     另一头是 CI 依赖一个它装不了的二进制。
+
+    **镜像作为反方向(``closed``)的判据是否够格 —— 诚实的回答。** 够,但两个方向的失效形状
+    不同,必须分开说:
+
+    * ``open`` 方向,镜像滞后 = **漏门**(新立的票还没进镜像)。本地 pre-push 读 live bd,
+      是最早的拦截点;CI 只是兜底。
+    * ``closed`` 方向,镜像滞后有两种:刚关的票在镜像里还是 open ⇒ 反向闸**晚一拍才响**
+      (只漏不误,安全);而**刚重开**的票在镜像里还是 closed ⇒ 反向闸给出**假红**。
+      后者是这条腿唯一的假红来源,代价是跑一次 ``scripts/refresh_ticket_mirror.sh``。
+      之所以接受它:重开一张缺陷票远比新立一张罕见,而它换来的是这道闸在**唯一一个没人能
+      绕过的地方**(云端 CI)也真的有效 —— qs-zadr 那次误关正是在本地与 CI 都无人可见的
+      情况下躺了 7 天。
     """
     if shutil.which("bd"):
         try:
             out = subprocess.run(
-                ["bd", "list", "--status", "open", "--json"],
+                ["bd", "list", "--status", status, "--json"],
                 capture_output=True,
                 text=True,
                 timeout=30,
@@ -134,9 +184,23 @@ def open_bug_tickets(*, root: Path | str = ".") -> list[str]:
             r = json.loads(line)
         except ValueError:
             continue
-        if str(r.get("issue_type", "")).lower() == "bug" and str(r.get("status", "")) == "open":
+        if str(r.get("issue_type", "")).lower() == "bug" and str(r.get("status", "")) == status:
             out_ids.append(str(r["id"]))
     return sorted(out_ids)
+
+
+def open_bug_tickets(*, root: Path | str = ".") -> list[str]:
+    """开放的缺陷票 —— 正方向那道闸的输入(立票必须带探针)。"""
+    return _bug_tickets(root, "open")
+
+
+def closed_bug_tickets(*, root: Path | str = ".") -> list[str]:
+    """已关闭的缺陷票 —— 反方向那道闸的输入(关票时探针不许还红着,qs-1kwa)。
+
+    只认 ``closed``。``blocked`` / ``deferred`` / ``in_progress`` 都还是在办的工作,它们的探针
+    **本来就该**红 —— 把它们算进来会让这道闸对所有在建工作常亮,而一道常亮的闸等于没有闸。
+    """
+    return _bug_tickets(root, "closed")
 
 
 @dataclass(frozen=True, slots=True)
@@ -145,11 +209,14 @@ class ProbeShape:
 
     ``has_claim`` / ``has_control``:它在断言吗?它的探测器真的会响吗?
     ``silent_skips``:它会不会把自己变哑?每一条都是一句人话,说清那一行为什么让探针失声。
+    ``undeclared_claims``:哪些 strict-xfail 主张**没有**具名声明 :data:`STANDING_RED_MARKER`。
+    票还开着时这是常态(红本来就该红);票关掉之后它就是 qs-1kwa 要抓的那个矛盾。
     """
 
     has_claim: bool
     has_control: bool
     silent_skips: tuple[str, ...] = ()
+    undeclared_claims: tuple[str, ...] = ()
 
 
 def _caught_names(handler: ast.ExceptHandler) -> list[str]:
@@ -197,6 +264,7 @@ def probe_shape(path: Path) -> ProbeShape:
         return ProbeShape(False, False, ())
     has_claim = has_control = False
     silent: list[tuple[int, str]] = []
+    undeclared: list[str] = []
     for node in ast.walk(tree):
         if isinstance(node, ast.ExceptHandler):
             for caught in _caught_names(node):
@@ -237,9 +305,27 @@ def probe_shape(path: Path) -> ProbeShape:
                     kw.arg == "strict" and getattr(kw.value, "value", None) is True
                     for kw in (call.keywords if call else [])
                 )
-                if strict:
-                    has_claim = True
-    return ProbeShape(has_claim, has_control, tuple(msg for _, msg in sorted(silent)))
+                if not strict:
+                    continue
+                has_claim = True
+                reason = next(
+                    (
+                        kw.value.value
+                        for kw in (call.keywords if call else [])
+                        if kw.arg == "reason"
+                        and isinstance(kw.value, ast.Constant)
+                        and isinstance(kw.value.value, str)
+                    ),
+                    "",
+                )
+                if STANDING_RED_MARKER not in reason:
+                    undeclared.append(node.name)
+    return ProbeShape(
+        has_claim,
+        has_control,
+        tuple(msg for _, msg in sorted(silent)),
+        tuple(sorted(set(undeclared))),
+    )
 
 
 def silent_skip_verdict(nodeid: str, detail: str) -> str:
@@ -265,10 +351,15 @@ def silent_skip_verdict(nodeid: str, detail: str) -> str:
     )
 
 
-def audit_probes(*, root: Path | str = ".", allow: frozenset[str] | None = None) -> list[ProbeGap]:
-    """开放缺陷票与探针之间的每一条落差。
+def audit_probes(
+    *,
+    root: Path | str = ".",
+    allow: frozenset[str] | None = None,
+    standing_red_allow: dict[str, str] | None = None,
+) -> list[ProbeGap]:
+    """缺陷票与探针之间的每一条落差 —— 闭环的**两个**方向。
 
-    报五类,而不是只报"缺文件" —— 一个存在但形状不对的探针比没有探针更危险,
+    报七类,而不是只报"缺文件" —— 一个存在但形状不对的探针比没有探针更危险,
     因为它看起来已经守住了:
 
     * ``missing``      —— 开放缺陷票没有探针文件;
@@ -278,12 +369,21 @@ def audit_probes(*, root: Path | str = ".", allow: frozenset[str] | None = None)
       不把 skip 当红(qs-e1nu.22;判据与它的边界见 :func:`probe_shape`);
     * ``stale-allow``  —— 白名单里的票已经有探针了,该把它从白名单里删掉。
 
+    反方向(qs-1kwa)另外两类:
+
+    * ``closed-still-red``    —— 票已 ``closed``,而它的探针仍有未声明 :data:`STANDING_RED_MARKER`
+      的 ``xfail(strict=True)`` 主张。strict xfail 在缺陷仍在时是**通过**的,所以这个矛盾不会
+      自己响 —— 除非有人来问。qs-zadr 就是这么躺了 7 天的;
+    * ``stale-standing-red``  —— :data:`LEGACY_CLOSED_STILL_RED` 里的票已经不红了,该删条目。
+      与 ``stale-allow`` 同一条棘轮:白名单只许缩。
+
     **刻意不报**"白名单里的票已经不在开放缺陷集里"。那看起来是同一条纪律的自然延伸,
     但它把判据建立在**缺席**上,而缺席在这里不是证据:云端 CI 读的是滞后的镜像,一张仍然开着
     的票在那里可能查不到 —— 于是这道闸会在唯一一个没人能绕过的地方给出整批假红。
     ``stale-allow`` 只建立在**探针文件存在**这个正向事实上,它在两种取数下都成立。
     """
     allowed = LEGACY_UNPROBED_BUGS if allow is None else allow
+    standing = LEGACY_CLOSED_STILL_RED if standing_red_allow is None else standing_red_allow
     gaps: list[ProbeGap] = []
     for ticket in open_bug_tickets(root=root):
         p = probe_path(ticket, root=root)
@@ -321,6 +421,62 @@ def audit_probes(*, root: Path | str = ".", allow: frozenset[str] | None = None)
                     "一个探测不到已知缺陷的探针,可能一直在量别的东西",
                 )
             )
+    gaps.extend(_closed_still_red_gaps(root=root, standing=standing))
+    return gaps
+
+
+def _closed_still_red_gaps(*, root: Path | str, standing: dict[str, str]) -> list[ProbeGap]:
+    """反方向:已关闭的缺陷票,探针不许还红着(qs-1kwa)。
+
+    判据是**静态**的,而这正是它能成立的原因:``xfail(strict=True)`` 的存在本身就是矛盾的
+    证据。缺陷已修的话,标记早就该被 XPASS 逼着摘掉(摘不掉 = CI 红);标记还在,只可能是
+    「缺陷还在,而票关了」。所以不需要跑一遍探针去看它是红是绿 —— 跑起来才知道的那一半在
+    这里根本不需要。
+
+    两条 ``stale-standing-red`` 都**只在这棵树里真有那个探针文件时**才表态。与 ``stale-allow``
+    同一条纪律:判据建立在**探针文件存在**这个正向事实上,而不是建立在缺席上 —— 一棵没有
+    该探针的树(测试夹具、只 checkout 了一部分的仓)对这条豁免没有任何证据,不该有意见。
+    """
+    gaps: list[ProbeGap] = []
+    closed = set(closed_bug_tickets(root=root))
+    for ticket in sorted(closed):
+        if ticket in standing:
+            continue  # 具名存量,由下面的棘轮管
+        p = probe_path(ticket, root=root)
+        if not p.is_file():
+            continue  # 关票之后删掉探针是合法收尾,不是落差
+        undeclared = probe_shape(p).undeclared_claims
+        if undeclared:
+            gaps.append(
+                ProbeGap(
+                    ticket,
+                    "closed-still-red",
+                    f"票已 closed,而 {p} 仍在 XFAIL:{', '.join(undeclared)} —— "
+                    f"要么缺陷没修好(重开这张票),要么这条红是故意留的"
+                    f"(在 xfail 的 reason 里具名声明 {STANDING_RED_MARKER} + 追踪票号)",
+                )
+            )
+    for ticket in sorted(standing):
+        p = probe_path(ticket, root=root)
+        if not p.is_file():
+            continue
+        if ticket not in closed:
+            gaps.append(
+                ProbeGap(
+                    ticket,
+                    "stale-standing-red",
+                    "该票已不在 closed 集里(重开 / 改状态)—— 正方向那道闸接手了,"
+                    "从 LEGACY_CLOSED_STILL_RED 删除该条目",
+                )
+            )
+        elif not probe_shape(p).undeclared_claims:
+            gaps.append(
+                ProbeGap(
+                    ticket,
+                    "stale-standing-red",
+                    f"{p} 已经不红了 —— 从 LEGACY_CLOSED_STILL_RED 删除该条目",
+                )
+            )
     return gaps
 
 
@@ -329,7 +485,10 @@ def main() -> int:
     gaps = audit_probes(root=os.environ.get("QUANT_REPO_ROOT", "."))
     if not gaps:
         print(
-            f"ok — every open bug ticket carries a probe ({len(LEGACY_UNPROBED_BUGS)} on the legacy allowlist)"
+            f"ok — every open bug ticket carries a probe "
+            f"({len(LEGACY_UNPROBED_BUGS)} on the legacy allowlist); "
+            f"no closed bug ticket hides a still-red probe "
+            f"({len(LEGACY_CLOSED_STILL_RED)} on the standing-red inventory)"
         )
         return 0
     for g in gaps:

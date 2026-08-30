@@ -612,7 +612,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.probes` | 341 | entry | 缺陷主张必须携带可执行的证伪探针 —— 仓库级机制(ADR-0012)。 | src:0 · tests:3 · research:0 · scripts:0 | hook entry (`python -m quant.probes` in `.githooks/pre-push`) |
+| `quant.probes` | 500 | entry | 缺陷主张必须携带可执行的证伪探针 —— 仓库级机制(ADR-0012)。 | src:0 · tests:3 · research:0 · scripts:0 | hook entry (`python -m quant.probes` in `.githooks/pre-push`) |
 
 **`quant`** —— 顶层包初始化 —— re-export 面,无实质职责
 
