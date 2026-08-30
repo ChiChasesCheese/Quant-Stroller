@@ -56,7 +56,7 @@
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 262 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:28 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:1 · scripts:0 | — |
-| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:82 · research:87 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
+| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:82 · research:88 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
 
 ### 数据 tier(raw/bars/panel 的唯一看门人)
@@ -70,7 +70,7 @@
 | `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:5 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.data.baseline` | 77 | wired | Baseline panel loader — the shared "no network once provisioned" entry point. | src:1 · tests:2 · research:8 · scripts:0 | — |
-| `quant.data.cn_ashare` | 767 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:5 · research:47 · scripts:1 | — |
+| `quant.data.cn_ashare` | 767 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:5 · research:48 · scripts:1 | — |
 | `quant.data.cn_splice` | 167 | tool | cn_splice — chain the frozen jqdata skeleton with the AkShare free increment, seam-clean. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.data.commands` | 416 | entry | ``quant.data``'s CLI surface — ingest / inspect / audit the data plane (qs-e1nu.11). | src:3 · tests:3 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`); runtime caller: papertrack |
 | `quant.data.contract` | 464 | wired | Declarative data contracts — the catalog layer over :mod:`quant.data.quality`. | src:1 · tests:11 · research:1 · scripts:1 | — |
@@ -115,7 +115,7 @@
 | `quant.data.lending` | 42 | wired | Securities lending / HTB (hard-to-borrow) PIT panels (qs-1yp.12 / G5.6). | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.liquidity` | 66 | wired | Liquidity filter — restrict a cross-sectional universe to tradeable names. | src:2 · tests:3 · research:5 · scripts:0 | — |
 | `quant.data.macro` | 9 | tool | Macro data family: source-agnostic acquisition of macro time series. | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.data.macro.base` | 46 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:19 · research:1 · scripts:0 | — |
+| `quant.data.macro.base` | 100 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:20 · research:1 · scripts:0 | — |
 | `quant.data.macro.catalog` | 491 | wired | Canonical macro-series catalog: one id, mapped to each vendor's symbol. | src:3 · tests:6 · research:1 · scripts:1 | — |
 | `quant.data.macro.ingest` | 224 | wired | Cache-first macro load — the macro twin of :func:`quant.data.ingest.load_bars`. | src:3 · tests:5 · research:19 · scripts:1 | — |
 | `quant.data.macro.rates` | 117 | wired | Short-rate resolution for financing costs (qs-be5w). | src:1 · tests:2 · research:1 · scripts:0 | — |
@@ -123,7 +123,7 @@
 | `quant.data.macro.sources` | 1 | tool | Macro vendor adapters: EODHD (live), Yahoo (free fallback), composite. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.alfred_src` | 90 | tool | ALFRED vintage macro source — the series *as it was published* on a given date. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.cboe_src` | 80 | tool | CBOE macro source - free vol indices off the CBOE CDN. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.data.macro.sources.cboe_volume_src` | 67 | tool | CBOE options volume + put/call — free ``totalpc.csv`` into macro store. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.sources.cboe_volume_src` | 103 | tool | CBOE options volume + put/call — free ``totalpc.csv`` into macro store. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.cme_volume_src` | 61 | tool | CME exchange volume adapter — fixture CSV primary; live fetch optional. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.composite` | 37 | tool | CompositeMacroSource — primary vendor first, fallback fills only the gaps. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.dbnomics_src` | 91 | tool | DBnomics — one keyless aggregator for ECB / NBS / IMF / BIS statistical series. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -136,10 +136,10 @@
 | `quant.data.macro.sources.okx_stat_src` | 88 | tool | OKX contract open-interest / volume stats — exchange-side crypto leverage as macro series. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.okx_structure_src` | 82 | tool | OKX crypto structure ratio — monthly perp quote vol / spot quote vol. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.polymarket_src` | 168 | tool | Polymarket FOMC markets stitched into one macro series: P(cut at the *next* meeting). | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.data.macro.sources.structure_ratio_src` | 119 | tool | US derivatives/spot monthly volume ratio — CBOE + CME over SPY share volume. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.sources.structure_ratio_src` | 145 | tool | US derivatives/spot monthly volume ratio — CBOE + CME over SPY share volume. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.yahoo_src` | 98 | tool | Yahoo macro source — free, keyless fallback via the v8 chart endpoint. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.store` | 169 | wired | Git-friendly macro store: one append-only CSV per series under ``market_data/macro``. | src:3 · tests:5 · research:21 · scripts:1 | — |
-| `quant.data.macro.structure` | 130 | tool | Market structure ratios — parsers + causal extreme-drift helper (qs-hcm). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.macro.structure` | 130 | tool | Market structure ratios — parsers + causal extreme-drift helper (qs-hcm). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.openbb` | 39 | tool | OpenBB ODP facade — optional collection seam, never the warehouse SoT. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.openbb.archive` | 51 | tool | Idempotent materialization into ``raw/openbb/<provider>/<dataset>/``. | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.data.openbb.client` | 38 | tool | Lazy OpenBB import boundary (optional ``[openbb]`` extra). | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -169,7 +169,7 @@
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 988 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:35 · research:27 · scripts:0 | runtime caller: scheduler |
-| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:16 · scripts:3 | — |
+| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:17 · scripts:3 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.registry` | 31 | tool | Backing lookup for market→source factories, keyed by ``(market_full, mode)``. | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -192,7 +192,7 @@
 | `quant.data.sources.gecko_src` | 91 | tool | GeckoTerminal OHLCV adapter stub — Solana DEX pools (qs-dhj). | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.data.sources.ib_source` | 482 | tool | ib_source -- Interactive Brokers as a first-class :class:`~quant.data.base.DataSource`. | src:0 · tests:7 · research:0 · scripts:2 | — |
 | `quant.data.sources.npz_matrix_src` | 263 | tool | NpzMatrixSource — global equities / FX / crypto bars from the fornax ``.npz`` matrices. | src:0 · tests:5 · research:3 · scripts:0 | — |
-| `quant.data.sources.raw_src` | 76 | tool | RawSource — the raw-only default bar source (fornax is the single source of truth). | src:0 · tests:7 · research:0 · scripts:0 | — |
+| `quant.data.sources.raw_src` | 76 | tool | RawSource — the raw-only default bar source (fornax is the single source of truth). | src:0 · tests:7 · research:1 · scripts:0 | — |
 | `quant.data.sources.spliced_cn_src` | 90 | tool | SplicedCnSource — THE single A-share bars seam: frozen jqdata history + AkShare fresh tail. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.data.sources.stockanalysis_src` | 165 | tool | stockanalysis.com daily-history adapter — the delisted-inclusive US equity bars source. | src:0 · tests:2 · research:1 · scripts:1 | — |
 | `quant.data.sources.yahoo_chart_src` | 180 | tool | Yahoo Finance v8 chart endpoint data source for US equities. | src:0 · tests:4 · research:26 · scripts:1 | — |
