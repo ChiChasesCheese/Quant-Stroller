@@ -49,9 +49,9 @@ from quant.experiment.capacity import (
     rolling_sharpe,
     sharpe_decay,
 )
+from quant.experiment.cpcv_learn import CPCVPrediction, cpcv_pbo_from_predictions, cpcv_predict
 from quant.experiment.decay_monitor import (
     BookDecayInput,
-    DecayMonitor,
     DecayReport,
     DecaySink,
     DefaultDecayMonitor,
@@ -118,9 +118,9 @@ __all__ = [
     "BookCandidate",
     "BookDecayInput",
     "BookResult",
+    "CPCVPrediction",
     "Candidate",
     "CombinatorialSplit",
-    "DecayMonitor",
     "DecayReport",
     "DecaySink",
     "DefaultDecayMonitor",
@@ -148,6 +148,8 @@ __all__ = [
     "combinatorial_purged_split",
     "confirmed",
     "cpcv_pbo",
+    "cpcv_pbo_from_predictions",
+    "cpcv_predict",
     "decay_gate",
     "decay_notification",
     "deployability_metrics",

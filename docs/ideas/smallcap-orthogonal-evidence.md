@@ -52,7 +52,7 @@
 - 同 universe:[美股小盘 universe](us-smallcap-universe.md)、[小盘低风险簇 combo](smallcap-lowrisk-combo.md)(本页是它喊缺的"正交证据")
 - 概念:[多重检验为什么危险](../concepts/multiple-testing.md)(DSR / 累计 n_trials)、[回测为何说谎](../concepts/why-backtests-lie.md)(beta 打包 = 幸存的四大陷阱之一)
 - 文献:Foster-Olsen-Shevlin (1984) SUE 定义;Bernard-Thomas (1989) 小盘 PEAD 更强;Lakonishok-Lee (2001)、Cohen-Malloy-Pomorski (2012) 内部人数人头 + routine 过滤
-- 收据:`research/smallcap_sue_pead_e2e.py`、`research/smallcap_insider_e2e.py`;可复用信号构件 `quant.alpha.fundamental_events`(seasonal SUE + PIT 面板);ledger `smallcap_sue_pead_*` / `smallcap_insider_netbuy_*`
+- 收据:`research/smallcap_sue_pead_e2e.py`、`research/smallcap_insider_e2e.py`;可复用信号构件 `research/pods/_shared/fundamental_events.py`(seasonal SUE + PIT 面板;2026-08 qs-6yyk.12 从 `quant.alpha` 迁出,REJECT 后无 src 消费者);ledger `smallcap_sue_pead_*` / `smallcap_insider_netbuy_*`
 
 ## 相关页面
 

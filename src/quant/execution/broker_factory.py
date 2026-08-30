@@ -33,6 +33,7 @@ from quant.broker.paper import PaperBroker
 from quant.broker.paper_options import PaperOptionsBroker
 from quant.config import Settings
 from quant.config import settings as _settings
+from quant.core.types import Position
 from quant.execution.router import BrokerRouter
 
 VenueMode = Literal["paper", "sandbox", "live"]
@@ -80,6 +81,7 @@ def resolve_brokers(
     mode: VenueMode | None = None,
     initial_cash: float = 100_000.0,
     slippage_bps: float = 2.0,
+    positions: list[Position] | None = None,
     settings: Settings | None = None,
 ) -> list[BaseBroker]:
     """Resolve ``market`` + ``venue_mode`` into the broker(s) behind a router.
@@ -93,14 +95,35 @@ def resolve_brokers(
     Alpaca paper/live for us.stock). Missing keys or a mode/endpoint mismatch
     raise :class:`LiveBrokerConfigError` — the switch never *silently* connects
     to a real venue.
+
+    ``positions`` (qs-e1nu.8) seeds a **simulated** venue from a caller's persisted
+    snapshot (``TradeDB.load_account``): a paper broker is an in-memory dict that dies
+    with the process, so "what this venue holds" can only come from local state. It is a
+    hard reject for ``sandbox``/``live`` rather than a no-op — there the venue's own
+    positions ARE the truth, seeding it with local state would fabricate exactly the
+    agreement ``boot_reconcile`` exists to test for, and a silently-ignored argument is
+    how that becomes a surprise. Kept here rather than at the call site so venue
+    construction stays single-sourced: the factory is the thing that knows which venues
+    are simulated.
     """
     cfg = settings or _settings()
     m: VenueMode = mode or cfg.venue_mode
 
     if m == "paper":
         if market in _OPTION_MARKETS:
-            return [PaperOptionsBroker(initial_cash=initial_cash, market=market)]
-        return [PaperBroker(initial_cash=initial_cash, slippage_bps=slippage_bps)]
+            return [
+                PaperOptionsBroker(initial_cash=initial_cash, market=market, positions=positions)
+            ]
+        return [
+            PaperBroker(initial_cash=initial_cash, slippage_bps=slippage_bps, positions=positions)
+        ]
+
+    if positions is not None:
+        raise LiveBrokerConfigError(
+            f"venue_mode={m!r}: refusing to seed a real venue with {len(positions)} locally "
+            f"persisted position(s) — a live/sandbox venue's own positions are the truth, and "
+            f"boot_reconcile diffs local state AGAINST them"
+        )
 
     # live real-money path: enforce the qs-lve.6 arming guardrails (explicit live_armed
     # + a recorded sandbox smoke) BEFORE any real broker is constructed. sandbox (venue

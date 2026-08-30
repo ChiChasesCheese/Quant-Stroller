@@ -12,12 +12,17 @@ swept, regime-decomposed. Live fetch (intraday not committed) — needs EODHD_AP
 
 from __future__ import annotations
 
+import sys
 from datetime import UTC, datetime, timedelta
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.intraday import session_legs
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from intraday import session_legs
+
 from quant.backtest.regime import regime_breakdown
 from quant.core.symbols import Symbol
 from quant.data.ingest import load_bars

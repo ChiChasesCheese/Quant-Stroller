@@ -11,7 +11,7 @@ from __future__ import annotations
 
 import pytest
 
-from quant.backtest.costs import ProfileCost
+from quant.backtest.costs import profile_cost
 from quant.core.cost_model import cost_bps, cost_profile
 
 _MEASURED_MINUTE_MARKETS = ("us.stock", "crypto.spot")
@@ -52,7 +52,7 @@ def test_minute_cost_strictly_exceeds_daily_cost(market: str, scenario: str) -> 
 def test_us_stock_minute_central_reflects_the_measured_ushape_multiplier() -> None:
     # The strongest evidence this ticket produced: real 1m EODHD Corwin-Schultz half-spread is
     # measurably wider in the first 30 minutes of the US session than at midday (own measurement,
-    # research/logs/adhoc_measure_ushape.py: SPY 1.63x, AAPL 2.65x). us.stock central applies a
+    # research/probes/adhoc_measure_ushape.py: SPY 1.63x, AAPL 2.65x). us.stock central applies a
     # 2.0x multiplier to the frequency-sensitive legs (spread+impact; fee is schedule-driven and
     # frequency-invariant) — comfortably below the actual 1.93x realized ratio, so this pins the
     # "significantly higher" requirement with real headroom, not a coin-flip margin.
@@ -82,10 +82,8 @@ def test_cost_bps_forwards_cadence() -> None:
 
 
 def test_profile_cost_adapter_defaults_to_daily_and_accepts_minute() -> None:
-    daily = ProfileCost(market="us.stock", scenario="central")
-    minute = ProfileCost(market="us.stock", scenario="central", cadence="minute")
-    assert daily.cadence == "daily"
-    assert minute.cadence == "minute"
+    daily = profile_cost("us.stock", "central")
+    minute = profile_cost("us.stock", "central", cadence="minute")
     assert minute.bps > daily.bps
     assert daily.bps == pytest.approx(cost_profile("us.stock").central.total_bps)
     assert minute.bps == pytest.approx(cost_profile("us.stock", cadence="minute").central.total_bps)

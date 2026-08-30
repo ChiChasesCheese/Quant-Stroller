@@ -1,0 +1,11 @@
+{
+  "idea_id": "63bf0a18c47d",
+  "decision": "reject",
+  "rationale": "通用加密货币交易框架/机器人(策略插件系统),非特定可测 alpha 主张;freqtrade 已是本仓集成工具(见 CLAUDE.md freqtrade exits),非新想法。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-07",
+  "ticket_id": ""
+}

@@ -1,0 +1,37 @@
+{
+  "idea_id": "e2b6834b311a",
+  "source": "github",
+  "title": "jesse-ai/jesse",
+  "url": "https://github.com/jesse-ai/jesse",
+  "summary": "An advanced crypto trading bot written in Python",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-07",
+  "raw": {
+    "full_name": "jesse-ai/jesse",
+    "description": "An advanced crypto trading bot written in Python",
+    "url": "https://github.com/jesse-ai/jesse",
+    "stars": 8299,
+    "pushed_at": "2026-08-06T19:55:33Z",
+    "language": "Python",
+    "topics": [
+      "algo-trading",
+      "algorithmic-trading",
+      "bitcoin",
+      "bot",
+      "crypto",
+      "crypto-bot",
+      "crypto-bot-trading",
+      "cryptocurrency",
+      "framework",
+      "jesse",
+      "python",
+      "quantitative-finance",
+      "quantitative-trading",
+      "trade",
+      "trading",
+      "trading-algorithms",
+      "trading-bot",
+      "trading-strategies"
+    ]
+  }
+}

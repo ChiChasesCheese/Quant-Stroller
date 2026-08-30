@@ -1,0 +1,11 @@
+{
+  "idea_id": "467032288335",
+  "decision": "reject",
+  "rationale": "纯计算方法论文(MSM 波动率贝叶斯滤波器复杂度优化 O(D^k)->O(k^D)),非交易信号本身;仓内无现存 MSM/regime overlay 承接,不构成可测试机制,实现成本高、收益路径不明确",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-25",
+  "ticket_id": ""
+}

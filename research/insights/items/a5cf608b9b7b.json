@@ -1,0 +1,12 @@
+{
+ "date": "2026-08-13",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "SPY daily 5-bar close Z-score mean reversion — REJECT after multi-timeframe multiple-testing correction (Algovibes/wisequant lab, video 7G8HOUttqIw)",
+ "body": "Rigorous negative result worth archiving as a methodology reference (matches this repo's own purged-CV/DSR/PBO discipline). Author tested 4,360 mean-reversion strategy combinations on SPY (33yr, 5 bar resolutions: daily/2d/3d/5d/weekly; 10 families incl. price/return Z-score, Bollinger, RSI, Williams %R, internal bar strength, drawdowns, streaks, gaps, MA distance). Protocol: signals use only completed bars, returns start next open-to-open, fees+slippage+borrow costs included; first 80%% split into 5 chronological walk-forward folds (30-bar purge, 5-bar embargo) selecting one finalist per family/direction/timeframe by median walk-forward Sharpe; final frozen finalists evaluated once on the held-out last 20%% (2019-11-12 to 2026-07-31). Of 4,360 backtests -> 100 pre-holdout champions -> 16 nominally significant at raw p<0.05 -> 0 survive after stationary-bootstrap max-t correction applied across all 5 timeframes jointly. Strongest lead: daily long-only close-price Z-score, 5-bar lookback, 1-std entry threshold (pre-holdout median WF Sharpe ~0.70; holdout net Sharpe ~0.97, CAGR ~13%%, total return ~127%%, raw p~0.3%%) — but its study-wide adjusted p is ~22.7%% against a pre-declared 5%% bar, so it misses despite surviving 4x-cost and 1-bar-delay robustness checks. Author's own conclusion: hypothesis, not discovery; re-optimizing on the same history would not be new evidence.",
+ "source": "https://www.youtube.com/watch?v=7G8HOUttqIw",
+ "origin": "curated",
+ "next_action": "Archive only, low priority for in-house replication: external study already REJECTed this exact strategy family after honest multi-timeframe multiple-testing correction, so re-running it here would very likely reproduce the same REJECT with no new information (no novel data axis, capacity niche, or execution edge). Value is the correction methodology itself (stationary bootstrap max-t applied jointly across timeframes, not per-timeframe) as a sanity reference for our own PBO/DSR gates. If ever revisited anyway: family=spy_close_zscore_5bar_1sd, market=us.stock.SPY, signal=daily close Z-score(lookback=5, entry=1 std, long-only), full cost_profile, would need our own PIT SPY history to independently check.",
+ "module": "",
+ "ticket_id": ""
+}

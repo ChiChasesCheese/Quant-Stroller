@@ -1,0 +1,11 @@
+{
+  "idea_id": "a59b6e5a5607",
+  "decision": "hold",
+  "rationale": "rigorous testable mechanism (LTR ranker + margin-aware sizing + out-of-time check for 0DTE SPXW VRP harvesting) but blocked on missing options-chain data infra (OPRA/CBOE-level vendor) — not a cleanly-scoped missing-data ticket, needs a human call on whether to invest in options data for a <$0.5M propshop",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "scout-triage:daily",
+  "reviewed_at": "2026-08-27",
+  "ticket_id": ""
+}

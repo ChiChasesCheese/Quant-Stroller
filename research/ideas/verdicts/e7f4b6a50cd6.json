@@ -1,0 +1,11 @@
+{
+  "idea_id": "e7f4b6a50cd6",
+  "decision": "reject",
+  "rationale": "银行内部 ALM 原型(BVAR+主题建模+情绪+专有内部文档语料),proof-of-concept 描述而非可复现研究:无公开回测/量化信号披露,数据不可获取,不落地到 alpha/overlay/book 任一栈层。not testable alpha, proprietary data path.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-17",
+  "ticket_id": ""
+}

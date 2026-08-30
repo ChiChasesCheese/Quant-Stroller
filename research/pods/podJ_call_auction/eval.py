@@ -54,7 +54,7 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
+import sys
 from collections.abc import Callable, Iterable, Iterator
 from pathlib import Path
 from typing import Any
@@ -62,7 +62,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.cn_call_auction import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cn_call_auction import (
     SNAPSHOT_COLS,
     annualized_turnover,
     auction_features,
@@ -76,22 +78,22 @@ from quant.alpha.cn_call_auction import (
     to_panel,
     volume_shock,
 )
+
 from quant.alpha.features import cs_zscore
 from quant.backtest.engine import SignalFn
 from quant.backtest.metrics import compute_metrics
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import (
+    cn_axis_available,
+    cn_axis_shards,
+    cn_pit_universe,
+    cn_price_frames,
+    cn_root,
+)
 from quant.data.quality import audit_bars, audit_universe
 from quant.experiment.harness import ExperimentResult, run_experiment
 from quant.experiment.splits import purged_embargo_split
 from quant.model.combine import ic_weight
-
-# ------------------------------------------------------------------ fornax data paths (I run) --
-# split env key literal to dodge the layer-discipline raw-marker (see podA / podF).
-_CN_ENV = "CN_" + "DATASET"
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-PRICE_DIR = CN_DATASET / "daily" / "price"
-INDEX_DIR = CN_DATASET / "index"
-AUCTION_DIR = CN_DATASET / "call_auction"
 
 # ------------------------------------------------------------------------------ pre-registration --
 FAMILY = "cn_call_auction"
@@ -130,15 +132,8 @@ def _base(code: str) -> str:
     return str(code).split(".")[0]
 
 
-def _pit_universe(path: Path) -> pd.DataFrame:
-    comp = pd.read_parquet(path)  # columns: date, code (suffixed)
-    comp["date"] = pd.to_datetime(comp["date"], utc=True)
-    return (
-        comp.assign(member=True)
-        .pivot_table(index="date", columns="code", values="member", fill_value=False)
-        .sort_index()
-        .astype(bool)
-    )
+def _pit_universe(name: str) -> pd.DataFrame:
+    return cn_pit_universe(name)
 
 
 _PRICE_FIELDS = ("open", "close", "factor", "high_limit", "low_limit")
@@ -173,13 +168,7 @@ def _price_panels(frames: dict[str, pd.DataFrame]) -> dict[str, pd.DataFrame]:
 
 
 def _load_fornax_price_frames(codes: Iterable[str]) -> dict[str, pd.DataFrame]:
-    frames: dict[str, pd.DataFrame] = {}
-    for code in codes:
-        fp = PRICE_DIR / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        frames[code] = pd.read_parquet(fp)
-    return frames
+    return cn_price_frames(codes)
 
 
 # ------------------------------------------------------------------------ auction snapshots -------
@@ -250,16 +239,8 @@ def _auction_long(
 
 
 def _fornax_auction_chunks(years: list[int] | None) -> Iterator[pd.DataFrame]:
-    files = sorted(AUCTION_DIR.glob("call_auction_*.parquet"))
-    for fp in files:
-        try:
-            year = int(fp.stem.rsplit("_", 1)[-1])
-        except ValueError:
-            continue
-        if years is not None and year not in years:
-            continue
-        # pyarrow column pruning: never pull the whole 11-year, ~7M-row frame into memory at once.
-        yield pd.read_parquet(fp, columns=list(SNAPSHOT_COLS))
+    # pyarrow column pruning: never pull the whole 11-year, ~7M-row frame into memory at once.
+    return cn_axis_shards("call_auction", columns=SNAPSHOT_COLS, years=years)
 
 
 # ------------------------------------------------------------------------------ signal builders ---
@@ -982,13 +963,12 @@ def main() -> None:
             .astype(bool)
         )
     else:
-        uni_file = INDEX_DIR / f"components_{args.universe}.parquet"
-        if not uni_file.exists() or not AUCTION_DIR.exists():
-            print(f"NO fornax data at {CN_DATASET} — run on fornax. Use --synthetic locally.")
+        member = _pit_universe(args.universe)
+        if member.empty or not cn_axis_available("call_auction"):
+            print(f"NO fornax CN data at {cn_root()} — run on fornax. Use --synthetic locally.")
             return
-        member = _pit_universe(uni_file)
         ever = list(member.columns)
-        print(f"universe {uni_file.name}: {len(ever)} ever-member names")
+        print(f"universe components_{args.universe}.parquet: {len(ever)} ever-member names")
         panels = _price_panels(_load_fornax_price_frames(ever))
         print(f"price panels: {panels['open_adj'].shape}")
         base_to_suffixed = {_base(c): c for c in panels["open_adj"].columns}

@@ -89,6 +89,23 @@ def test_ccxt_submit_preserves_terminal_venue_status(
     assert _ccxt_broker(mock).submit(_order()).status is expected
 
 
+def test_ccxt_submit_routes_the_venue_status_through_the_lifecycle_machine() -> None:
+    """qs-p6sx: pins that ``advance`` is WIRED here, nothing more.
+
+    Production cannot reach this branch — orders arrive at submit() freshly built
+    (PENDING), and the whole range of the ccxt map is reachable from PENDING, so
+    ``advance`` is an identity on every real call. The FILLED precondition below is
+    manufactured; it exists so that removing the ``advance`` call breaks a test instead
+    of silently un-wiring the adapter from the state machine. What ``advance`` itself
+    guarantees is tested over the full status product in tests/broker/test_order_state."""
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o1", "status": "open", "filled": 0.0, "average": None}
+    already_filled = _order()
+    already_filled.status = OrderStatus.FILLED
+
+    assert _ccxt_broker(mock).submit(already_filled).status is OrderStatus.FILLED
+
+
 def test_ccxt_submit_passes_post_only_param() -> None:
     mock = MagicMock()
     mock.create_order.return_value = {"id": "o2", "filled": 0.0, "average": None}
@@ -200,24 +217,34 @@ def test_ccxt_supports_only_crypto() -> None:
     assert not broker.supports(Symbol.parse("us.stock.AAPL"))
 
 
+def recorded_ccxt_open_order_payload() -> dict:
+    """The recorded ``fetch_open_orders`` row, as one shared source of truth.
+
+    A factory, not a module constant: callers mutate/attach it to their own mock, and a
+    shared dict would leak state between tests. Public (no underscore) because
+    ``tests/execution/test_boot_reconcile.py`` replays THIS payload through the
+    boot-reconcile paths (qs-e1nu.1) — the point of the replay is that both suites read
+    one recording, so a hand-copy over there could not silently drift from this one.
+    """
+    return {
+        "id": "o-open",
+        "clientOrderId": "c-open",
+        "symbol": "BTC/USDT",
+        "side": "buy",
+        "type": "limit",
+        "amount": 1.0,
+        "filled": 0.0,
+        "average": None,
+        "price": 99.0,
+        "status": "open",
+    }
+
+
 def test_ccxt_open_orders_maps_fetch_open_orders() -> None:
     """qs-nl2f: cancel_all discovers targets via open_orders() -- must actually ask the
     venue (fetch_open_orders), not inherit BaseBroker's empty default."""
     mock = MagicMock()
-    mock.fetch_open_orders.return_value = [
-        {
-            "id": "o-open",
-            "clientOrderId": "c-open",
-            "symbol": "BTC/USDT",
-            "side": "buy",
-            "type": "limit",
-            "amount": 1.0,
-            "filled": 0.0,
-            "average": None,
-            "price": 99.0,
-            "status": "open",
-        }
-    ]
+    mock.fetch_open_orders.return_value = [recorded_ccxt_open_order_payload()]
     orders = _ccxt_broker(mock).open_orders()
     assert [o.id for o in orders] == ["o-open"]
     assert orders[0].client_id == "c-open"
@@ -323,6 +350,27 @@ def test_alpaca_submit_preserves_terminal_venue_status(
     assert order.status is expected
 
 
+def test_alpaca_submit_routes_the_venue_status_through_the_lifecycle_machine() -> None:
+    """qs-p6sx, mirroring the ccxt case: pins that ``advance`` is wired, nothing more.
+
+    Same caveat — the FILLED precondition is unreachable in production, so this is a
+    wiring test, not evidence of a live defense."""
+    client = MagicMock()
+    client.submit_order.return_value = MagicMock(
+        id="a1", status="new", filled_qty=0.0, filled_avg_price=None
+    )
+    already_filled = Order(
+        client_id="c1",
+        symbol=Symbol.parse("us.stock.AAPL"),
+        side=OrderSide.BUY,
+        type=OrderType.MARKET,
+        qty=3.0,
+        status=OrderStatus.FILLED,
+    )
+
+    assert _alpaca_broker(client).submit(already_filled).status is OrderStatus.FILLED
+
+
 def test_alpaca_positions_reshape_equity_and_crypto() -> None:
     client = MagicMock()
     client.get_all_positions.return_value = [
@@ -347,6 +395,26 @@ def test_alpaca_account_maps_cash_equity_and_positions() -> None:
     assert acct.currency == "USD"
 
 
+def recorded_alpaca_accepted_order_payload() -> MagicMock:
+    """The recorded pre-market ``accepted`` order, as one shared source of truth.
+
+    A factory, not a module constant: a MagicMock records its own calls/attribute writes,
+    so sharing one instance across tests would leak state. Public for the same reason as
+    :func:`recorded_ccxt_open_order_payload` — ``tests/execution/test_boot_reconcile.py``
+    replays THIS recording (qs-e1nu.1).
+    """
+    return MagicMock(
+        id="o-accepted",
+        symbol="SPY",
+        side=MagicMock(value="buy"),
+        qty="1",
+        status="accepted",
+        filled_qty="0",
+        filled_avg_price=None,
+        limit_price="1.0",
+    )
+
+
 def test_alpaca_open_orders_includes_accepted_not_just_new() -> None:
     """Real-account probe (2026-07-27): a limit order submitted pre-market sat at venue
     status ``accepted`` and ``open_orders()`` returned NOTHING — the order was live and
@@ -355,18 +423,7 @@ def test_alpaca_open_orders_includes_accepted_not_just_new() -> None:
     engine DOUBLE-SUBMITS. Alpaca's OPEN query status covers new/accepted/partially_filled;
     the adapter must ask for it rather than inherit the empty default."""
     client = MagicMock()
-    client.get_orders.return_value = [
-        MagicMock(
-            id="o-accepted",
-            symbol="SPY",
-            side=MagicMock(value="buy"),
-            qty="1",
-            status="accepted",
-            filled_qty="0",
-            filled_avg_price=None,
-            limit_price="1.0",
-        )
-    ]
+    client.get_orders.return_value = [recorded_alpaca_accepted_order_payload()]
     broker = _alpaca_broker(client)
     orders = broker.open_orders()
     assert [o.id for o in orders] == ["o-accepted"]

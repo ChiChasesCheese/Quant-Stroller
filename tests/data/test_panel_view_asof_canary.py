@@ -12,7 +12,7 @@ This file pins the four edge cases the design's §3/§1.2 call out, each run aga
 sources sharing one synthetic tick fixture — coarse bars authored directly (no aggregation
 involved at all), coarse bars built by aggregation implementation R
 (``quant.data.tick.aggregate.time_bars``), and by implementation N
-(``quant.data.tick.nautilus_bars.nautilus_time_bars``, qs-l8e2) — so the same as-of judgment is
+(``tests.helpers.nautilus_bars.nautilus_time_bars``, qs-l8e2) — so the same as-of judgment is
 shown to hold whether or not a fine-to-coarse aggregation step sits underneath it (§1.2/§4's
 cadence-invariance claim). Every case's assertion is applied through ONE shared loop over the
 batch call (full history in one ``panel_view`` call) and the incremental call (bars truncated to
@@ -35,8 +35,8 @@ import pytest
 from quant.core.symbols import Symbol
 from quant.data.panel_view import panel_view
 from quant.data.tick.aggregate import time_bars
-from quant.data.tick.nautilus_bars import nautilus_time_bars
 from quant.strategy.contract import DecisionMoment, SessionAnchor
+from tests.helpers.nautilus_bars import nautilus_time_bars
 
 _TZ = ZoneInfo("UTC")
 _DAY = "2024-01-02"

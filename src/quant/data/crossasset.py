@@ -4,6 +4,11 @@
 覆盖:中国期货(continuous + 期限carry + 持仓龙虎)· 中国期权(ATM IV via BS 反推)·
 商品现货 · 全球股票(12 国 npz)· FX · 加密。A股/美股已有 cn_panel / quant.data.raw,不在此。
 
+**读 npz 的那三个(全球股票 / FX / 加密)宇宙是 vendor 的当前在市快照,不是 PIT 名单** ——
+退市 / 下架的名字不在 ``pairs.txt`` 里,幸存者偏差随之进入任何横截面结果。逐个 loader 的
+docstring 写了各自的实测状态(只有 ``stock_data/us`` 量过),另见 ``NpzMatrixSource``
+(qs-5kkj / qs-e1nu.17)。
+
 每个 loader 返回 dict[str, DataFrame],至少含 close;能有的加 volume/oi/carry/iv。
 只读 ``$FORNAX_DATASET``(默认 ``~/dataset``,vendor 只读),不写——**fornax-gated**:本机无数据时
 loader 抛 FileNotFoundError,只在 fornax(或挂了 ``~/dataset`` 的机器)上跑。A股/美股已有
@@ -22,7 +27,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-DS = os.path.expanduser(os.environ.get("FORNAX_DATASET", "~/dataset"))
+from quant.data.cn_ashare import cn_archive_root
 
 __all__ = [
     "cn_futures_continuous",
@@ -37,7 +42,13 @@ __all__ = [
 
 
 def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
-    """通用 npz(coins/tickers x dates 或反)-> (dates x names) close 面板。"""
+    """通用 npz(coins/tickers x dates 或反)-> (dates x names) close 面板。
+
+    三个 npz loader 的公共缝。``names`` 直接来自 ``pairs_file`` —— 也就是 vendor 的**当前在市
+    快照**,不是 PIT 名单;这里保留 NaN 而不前向填充,那是**填充规则,不是覆盖范围**。警示与
+    实测见调用方(:func:`global_equity_panel` / :func:`fx_panel` / :func:`crypto_panel`)与
+    :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(qs-5kkj / qs-e1nu.17)。
+    """
     arr = np.load(path, allow_pickle=True)["data"]
     names = [x.strip() for x in Path(pairs_file).read_text().splitlines() if x.strip()]
     ts = np.load(ts_file, allow_pickle=True)
@@ -79,7 +90,7 @@ def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
     ``IF8888.CCFX``(沪深300,2010-04 起)/ ``IC8888.CCFX``(中证500)/ ``IM8888.CCFX``(中证1000)。
     单位改制断点前的历史置 NaN(见 :func:`_truncate_at_discontinuity`)。本机无数据抛
     ``FileNotFoundError``(fornax-gated)。"""
-    fp = f"{DS}/cn_futures/continuous/{code}.parquet"
+    fp = f"{cn_archive_root()}/cn_futures/continuous/{code}.parquet"
     if not os.path.exists(fp):
         raise FileNotFoundError(f"continuous futures not found (fornax-only): {fp}")
     s = pd.read_parquet(fp, columns=["date", "close"]).set_index("date")["close"]
@@ -95,7 +106,7 @@ def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
 
 def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[str, pd.DataFrame]:
     """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。"""
-    root = f"{DS}/cn_futures/continuous"
+    root = f"{cn_archive_root()}/cn_futures/continuous"
     fronts, vols, ois, idxs = {}, {}, {}, {}
     for f in sorted(glob.glob(f"{root}/*8888*.parquet")):
         prod = os.path.basename(f).split("8888")[0]
@@ -139,7 +150,7 @@ def cn_futures_member_positions(*, since: str | None = None) -> pd.DataFrame:
     ``member_rank`` 是一条**真实数据层**(21.5 年、每年 200 万行),不是某个实验的私有读法。
     """
     frames: list[pd.DataFrame] = []
-    for f in sorted(glob.glob(f"{DS}/cn_futures/member_rank/*.parquet")):
+    for f in sorted(glob.glob(f"{cn_archive_root()}/cn_futures/member_rank/*.parquet")):
         d = pd.read_parquet(f, columns=["day", "underlying_code", "rank_type", "indicator"])
         d = d[d["rank_type"].isin(("持买单量排名", "持卖单量排名"))]
         if d.empty:
@@ -171,18 +182,18 @@ def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str,
     daily = pd.concat(
         [
             pd.read_parquet(f, columns=["code", "date", "close", "exchange_code"])
-            for f in sorted(glob.glob(f"{DS}/cn_options/daily/*.parquet"))
+            for f in sorted(glob.glob(f"{cn_archive_root()}/cn_options/daily/*.parquet"))
         ],
         ignore_index=True,
     )
     greeks = pd.concat(
         [
             pd.read_parquet(f, columns=["code", "date", "delta"])
-            for f in sorted(glob.glob(f"{DS}/cn_options/greeks/*.parquet"))
+            for f in sorted(glob.glob(f"{cn_archive_root()}/cn_options/greeks/*.parquet"))
         ],
         ignore_index=True,
     )
-    info = pd.read_parquet(f"{DS}/cn_options/contract_info.parquet")
+    info = pd.read_parquet(f"{cn_archive_root()}/cn_options/contract_info.parquet")
     cols = set(info.columns)
     kcol = next((c for c in ("strike_price", "exercise_price", "strike") if c in cols), None)
     tcol = next((c for c in ("expire_date", "last_trade_date", "maturity_date") if c in cols), None)
@@ -222,7 +233,7 @@ def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str,
 def commodities_panel() -> dict[str, pd.DataFrame]:
     """多品种商品价(每文件单值序列 value)-> (date x 品种) close。"""
     cols = {}
-    for f in sorted(glob.glob(f"{DS}/commodities/*.parquet")):
+    for f in sorted(glob.glob(f"{cn_archive_root()}/commodities/*.parquet")):
         name = os.path.basename(f).replace(".parquet", "")
         d = pd.read_parquet(f)
         vc = "value" if "value" in d.columns else d.columns[-1]
@@ -234,8 +245,25 @@ def commodities_panel() -> dict[str, pd.DataFrame]:
 
 # ---------------- 全球股票 ----------------
 def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
-    """stock_data/<country> npz -> (date x ticker) close/volume。"""
-    base = f"{DS}/stock_data/{country}"
+    """stock_data/<country> npz -> (date x ticker) close/volume。
+
+    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
+    今日在市 ticker 列表向前回填,退市的名字根本不在矩阵里,幸存者偏差(survivor-biased)极重。
+    2026-08-02 实测 ``stock_data/us``(51 687 ticker x 16 778 日,1962→2026):在有 ≥250 观测的
+    46 657 只里,末次观测年份只有 6 个取值且全部 ≥2021 —— 64 年零退市;ENRN / LEH / WCOM /
+    TWTR / ATVI / SIVB / FRC 一只都不在。11 个非美目录出自同一条 vendor 管线,但**未实测** ——
+    没量过不等于干净。
+
+    :func:`_npz_panel` 保留 NaN 而不前向填充,这很容易被读成「退市的名字在里面」——**填充规则
+    不是覆盖范围**,它不说明哪些 ticker 进了快照。偏差方向是让结果变好看 ⇒ 站在一个**已经为负**
+    的判决背后是安全的(甚至更死),站在一个**为正**的横截面选股判决背后不可采信;对冲腿、机制
+    原型、管道测试可用。
+
+    完整实测与用途边界见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批
+    npz 的另一条路),契约 ``config/data_contracts/global_equity.yaml``(``pit: false``);
+    票 qs-5kkj / qs-e1nu.17。
+    """
+    base = f"{cn_archive_root()}/stock_data/{country}"
     out = {}
     for field, fn in [("close", "adjusted_close.npz"), ("volume", "volume.npz")]:
         p = f"{base}/{fn}"
@@ -246,12 +274,40 @@ def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
 
 # ---------------- FX / 加密 ----------------
 def fx_panel() -> dict[str, pd.DataFrame]:
-    b = f"{DS}/fx_data"
+    """fx_data npz -> (date x pair) close。
+
+    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
+    今日在报价的货币对列表向前回填 —— 与 qs-5kkj 在 ``stock_data/us`` 上实测出幸存者偏差
+    (survivor-biased)的是同一套 npz 构造(pairs.txt + timestamps.npy + 矩阵)。
+
+    但 ``fx_data`` 本身**未实测**,而且货币对宇宙不是股票退市宇宙:货币对是因改制 / 换锚 / 欧元
+    legacy 退役而离场,不是因破产,所以效应的**大小甚至方向都未知**。契约的 ``pit: false`` 记录
+    的是「PIT 这个主张没有证据」,**不是**「偏差已被量化」——别把这里的谨慎当成一次实测引用。
+
+    见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
+    ``config/data_contracts/fx_rates.yaml``;票 qs-5kkj / qs-e1nu.17。
+    """
+    b = f"{cn_archive_root()}/fx_data"
     return {"close": _npz_panel(f"{b}/close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")}
 
 
 def crypto_panel(*, top: int = 150, since: str = "2019-01-01") -> dict[str, pd.DataFrame]:
-    b = f"{DS}/crypto_data"
+    """crypto_data npz -> (date x coin) close,按成交额取 top-N 并剔除数据故障。
+
+    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
+    今日在交易的交易对列表向前回填 —— 与 qs-5kkj 在 ``stock_data/us`` 上实测出幸存者偏差
+    (survivor-biased)的是同一套 npz 构造(pairs.txt + timestamps.npy + 矩阵)。``crypto_data``
+    本身**未实测**;契约的 ``pit: false`` 记录的是「PIT 这个主张没有证据」,不是「偏差已被量化」。
+
+    这里有**两层**不同的收缩,别混:``top`` / ``since`` / 故障过滤是本函数**故意**做的横截面裁剪
+    (可复现、可调参);快照宇宙是**上游 vendor 已经做掉**的裁剪,调什么参数都找不回来。死掉的
+    币和下架的交易对正是快照最会丢的那一群,而加密的下架率很高 ⇒ 任何**正**的横截面结果在换成
+    含下架的宇宙重跑之前都算未证实。
+
+    见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
+    ``config/data_contracts/crypto_prices.yaml``;票 qs-5kkj / qs-e1nu.17。
+    """
+    b = f"{cn_archive_root()}/crypto_data"
     cl = _npz_panel(f"{b}/adjusted_close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")
     vl = _npz_panel(f"{b}/volume.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy").reindex_like(cl)
     cl = cl.loc[cl.index >= since]

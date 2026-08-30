@@ -1,4 +1,0 @@
-archiving 30 symbols x 78 months -> data/funding
-[funding] {'fetched': 2073, 'missing': 267, 'skipped': 0}
-[klines/um] {'fetched': 2051, 'missing': 289, 'skipped': 0}
-[klines/spot] {'fetched': 2072, 'missing': 268, 'skipped': 0}

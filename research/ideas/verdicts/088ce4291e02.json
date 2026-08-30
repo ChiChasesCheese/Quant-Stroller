@@ -1,0 +1,11 @@
+{
+  "idea_id": "088ce4291e02",
+  "decision": "reject",
+  "rationale": "遍历马氏过程拟合优度检验,纯统计方法论文,非可测试 alpha 命题",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

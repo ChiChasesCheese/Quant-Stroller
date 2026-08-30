@@ -1,0 +1,28 @@
+{
+  "idea_id": "4751f99aaa40",
+  "source": "arxiv",
+  "title": "AI Financial Advice: Supply, Demand, and Life Cycle Implications",
+  "url": "http://arxiv.org/abs/2608.01607v1",
+  "summary": "We ask a representative sample to write prompts seeking spending and investing advice from LLMs, then simulate the lifetime effects of following the advice under realistic asset and labor market conditions. Applying this method to GPT-5.2, we find following the advice would move respondents toward life cycle theory: broader participation in diversified equity funds, age-declining equity shares, and larger savings buffers. Recommendations vary systematically by gender, prior AI experience, and financial literacy. For gender, two-thirds of recommended equity-share differences arise from men and women writing different prompts (demand), while one-third arise from gender labels attached to otherwise identical prompts (supply).",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-08",
+  "raw": {
+    "arxiv_id": "2608.01607v1",
+    "title": "AI Financial Advice: Supply, Demand, and Life Cycle Implications",
+    "summary": "We ask a representative sample to write prompts seeking spending and investing advice from LLMs, then simulate the lifetime effects of following the advice under realistic asset and labor market conditions. Applying this method to GPT-5.2, we find following the advice would move respondents toward life cycle theory: broader participation in diversified equity funds, age-declining equity shares, and larger savings buffers. Recommendations vary systematically by gender, prior AI experience, and financial literacy. For gender, two-thirds of recommended equity-share differences arise from men and women writing different prompts (demand), while one-third arise from gender labels attached to otherwise identical prompts (supply).",
+    "authors": [
+      "Taha Choukhmane",
+      "Tim de Silva",
+      "Weidong Lin",
+      "Matthew Akuzawa"
+    ],
+    "categories": [
+      "econ.GN",
+      "q-fin.GN",
+      "q-fin.PM"
+    ],
+    "published": "2026-08-03T02:32:18Z",
+    "updated": "2026-08-03T02:32:18Z",
+    "url": "http://arxiv.org/abs/2608.01607v1"
+  }
+}

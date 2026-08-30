@@ -31,7 +31,7 @@ def _fake_bars() -> pd.DataFrame:
 
 
 def test_ingest_intraday_routes_to_intraday_source_and_store(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    with patch("quant.cli.load_bars", return_value=_fake_bars()) as lb:
+    with patch("quant.data.commands.load_bars", return_value=_fake_bars()) as lb:
         result = CliRunner().invoke(
             cli,
             ["ingest", "-s", "crypto.spot.BTC/USDT", "-t", "1m", "--start", "2024-06-25"],
@@ -46,7 +46,10 @@ def test_ingest_intraday_routes_to_intraday_source_and_store(tmp_path) -> None: 
 
 def test_ingest_daily_does_not_route_intraday() -> None:
     # daily keeps the existing path (do_ingest), not load_bars-intraday
-    with patch("quant.cli.load_bars") as lb, patch("quant.data.ingest.ingest") as do_ingest:
+    with (
+        patch("quant.data.commands.load_bars") as lb,
+        patch("quant.data.ingest.ingest") as do_ingest,
+    ):
         do_ingest.return_value = _fake_bars()
         CliRunner().invoke(
             cli, ["ingest", "-s", "us.stock.AAPL", "-t", "1d", "--start", "2024-01-01"]

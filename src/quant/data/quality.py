@@ -132,6 +132,9 @@ def audit_bars(
     max_flat_run: int = 5,
     max_abs_logret: float = 0.5,
     max_abs_overnight_bias: float = 0.005,
+    warn_bounce_autocorr: float = -0.05,
+    fail_bounce_autocorr: float = -0.10,
+    max_weekend_share: float = 0.05,
     source: str | None = None,
     exchange: str | None = None,
     weight_bearing: bool = False,
@@ -162,6 +165,16 @@ def audit_bars(
     checks.append(_check_ohlc(df))
     checks.append(_check_constant(df))
     checks.append(_check_staleness(df, max_flat_run))
+    checks.append(
+        _check_quote_bounce(
+            df,
+            warn_autocorr=warn_bounce_autocorr,
+            fail_autocorr=fail_bounce_autocorr,
+            max_weekend_share=max_weekend_share,
+            weight_bearing=weight_bearing,
+            daily=timeframe in ("1d", "1day", "d"),
+        )
+    )
     checks.append(_check_outliers(df, max_abs_logret))
     checks.append(_check_basis_consistency(df, max_abs_overnight_bias))
     checks.append(_check_freshness_and_regimes(df, span_years))
@@ -371,6 +384,93 @@ def _check_staleness(df: pd.DataFrame, max_run: int) -> Check:
     return Check("staleness", Severity.OK, "no long flat runs / excess zero-volume", detail)
 
 
+def _check_quote_bounce(
+    df: pd.DataFrame,
+    *,
+    warn_autocorr: float,
+    fail_autocorr: float,
+    max_weekend_share: float,
+    weight_bearing: bool,
+    daily: bool,
+) -> Check:
+    """Flag price series whose returns mean-revert — where reversal alpha may be phantom.
+
+    ``_check_staleness`` catches a price that *stops moving*. This catches the opposite: a
+    price that alternates. When prints bounce between bid and offer, or when a quotient of
+    two stale legs is published as a "pair", successive returns are mechanically negatively
+    correlated, and a reversal model earns a spectacular backtest by fading a bounce nobody
+    can capture — the spread it would pay is the very thing generating the signal. Every
+    statistical gate we own passes those series (PSR 1.00, PBO 0.00): the signal really is
+    in the data, it just isn't in the market.
+
+    **This check WARNs; it does not FAIL, and the reason is a genuine limit.** A single price
+    series cannot distinguish "the market mean-reverts" from "the data is noisy" — both
+    produce negative lag-1 autocorrelation and inflated variance, with the same functional
+    form. Measured here: EODHD's ``EURUSD`` daily reads **-0.14**, and bars we cut ourselves
+    from the same period's quote ticks read **+0.005** — a pure defect. And ``SPY`` daily
+    reads **-0.1355** over 8 years, which is not a defect at all but the documented post-2000
+    US index reversal regime. Identical statistic, opposite meanings. An earlier revision of
+    this check FAILed on that number and would have blocked the most liquid instrument in the
+    world; the threshold was not the problem, the inference was.
+
+    So what this check does is name the ambiguity and say what resolves it: **a second,
+    independent source, or the measured spread at the horizon traded.** Both are now
+    available (``quant.data.tick.histdata`` and ``quote_bars``' ``spread_bps_median``), and
+    the FX adjudication that motivated this check was decided by exactly that comparison, not
+    by any single-series statistic.
+
+    The one unambiguous tell does FAIL when weight bearing: a 24x5 instrument printing on a
+    weekend. A Sunday "close" for spot FX is a fill or a synthesis, not a quote — EODHD's
+    ``EURUSD`` carries 23% weekend rows. That is a fact about the calendar, not an inference
+    about the market."""
+    close = df["close"].astype(float)
+    if len(close) < 60 or float(close.std(ddof=0)) == 0.0:
+        return Check("quote_bounce", Severity.OK, "too few bars to assess", {"n": len(close)})
+    ret = close.pct_change()
+    ac = float(ret.autocorr(1)) if ret.notna().sum() > 50 else float("nan")
+    detail: dict[str, Any] = {"lag1_autocorr": round(ac, 4) if ac == ac else None}
+
+    if daily:
+        dow = pd.to_datetime(df["ts"]).dt.dayofweek
+        weekend = float((dow >= 5).mean())
+        detail["weekend_row_share"] = round(weekend, 4)
+        # Weekday-only autocorrelation isolates whether weekend prints ARE the artifact.
+        if weekend > 0.0:
+            wd = close[(dow < 5).to_numpy()].pct_change()
+            if wd.notna().sum() > 50:
+                detail["lag1_autocorr_weekday"] = round(float(wd.autocorr(1)), 4)
+
+    # A weekend print on a 24x5 instrument is not an inference — it is a calendar fact.
+    if daily and detail.get("weekend_row_share", 0.0) > max_weekend_share:
+        return Check(
+            "quote_bounce",
+            Severity.FAIL if weight_bearing else Severity.WARN,
+            f"{detail['weekend_row_share']:.0%} of rows land on a weekend — filled or "
+            "synthesized prints, not quotes",
+            detail,
+        )
+    if ac == ac and ac <= fail_autocorr:
+        return Check(
+            "quote_bounce",
+            Severity.WARN,
+            f"lag-1 return autocorrelation {ac:.3f} — strong mean reversion. This statistic "
+            "CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads "
+            "-0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before "
+            "trading a reversal here, reconcile against a second source or against the "
+            "measured spread at the horizon traded",
+            detail,
+        )
+    if ac == ac and ac <= warn_autocorr:
+        return Check(
+            "quote_bounce",
+            Severity.WARN,
+            f"lag-1 return autocorrelation {ac:.3f} — mild mean reversion; cost the reversal "
+            "leg at the measured spread before believing it",
+            detail,
+        )
+    return Check("quote_bounce", Severity.OK, "no bid-ask bounce signature", detail)
+
+
 def _check_outliers(df: pd.DataFrame, max_abs: float) -> Check:
     logret = np.log(df["close"].to_numpy()[1:] / df["close"].to_numpy()[:-1])
     mask = np.abs(logret) > max_abs
@@ -450,7 +550,7 @@ def _check_ccxt_exchange_verified(
 ) -> Check | None:
     """qs-ip49: ccxt wraps 150+ exchanges with no universal candle-timestamp convention (ccxt's
     own issue tracker, #2206/#3034 — some stamp candle OPEN, others CLOSE). qs-3jxz verified
-    exactly one by live probe (okx — ``research/logs/qs-3jxz_okx_ts_probe.py``) and left every
+    exactly one by live probe (okx — ``research/probes/qs-3jxz_okx_ts_probe.py``) and left every
     other exchange unshifted/unverified rather than guess; this is the "audit_bars-level reject
     for non-whitelisted ccxt exchanges" that PR (#599) flagged as a recommended follow-up once
     a source-identity channel existed. The whitelist is

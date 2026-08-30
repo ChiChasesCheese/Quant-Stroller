@@ -1,0 +1,11 @@
+{
+  "idea_id": "f35008a41bfd",
+  "decision": "reject",
+  "rationale": "rough Hawkes-Heston模型的微观结构极限定理推导,纯数学构造无实证交易信号,不产出可测alpha或数据需求",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-11",
+  "ticket_id": ""
+}

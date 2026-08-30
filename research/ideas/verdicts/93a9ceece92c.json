@@ -1,0 +1,11 @@
+{
+  "idea_id": "93a9ceece92c",
+  "decision": "hold",
+  "rationale": "Measures the turning rate of S&P 500 cross-sectional correlation structure (mean squared sine of principal angles between subdominant eigenspaces of consecutive 12-month correlation matrices); couples to the aggregate variance risk premium (t=5.40) and leads realized-vol regime shifts by 2-3 quarters (simulated-null p<0.03), independent of implied-correlation level measures. Testable mechanism, new data axis (equity cross-sectional co-movement structure) orthogonal to the already-multiply-PASSed macro_overlay/vrp_timing direction (cf. accepted a64df387362f: same-direction new variant, not saturated). Data path: PIT US equity panel (ohlcv_panels/SP500Universe) for rolling correlation matrices + existing VIX series for VRP coupling — raw materials present, rolling eigenspace/principal-angle computation is new infra. Caveat: authors pre-register 'no timing alpha' as a boundary (compensates pace of revision as a risk premium, not directional return prediction) — must be framed/tested as a vol-regime/de-risking overlay conditioning signal, not sold as standalone alpha. 本属 accept p2/module=strategy-research。**落地阻塞**:本 cron session 的 bd 工作区不可写(无 .beads 数据库/dolt 初始化),md 兜底通道已退役(BeadsUnavailableError),故以 hold 留痕。需要 bd 工作区就绪的 session 读取本 verdict 并转为真实 accept 工单(p2, module=strategy-research)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-21",
+  "ticket_id": ""
+}

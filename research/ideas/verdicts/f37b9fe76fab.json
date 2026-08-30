@@ -1,0 +1,11 @@
+{
+  "idea_id": "f37b9fe76fab",
+  "decision": "reject",
+  "rationale": "东证 Nikkei NEEDS tick 数据解析工具(tse_tick);需付费 NEEDS 订阅,仓内 config/markets 无 jp.stock market 配置,无可获取数据路径;tool not testable alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-25",
+  "ticket_id": ""
+}

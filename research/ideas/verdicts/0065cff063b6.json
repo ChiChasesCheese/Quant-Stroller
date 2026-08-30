@@ -1,0 +1,11 @@
+{
+  "idea_id": "0065cff063b6",
+  "decision": "reject",
+  "rationale": "MINGLE: ADMM joint factor-graph diversification framework, not a predictive alpha signal; no new data axis (uses only price co-movement/exposures). Overlaps already-closed portfolio-robustness module (qs-s9g mean-CVaR, qs-4m3 Michaud). Diversification benefit is scale-dependent (large-N universes); poor fit for <$0.5M book with 3-5 sleeves. Heavy ADMM implementation lift for marginal value at this book size.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-10",
+  "ticket_id": ""
+}

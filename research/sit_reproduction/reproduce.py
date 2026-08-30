@@ -19,6 +19,12 @@ Usage (local or fornax; needs the ``ml`` extra for torch):
 
 The official dataset (survivor-biased large-cap closes, 1999-2024 — see README
 caveat) is auto-downloaded to ``research/data_cache/sit_full_dataset.csv``.
+
+``sit/`` is a plain sibling package (no ``quant.sit`` — this whole tree moved out of
+``src/`` in qs-6yyk.13, research code is untested-by-design). Smoke check that the
+package still imports cleanly (torch-free layers only) after touching it:
+
+    cd research/sit_reproduction && uv run python -c "import sit; print(sit.__all__)"
 """
 
 from __future__ import annotations
@@ -31,15 +37,14 @@ from typing import Any
 
 import numpy as np
 import pandas as pd
-
-from quant.sit.backtest import (
+from sit.backtest import (
     collect_return_table,
     collect_weight_table,
     run_paper_backtest,
 )
-from quant.sit.dataset import paper_splits
-from quant.sit.model import SITConfig
-from quant.sit.train import TrainConfig, predict_weights, train_sit
+from sit.dataset import paper_splits
+from sit.model import SITConfig
+from sit.train import TrainConfig, predict_weights, train_sit
 
 REPO = Path(__file__).resolve().parents[2]
 DATA_CACHE = REPO / "research" / "data_cache" / "sit_full_dataset.csv"
@@ -139,8 +144,9 @@ def load_official_prices(pool: int, csv_path: Path | None = None) -> pd.DataFram
 
 def load_market_prices(market: str, start: str, end: str, pool: int) -> pd.DataFrame:
     """Close panel from the repo's data plane (fornax raw); densest ``pool`` names kept."""
+    from sit.dataset import prices_from_panels
+
     from quant.data.panel import ohlcv_panels
-    from quant.sit.dataset import prices_from_panels
 
     panels = ohlcv_panels(market, start=start, end=end)
     prices = prices_from_panels(panels, min_coverage=1.0)

@@ -1,0 +1,26 @@
+{
+  "idea_id": "4af84979bd9e",
+  "source": "github",
+  "title": "vgreg/MeatPy",
+  "url": "https://github.com/vgreg/MeatPy",
+  "summary": "MeatPy: Python library for reconstructing and analyzing limit order books from NASDAQ ITCH tick data.",
+  "bucket": "execution",
+  "harvested_at": "2026-08-25",
+  "raw": {
+    "full_name": "vgreg/MeatPy",
+    "description": "MeatPy: Python library for reconstructing and analyzing limit order books from NASDAQ ITCH tick data.",
+    "url": "https://github.com/vgreg/MeatPy",
+    "stars": 36,
+    "pushed_at": "2026-08-18T09:41:13Z",
+    "language": "Python",
+    "topics": [
+      "finance",
+      "financial-markets",
+      "high-frequency-trading",
+      "itch",
+      "limit-order-book",
+      "nasdaq-itch",
+      "order-book"
+    ]
+  }
+}

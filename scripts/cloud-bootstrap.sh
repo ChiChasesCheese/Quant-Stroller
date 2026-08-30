@@ -42,6 +42,6 @@ fi
 # backtest engines (backtest + nautilus), web console (web), app/dashboard
 # (app), and strict docs build (docs). Heavy/C-lib opt-ins (ta/alphas/ml/
 # video/qlib/llm/cloud) stay out — sync them on demand per CLAUDE.md.
-uv sync --extra dev --extra backtest --extra app --extra nautilus --extra web --extra docs
+uv sync --extra dev --extra backtest --extra scheduler --extra nautilus --extra web --extra docs
 
 echo "[cloud-bootstrap] ✅ .venv ready — $(.venv/bin/python --version 2>&1)"

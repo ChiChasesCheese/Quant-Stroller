@@ -1,18 +1,18 @@
-"""Bridge the strategy worlds to the cross-sectional gated chokepoint.
+"""Bridge the single-asset strategy world to the cross-sectional gated chokepoint.
 
-The repo expresses a trading idea two ways outside the chokepoint: a single-asset
-``Strategy.signals(bars) -> Signal`` (entry/exit events) and a multi-asset
-``PortfolioStrategy.target_weights(close) -> panel`` (a date x asset weight book). Neither
-reaches the robustness gates on its own — only ``run_experiment(signal_fn, bundle, ...)``
-does (purged/embargo OOS + the four gates, then the NautilusEngine e2e gate). Each strategy
-interface therefore needs an adapter into a ``SignalFn``.
+A single-asset ``Strategy.signals(bars) -> Signal`` (entry/exit events) does not reach the
+robustness gates on its own — only ``run_experiment(signal_fn, bundle, ...)`` does
+(purged/embargo OOS + the four gates, then the NautilusEngine e2e gate). ``strategy_signal_fn``
+compiles a ``Strategy`` into a one-column ``SignalFn`` adapter into that chokepoint.
 
-``strategy_signal_fn`` compiles a single-asset ``Strategy`` into a one-column ``SignalFn``;
-``portfolio_signal_fn`` compiles a multi-asset ``PortfolioStrategy`` into the whole-book one.
-The crucial property is **causality preservation**: each wrapped ``signal_fn`` recomputes the
+The crucial property is **causality preservation**: the wrapped ``signal_fn`` recomputes the
 strategy on the (possibly future-truncated) bars passed in *each call*, so a causal strategy
-(e.g. ``bb_reversion``) passes the truncation-invariance gate and a leaky one trips it — the
-strategy's own (non-)causality propagates faithfully into the gated panel.
+passes the truncation-invariance gate and a leaky one trips it — the strategy's own
+(non-)causality propagates faithfully into the gated panel.
+
+The multi-asset ``PortfolioStrategy.target_weights(close) -> panel`` bridge
+(``portfolio_signal_fn``) moved to ``research/strategies/adapter.py`` with the rest of the
+``PortfolioStrategy`` zoo (qs-6yyk.14) — it had no production consumer left in ``src``.
 """
 
 from __future__ import annotations
@@ -22,7 +22,6 @@ import pandas as pd
 
 from quant.core.research import SignalFn
 from quant.strategy.base import Signal, Strategy
-from quant.strategy.portfolio_base import PortfolioStrategy
 
 
 def _held(entries: pd.Series, exits: pd.Series, value: float) -> pd.Series:
@@ -73,25 +72,5 @@ def strategy_signal_fn(strategy: Strategy, bars: pd.DataFrame, *, code: str) -> 
         pos = position_from_signal(strategy.signals(truncated))
         pos.index = pd.Index(truncated["ts"].to_numpy())
         return pos.to_frame(name=code).reindex(index).fillna(0.0)
-
-    return signal_fn
-
-
-def portfolio_signal_fn(strategy: PortfolioStrategy) -> SignalFn:
-    """Compile a multi-asset ``PortfolioStrategy`` into the cross-sectional ``SignalFn``.
-
-    A ``PortfolioStrategy`` already emits a (date x asset) target-weight panel from a close
-    panel, so the bridge is direct: recompute ``target_weights`` on the bundle's close each
-    call. Because the truncation-invariance gate calls the returned ``signal_fn`` with a
-    future-truncated bundle, a causal strategy (backward-looking ``rolling`` / ``ewm`` /
-    positive-window ``pct_change`` only) yields identical weights on shared dates and passes
-    the gate; a look-ahead one trips it. The panel is reindexed to ``bundle["close"]`` so it
-    aligns with whatever (full or truncated) window the harness passes.
-    """
-
-    def signal_fn(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
-        close = bundle["close"]
-        weights = strategy.target_weights(close)
-        return weights.reindex(index=close.index, columns=close.columns)
 
     return signal_fn

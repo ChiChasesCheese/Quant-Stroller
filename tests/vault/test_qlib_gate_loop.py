@@ -18,7 +18,7 @@ import yaml
 
 from quant import vault
 from quant.experiment.ledger import load_ledger
-from quant.experiment.qlib_gate_loop import (
+from scripts.qlib_gate_loop_lib import (
     SYNTHETIC_RECIPE_NAME,
     GateLoopResult,
     plan_vault_gates,
@@ -166,7 +166,7 @@ def test_no_bypass_kwargs(tmp_path: Path) -> None:
     """Cron loop must not expose a skip-gates / force-verdict escape hatch."""
     import inspect
 
-    from quant.experiment import qlib_gate_loop as mod
+    from scripts import qlib_gate_loop_lib as mod
 
     sig = inspect.signature(mod.run_qlib_gate_loop)
     banned = {"skip_gates", "bypass_gates", "force_verdict", "verdict"}

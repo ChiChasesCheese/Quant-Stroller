@@ -112,7 +112,7 @@ _Avoid_: 把跨模态写成第二套 miner API;在 OHLCV-only proposer 上假装
 数据无关的 runner(`run_alpha`/`run_queue`):解析声明数据 → 过闸 → 记账。幂等(内容哈希)。
 `n_jobs>1` 多进程并行(joblib loky);并行 verdict/Sharpe 与串行逐位一致。Zoo 源
 (`zoo_alphas` / `extra["library"]`)经同一队列,不另起 API。编排入口
-`quant.scheduler.flows.alpha_queue.alpha_queue_flow`(Prefect)。
+`quant.experiment.alpha_queue.run_queue`(qs-6yyk.5 起不再有 1:1 Prefect flow 包装)。
 _Avoid_: 手写串行 `run_experiment` 循环跑 zoo;另起 Celery/RQ
 
 ### 工作流(backlog)
@@ -292,7 +292,11 @@ _Avoid_: "全中性化然后抓 alpha"(没有真选股 edge 的 book,中性化�
 dry-run↔live 的唯一开关是「router 后面挂哪个 broker」(ADR-0008),由 `broker_factory`
 按此模式解析;`sandbox`/`live` 缺 key 或 endpoint 与模式矛盾即**硬拒**(`LiveBrokerConfigError`),
 绝不静默连真实券商。与 `trade_mode`(多空模式闸)是两码事,勿混。
-_Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层
+生产 book 例程(`daily._run_book_path` → `_book_venue`)从 qs-e1nu.8 起真的读这个开关:
+`paper` 种回 qs-1kr 快照并用具名豁免;`sandbox`/`live` **不种**快照(venue 自己的持仓才是真相)、
+无豁免、必须真 clearance 且必须有 `trade_db_path`。
+_Avoid_: 复用 `trade_mode` 指执行模式;默认静默连真实券商;把 `venue_mode` 塞进策略层;
+在 `src/` 里直写 `PaperBroker(...)` 当生产 venue——那等于把这个开关从那条路径上摘掉
 
 **execution cadence(执行节奏)**:
 日频横截面再平衡走 **reconcile-tick**(`LiveEngine`);分钟/秒/tick 走 Nautilus **`TradingNode`**。
@@ -341,8 +345,21 @@ _Avoid_: 把「配了 key + venue_mode=live」当作可以下真单
 
 **boot-reconcile(开机对账)**:
 live 引擎重启后发第一单**之前**,拉 venue 真实持仓+挂单与本地 TradeDB diff(孤儿挂单/缺失挂单/
-持仓不符);漂移则 halt,需操作者显式 override 才继续。
+持仓不符);漂移则 halt,需操作者显式 override 才继续。签名收 `BrokerRouter`——本地账本跨所有
+venue,逐 broker 对账会把别的 venue 的在途单误判成 missing。
 _Avoid_: 在本地与 venue 状态分歧上继续交易(重启翻倍仓位/和手工干预对打)
+
+**BootClearance(开机放行凭证)**:
+boot-reconcile 的**类型化产物**:只能由 `require_aligned_boot()` 铸造,`LiveEngine` 把它设成
+无默认值的必填字段——「没对过账的引擎」因此不是一条要靠评审抓的规矩,而是一个**构造不出来的状态**。
+唯一的合法旁路是具名豁免 `BootClearance.for_simulated_venue(reason)`(进程内 PaperBroker,没有会漂移的
+外部 venue),它必须写下理由且 `reconciled is False`。
+**读它只能用 `require_reconciled(clearance, router)`**(qs-e1nu.8):`reconciled` 单独看不够——
+一枚**货真价实**的凭证仍可能是**错的那一枚**(对的是别的 venue / 几小时前对的 / 被 `replace`
+改写过)。凭证因此绑 router 的**对象身份**(不是名字指纹:两个 `PaperBroker` 的类名与 `name`
+完全相同)、带 per-mint token(改写即失效)、有新鲜度上限(默认 24h)。
+_Avoid_: 把它做成 `Optional`/bool flag——那会让「未对账」重新变成安静的默认值;
+在真 venue 前面写 `assert clearance.reconciled`——那三种「真的但是错的」它一个都拦不住
 
 **RiskManager vs ProtectionManager**:
 两个正交的风控层。**RiskManager** = 逐单 pre-trade 闸(kill-switch/reduce-only/fat-finger/敞口上限/
@@ -388,3 +405,13 @@ docstring 引用本条,不重复论证):
 _Avoid_: 为了避环而改用 `Any`(丢类型检查);把两个协议字段集强行合并成一个「万能 Protocol」
 (各消费方只该声明自己真正读的字段);当作可以脱离"哪条边被 import-linter 禁止"这个具体理由
 凭空使用的通用花活
+
+**模块角色(module role)与能力型模块(tool)**:
+描述一个 `quant.*` 模块「谁在用它」的分类词汇,登记在模块地图
+(`docs/architecture/module-map.md`,生成物,CI 新鲜度闸):**entry**(CLI/web/hook 入口)、
+**wired**(有包外 src 消费方)、**kernel**(core/config/probes 基座)、**tool**(零跨包
+importer,但有测试或职责说明的**能力**——agent 临场 `import` 取结果、不留档,是本仓的
+一等用法)、test-only、private。**tool 不是死代码**:删除/迁出命名空间必须证明
+RETIRED / OUTDATED / DUPLICATE 三类之一(ADR-0013),「零静态 importer」不构成理由。
+_Avoid_: 把「没人 import」说成「没人用」;用 vulture/importer 计数直接开删除票;
+把工具箱模块迁进 `research/`(那等于移出 agent 的可达命名空间)。

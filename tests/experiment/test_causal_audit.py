@@ -3,7 +3,7 @@ from __future__ import annotations
 import numpy as np
 import pandas as pd
 
-from quant.experiment.causal_audit import CausalAuditResult, audit_causality
+from research.causal_audit import CausalAuditResult, audit_causality
 
 
 def _panel(n: int = 60, cols: int = 3, seed: int = 0) -> pd.DataFrame:

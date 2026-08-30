@@ -52,6 +52,95 @@
 
 详细叙事:`research/rejected/top_attention_flow_overlay.md`;里程碑:`research/top_detection_milestone.md`;数字在 `research/ledger/top_*.parquet`。
 
+## 诚实重判(2026-08-09,qs-hbo7)
+
+上面那句"全部 REJECT"是对的,但**账本上写的不是这个**。2026-07 那轮的行早于 overlay 纪律
+(`arm=` 维度、qs-armc)落地,于是有两类行在记分板上冒充成果,这轮按纪律重跑把它们逐条摊开。
+
+### 一、账上唯二的"PASS",是笨基线自己
+
+`top_funding_saturation`(加密资金费)旧账里唯二的 PASS 是 `base_ma200`(Sharpe 0.102)和
+`base_voltarget`(0.189)—— 这两行**不是候选策略**,是"跌破 MA200 就减仓""按波动率目标缩仓"
+这两个又笨又便宜的对照,它们过闸只因为裸腿自己只有 0.087。真正的候选臂(资金费状态)是 REJECT。
+
+零基础解释:体检报告上写的是**对照组的成绩**,却挂在候选药名下。`arm="control"` 就是给每行
+标明"这是候选还是对照",标了之后对照永远不会当作家族成果上榜。重跑后这两行连 REJECT 都是
+(累计试验次数把闸门抬高了),而候选臂 0.024 对最好的对照 0.197 —— **beats_control=False**。
+
+### 二、评测台自己的两行 PASS,是开了天眼的上界
+
+`top_overlay_rig` 的 `derisk_0.5`(0.886)/ `derisk_1`(1.010)曾是整个逃顶家族账上**最高的两个
+PASS**。它们是 ORACLE:预先知道 2008/2020/2022 三个压力窗在哪、提前站开 —— 脚本 docstring 自己
+就写着"look-ahead by construction,永远不是结果",但当时被写进了主账本。现在 oracle 走隔离账本
+(`data/scratch_lookahead_ledger`)且家族名带 `_LOOKAHEAD`,主账里 `top_overlay_rig` 只保留它
+诚实拥有的东西:裸腿 + 三条笨基线,全部 `arm="control"`,全部 REJECT。
+
+### 三、逐族判决(全样本,arm/benchmark 齐备)
+
+| 族 | 数据 | 最好候选臂 | 最好对照臂 | beats_control | 判决 |
+|---|---|---|---|---|---|
+| `top_overlay_rig` | PIT S&P500 面板 | 无(评测台没有候选) | naked 0.610 | n/a | 4 行全 REJECT |
+| `top_issuance_supply` | EDGAR 103,423 条(1994q1→2026q3) | derisk_0.5 0.560 | guard_nearhigh 0.621 | **False** | 7 行全 REJECT |
+| `top_news_elasticity` | EODHD 情绪 501 只(2015→2026) | derisk_0.5 0.563 | naked 0.610 | **False** | 7 行全 REJECT |
+| `top_funding_saturation` | Binance 资金费 16 币(2020→) | derisk_0.5 0.024 | base_voltarget 0.197 | **False** | 6 行全 REJECT |
+| `top_search_saturation` | 无快照 | — | — | — | **DATA-BLOCKED** |
+
+发行供给这条尤其干净:候选臂在被评分的两个压力窗里(covid_2020 −14.4%、hike_2022 −9.8%)与裸腿
+**一字不差**,ΔMaxDD = −0.0% —— 状态在这两个窗口根本没开过,overlay 只是白付了换手成本。这就是
+死亡证明,不需要再解释。
+
+### 四、数据分诊的一个更正
+
+原以为新闻弹性死于 EODHD key 失效,**不成立**:fornax 的 `data_lake/raw/eodhd/sentiments/US`
+里躺着 501 只、2015-01→2026-07 的情绪归档,拉回本地就能跑,和 key 死不死无关。**归档过的数据
+不随 key 一起死** —— 这是以后判"能不能复跑"时该先查的地方。
+
+真正不可复跑的只有搜索饱和:本地和 fornax 都**一个快照都没有**。而且这不是运气问题:Trends 每次
+拉取都重新归一化,历史永远无法回填,只能前向采集。今天给它记任何一行都是在编造证据,所以它
+一行也没有。
+
+### 五、闸门只紧不松
+
+重跑没有下调任何一族声明的 `n_trials`(下调声明的试验次数是唯一会放松闸门的改法);harness 又把
+该方向的全部历史计费上去,`top_overlay_rig` 的累计试验因此从旧行的 5–10 涨到 30–45
+(`n_trials_effective`)。同时新行补齐了 `market` / `periods_per_year` / OOS 跨度 —— 旧的美股行
+这三样全空,按本仓自己的 `unreviewable_passes` 口径属于"判决无法被复现"。**新旧 Sharpe 差约 0.10
+的那部分,恕不解释:旧行没记够元数据,归因不出来。** 能确定的只有方向 —— 旧行按 5.0bps 学术默认
+收费(market 为空,`resolve_fee_bps` 拿不到市场就回落),新行按实测 us.stock central 2.8bps,
+成本是**变便宜**的,所以差额不可能由成本解释。
+
+### 六、还没关掉的一个洞(需人工裁决)
+
+重跑没能修好记分板。`quant scoreboard` **今天**读出来仍是:
+
+```
+  stack      market                 family   sharpe verdict  cum_trials  control_sharpe  beats_control
+overlay                    top_overlay_rig 1.010494    PASS          45        0.610494           True
+overlay    cn.stock        top_cn_issuance 0.493812    PASS          36             NaN           <NA>
+overlay crypto.spot top_funding_saturation 0.024265  REJECT          32        0.196602          False
+overlay    us.stock    top_news_elasticity 0.563289  REJECT          39        0.610494          False
+overlay    us.stock    top_issuance_supply 0.559676  REJECT          39        0.620630          False
+```
+
+这条 1.010 就是那个 oracle。记分板按 `arm` 挑家族头条,而两行陈旧行的 `arm` 是空的 —— 空值按
+既有规则回填成 `strategy`,于是**开天眼的上界至今仍以"逃顶家族最好成绩"的身份挂在榜首**。
+
+注意 `top_overlay_rig` 那行的 `market` 单元格是**空的** —— 这不是排版,正是同一件事的另一面:
+榜首那行就是那条陈旧行,它连自己跑在哪个市场都没记。`top_cn_issuance` 的 `control_sharpe` 读成
+`NaN` 同理(它的对照臂没标 `arm`,查不出来)。
+
+它无法自愈:自愈靠"同一个 exp_id 重跑覆盖",而没有任何诚实的行该叫
+`top_overlay_rig_derisk_0.5` / `_derisk_1` 这两个名字。出路是退役(删行)或改标,两者都是**账本
+所有者的裁决,不是跑实验的人能替他做的** —— 本轮不动它,只把它写在这里,免得下一个人以为已经修好了。
+
+所以这一轮的准确说法是:**四条旧 PASS 全部被证伪,但其中两条 oracle 行的清理尚未发生** ——
+它们此刻仍活在主账与记分板上。投影侧的修法(记分板对 `arm` 空的历史行按"未申报"降级)已立票
+**qs-e1nu.23**;主账那两行本身的去留仍是 owner 决策,不在那张票范围内。
+
+范围外的相邻族 `top_cn_issuance` 是同一种病:唯二 PASS(`base_voltarget` 0.447 /
+`guard_nearhigh` 0.494)也都是对照臂,`arm` 为空,`control_sharpe` 因此读不出来(NaN),
+需要同法重跑(同样归入 qs-e1nu.23)。
+
 ## 延伸
 
 - 供给轴的横截面表达 → [净增发因子](net-share-issuance.md)

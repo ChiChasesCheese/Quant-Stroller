@@ -1,0 +1,775 @@
+==============
+$ quant --help
+==============
+Usage: quant [OPTIONS] COMMAND [ARGS]...
+
+Options:
+  --log-level TEXT  [default: INFO]
+  --help            Show this message and exit.
+
+Commands:
+  allweather            全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+  backtest              Run an execution-realistic backtest on stored bars (NautilusEngine).
+  book                  Run a Citadel-style pod book on the local us.stock baseline cache (no...
+  check-ledger-charges  FAIL if a scratch/pod ledger holds searches the canonical history has...
+  data-contracts        The data catalog: every dataset's declared contract...
+  data-health           Store-wide data health: audit_bars + schema/scale drift over the...
+  eodhd-health          Audit the EODHD raw archive's _state (manifest/done/failures) vs its...
+  experiment            Run a 12-1 cross-sectional momentum signal through the experiment...
+  factor-report         The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no...
+  ingest                Fetch and persist historical bars.
+  insights              按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
+  jungle-autoloop       Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
+  kill                  Kill switch: cancel every open order (and, with --flatten, close every...
+  macro                 List the macro-series catalog and the committed local coverage of each.
+  macro-ingest          Cache-first fetch of one macro series (EODHD primary, Yahoo fallback)...
+  macroflow             Global liquidity / fund-flow monitor (spec 2026-08-23).
+  openbb                OpenBB ODP facade — probe / discovery (never the warehouse SoT).
+  replay-decisions      Replay a registered book's decision sequence; diff it against a...
+  research-loop         研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+  scoreboard            Print the honest research scoreboard: best Sharpe per family, what gate...
+  scout                 Fetch real-time strategy ideas (arXiv q-fin + GitHub activity).
+  scout-harvest         抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
+  scout-post            Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
+  scout-video           Video-content scout: listings / search / transcripts / catalog harvest.
+  shadow-diff           Divergence-rate REPORT between a shadow-recorded decision sequence and...
+  show                  Show the last N bars for a symbol from DuckDB.
+  symbols               List symbols known to DuckDB.
+  triage-apply          记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
+  triage-queue          派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
+  triage-reconcile      把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
+  triage-run            定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
+  video-insights        视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+  warehouse-report      动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控 + 交叉验证。
+
+=========================
+$ quant allweather --help
+=========================
+Usage: quant allweather [OPTIONS]
+
+  全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+
+  Pools every store-resident factor of the chosen markets into one shrinkage-timed book (Lehnherr-
+  Mehta-Nagel 2025), prints the OOS evidence (gross/net Sharpe vs static / equal-weight / un-
+  shrunk), the λ stability diagnosis (an ex-ante do-not-deploy signal), and the deployable next-
+  period target book (gross = 1).
+
+Options:
+  --store TEXT         FactorReturnStore root (default: market_data/factors)
+  --markets TEXT       Comma-separated market shorthands (us/cn/fx/crypto) to pool. crypto history
+                       starts 2018 and truncates the pooled complete-row panel — add it deliberately
+                       with a smaller --min-train.  [default: us,cn,fx]
+  --min-train INTEGER  Min training months (pooled multi-market panels are history-bound; raise it
+                       for single-market runs with deep history)  [default: 96]
+  --exclude TEXT       Comma-separated factor ids to drop BEFORE the complete-row filter (a short-
+                       history factor would otherwise truncate the pooled panel)
+  --json               Emit machine-readable JSON
+  --help               Show this message and exit.
+
+=======================
+$ quant backtest --help
+=======================
+Usage: quant backtest [OPTIONS]
+
+  Run an execution-realistic backtest on stored bars (NautilusEngine).
+
+Options:
+  -s, --symbol TEXT       [required]
+  -t, --timeframe TEXT    [default: 1d]
+  --strategy TEXT         [default: sma_crossover]
+  --fast INTEGER          [default: 20]
+  --slow INTEGER          [default: 50]
+  --cash FLOAT            [default: 100000.0]
+  --commission-bps FLOAT  Override per-fill commission (bps of notional); default uses the venue-
+                          native fee.
+  --help                  Show this message and exit.
+
+===================
+$ quant book --help
+===================
+Usage: quant book [OPTIONS]
+
+  Run a Citadel-style pod book on the local us.stock baseline cache (no network).
+
+  Builds three causal sleeves (low-vol / momentum / reversal) from the us.stock close panel, market-
+  neutralizes each (``beta_hedge`` vs the equal-weight market), allocates them into a book (two-tier
+  risk + dynamic + de-correlated + concentration-capped capital), and gates the combined book
+  (deflated-Sharpe + diversification). Prints the verdict and each gate.
+
+Options:
+  --window INTEGER    Trailing window for allocation  [default: 252]
+  --max-weight FLOAT  Per-pod capital concentration cap  [default: 0.5]
+  --ledger TEXT       Optional ledger root to record the book's verdict
+  --help              Show this message and exit.
+
+===================================
+$ quant check-ledger-charges --help
+===================================
+Usage: quant check-ledger-charges [OPTIONS]
+
+  FAIL if a scratch/pod ledger holds searches the canonical history has never seen.
+
+  ``promote_scratch`` is deliberately explicit — a sandbox sweep's rows never become shared history
+  by accident. The hole is that FORGETTING it is silent: pod H's 45 searches lived only in a pod-
+  local ledger, so the next run on that family read ``prior=0`` and got a normal-looking PASS
+  standing on a bar that was too low. Over-charging is loud; under-charging is not. This turns the
+  omission into a red build (qs-rl86).
+
+  Scope caveat, stated because it decides where this is worth running: it can only see ledgers on
+  the machine it runs on. Pods execute on fornax, so that is where it earns its keep — in cloud CI
+  it sees only what is committed.
+
+Options:
+  --root TEXT  Scratch/pod ledger dir to scan (repeatable). Default: every */ledger under research/.
+  --pods TEXT  Pod directory to audit for verdicts the ledger cannot account for.  [default:
+               research/pods]
+  --help       Show this message and exit.
+
+=============================
+$ quant data-contracts --help
+=============================
+Usage: quant data-contracts [OPTIONS]
+
+  The data catalog: every dataset's declared contract (schema/coverage/PIT/freshness).
+
+  This is the one artifact to read to know each dataset's preassumptions. Pure declaration — no data
+  access. Reality-vs-contract health is a separate scan (``scripts/data_contract_scan.py`` on
+  fornax). See docs/deep/data-governance.md.
+
+Options:
+  --id TEXT  show one contract's full detail
+  --json     emit the catalog as JSON (agent-readable)
+  --help     Show this message and exit.
+
+==========================
+$ quant data-health --help
+==========================
+Usage: quant data-health [OPTIONS]
+
+  Store-wide data health: audit_bars + schema/scale drift over the baseline cache.
+
+  Prints one line per symbol (verdict + first failing check) and exits 1 if any symbol FAILs. Reads
+  only what the store holds locally — no network.
+
+Options:
+  -s, --symbol TEXT     filter, repeatable; full form (us.stock.AAPL) or bare code (AAPL)
+  --root TEXT           bar-store root (default: the local baseline cache)
+  -t, --timeframe TEXT  [default: 1d]
+  --help                Show this message and exit.
+
+===========================
+$ quant eodhd-health --help
+===========================
+Usage: quant eodhd-health [OPTIONS]
+
+  Audit the EODHD raw archive's _state (manifest/done/failures) vs its contracts.
+
+  The cron half of the data lake: per-axis freshness vs each contract's SLA, recorded fetch
+  failures, missing / zero-byte / corrupt manifested files, and done↔manifest divergence — then
+  cheap, idempotent repairs. Safe off-fornax (degrades if no _state). Exits 1 on any CRITICAL
+  problem. Complements the offline ``data-contracts`` catalog and the ``data_contract_scan.py``
+  reality-vs-contract sample.
+
+Options:
+  --root TEXT      the EODHD archive root (the same --root the archiver writes to)  [required]
+  --source TEXT    contract source to audit  [default: eodhd]
+  --apply-repairs  apply the cheap safe repairs (delete empty/corrupt parquet + clear checkpoints)
+  --deep           also open a sample of parquet files per zone to catch non-empty corruption
+  --json           emit the report as JSON
+  --help           Show this message and exit.
+
+=========================
+$ quant experiment --help
+=========================
+Usage: quant experiment [OPTIONS]
+
+  Run a 12-1 cross-sectional momentum signal through the experiment chokepoint.
+
+  Loads the us.stock baseline from the local vendor cache (no network), builds a causal long-only
+  top-fraction momentum book, runs it through ``run_experiment`` (gates + purged/embargo OOS), and
+  prints the freqtrade-style report.
+
+Options:
+  --lookback INTEGER  Momentum formation window (bars)  [default: 252]
+  --holding INTEGER   Holding period (bars); sets embargo  [default: 21]
+  --top-frac FLOAT    Long the top fraction by momentum  [default: 0.25]
+  --help              Show this message and exit.
+
+============================
+$ quant factor-report --help
+============================
+Usage: quant factor-report [OPTIONS]
+
+  The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no network).
+
+  Builds style/sector exposures + a factor risk model, factor-neutralizes a 12-1 momentum L/S book,
+  and reports: PnL attribution (factor vs specific), deployability (capacity / turnover / decay),
+  and whether a transient factor is hiding in the residuals. With ``--ensemble``, additionally
+  blends momentum+reversal into one book (F2, causal min-variance) and prints the constrained
+  optimizer's factor/dollar-neutral target weights.
+
+Options:
+  --lookback INTEGER          Momentum formation window (bars)  [default: 252]
+  --fit [ols|gls]             Risk-model fit  [default: ols]
+  --ensemble / --no-ensemble  Also blend momentum+reversal (F2) and print the optimizer's neutral
+                              target book  [default: no-ensemble]
+  --help                      Show this message and exit.
+
+=====================
+$ quant ingest --help
+=====================
+Usage: quant ingest [OPTIONS]
+
+  Fetch and persist historical bars.
+
+Options:
+  -s, --symbol TEXT     e.g. us.stock.AAPL or crypto.spot.BTC/USDT  [required]
+  --start TEXT          YYYY-MM-DD  [required]
+  --end TEXT            YYYY-MM-DD (default: now)
+  -t, --timeframe TEXT  [default: 1d]
+  --exchange TEXT       Crypto exchange override (e.g. kraken, okx, coinbase)
+  --help                Show this message and exit.
+
+=======================
+$ quant insights --help
+=======================
+Usage: quant insights [OPTIONS]
+
+  按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
+
+  live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/ 公式空间存档档)->
+  research/insights/items/<insight_id>.json;web 因子台「Scout 洞见」页 直接读同一目录。curated 洞见用
+  quant.scout.insights.post_insight 写同一存储。
+
+  云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()` 对此优雅降级(GitHub 那路空)。要在云里也拿到 GitHub 洞见:用 MCP 的
+  search_repositories(GitHub App 令牌,不走代理)全站搜索,把返回 JSON 落盘,再 `--github-json 该文件` 喂进来——arXiv 仍走
+  live,digest 不关心 repos 从哪来。
+
+Options:
+  --date TEXT             归档日期 YYYY-MM-DD(默认今天 UTC)
+  --arxiv-max INTEGER     [default: 30]
+  --github-limit INTEGER  [default: 20]
+  --github-json FILE      改从此 JSON 读 GitHub repos(而非直连 api.github.com);云会话用 MCP search_repositories
+                          全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点
+  --root PATH             洞见根目录(默认 research/insights)
+  --help                  Show this message and exit.
+
+==============================
+$ quant jungle-autoloop --help
+==============================
+Usage: quant jungle-autoloop [OPTIONS]
+
+  Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
+
+  不绕过闸门;n_trials = 本轮 campaign 规模。``--dry-run`` 只规划不落账。 ``--n-jobs`` 是 ``run_queue`` 的执行档位(loky
+  进程),不改判决路径——本环把整轮候选压在 同一个 family 下,但 run_queue 的账本计费段(family_history 读账+DSR 闸+落账)永远串行、
+  按队列序在主进程执行,与 --n-jobs 无关,所以并行不会少计累计 DSR(qs-u201 根修)。 Related: qs-1xb (zoo Prefect) / qs-g6c (RD-
+  Agent) — 不在本命令范围。
+
+Options:
+  --market TEXT         [default: us.stock]
+  --batch-size INTEGER  [default: 3]
+  --seed INTEGER        [default: 0]
+  --dry-run             Plan propose+mutate waves without calling run_queue / writing ledger
+  --ledger-root PATH    Ledger root (default research/ledger/jungle_autoloop)
+  --n-jobs INTEGER      loky processes for run_queue (1 = serial). Safe even though the autoloop
+                        stamps ONE family on the whole campaign: run_queue runs the ledger
+                        charge/write serially, in queue order, in the main process regardless of
+                        --n-jobs (qs-u201)  [default: 1]
+  --json                Emit JSON (for agent / cron)
+  --help                Show this message and exit.
+
+===================
+$ quant kill --help
+===================
+Usage: quant kill [OPTIONS]
+
+  Kill switch: cancel every open order (and, with --flatten, close every position) on every
+  configured broker — an entry point independent of Prefect/daily_flow/ LiveEngine, so a jammed
+  scheduler process cannot make this command unable to run (qs-nl2f, closing qs-p8js Q1/Q2).
+
+  Scope and honest limits:
+  - This is a python-level loop over BrokerRouter.cancel_all()/flatten_all() —
+    best-effort PER BROKER, not an atomic cross-venue transaction: one broker
+    erroring never stops the sweep on the others, and every per-order failure is
+    reported, never silently swallowed.
+  - NOT a true out-of-band channel: it shares the same network/API keys a stuck
+    scheduler would also be using. Its value is process independence, not network
+    independence — a real network partition or revoked key needs an exchange-side
+    manual runbook, not another in-process "second connection" (that was evaluated
+    and deliberately rejected — see qs-p8js's notes).
+  - The Nautilus TradingNode/IBKR shell (execution/ib_node.py) is a SEPARATE
+    process/message-bus and is never reachable from here — always reported below
+    as an uncovered venue rather than silently treated as swept.
+  - --flatten's closing MARKET orders bypass RiskManager.check / LiveEngine
+    entirely and submit straight to each broker: exit paths stay open through
+    REDUCING and HALTED alike (qs-cyre / PR #591) — a kill switch must never be
+    blocked by the very gates it exists to escape.
+
+Options:
+  --flatten             Also close every position (reduce-only MARKET orders) after canceling open
+                        orders. Default is cancel-only.
+  --yes                 Required together with --flatten: explicit confirmation for a real position
+                        close.
+  --json                Emit a machine-readable JSON report
+  --trade-db-path FILE  Journal --flatten's closing orders to this TradeDB sqlite file under
+                        book='kill' (qs-offm), so a kill-triggered fill shows up in the same audit
+                        trail as a book's normal orders instead of only in this command's own log.
+                        Optional; cancel-only mode ignores it (cancel creates no new order to
+                        journal).
+  --help                Show this message and exit.
+
+====================
+$ quant macro --help
+====================
+Usage: quant macro [OPTIONS]
+
+  List the macro-series catalog and the committed local coverage of each.
+
+Options:
+  --root TEXT  Macro CSV store root. A RELATIVE path is anchored at the REPO ROOT, not at the
+               current directory (qs-e1nu.31); pass an absolute path to read a store outside the
+               repo.  [default: market_data/macro]
+  --help       Show this message and exit.
+
+===========================
+$ quant macro-ingest --help
+===========================
+Usage: quant macro-ingest [OPTIONS]
+
+  Cache-first fetch of one macro series (EODHD primary, Yahoo fallback) into the store.
+
+Options:
+  -s, --symbol TEXT  canonical series id, e.g. UST10Y  [required]
+  --start TEXT       YYYY-MM-DD  [required]
+  --end TEXT         YYYY-MM-DD (default: now)
+  --root TEXT        Macro CSV store root. A RELATIVE path is anchored at the REPO ROOT, not at the
+                     current directory (qs-e1nu.31), and this command WRITES — so `--root scratch`
+                     seeds <repo>/scratch, which is not gitignored. Pass an absolute path to stage
+                     outside the repo.  [default: market_data/macro]
+  --help             Show this message and exit.
+
+========================
+$ quant macroflow --help
+========================
+Usage: quant macroflow [OPTIONS] COMMAND [ARGS]...
+
+  Global liquidity / fund-flow monitor (spec 2026-08-23).
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  refresh  Pull new observations for the macroflow series into market_data/macro (idempotent).
+  report   Render research/macroflow/report.md from a run's metrics.json.
+  train    Rolling yearly OOS over all (model, target) pairs; writes artifacts/<run_id>/.
+
+================================
+$ quant macroflow refresh --help
+================================
+Usage: quant macroflow refresh [OPTIONS]
+
+  Pull new observations for the macroflow series into market_data/macro (idempotent).
+
+Options:
+  --start TEXT  [default: 1999-01-01]
+  --only TEXT   Comma-separated canonical ids (default: whole axis)
+  --help        Show this message and exit.
+
+===============================
+$ quant macroflow report --help
+===============================
+Usage: quant macroflow report [OPTIONS]
+
+  Render research/macroflow/report.md from a run's metrics.json.
+
+Options:
+  --artifacts TEXT  [default: artifacts/macroflow]
+  --run-id TEXT     Default: artifacts/latest.json pointer
+  --out TEXT        [default: research/macroflow/report.md]
+  --help            Show this message and exit.
+
+==============================
+$ quant macroflow train --help
+==============================
+Usage: quant macroflow train [OPTIONS]
+
+  Rolling yearly OOS over all (model, target) pairs; writes artifacts/<run_id>/.
+
+Options:
+  --models TEXT              [default: ridge,lightgbm,mlp]
+  --targets TEXT             Comma-separated targets (default: all)
+  --horizon INTEGER          [default: 21]
+  --min-train-years INTEGER  [default: 8]
+  --protocol [cpcv|yearly]   cpcv = combinatorial purged CV (paths + PBO); yearly = legacy single-
+                             path blocks  [default: cpcv]
+  --device TEXT              cpu | cuda:0 (mlp only)  [default: cpu]
+  --artifacts TEXT           [default: artifacts/macroflow]
+  --run-id TEXT
+  --publish / --no-publish   Also copy metrics.json to research/macroflow/latest.json (the
+                             committed, web-served snapshot)  [default: publish]
+  --help                     Show this message and exit.
+
+=====================
+$ quant openbb --help
+=====================
+Usage: quant openbb [OPTIONS] COMMAND [ARGS]...
+
+  OpenBB ODP facade — probe / discovery (never the warehouse SoT).
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  probe  Print OpenBB provider coverage (modality discovery).
+
+===========================
+$ quant openbb probe --help
+===========================
+Usage: quant openbb probe [OPTIONS]
+
+  Print OpenBB provider coverage (modality discovery). Offline with --snapshot.
+
+Options:
+  --snapshot FILE  offline JSON snapshot of providers (no OpenBB install / network)
+  --help           Show this message and exit.
+
+===============================
+$ quant replay-decisions --help
+===============================
+Usage: quant replay-decisions [OPTIONS]
+
+  Replay a registered book's decision sequence; diff it against a golden/file (qs-x8s7).
+
+  This is the evidence tool the qs-jao4 / qs-wnok / qs-df69 execution-layer refactors are gated on:
+  same BookSpec, same panel -> the decision sequence (timestamp, target weights) must match bit-for-
+  bit. Returns are never compared -- two wrong executions can average to the same P&L, they cannot
+  both replay to the same decisions by accident. Exits non-zero and prints the first divergence on
+  any mismatch.
+
+Options:
+  --book TEXT          a name in quant.papertrack.books.BOOK_REGISTRY  [required]
+  --against TEXT       compare against "golden" (research/golden/decisions/<book>.jsonl, same panel
+                       window gen_golden_decisions.py used) or a path to a previously-written
+                       decision-sequence jsonl file (built from your own --start/--end -- the
+                       fingerprint check rejects a mismatch)
+  --out PATH           write the replayed sequence here
+  --start TEXT         YYYY-MM-DD (default: full local baseline history); ignored with --against
+                       golden
+  --end TEXT           YYYY-MM-DD (default: now); ignored with --against golden
+  --weight-atol FLOAT  [default: 0.0]
+  --help               Show this message and exit.
+
+============================
+$ quant research-loop --help
+============================
+Usage: quant research-loop [OPTIONS] COMMAND [ARGS]...
+
+  研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+
+  漏斗:harvest → triage → propose → gate → promote → patrol。 判决仍只走 ``run_experiment`` / ledger /
+  ``promote``;本命令只编排与持久化。
+
+Options:
+  --help  Show this message and exit.
+
+Commands:
+  approve  HITL: approve current phase and advance.
+  replay   Replay append-only phase history from the checkpoint.
+  status   Show durable research-loop phase + status.
+  tick     Run current phase once (CLI wrap or park at HITL).
+
+====================================
+$ quant research-loop approve --help
+====================================
+Usage: quant research-loop approve [OPTIONS]
+
+  HITL: approve current phase and advance.
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --note TEXT        HITL note (why approved / what ran externally)
+  --help             Show this message and exit.
+
+===================================
+$ quant research-loop replay --help
+===================================
+Usage: quant research-loop replay [OPTIONS]
+
+  Replay append-only phase history from the checkpoint.
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --json             Emit history JSON
+  --help             Show this message and exit.
+
+===================================
+$ quant research-loop status --help
+===================================
+Usage: quant research-loop status [OPTIONS]
+
+  Show durable research-loop phase + status.
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --json             Emit checkpoint JSON
+  --help             Show this message and exit.
+
+=================================
+$ quant research-loop tick --help
+=================================
+Usage: quant research-loop tick [OPTIONS]
+
+  Run current phase once (CLI wrap or park at HITL).
+
+Options:
+  --checkpoint PATH  [default: research/ops/research_loop.json]
+  --help             Show this message and exit.
+
+=========================
+$ quant scoreboard --help
+=========================
+Usage: quant scoreboard [OPTIONS]
+
+  Print the honest research scoreboard: best Sharpe per family, what gate blocked it, and how few of
+  all the families tried cleared every gate (the multiple-testing reality).
+
+Options:
+  --ledger TEXT  Ledger root dir  [default: research/ledger]
+  --help         Show this message and exit.
+
+====================
+$ quant scout --help
+====================
+Usage: quant scout [OPTIONS]
+
+  Fetch real-time strategy ideas (arXiv q-fin + GitHub activity).
+
+  Hits export.arxiv.org / api.github.com live — allowlist those hosts if the environment is network-
+  restricted. Use --json to parse programmatically.
+
+Options:
+  --source [all|arxiv|github]
+  --arxiv-max INTEGER          Max arXiv preprints  [default: 30]
+  --github-limit INTEGER       Max GitHub repos  [default: 20]
+  --github-query TEXT          Override GitHub search query
+  --json                       Emit JSON (for agent consumption)
+  --help                       Show this message and exit.
+
+============================
+$ quant scout-harvest --help
+============================
+Usage: quant scout-harvest [OPTIONS]
+
+  抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
+
+  管线第一步(ADR-0005):把 arXiv/GitHub 原始想法 content-hash 去重后落 research/ideas/raw/<idea_id>.json。同一篇论文重抓 =
+  同 id = 跳过。下一步用 `quant triage-queue` 取未复审想法交给(定时)agent 复审、`quant triage-apply` 落判决。
+
+Options:
+  --date TEXT             harvest 日期 YYYY-MM-DD(默认今天 UTC)
+  --arxiv-max INTEGER     [default: 30]
+  --github-limit INTEGER  [default: 20]
+  --github-json FILE      改从此 JSON 读 GitHub repos(云会话绕过被代理挡死的全局搜索,同 insights)
+  --include-video         同时采视频目录新条目进 raw idea 事件日志
+  --video-limit INTEGER   --include-video 时每频道最多拉多少条  [default: 20]
+  --root PATH             想法漏斗根目录(默认 research/ideas)
+  --help                  Show this message and exit.
+
+=========================
+$ quant scout-post --help
+=========================
+Usage: quant scout-post [OPTIONS] URL
+
+  Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
+
+  小红书走移动端 UA 的 SSR 抓取(xhslink.com 短链或完整笔记 URL,需保留 xsec_token 参数);X 走 api.fxtwitter.com 公开 JSON(长文
+  article 只能拿到 链接)。网络受限沙箱需 allowlist 对应主机。
+
+Options:
+  --json             Emit JSON (for agent consumption)
+  --images-dir TEXT  下载帖子图片到该目录(图文笔记关键信息常只在图里,落盘后由 agent 视觉读图)
+  --help             Show this message and exit.
+
+==========================
+$ quant scout-video --help
+==========================
+Usage: quant scout-video [OPTIONS]
+
+  Video-content scout: listings / search / transcripts / catalog harvest.
+
+  Needs the [video] extra (`uv sync --extra video`). Metadata-only via yt-dlp (never downloads
+  media); transcripts via a two-channel chain (API → yt-dlp json3) that survives cloud-IP
+  throttling. The catalog (research/video_scout/data/catalog.csv + transcripts/) is the point-query
+  table over everything harvested; --harvest checkpoints per video and resumes from where a block
+  stopped it.
+
+Options:
+  --channel TEXT           Channel handle (@QuantPy) or URL — list its videos
+  --query TEXT             YouTube search query (ytsearch)
+  --transcript TEXT        Fetch one video's transcript text
+  --limit INTEGER          Max videos to list  [default: 30]
+  --sync TEXT              Upsert --channel listing into the catalog under this channel key
+  --harvest TEXT           Batch-fetch pending transcripts for this channel key ('all' = every
+                           channel)
+  --harvest-limit INTEGER  Max transcripts per harvest batch  [default: 25]
+  --sleep FLOAT            Seconds between transcript fetches  [default: 4.0]
+  --status                 Show catalog harvest progress per channel
+  --json                   Emit JSON (for agent consumption)
+  --help                   Show this message and exit.
+
+==========================
+$ quant shadow-diff --help
+==========================
+Usage: quant shadow-diff [OPTIONS]
+
+  Divergence-rate REPORT between a shadow-recorded decision sequence and an offline replay of the
+  same book/window (qs-x7u0, the design spec's §4B).
+
+  ``--shadow`` is a jsonl written by :class:`~quant.experiment.replay_decisions.DecisionRecorder`
+  (see ``quant.papertrack.shadow.build_shadow_node``'s docstring for the manual runbook that
+  produces one). ``--replay`` is a jsonl produced by ``quant replay-decisions --out`` covering
+  (nominally) the same book and session.
+
+  Unlike ``replay-decisions``, this command NEVER exits non-zero on a divergence and prints no
+  "DIVERGED" verdict: a shadow run only proves consistency on the timepoints it happens to share
+  with the replay (see the design spec's §5 "necessary, not sufficient" framing, and
+  ``diff_shadow_replay``'s own docstring for the two concrete reasons the moment sets routinely
+  differ even when nothing is wrong). The report is for a human to read, not a gate to pass.
+
+Options:
+  --shadow PATH        [required]
+  --replay PATH        [required]
+  --weight-atol FLOAT  see quant.experiment.replay_decisions.diff_shadow_replay's docstring for why
+                       this default is non-zero, unlike replay-decisions' own --weight-atol
+                       [default: 1e-09]
+  --help               Show this message and exit.
+
+===================
+$ quant show --help
+===================
+Usage: quant show [OPTIONS]
+
+  Show the last N bars for a symbol from DuckDB.
+
+Options:
+  -s, --symbol TEXT     [required]
+  -t, --timeframe TEXT  [default: 1d]
+  -n, --limit INTEGER   [default: 10]
+  --help                Show this message and exit.
+
+======================
+$ quant symbols --help
+======================
+Usage: quant symbols [OPTIONS]
+
+  List symbols known to DuckDB.
+
+Options:
+  --help  Show this message and exit.
+
+===========================
+$ quant triage-apply --help
+===========================
+Usage: quant triage-apply [OPTIONS]
+
+  记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
+
+  幂等:同一 idea 只判一次,重跑返回原 ticket id、不重复建票。
+
+Options:
+  --idea-id TEXT                  raw 事件日志里的 idea_id  [required]
+  --decision [accept|reject|hold]
+                                  复审判决:accept→建 bd 票;reject/hold→只留判决归档  [required]
+  --priority INTEGER              accept 必填:0-4(0 最高)
+  --module TEXT                   accept 必填:backlog 模块
+  --title TEXT                    accept 的 ticket 标题
+  --rationale TEXT                判决理由(reject 也留痕:看过、说不、为什么)
+  --reviewer TEXT                 [default: agent]
+  --root PATH                     想法漏斗根目录
+  --help                          Show this message and exit.
+
+===========================
+$ quant triage-queue --help
+===========================
+Usage: quant triage-queue [OPTIONS]
+
+  派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
+
+  (定时)agent 读这个队列,逐条按 rubric 判决,再调 `quant triage-apply` 落判决。
+
+Options:
+  --json       Emit JSON(默认,给 agent 消费)
+  --root PATH  想法漏斗根目录
+  --help       Show this message and exit.
+
+===============================
+$ quant triage-reconcile --help
+===============================
+Usage: quant triage-reconcile [OPTIONS]
+
+  把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
+
+  不改写 write-once verdict;映射记录写到 research/ideas/reconcile/<idea_id>.json。
+
+Options:
+  --root PATH  想法漏斗根目录
+  --json       Emit JSON mapping records
+  --help       Show this message and exit.
+
+=========================
+$ quant triage-run --help
+=========================
+Usage: quant triage-run [OPTIONS]
+
+  定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
+
+  cron 友好;`BEADS_ACTOR` 可覆盖默认 ``scout-triage:<reviewer>``。
+
+Options:
+  --root PATH      想法漏斗根目录
+  --reviewer TEXT  写入 verdict.reviewer;bd actor=scout-triage:<reviewer>  [default: rubric]
+  --limit INTEGER  本轮最多处理条数(默认全队列)
+  --json           Emit JSON batch result
+  --help           Show this message and exit.
+
+=============================
+$ quant video-insights --help
+=============================
+Usage: quant video-insights [OPTIONS]
+
+  视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+
+  等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video, 落
+  research/insights/items/<insight_id>.json,web「Scout 洞见」页同页展示)。需要 [video] extra(`uv sync --extra
+  video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏 与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
+
+Options:
+  --date TEXT           归档日期 YYYY-MM-DD(默认今天 UTC)
+  --channel TEXT        只采这些频道(可重复);'key=@handle' 或裸 @handle/URL。缺省=目录里所有已知频道
+  --limit INTEGER       每频道最多拉多少条(默认全量)
+  --insights-root PATH  洞见根目录(默认 research/insights)
+  --catalog-root PATH   视频目录根(默认 research/video_scout/data)
+  --json                Emit JSON (for agent consumption)
+  --help                Show this message and exit.
+
+===============================
+$ quant warehouse-report --help
+===============================
+Usage: quant warehouse-report [OPTIONS]
+
+  动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控 + 交叉验证。
+
+  从 config/data_contracts/*.yaml(声明)+ 一份 fornax 库存快照(JSON)对账生成。 离 fornax 也能跑 —— 省略 --inventory
+  即得「只有声明」的降级视图。重跑即刷新。
+
+Options:
+  --inventory TEXT         fornax inventory JSON (dump: scripts/eodhd_archive.py --inventory). Omit
+                           off-host for the declared-only view.
+  --out TEXT               write the mkdocs page here (default: docs/deep/data-warehouse.md; '-' =
+                           stdout)
+  --json-out TEXT          also write the machine JSON here
+  --asof TEXT              YYYY-MM-DD as-of (default: inventory snapshot / today)
+  --cross-validation TEXT  JSON list of domain reconcile reports (quant.data.reconcile) → 交叉验证
+                           section
+  --help                   Show this message and exit.

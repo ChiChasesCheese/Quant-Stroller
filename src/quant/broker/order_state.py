@@ -75,3 +75,41 @@ def transition(current: OrderStatus, new: OrderStatus) -> OrderStatus:
     if new not in allowed:
         raise IllegalOrderTransitionError(f"illegal transition {current.value} → {new.value}")
     return new
+
+
+def _reachable(start: OrderStatus) -> frozenset[OrderStatus]:
+    """Every status the lifecycle can still legally arrive at from *start*."""
+    seen: set[OrderStatus] = set()
+    frontier: list[OrderStatus] = [start]
+    while frontier:
+        for nxt in _ALLOWED.get(frontier.pop(), frozenset()):
+            if nxt not in seen:
+                seen.add(nxt)
+                frontier.append(nxt)
+    return frozenset(seen)
+
+
+def advance(current: OrderStatus, reported: OrderStatus) -> OrderStatus:
+    """Clamp a venue-REPORTED status onto the lifecycle graph: advance, or stay put.
+
+    Venue adapters do not get a clean single-hop stream. A synchronous submit response
+    describes the order *after* the venue already collapsed ``submitted → open → filled``
+    into one message, and a reconnect replays old messages after newer ones. So this is
+    not :func:`transition` wrapped in ``try``/``except``:
+
+    * anything REACHABLE from ``current`` is accepted — the intermediate hops really
+      happened, we just never saw them (``PENDING → OPEN`` is the common case: we sent
+      the message and the venue acked in one round trip);
+    * anything else is a regression or a stale replay, and is IGNORED — ``current``
+      comes back unchanged rather than raising, because a venue message we cannot
+      explain must not take the process down mid-submit.
+
+    Legality of each individual hop still comes from :func:`transition`; this only
+    decides what to do when the state machine says no. A repeat of the current status
+    is a no-op by construction (a status is not reachable from itself unless the graph
+    says so, and the fallback returns ``current`` either way).
+    """
+    try:
+        return transition(current, reported)
+    except IllegalOrderTransitionError:
+        return reported if reported in _reachable(current) else current

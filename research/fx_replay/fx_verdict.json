@@ -1,0 +1,96 @@
+{
+ "cut_hour_utc": 21,
+ "pairs": [
+  "EURUSD",
+  "GBPUSD",
+  "AUDUSD",
+  "NZDUSD",
+  "USDCAD",
+  "USDCHF",
+  "USDNOK",
+  "USDSEK",
+  "USDJPY"
+ ],
+ "measured_spread_bps": {
+  "EURUSD": 0.9829386728569982,
+  "GBPUSD": 2.142665836054617,
+  "AUDUSD": 2.7190483893953163,
+  "NZDUSD": 4.290856371581093,
+  "USDCAD": 3.3606540368608906,
+  "USDCHF": 3.300517497491784,
+  "USDNOK": 5.2094154537127215,
+  "USDSEK": 4.472611582991384,
+  "USDJPY": 2.3806408147025055
+ },
+ "mean_spread_bps": 3.2065942950719237,
+ "span_years": 17.3305954825462,
+ "n_days": 3915,
+ "min_detectable_sharpe": 0.47081395687736505,
+ "n_trials_declared": 8,
+ "arms": {
+  "reversal_5": {
+   "gross_sharpe": 0.23529258954070553,
+   "net_sharpe": 0.12062067288857174,
+   "ann_turnover": 17.314942528735628,
+   "ann_vol_pct": 4.841729675169509
+  },
+  "reversal_21": {
+   "gross_sharpe": 0.10492623693420615,
+   "net_sharpe": -0.01579471984748361,
+   "ann_turnover": 17.31494252873563,
+   "ann_vol_pct": 4.599111049057694
+  },
+  "reversal_63": {
+   "gross_sharpe": 0.29934121579202544,
+   "net_sharpe": 0.223945036722591,
+   "ann_turnover": 10.32030651340996,
+   "ann_vol_pct": 4.391142087434804
+  },
+  "reversal_252": {
+   "gross_sharpe": 0.022837441695307117,
+   "net_sharpe": -0.01812665893046696,
+   "ann_turnover": 5.074329501915708,
+   "ann_vol_pct": 3.9719205402153457
+  },
+  "momentum_5": {
+   "gross_sharpe": -0.23529258954070553,
+   "net_sharpe": -0.3495582837497941,
+   "ann_turnover": 17.314942528735628,
+   "ann_vol_pct": 4.841729675169509
+  },
+  "momentum_21": {
+   "gross_sharpe": -0.10492623693420615,
+   "net_sharpe": -0.22539939919708732,
+   "ann_turnover": 17.31494252873563,
+   "ann_vol_pct": 4.599111049057694
+  },
+  "momentum_63": {
+   "gross_sharpe": -0.29934121579202544,
+   "net_sharpe": -0.37455103780866916,
+   "ann_turnover": 10.32030651340996,
+   "ann_vol_pct": 4.391142087434804
+  },
+  "momentum_252": {
+   "gross_sharpe": -0.022837441695307117,
+   "net_sharpe": -0.06379526998826307,
+   "ann_turnover": 5.074329501915708,
+   "ann_vol_pct": 3.9719205402153457
+  }
+ },
+ "best_arm": "reversal_63",
+ "gate": {
+  "verdict": "REJECT",
+  "sharpe": 0.6349024833159261,
+  "gates": {
+   "data_quality": "ok",
+   "truncation_invariance": "ok",
+   "trade_mode": "ok",
+   "deflated_sharpe": "fail",
+   "crowding": "ok",
+   "scoring_coverage": "ok",
+   "realized_beta": "ok",
+   "report_beta_dominated": "ok",
+   "financing_disclosure": "ok"
+  }
+ }
+}

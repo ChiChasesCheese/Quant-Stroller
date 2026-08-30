@@ -14,12 +14,11 @@ from datetime import UTC, datetime
 import pandas as pd
 from loguru import logger
 
-from quant.data.sentiment.base import SentimentSource
 from quant.data.sentiment.sources.alt_me_fng_src import AlternativeMeCryptoFngSource
 from quant.data.sentiment.store import SentimentStore
 
 
-def default_sentiment_source() -> SentimentSource:
+def default_sentiment_source() -> AlternativeMeCryptoFngSource:
     """Free-tier default: keyless crypto Fear & Greed. Swap/compose to add feeds."""
     return AlternativeMeCryptoFngSource()
 
@@ -28,7 +27,7 @@ def load_sentiment(
     series_ids: list[str],
     start: datetime,
     end: datetime | None = None,
-    source: SentimentSource | None = None,
+    source: AlternativeMeCryptoFngSource | None = None,
     store: SentimentStore | None = None,
 ) -> pd.DataFrame:
     """Return long-format sentiment records for [start, end], fetching only the gaps.
@@ -77,7 +76,7 @@ def sentiment_panel(
     series_ids: list[str],
     start: datetime,
     end: datetime | None = None,
-    source: SentimentSource | None = None,
+    source: AlternativeMeCryptoFngSource | None = None,
     store: SentimentStore | None = None,
 ) -> pd.DataFrame:
     """Convenience: load and pivot to a wide ``date x series_id`` value panel."""

@@ -22,13 +22,24 @@ built (US is 51 687 x 16 778), then cached `columns=tickers, index=dates`:
 - **degenerate drop** — non-positive / all-NaN / zero series removed;
 - **liquidity rank** — keep the top-N by median dollar volume (`close × volume`):
   US 3000, each intl country 1200, crypto 150;
-- **survivorship-free** — delisted names are kept (the raw matrices include them), so the
-  early history is sparse by construction (density < 100% is correct, not a defect).
+- **sparse early history** — NaN cells outside a name's quoted history are preserved rather
+  than forward-filled, so density < 100% is correct, not a defect.
+
+> **The `.npz` universes are survivor-biased, and severely so.** Measured 2026-08-02 on
+> `~/dataset/stock_data/us`: of the 46 657 names with >= 250 observations the last-observation
+> year takes only six distinct values, all >= 2021 — no delisting in 64 years; ENRN / LEH /
+> WCOM / TWTR / ATVI / SIVB / FRC are absent outright. The ticker list is the vendor's
+> currently-listed snapshot back-filled through history. The preserved NaNs above are a *fill*
+> rule and were previously misread as *coverage*. Usable for hedge legs and mechanism
+> prototypes; **not** admissible for a cross-sectional stock-selection verdict, where the bias
+> inflates results (qs-5kkj). CN A-share below is unaffected — it comes from PIT index
+> membership, not from these matrices.
 
 CN A-share reuses `cn_panel` (pre_close-adjusted, paused-dropped, PIT index-member
 masked); commodities reuse the existing World-Bank parquet reader. Every panel is
 sampled through `audit_bars` — **0 FAIL across all 18** (WARNs are sample-size/regime
-flags on names with short membership windows, expected for survivorship-free universes).
+flags on names with short membership windows, expected for universes with sparse early
+history).
 
 ## Coverage (2026-07-01)
 
@@ -58,8 +69,9 @@ Notes:
   staleness) flag crypto's fat tails and non-trading days; tune per-market before use, not
   a data defect.
 - **us / intl** density ≈ 25–40% because full history back to the 1960s is kept while
-  most liquid-today names listed later — the triangular fill is the survivorship-free
-  signature, not missing data.
+  most liquid-today names listed later — the triangular fill is the late-listing signature,
+  not missing data. It is *not* evidence of delisting coverage: see the survivor-bias warning
+  above.
 - panels are **adjusted close only**; OHLCV matrices exist in `~/dataset` and the loader
   can be extended to emit them (a follow-up: promote `_clean_npz_*` into a proper
   `NpzMatrixSource` DataSource adapter with tests).

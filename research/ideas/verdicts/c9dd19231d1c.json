@@ -1,0 +1,11 @@
+{
+  "idea_id": "c9dd19231d1c",
+  "decision": "reject",
+  "rationale": "非高斯/长记忆回撤统计的蒙特卡洛框架,是风险评估方法论工具而非可测试 alpha 命题",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

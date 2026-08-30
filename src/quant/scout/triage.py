@@ -20,13 +20,13 @@ from __future__ import annotations
 
 import hashlib
 import json
-import os
 from dataclasses import asdict, dataclass, field, replace
 from pathlib import Path
 from typing import Any, cast
 
 from loguru import logger
 
+from quant.core.io import atomic_write_json
 from quant.scout.backlog import (
     BACKLOG_MODULES,
     BeadsUnavailableError,
@@ -135,10 +135,7 @@ class Verdict:
 
 def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     """原子落盘(tmp + os.replace),镜像 ledger.record 的并行安全写。"""
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.parent / f".{path.name}.{os.getpid()}.tmp"
-    tmp.write_text(json.dumps(payload, ensure_ascii=False, indent=2))
-    os.replace(tmp, path)
+    atomic_write_json(path, payload, indent=2)
 
 
 def _read_json_object(path: Path) -> dict[str, Any] | None:

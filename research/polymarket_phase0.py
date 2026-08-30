@@ -20,6 +20,8 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import sys
+from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -27,7 +29,9 @@ import pandas as pd
 from quant.data.polymarket.fees import taker_fee_bps
 from quant.data.polymarket.raw import raw_markets, raw_prices
 from quant.data.raw import raw_root
-from quant.experiment.events import brier_score, calibration_table, event_pnl
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from events import brier_score, calibration_table, event_pnl  # type: ignore[import-not-found]
 
 ENTRY_DAYS = 30  # 结算前 30 天的价格作 entry(避开已收敛的结算尾段)
 

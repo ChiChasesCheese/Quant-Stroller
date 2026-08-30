@@ -1,0 +1,11 @@
+{
+  "idea_id": "fc562a23b117",
+  "decision": "accept",
+  "rationale": "论文主张相关矩阵最小特征值(而非传统RMT关注的最大特征值)携带市场结构/同步信息,含描述与预测两类实证但预测目标未在摘要具体化,需先读全文明确具体可测claim才能定优先级。数据路径可行(现有equity panel可算滚动相关矩阵),不饱和(未见相关ticket),可能是正交于价格动量的横截面结构信号,适合作为regime/overlay候选先做小规模探索而非直接立为高优先alpha",
+  "priority": 3,
+  "module": "strategy-research",
+  "title": "相关矩阵谱下端(最小特征值)作为市场同步/regime结构信号的探索性测试",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-11",
+  "ticket_id": "✓ Created issue: qs-gpc3 — 相关矩阵谱下端(最小特征值)作为市场同步/regime结构信号的探索性测试\n  Priority: P3\n  Status: open"
+}

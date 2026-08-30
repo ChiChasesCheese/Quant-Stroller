@@ -1,0 +1,25 @@
+{
+  "idea_id": "e75438e7ff88",
+  "source": "arxiv",
+  "title": "Knowledge-Optimising Investment Decisions with Informative Datasets",
+  "url": "http://arxiv.org/abs/2608.05991v1",
+  "summary": "The enormous growth in datasets, both in number and size, has prompted investors to adapt to new ways for assimilating information. Normatively, the approach has been to integrate such datasets into pricing formulations and assess the performance of portfolios created thereafter. However, such approaches underestimate their influence in portfolio investments by limiting their impact to pricing only. While being theoretically valid, this results in a potential sub-optimal performance in the presence of real-life decision constraints, and a blind spot for performance attribution. We start by analysing investment decisions from a knowledge perspective, which unfurls a new structure. We then propose a FinTech process termed Knowledge Optimisation that aims to integrate the influence of knowledge components that could be related to data, models, or business units that extract information. A 3-stage process, namely, decision structure, portfolio selection, and performance assessment is designed. We present an alternative to the ex-ante Sharpe Ratio, integrating a term for knowledge units. Through scenario analysis involving portfolio investment situations, we illustrate the utility. By design, the process improves the importance of knowledge in investment decisions.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-08-08",
+  "raw": {
+    "arxiv_id": "2608.05991v1",
+    "title": "Knowledge-Optimising Investment Decisions with Informative Datasets",
+    "summary": "The enormous growth in datasets, both in number and size, has prompted investors to adapt to new ways for assimilating information. Normatively, the approach has been to integrate such datasets into pricing formulations and assess the performance of portfolios created thereafter. However, such approaches underestimate their influence in portfolio investments by limiting their impact to pricing only. While being theoretically valid, this results in a potential sub-optimal performance in the presence of real-life decision constraints, and a blind spot for performance attribution. We start by analysing investment decisions from a knowledge perspective, which unfurls a new structure. We then propose a FinTech process termed Knowledge Optimisation that aims to integrate the influence of knowledge components that could be related to data, models, or business units that extract information. A 3-stage process, namely, decision structure, portfolio selection, and performance assessment is designed. We present an alternative to the ex-ante Sharpe Ratio, integrating a term for knowledge units. Through scenario analysis involving portfolio investment situations, we illustrate the utility. By design, the process improves the importance of knowledge in investment decisions.",
+    "authors": [
+      "Sidharth Mallik",
+      "Waymond Rodgers"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "q-fin.RM"
+    ],
+    "published": "2026-08-06T13:04:40Z",
+    "updated": "2026-08-06T13:04:40Z",
+    "url": "http://arxiv.org/abs/2608.05991v1"
+  }
+}

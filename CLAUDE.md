@@ -29,7 +29,7 @@ Python via `uv` (never bare `pip` / ad-hoc venv). Frontend: `npm`.
 
 ```bash
 # Setup
-uv sync --extra dev --extra backtest --extra app --extra nautilus   # + --extra ta|web|video as needed
+uv sync --extra dev --extra backtest --extra scheduler --extra nautilus   # + --extra ta|web|video as needed
 git config core.hooksPath .githooks
 
 # Test / lint (prefer scoped packages — see tests/README.md)
@@ -53,7 +53,6 @@ uv run pytest -m baseline_data
 uv sync --extra web
 uv run uvicorn quant.web.app:app --port 8000
 cd frontend && npm install && npm run dev   # :5173 → /api
-# Streamlit dashboard = legacy fallback: streamlit run src/quant/app/dashboard.py
 
 # Idea sourcing / labs (details in module docs, not here)
 # scout|insights|scout-video|video-insights|scout-post → quant.scout*
@@ -88,8 +87,11 @@ Extension points = four ABCs (swap impl, leave upper layers alone):
 **Symbol** (`us.stock.AAPL`, `crypto.spot.BTC/USDT`) is the universal key — brokers via
 `BrokerRouter.for_symbol()`, sources via `ingest.default_source_for()`.
 
+Per-module role/owner before deleting or moving anything: `docs/architecture/module-map.md`
+(`tool` role = zero static importers but still a real capability, not dead code).
+
 ```
-CLI / Web / Streamlit(legacy) / Prefect
+CLI / Web / Prefect
   → Strategy → Factor → DataSource → BarStore (DuckDB / CsvBarStore / …)
   → BrokerRouter → Paper / Alpaca / CCXT   (+ RiskManager exposure gate)
 ```

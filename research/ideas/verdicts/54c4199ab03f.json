@@ -1,0 +1,11 @@
+{
+  "idea_id": "54c4199ab03f",
+  "decision": "accept",
+  "rationale": "论文用 17.1B 条链上消息重建全深度限价订单簿,发现钱包的\"知情度\"(其激进单后续价格走势)是持久属性,可跨月排序稳定。机制可信、天然小容量(跟随特定聪明钱包),契合 propshop 跨模态/非价量轴思路。数据路径需新开:公开 DEX 全深度消息流(如 Hyperliquid 等)接入,规模大(17.1B 消息级),需先做数据可得性/成本 spike。优先级 3(投机park,先做数据路径可行性核查)。",
+  "priority": 3,
+  "module": "data",
+  "title": "DEX 钱包知情度持续性作为链上流跟随 alpha 信号",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": "✓ Created issue: qs-wik3 — DEX 钱包知情度持续性作为链上流跟随 alpha 信号\n  Priority: P3\n  Status: open"
+}

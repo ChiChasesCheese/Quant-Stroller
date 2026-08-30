@@ -12,7 +12,6 @@ import pandas as pd
 
 from quant.experiment.decay_monitor import (
     BookDecayInput,
-    DecayMonitor,
     DecayReport,
     DecaySink,
     DefaultDecayMonitor,
@@ -166,10 +165,6 @@ def test_all_three_signals_combine() -> None:
     assert rep.incubation_sharpe is not None
     assert "reconcile" in rep.detail
     assert "incubation" in rep.detail
-
-
-def test_default_monitor_satisfies_protocol() -> None:
-    assert isinstance(DefaultDecayMonitor(), DecayMonitor)
 
 
 # ---- sinks ----------------------------------------------------------------

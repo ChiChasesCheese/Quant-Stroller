@@ -8,8 +8,15 @@ combinatorial :mod:`quant.alpha.generator` pool, and web-scouted paper candidate
 style tags — and joins the experiment ledger for an honest per-factor gate status
 (PASS / REJECT / untested). Sources that cannot load (a missing optional extra) are
 reported in a ``skipped`` mapping, never silently dropped, mirroring
-``compute_library``'s contract. The web factor-catalog endpoint serves
-:func:`catalog_table` verbatim.
+``compute_library``'s contract.
+
+The status join is a **projection of the ledger, and not the only one** — the scoreboard
+projects the same rows. Both must read one candidate rule or the stricter of the two gets
+quietly undone (qs-e1nu.23), so :func:`join_ledger_status` takes the pool as an argument and
+every surface that renders a status passes it. The web factor-catalog endpoint composes
+``entries_table`` + ``join_ledger_status`` itself in order to pass it; it does **not** serve
+:func:`catalog_table`, which is the deps-light convenience for callers that have no ledger
+rule to hand.
 """
 
 from __future__ import annotations
@@ -166,6 +173,35 @@ def library_entries() -> tuple[list[CatalogEntry], dict[str, str]]:
     return entries, skipped
 
 
+def fundamental_cn_entries() -> list[CatalogEntry]:
+    """A-share accounting characteristics — the catalog's first NON price-volume origin.
+
+    Every other origin here is a price-volume construction, so this block is what lets a
+    campaign reach for a Value or Accruals exposure at all. Measured orthogonality against
+    the existing block: cross |rho| median 0.038 vs 0.097 within (qs-v6mg).
+
+    cn.stock only, by construction: the definitions are generic but the implementation binds
+    to jqdata statement fields, and claiming us.stock coverage we have never computed would
+    put an unearned market tag on 73 rows."""
+    from quant.alpha import fundamental_cn_specs
+
+    return [
+        CatalogEntry(
+            id=f"fund_cn_{spec.name}",
+            name=spec.name,
+            family=f"fundamental_{spec.cluster.lower()}",
+            origin="fundamental_cn",
+            formula=spec.formula,
+            source=spec.source,
+            license=spec.license,
+            markets=("cn.stock",),
+            inputs=(),
+            tags=style_tags(spec.cluster, spec.formula),
+        )
+        for spec in fundamental_cn_specs.all_specs()
+    ]
+
+
 def qlib_entries(path: Path) -> list[CatalogEntry]:
     """Microsoft qlib's Alpha158/Alpha360 expression sets, from the committed JSON that
     ``qlib_lab/scripts/export_expressions.py`` machine-generates inside the isolated lab
@@ -263,6 +299,13 @@ def build_entries(
     """Union all sources, deduped by id (first wins), with per-source skip reasons."""
     entries, skipped = library_entries()
     entries.extend(generator_entries())
+    # unconditional: the fundamental specs are pure definitions, so they enumerate on any
+    # host. Only their VALUES need jqdata, and the catalog stores definitions, not values.
+    try:
+        entries.extend(fundamental_cn_entries())
+    except Exception as exc:  # pragma: no cover - a source may never take the catalog down
+        skipped["fundamental_cn"] = f"{type(exc).__name__}: {exc}"
+
     if candidates_path is not None:
         paths = [candidates_path] if isinstance(candidates_path, Path) else candidates_path
         for p in paths:
@@ -327,43 +370,163 @@ def entries_table(entries: list[CatalogEntry]) -> pd.DataFrame:
     return table
 
 
-def join_ledger_status(table: pd.DataFrame, ledger: pd.DataFrame | None) -> pd.DataFrame:
+#: What this table shows for a family that was searched but never declared a candidate row.
+#: Value-identical to ``quant.experiment.ledger.VERDICT_UNDECLARED`` and pinned equal by
+#: ``tests/alpha/test_alpha_catalog.py`` — spelled out again rather than imported because the
+#: ``.importlinter`` tier spine puts ``quant.alpha`` BELOW ``quant.experiment``.
+UNDECLARED_STATUS = "UNDECLARED"
+
+
+def _best_per_family(pool: pd.DataFrame) -> pd.DataFrame:
+    """One row per family — max Sharpe, with the all-NA guard the narrowed pool made necessary.
+
+    ``groupby(...).idxmax()`` returns NaN for a group whose scores are all NA, and the
+    ``pool.loc[...]`` that follows then dies with ``KeyError: '[nan] not in index'`` — taking
+    the whole factor-catalog page (and ``/api/reports/factor-catalog``) with it, not just the
+    one family. Reading over the *whole* ledger this was unreachable in practice: some row of a
+    family had a score. Narrowing ``pool`` to candidates made "the candidate rows have no
+    Sharpe while a non-candidate does" reachable for the first time — the same shape
+    ``quant.experiment.ledger._headline_index`` guards on the scoreboard side, so both
+    projections of this rule survive it (qs-e1nu.23).
+
+    A family with nothing comparable still gets its line, carried by its first row: the caller
+    reports that row's verdict with no Sharpe, and never borrows a non-candidate's number."""
+    if pool.empty:
+        return pd.DataFrame(index=pd.Index([], name="family"))
+    scores = pd.to_numeric(pool["sharpe"], errors="coerce")
+    idx = [
+        grp.idxmax() if bool(grp.notna().any()) else grp.index[0]
+        for _, grp in scores.groupby(pool["family"], sort=False)
+    ]
+    return pool.loc[idx].set_index("family")
+
+
+def _explode_factor_ids(frame: pd.DataFrame) -> pd.DataFrame:
+    """One row per (run, factor id) from the ``factor_ids`` list column — empty if absent.
+
+    Legacy rows carry NULL under ``union_by_name``; they simply contribute nothing here and
+    keep matching by family/id spelling as before. Built over whatever frame the caller hands
+    in, so the candidate-pool narrowing and the honest full-ledger ``n_runs`` are both applied
+    by the caller exactly once, never re-derived in this helper."""
+    if frame.empty or "factor_ids" not in frame.columns:
+        return pd.DataFrame(columns=[*frame.columns, "factor_id"])
+    ex = frame.copy()
+    ex["factor_id"] = ex["factor_ids"].apply(
+        lambda v: list(v) if isinstance(v, (list, tuple)) or hasattr(v, "__array__") else []
+    )
+    ex = ex.explode("factor_id")
+    ex = ex[ex["factor_id"].notna()]
+    # explode keeps the source row's label on every child, so a run that declared two ids
+    # yields two rows sharing one label; the idxmax/.loc pass downstream would then return
+    # BOTH rows for that label and float() on the Series dies. Fresh labels make each
+    # (run, factor) row addressable on its own.
+    return ex.reset_index(drop=True)
+
+
+def _best_per_factor(pool: pd.DataFrame) -> pd.DataFrame:
+    """Mirror of :func:`_best_per_family` keyed by catalog factor id (qs-h5vb)."""
+    ex = _explode_factor_ids(pool)
+    if ex.empty:
+        return pd.DataFrame(index=pd.Index([], name="factor_id"))
+    scores = pd.to_numeric(ex["sharpe"], errors="coerce")
+    idx = [
+        grp.idxmax() if bool(grp.notna().any()) else grp.index[0]
+        for _, grp in scores.groupby(ex["factor_id"], sort=False)
+    ]
+    return ex.loc[idx].set_index("factor_id")
+
+
+def join_ledger_status(
+    table: pd.DataFrame,
+    ledger: pd.DataFrame | None,
+    *,
+    candidates: pd.DataFrame | None = None,
+) -> pd.DataFrame:
     """Join a flattened entries table with the best ledger run per family (in place of copy).
 
     The join is best-effort by name: a ledger ``family`` equal to the entry's family OR
-    the entry's id counts as that factor's gate history (max-Sharpe row wins, mirroring
-    the scoreboard). Anything unmatched is honestly ``untested``. This is the deps-light
-    half — reading the committed ledger needs no optional extra — so callers should run
-    it fresh on every read (request / build), even when ``table`` came from a persisted
-    snapshot, to never show stale judgments."""
+    the entry's id counts as that factor's gate history (max-Sharpe row wins). Anything
+    unmatched is honestly ``untested``. This is the deps-light half — reading the committed
+    ledger needs no optional extra — so callers should run it fresh on every read
+    (request / build), even when ``table`` came from a persisted snapshot, to never show
+    stale judgments. Matching stays by RAW spelling: this table's key is the factor's own
+    name, and collapsing aliases here would attach one direction's history to another entry.
+
+    ``candidates`` is the subset of ``ledger`` whose rows may stand as a family's RESULT —
+    pass :func:`quant.experiment.ledger.candidate_rows`. Without it this function is a second,
+    more lenient projection of the same rows: blind to ``arm``, it happily reports a status
+    the scoreboard has already demoted to ``UNDECLARED``. That is not theoretical — measured on
+    the live canonical ledger, the catalog reported **8 PASS** against the board's **4** and
+    headlined ``top_overlay_rig`` at **1.010**, the exact look-ahead oracle the board had just
+    stopped presenting, on a page rendered from the same file (qs-e1nu.23). Both live callers
+    (``/api/reports/factor-catalog`` and the docs hook) inject it.
+
+    Injected rather than imported because ``.importlinter`` layers ``quant.alpha`` BELOW
+    ``quant.experiment``: this module may not reach the rule, so the rule is handed down from a
+    caller that may. A family present in ``ledger`` but absent from ``candidates`` reports
+    :data:`UNDECLARED_STATUS` with no Sharpe — never ``untested`` (the search happened, and
+    ``n_runs`` still counts every run of it) and never a verdict."""
     if table.empty or ledger is None or ledger.empty or "family" not in ledger.columns:
         return table
 
-    best = ledger.loc[ledger.groupby("family")["sharpe"].idxmax()].set_index("family")
-    n_runs = ledger.groupby("family").size()
+    pool = ledger if candidates is None else candidates
+    best = _best_per_family(pool)
+    n_runs = ledger.groupby("family").size()  # honest N: every run, candidate or not
+    # qs-h5vb: the shared key. A run that declared which catalog factors it was built from is
+    # found by those ids even when its family spells nothing the catalog knows (136 ledger
+    # families vs 6454 catalog keys met in 9 rows before this). Same pool, same n_runs basis.
+    best_f = _best_per_factor(pool)
+    n_runs_f = _explode_factor_ids(ledger).groupby("factor_id").size()
 
     def _join(row: pd.Series) -> pd.Series:
-        # vault_<family>: gate_vault_factor's recorded name for battery-gated factors
+        fid = row["id"]
+        if fid in n_runs_f.index:
+            if fid in best_f.index:
+                hit = best_f.loc[fid]
+                row["status"] = str(hit.get("verdict", "untested"))
+                row["sharpe"] = float(hit.get("sharpe", float("nan")))
+                if "dsr_prob" in best_f.columns and pd.notna(hit.get("dsr_prob")):
+                    row["dsr_prob"] = float(hit["dsr_prob"])
+            else:  # searched under this id, but no row of it declared itself a candidate
+                row["status"] = UNDECLARED_STATUS
+                row["sharpe"] = float("nan")
+            row["n_runs"] = int(n_runs_f.loc[fid])
+            return row
+        # fallback — spelling match, unchanged: family, id, and gate_vault_factor's vault_ prefix
         for key in (row["family"], row["id"], f"vault_{row['family']}", f"vault_{row['id']}"):
+            if key not in n_runs.index:
+                continue
             if key in best.index:
                 hit = best.loc[key]
                 row["status"] = str(hit.get("verdict", "untested"))
                 row["sharpe"] = float(hit.get("sharpe", float("nan")))
                 if "dsr_prob" in best.columns and pd.notna(hit.get("dsr_prob")):
                     row["dsr_prob"] = float(hit["dsr_prob"])
-                row["n_runs"] = int(n_runs.loc[key])
-                break
+            else:  # searched, but not one row of it declared itself a candidate
+                row["status"] = UNDECLARED_STATUS
+                row["sharpe"] = float("nan")
+            row["n_runs"] = int(n_runs.loc[key])
+            break
         return row
 
     return table.apply(_join, axis=1).reset_index(drop=True)
 
 
-def catalog_table(entries: list[CatalogEntry], ledger: pd.DataFrame | None) -> pd.DataFrame:
-    """One web-ready table: entries flattened, then joined with ledger status.
+def catalog_table(
+    entries: list[CatalogEntry],
+    ledger: pd.DataFrame | None,
+    *,
+    candidates: pd.DataFrame | None = None,
+) -> pd.DataFrame:
+    """One table: entries flattened, then joined with ledger status.
 
-    Thin composition of :func:`entries_table` + :func:`join_ledger_status` — kept as one
-    call for existing callers (the web endpoint always wants both freshly)."""
-    return join_ledger_status(entries_table(entries), ledger)
+    Thin composition of :func:`entries_table` + :func:`join_ledger_status`, forwarding
+    ``candidates`` so this convenience cannot become the lenient way back in. It is the last
+    entry point that *can* project a status without the candidate rule, and an un-narrowed
+    public function is precisely how the demotion gets quietly undone on the next surface
+    someone wires up (qs-e1nu.23) — omitting the pool is now a visible choice at the call
+    site, the same as calling :func:`join_ledger_status` directly."""
+    return join_ledger_status(entries_table(entries), ledger, candidates=candidates)
 
 
 def export_catalog(

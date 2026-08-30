@@ -33,7 +33,7 @@ import pandas as pd
 
 from quant.core.clock import to_utc
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
@@ -186,6 +186,11 @@ class AksharedCNSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"AksharedCNSource is daily-only; got timeframe={timeframe!r}")
+        # Refuse a foreign market rather than let the vendor answer "nothing" for it: East-money
+        # returns an empty frame for a US ticker, which is indistinguishable from a delisted
+        # A-share code and turns a mis-routed symbol into a silent hole (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         lo, hi = to_utc(start), to_utc(end)
         raw = self._hist()(
             symbol=jq_to_ak_code(symbol.code),
@@ -195,12 +200,22 @@ class AksharedCNSource(DataSource):
             adjust="hfq",
         )
         if raw is None or raw.empty:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         out = raw.rename(columns=_HIST_RENAME)
         out["ts"] = pd.to_datetime(out["ts"], utc=True)
         for c in ("open", "high", "low", "close", "volume"):
             out[c] = pd.to_numeric(out[c], errors="coerce")
-        out = out[_COLUMNS].sort_values("ts").reset_index(drop=True)
+        # 成交量 arrives as an integer share count; float64 so "no volume figure" stays
+        # expressible as NaN rather than colliding with a genuine 0.0 (base.py).
+        out["volume"] = out["volume"].astype("float64")
+        # East-money re-reports a date when a request is retried across a session boundary;
+        # keep="last" on a stable sort keeps the freshest copy (base.py).
+        out = (
+            out[_COLUMNS]
+            .sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )
         mask = (out["ts"] >= lo) & (out["ts"] <= hi)
         return out.loc[mask].reset_index(drop=True)
 

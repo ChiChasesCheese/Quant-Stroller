@@ -1,0 +1,11 @@
+{
+  "idea_id": "b6bc8abc24a2",
+  "decision": "reject",
+  "rationale": "MinervaScore 是复合稳健性打分方法论(DSR+PBO+SPA+MinTRL+regime-stability),非可测 alpha 机制;作者自述真实市场前瞻测试无显著关系(Spearman rho=0.013, p=0.40),相对纯 DSR 基线改进有限;本仓 run_experiment 闸门已重度实现 DSR/PBO(qs-jniu/qs-ctdi/qs-pbbj/qs-2al/qs-qst 等),该族已饱和",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-28",
+  "ticket_id": ""
+}

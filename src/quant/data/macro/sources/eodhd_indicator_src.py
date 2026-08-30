@@ -8,14 +8,20 @@ gap is self-explanatory. When the plan is upgraded, no code changes — the call
 simply start returning data, and the ``xfail`` tests flip to pass.
 
 Returned shape: ``gdp``/``unemployment`` -> DataFrame[date, value] (tz-aware UTC);
-``economic_events`` -> the raw events DataFrame."""
+``economic_events`` -> the raw events DataFrame.
+
+Every failure a caller sees from here is a :class:`MacroAccessError` naming the
+endpoint — including an unreachable host, whose transport exception is redacted
+before it is quoted. This module authenticates by query string, so its request
+URL contains the credential and its exceptions must never be quoted raw
+(qs-e1nu.18 N2; the sibling EODHD modules have done this since qs-wm55)."""
 
 from __future__ import annotations
 
 import pandas as pd
 import requests
 
-from quant.config import settings
+from quant.config import redact_exception_chain, settings
 from quant.data.macro.base import MacroAccessError
 
 _BASE = "https://eodhd.com/api"
@@ -69,7 +75,22 @@ class EODHDIndicatorSource:
                 f"EODHD {endpoint} needs an api key (set EODHD_API_KEY); none configured"
             )
         full = {**params, "api_token": self.api_key, "fmt": "json"}
-        resp = requests.get(f"{_BASE}/{path}", params=full, timeout=self.timeout)
+        try:
+            resp = requests.get(f"{_BASE}/{path}", params=full, timeout=self.timeout)
+        except requests.RequestException as exc:
+            # The module that holds the credential owns keeping it out of prose. The other
+            # three EODHD modules already do; this one had no ``try`` at all, so a transport
+            # failure escaped verbatim with ``api_token=<key>`` in the query string, and a
+            # transport failure fires while the key is still LIVE (qs-e1nu.18 N2).
+            #
+            # Redact the chain before re-raising: urllib3's original hangs off
+            # ``__context__`` and carries the same URL. ``MacroAccessError`` rather than a
+            # bare re-raise keeps this module's one contract — every failure a caller sees
+            # from here names the endpoint — and ``from exc`` keeps the (now redacted)
+            # transport detail for whoever has to diagnose it.
+            raise MacroAccessError(
+                f"EODHD {endpoint} unreachable: {redact_exception_chain(exc)}"
+            ) from exc
         if resp.status_code == 403:
             raise MacroAccessError(
                 f"EODHD {endpoint} is Forbidden on the current plan — requires a plan "

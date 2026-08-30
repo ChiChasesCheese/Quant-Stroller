@@ -1,0 +1,11 @@
+{
+  "idea_id": "34b47e8f5422",
+  "decision": "reject",
+  "rationale": "金融时间序列预测模型的训练后量化(PTQ)校准研究,是模型部署/推理工程课题而非 alpha 信号或数据源;本仓当前无需要 4-bit 量化部署的大型生产 NN 预测模型,与 propshop 现阶段规模不匹配,非 rubric 覆盖的可测信号。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-13",
+  "ticket_id": ""
+}

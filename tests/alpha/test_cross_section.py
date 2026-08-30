@@ -1,4 +1,4 @@
-"""Market-agnostic cross-sectional factors — write once, run on any UniversePanel's close."""
+"""Market-agnostic cross-sectional factors — write once, run on any market's close panel."""
 
 from __future__ import annotations
 

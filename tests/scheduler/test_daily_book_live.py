@@ -1,7 +1,7 @@
 """Hermetic: daily Prefect book path == papertrack LiveEngine for same weights.
 
 AC (qs-1yp.14): daily_flow takes BookSpec / target weights through LiveEngine.tick;
-SMA demo is non-prod; positions must match papertrack wiring for identical inputs.
+positions must match papertrack wiring for identical inputs.
 """
 
 from __future__ import annotations
@@ -10,12 +10,12 @@ from collections.abc import Mapping
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
-import numpy as np
 import pandas as pd
 import pytest
 
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
@@ -25,6 +25,10 @@ from quant.scheduler.flows.daily import (
     daily_flow,
     rebalance_book,
     resolve_book_targets,
+)
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
 )
 
 
@@ -59,7 +63,9 @@ def _papertrack_engine(spec: BookSpec) -> tuple[LiveEngine, PaperBroker]:
     risk = RiskManager(
         max_position_pct=spec.max_position_pct, max_gross_exposure=spec.max_gross_exposure
     )
-    engine = LiveEngine(router, risk, min_trade_notional=spec.min_trade_notional)
+    engine = LiveEngine(
+        router, risk, min_trade_notional=spec.min_trade_notional, clearance=_CLEARANCE
+    )
     return engine, broker
 
 
@@ -152,41 +158,9 @@ def test_daily_flow_book_path_ticks_live_engine() -> None:
     assert pos[str(bbb)] == pytest.approx(800.0)
 
 
-@pytest.mark.filterwarnings("ignore::DeprecationWarning")
-def test_sma_demo_path_is_explicit_non_prod(monkeypatch: pytest.MonkeyPatch) -> None:
-    """SMA path only when sma_demo=True; still hermetic with mocked store/ingest."""
-    from unittest.mock import MagicMock, patch
-
-    bars = pd.DataFrame(
-        {
-            "ts": pd.date_range("2024-01-01", periods=80, freq="D", tz="UTC"),
-            "open": np.linspace(60, 100, 80),
-            "high": np.linspace(61, 101, 80),
-            "low": np.linspace(59, 99, 80),
-            "close": np.linspace(60, 100, 80),
-            "volume": 1e6,
-        }
-    )
-    store = MagicMock()
-    store.read_bars.return_value = bars
-    with (
-        patch("quant.scheduler.flows.daily.ingest"),
-        patch("quant.scheduler.flows.daily.DuckDBStore", return_value=store),
-    ):
-        out = daily_flow(
-            ["us.stock.AAPL"],
-            cash=100_000.0,
-            run_patrol=False,
-            sma_demo=True,
-        )
-    assert "signals" in {r.name for r in out}
-    assert "book-rebalance" not in {r.name for r in out}
-
-
 def test_rebalance_book_with_manager_blocks_entry_on_drawdown() -> None:
-    """qs-jl1: rebalance_book must accept the SAME ProtectionManager protocol
-    place_paper_orders (the retiring SMA demo) already had — the production book
-    path must not be LESS safe than the demo it replaces."""
+    """qs-jl1: rebalance_book must accept the ProtectionManager protocol (the production
+    book path is the desk's only trading entrypoint, and must not run unprotected)."""
     from datetime import timedelta
 
     from quant.execution.protections import MaxDrawdownStop, ProtectionManager
@@ -348,6 +322,67 @@ def test_daily_flow_book_path_persists_broker_across_calls(tmp_path: Path) -> No
         assert db.book_of(order.id) == spec.name
 
 
+def test_persisted_book_path_halts_and_sends_nothing_when_the_venue_disagrees(
+    tmp_path: Path,
+) -> None:
+    """qs-e1nu.1: the boot gate is IN the persisted book path, and it fails closed.
+
+    Day 1 trades normally. Then something the book never issued is journaled as still
+    in-flight — exactly the crash-recovery shape ``TradeDB.open_orders`` exists to
+    surface. Day 2 must therefore find local state the venue does not confirm, HALT,
+    and submit nothing. It reports rather than raises so ``publish_routine_alerts``
+    still fires: a HALT nobody is told about is worse than the drift.
+    """
+    from quant.core.types import Order, OrderSide, OrderStatus, OrderType
+    from quant.execution.trade_db import TradeDB
+
+    db_path = tmp_path / "halt_trades.db"
+    spec = _spec(expected_fee_bps=0.0, slippage_bps=0.0)
+    aaa = Symbol.parse("us.stock.AAA")
+
+    day1 = daily_flow(
+        book=spec,
+        marks={"us.stock.AAA": 100.0, "us.stock.BBB": 50.0},
+        target_weights={"AAA": 0.5, "BBB": 0.0},
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 3, 16, 0, tzinfo=UTC),
+        trade_db_path=db_path,
+    )
+    assert next(r for r in day1 if r.name == "book-rebalance").ok is True
+    orders_before = len(TradeDB(db_path).orders())
+
+    # a local in-flight order the (fresh) venue knows nothing about
+    TradeDB(db_path).record_submit(
+        Order(
+            client_id="ghost-1",
+            symbol=aaa,
+            side=OrderSide.BUY,
+            type=OrderType.LIMIT,
+            qty=10.0,
+            limit_price=100.0,
+            status=OrderStatus.OPEN,
+        )
+    )
+
+    day2 = daily_flow(
+        book=spec,
+        marks={"us.stock.AAA": 200.0, "us.stock.BBB": 50.0},
+        target_weights={"AAA": 0.5, "BBB": 0.0},
+        cash=100_000.0,
+        run_patrol=False,
+        now=datetime(2024, 6, 4, 16, 0, tzinfo=UTC),
+        trade_db_path=db_path,
+    )
+    halted = next(r for r in day2 if r.name == "book-rebalance")
+    assert halted.ok is False
+    assert halted.n_output == 0
+    assert "boot reconcile HALT" in halted.detail
+    assert "missing_venue_orders=1" in halted.detail
+    # the safety property, checked at the ledger rather than taken on trust
+    assert len(TradeDB(db_path).orders()) == orders_before
+
+
 def test_daily_flow_book_path_persists_equity_curve_for_protections(tmp_path: Path) -> None:
     """qs-84th book-drill finding: qs-1kr's TradeDB persisted (cash, positions) but
     NOT the equity curve, so every fresh ``daily_flow(book=..., trade_db_path=...)``
@@ -433,12 +468,9 @@ def test_daily_flow_book_path_persists_equity_curve_for_protections(tmp_path: Pa
     assert len(curve) == 3  # one point per day, causal (loaded before, saved after each tick)
 
 
-def test_symbols_without_book_or_sma_demo_is_retired_not_silently_reachable() -> None:
-    """The SMA demo must be actually retired from the production entrypoint: passing
-    ``symbols=`` alone (no ``book=``, no explicit ``sma_demo=True``) must raise, not
-    silently fall back to demo trades — the exact misconfiguration risk this ticket
-    exists to close off (a scheduled deployment forgetting ``book=`` must fail loud,
-    not quietly place SMA-crossover paper orders).
-    """
-    with pytest.raises(ValueError, match="sma_demo=True"):
+def test_symbols_without_book_raises_not_silently_reachable() -> None:
+    """``symbols=`` alone (no ``book=``) must raise, not silently no-op — a scheduled
+    deployment that forgot ``book=`` must fail loud (qs-6yyk.5: the NON-PROD SMA-crossover
+    fallback this test used to pin has been retired outright, not merely made explicit)."""
+    with pytest.raises(ValueError, match="book=BookSpec"):
         daily_flow(["us.stock.AAPL"], cash=100_000.0, run_patrol=False)

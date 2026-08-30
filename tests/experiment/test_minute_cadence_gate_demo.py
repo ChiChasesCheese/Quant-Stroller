@@ -7,7 +7,7 @@ gate. The same signal, same data, same DSR threshold, charged the honest MINUTE 
 
 The synthetic signal here is deliberately NOT a real alpha claim — it is a fixed-seed AR(1)-
 autocorrelated panel with a small serial-correlation edge, calibrated (see
-``research/logs/adhoc_calibrate_minute_demo_harness.py``) so a top-1-by-yesterday's-return,
+``research/probes/adhoc_calibrate_minute_demo_harness.py``) so a top-1-by-yesterday's-return,
 full-turnover, hold-1-bar signal produces exactly this contrast through the REAL
 ``run_experiment`` harness (purged-CV DSR gate, ``min_prob=0.95``, unchanged) — not a toy Sharpe
 calculation outside the gate. This is plumbing verification, not a research result: n_trials=1
@@ -21,7 +21,7 @@ import numpy as np
 import pandas as pd
 import pytest
 
-from quant.backtest.costs import ProfileCost
+from quant.backtest.costs import profile_cost
 from quant.experiment.harness import run_experiment
 
 _N_BARS = 5000
@@ -73,7 +73,7 @@ def test_daily_cost_profile_lets_the_minute_signal_look_like_it_passes(tmp_path,
         # exactly the comparison being made. Held at zero explicitly — now a typed,
         # ledger-recorded choice rather than the old invisible default.
         financing_rate=0.0,
-        cost_model=ProfileCost(market="us.stock", scenario="central"),  # daily (default cadence)
+        cost_model=profile_cost("us.stock", "central"),  # daily (default cadence)
     )
     dsr = next(g for g in res.gates if g.name == "deflated_sharpe")
     assert res.verdict == "PASS"
@@ -95,7 +95,7 @@ def test_minute_cost_profile_kills_the_same_signal(tmp_path, _bundle) -> None:  
         # exactly the comparison being made. Held at zero explicitly — now a typed,
         # ledger-recorded choice rather than the old invisible default.
         financing_rate=0.0,
-        cost_model=ProfileCost(market="us.stock", scenario="central", cadence="minute"),
+        cost_model=profile_cost("us.stock", "central", cadence="minute"),
     )
     dsr = next(g for g in res.gates if g.name == "deflated_sharpe")
     assert res.verdict == "REJECT"
@@ -123,12 +123,12 @@ def test_gate_verdict_flips_between_daily_and_minute_cost_on_the_identical_signa
     )
     daily = run_experiment(
         ledger_root=tmp_path / "daily",
-        cost_model=ProfileCost(market="us.stock", scenario="central"),
+        cost_model=profile_cost("us.stock", "central"),
         **kwargs,
     )
     minute = run_experiment(
         ledger_root=tmp_path / "minute",
-        cost_model=ProfileCost(market="us.stock", scenario="central", cadence="minute"),
+        cost_model=profile_cost("us.stock", "central", cadence="minute"),
         **kwargs,
     )
     assert daily.verdict == "PASS"

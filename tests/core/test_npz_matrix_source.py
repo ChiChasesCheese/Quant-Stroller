@@ -123,8 +123,8 @@ def test_available_tickers_lists_pairs(tmp_path: Path) -> None:
 
 
 def test_drops_unlisted_rows_nan_and_nonpositive_close(tmp_path: Path) -> None:
-    # a survivorship-free matrix pads with NaN before listing / after delisting; 0 is not a
-    # real trade either. fetch_bars must return only the genuine trading history.
+    # the matrix pads with NaN outside a name's quoted history; 0 is not a real trade either.
+    # fetch_bars must return only the genuine trading history.
     _make_market(
         tmp_path,
         ["AAA"],
@@ -170,8 +170,10 @@ def test_close_panel_restricts_to_explicit_tickers(tmp_path: Path) -> None:
     assert panel["AAA"].tolist() == [10.0, 11.0, 12.0]
 
 
-def test_close_panel_is_survivorship_free(tmp_path: Path) -> None:
-    # a name that lists late keeps NaN cells before listing (not filled, not row-dropped)
+def test_close_panel_preserves_pre_listing_nans_rather_than_filling_them(tmp_path: Path) -> None:
+    # a name that lists late keeps NaN cells before listing (not filled, not row-dropped).
+    # this is a *fill* rule, not delisting coverage — the two were conflated until qs-5kkj;
+    # dead tickers never enter the matrix at all (see NpzMatrixSource's docstring).
     _make_market(
         tmp_path,
         ["AAA", "BBB"],

@@ -15,7 +15,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from quant.data.issuance.base import ISSUANCE_FORMS
+from quant.data.issuance.source import ISSUANCE_FORMS
 
 
 def issuance_intensity(

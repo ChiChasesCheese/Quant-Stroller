@@ -86,8 +86,22 @@ jobs:
       # file that holds every baseline_data test. --exitfirst-safe: if the marker
       # matches 0 tests here (someone moved them out of test_cli.py), pytest exits 5
       # and the job fails loudly rather than silently provisioning-but-testing-nothing.
+      #
+      # QUANT_BASELINE_STRICT (qs-e1nu.15): this job is the repo's ONLY dead-key detector
+      # — a Tuesday cron canary over vendor/pipeline health. Since qs-wm55 (#637) the
+      # conftest gate converts an EODHD 401/403 into a skip-with-reason, which is the right
+      # diagnosis on a dev box (the cache cannot be provisioned, exactly what "no key"
+      # describes) and the wrong one HERE: a present-but-dead key would take the job from
+      # red to green-with-skips precisely when it should scream. Setting the switch opts
+      # this job out of that courtesy — tests/conftest.py re-raises instead (the branch is
+      # covered by tests/probes/test_qs_wm55.py and tests/probes/test_qs_e1nu_19.py; that
+      # the line is *here* is covered by tests/probes/test_qs_e1nu_15.py). Scoped to this
+      # step so nothing else in the job inherits it. Unaffected: the no-secret path (the
+      # steps.key guard skips this step entirely, so forks/PRs stay green no-ops) and the
+      # 0-collected exit-5 above (that fires during collection, before any setup gate).
       - name: Remote-baseline e2e tests
         if: steps.key.outputs.have == 'true'
         env:
           EODHD_API_KEY: ${{ secrets.EODHD_API_KEY }}
+          QUANT_BASELINE_STRICT: "1"
         run: uv run pytest tests/cli/test_cli.py -q -m baseline_data

@@ -22,9 +22,14 @@ import pandas as pd
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import OrderStatus
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
 
 
 def _engine(cash: float, slippage_bps: float) -> tuple[LiveEngine, BrokerRouter]:
@@ -34,6 +39,7 @@ def _engine(cash: float, slippage_bps: float) -> tuple[LiveEngine, BrokerRouter]
         router,
         RiskManager(max_position_pct=1.0, max_gross_exposure=1.5),
         min_trade_notional=0.0,
+        clearance=_CLEARANCE,
     )
     return engine, router
 
@@ -60,6 +66,7 @@ def test_a_venue_reject_is_reported_not_silently_absent() -> None:
         router,
         RiskManager(max_position_pct=1.0, max_gross_exposure=1.5),
         min_trade_notional=0.0,
+        clearance=_CLEARANCE,
     )
 
     tick = engine.tick({a: 100.0}, {a: 1.0}, now=pd.Timestamp("2024-01-02", tz="UTC"), fee_bps=0.0)

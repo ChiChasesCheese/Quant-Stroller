@@ -26,7 +26,7 @@
 
 ### 1. 为什么盯「第三个周五」
 
-美股股票期权与许多指数期权的标准月度到期落在**每月第三个周五**（假期顺延规则见 `quant.alpha.expiry_calendar`）。到期附近：
+美股股票期权与许多指数期权的标准月度到期落在**每月第三个周五**（假期顺延规则见 `research/pods/_shared/expiry_calendar.py`，2026-08 qs-6yyk.12 从 `quant.alpha` 迁出，REJECT 后无 src 消费者）。到期附近：
 
 - 做市商与对冲盘调整 delta/gamma；
 - 部分结构化产品与滚动单在尾盘集中；

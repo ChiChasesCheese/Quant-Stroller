@@ -16,7 +16,6 @@ bases — the correctness the splice tests pin.
 
 from __future__ import annotations
 
-import os
 from datetime import datetime
 from pathlib import Path
 
@@ -46,7 +45,8 @@ class SplicedCnSource(DataSource):
         ak: AksharedCNSource | None = None,
         overlap_days: int = 10,
     ) -> None:
-        root = root or os.environ.get("CN_DATASET")
+        # CNStockSource(root=None) resolves CN_DATASET itself via cn_ashare.cn_root
+        # (qs-6yyk.8) — no need to duplicate the env read here.
         self.jq = jq or CNStockSource(root=root)
         self.ak = ak or AksharedCNSource()
         self.overlap_days = overlap_days
@@ -60,6 +60,12 @@ class SplicedCnSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"SplicedCnSource is daily-only; got timeframe={timeframe!r}")
+        # Checked HERE and not left to the constituents (qs-e1nu.21). Both of them now refuse a
+        # foreign market too, but their refusal would arrive as a ValueError from inside the
+        # best-effort ``try`` below on the AkShare leg — i.e. swallowed into a jqdata-only
+        # degrade. A routing bug must not be laundered into "the increment was unavailable".
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         hist = self.jq.fetch_bars(symbol, start, end, timeframe)
         freeze = hist["ts"].max() if not hist.empty else None
         # The increment is best-effort: a single code that is delisted / halted / absent from the

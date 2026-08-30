@@ -1,0 +1,24 @@
+{
+  "idea_id": "eb477024202a",
+  "source": "arxiv",
+  "title": "KellyBoost: Growth-Optimal Portfolio Construction with Gradient-Boosted Trees",
+  "url": "http://arxiv.org/abs/2608.23393v1",
+  "summary": "KellyBoost is a single multi-output XGBoost model whose softmax output is the portfolio: with y the vector of per-asset holding-period returns, the training loss is - log(1 + w y), the negative log growth rate, so the fitted model is the growth-optimal (Kelly) allocation conditioned on the features. The objective is exact rather than a surrogate: we derive the gradient, the analytic diagonal Hessian and the full Hessian in closed form, verify them by finite differences, and ship a dependency-free reference engine.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-25",
+  "raw": {
+    "arxiv_id": "2608.23393v1",
+    "title": "KellyBoost: Growth-Optimal Portfolio Construction with Gradient-Boosted Trees",
+    "summary": "KellyBoost is a single multi-output XGBoost model whose softmax output is the portfolio: with y the vector of per-asset holding-period returns, the training loss is - log(1 + w y), the negative log growth rate, so the fitted model is the growth-optimal (Kelly) allocation conditioned on the features. The objective is exact rather than a surrogate: we derive the gradient, the analytic diagonal Hessian and the full Hessian in closed form, verify them by finite differences, and ship a dependency-free reference engine.",
+    "authors": [
+      "Jiayu Li"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "cs.LG"
+    ],
+    "published": "2026-08-24T15:38:36Z",
+    "updated": "2026-08-24T15:38:36Z",
+    "url": "http://arxiv.org/abs/2608.23393v1"
+  }
+}

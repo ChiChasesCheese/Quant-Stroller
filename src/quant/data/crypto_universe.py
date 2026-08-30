@@ -1,43 +1,32 @@
-"""ccxt crypto universe — liquidity-ranked top-N spot pairs + a cross-sectional Panel.
+"""ccxt crypto universe — liquidity-ranked top-N spot pairs.
 
-The crypto analog of :mod:`quant.data.universe` (S&P 500). Two pieces:
-
+The crypto analog of :mod:`quant.data.universe` (S&P 500) for UNIVERSE DISCOVERY.
 ``crypto_top_n`` mirrors freqtrade's ``VolumePairList`` over the native ccxt path: take the
 currently-listed ``active`` + ``spot`` markets in a fixed quote currency, rank by 24h
 ``quoteVolume`` (the only cross-pair-comparable liquidity field, denominated in the quote), and
 return the top N as ``crypto.spot.<BASE>/<QUOTE>`` Symbol strings that ``load_bars``/``ingest``
 consume directly. Stablecoins, wrapped/staked tokens and leveraged tokens are dropped (a fixed
 denylist of bases + a leveraged-suffix regex) so the universe is real tradable spot, not
-quote-equivalents or geared products.
+quote-equivalents or geared products. It uses ccxt directly (not the bar-data plane) because it
+ranks by LIVE 24h ``quoteVolume``, which the lake has no equivalent for.
 
-``crypto_panel`` loads each symbol's close via ``load_bars`` (lake-only by default via the
-registry — the fornax CC lake; raises off-host; CCXT only via an explicit ``--exchange``;
-cache-first) into a ``quant.data.panel.Panel`` so ``quant.alpha.cross_section`` factors run on
-crypto unchanged. Note ``crypto_top_n`` above still uses ccxt directly: it ranks by live 24h
-``quoteVolume`` (universe discovery), which the lake has no equivalent for — that's a
-ticker/volume call, not the bar-data plane.
+Once you have a symbol list, build the aligned close panel with
+``quant.data.panel.ohlcv_panels("crypto.spot", start, end, codes=crypto_top_n(...))`` — this
+module used to carry its own duplicate panel builder (``crypto_panel``, qs-6yyk.22) that did the
+same cache-first ``load_bars`` + align job with a bespoke ``Panel`` return type; folded away in
+favor of the one shared entry point.
 
 SURVIVORSHIP CAVEAT: ``load_markets``/``fetch_tickers`` return only *currently* listed markets,
 so ``crypto_top_n`` is a today-snapshot — biased if you reconstruct a *past* top-N from it. ccxt
 cannot give historical delisted membership; for honest crypto cross-section persist a PIT
 membership file by snapshotting the top-N forward each rebalance, exactly as ``SP500Universe``
-does. ``crypto_panel``'s ``members`` is therefore an all-True frame (the symbols you passed),
-*not* a point-in-time mask — do not backfill a past universe from current tickers.
+does.
 """
 
 from __future__ import annotations
 
 import re
-from datetime import datetime
 from typing import Any
-
-import pandas as pd
-
-from quant.core.symbols import Symbol
-from quant.data.base import DataSource
-from quant.data.ingest import load_bars
-from quant.data.panel import Panel
-from quant.data.storage.base import BarStore
 
 # Stablecoins (quote-equivalents — ranking them by /USDT volume is meaningless) + wrapped/staked
 # derivatives (price-track an underlying we'd rather hold directly). Leveraged tokens (BTC3L,
@@ -149,40 +138,3 @@ def crypto_top_n(
 
     rows.sort(key=lambda r: r[1], reverse=True)
     return [code for code, _ in rows[:n]]
-
-
-def crypto_panel(
-    symbols: list[str],
-    start: datetime,
-    end: datetime,
-    *,
-    store: BarStore | None = None,
-    source: DataSource | None = None,
-) -> Panel:
-    """Cross-sectional close ``Panel`` for ``symbols`` over [start, end] (cache-first ``load_bars``).
-
-    Loads each ``crypto.spot.<BASE>/<QUOTE>`` symbol's close via :func:`load_bars` (CCXTSource by
-    default), aligns them on the union of timestamps, and returns a
-    :class:`~quant.data.panel.Panel` so ``quant.alpha.cross_section`` factors run unchanged.
-
-    ``members`` is an **all-True** frame on the same grid — these are the symbols you asked for,
-    not a point-in-time index mask (crypto has no committed PIT membership; see the module
-    docstring's survivorship caveat). Symbols with no available bars are dropped from the panel.
-    """
-    series: dict[str, pd.Series] = {}
-    for s in symbols:
-        sym = Symbol.parse(s)
-        df = load_bars(sym, start, end, store=store, source=source)
-        if df.empty:
-            continue
-        series[s] = df.set_index("ts")["close"]
-
-    if not series:
-        empty = pd.DataFrame()
-        return Panel(close=empty, members=empty)
-
-    close = pd.concat(series, axis=1).sort_index()
-    # Preserve the caller's requested order (concat-of-dict ordering is not guaranteed stable).
-    close = close.reindex(columns=[s for s in symbols if s in series])
-    members = pd.DataFrame(True, index=close.index, columns=close.columns)
-    return Panel(close=close, members=members)

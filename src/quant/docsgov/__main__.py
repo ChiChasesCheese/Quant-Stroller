@@ -7,7 +7,9 @@
 - ``preamble``: changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 不得含冲突标记
   + 当前分支提交消息不得含 skip-ci 指令(防 squash body 泄漏静默压 CI)(qs-4dk / qs-cdk7 项 1);
 - ``ideas``: 需要 pandas 读 ledger;
-- ``all``: 六个硬闸 + impact + changelog + preamble;freshness-warn 只打印不置红;
+- ``module-map``: `docs/architecture/module-map.md` 的 AUTOGEN 表体是否与 AST 现状一致(qs-6yyk.27);
+  ``--write`` 重新生成并写回提交的页面,不带 ``--write`` 时只检查、漂了就 FAIL;
+- ``all``: 七个硬闸 + impact + changelog + preamble;freshness-warn 只打印不置红;
 - ``narrative --base <ref>``: advisory 报告;
 - ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
 - ``touch --all-reviewed``: 批量刷新所有已注册页;
@@ -35,6 +37,7 @@ from quant.docsgov.freshness import (
 from quant.docsgov.ideas import check_ideas, collect_families
 from quant.docsgov.impact import check_impact
 from quant.docsgov.inventory import check_inventory
+from quant.docsgov.module_map import check_module_map, write_module_map
 from quant.docsgov.narrative import changed_files, render
 from quant.docsgov.preamble import (
     CHANGELOG_PATH,
@@ -98,6 +101,7 @@ def main(argv: list[str] | None = None) -> int:
             "changelog",
             "preamble",
             "narrative",
+            "module-map",
             "all",
             "touch",
             "auto-touch",
@@ -107,7 +111,17 @@ def main(argv: list[str] | None = None) -> int:
     ap.add_argument("--base", default="origin/main", help="narrative/auto-touch: diff base ref")
     ap.add_argument("--all-reviewed", action="store_true", help="touch: stamp all registered pages")
     ap.add_argument("--json", dest="use_json", action="store_true", help="machine-readable output")
+    ap.add_argument(
+        "--write",
+        action="store_true",
+        help="module-map: regenerate docs/architecture/module-map.md in place instead of checking it",
+    )
     args = ap.parse_args(argv)
+
+    if args.check == "module-map" and args.write:
+        path = write_module_map(ROOT)
+        print(f"wrote {path.relative_to(ROOT)}")
+        return 0
 
     if args.check == "narrative":
         print(render(args.base))
@@ -148,6 +162,8 @@ def main(argv: list[str] | None = None) -> int:
         )
     if args.check in ("inventory", "all"):
         findings += check_inventory(ROOT, cfg)
+    if args.check in ("module-map", "all"):
+        findings += check_module_map(ROOT)
     if args.check in ("freshness", "all"):
         findings += check_freshness(ROOT, cfg)
     if args.check in ("impact", "all"):

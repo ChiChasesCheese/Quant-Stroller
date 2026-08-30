@@ -4,7 +4,7 @@ Proof that the framework can now run a **real freqtrade strategy end-to-end** â€
 its indicators + entry/exit signal + declarative exit management (`minimal_roi`
 table + stoploss) + multi-pair â€” and backtest it honestly. This is the payoff of
 the freqtrade-parity slice (indicators via the `[ta]` extra; exits via
-`quant.strategy.exits`; multi-pair via `quant.backtest.exit_backtest.run_universe`).
+`quant.strategy.exits`; multi-pair via `research.exit_backtest.run_universe`).
 
 ## What ported, verbatim
 

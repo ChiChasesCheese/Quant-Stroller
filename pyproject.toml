@@ -127,11 +127,12 @@ video = [
     "yt-dlp>=2026.6.9",
     "youtube-transcript-api>=1.2",
 ]
-app = [
-    "streamlit>=1.32",
-    "plotly>=5.20",
+# Prefect flows (quant.scheduler.flows.*: daily/alpha_queue/triage) — hard top-level
+# import, not lazy. Used to live in the (now-retired) Streamlit `[app]` extra alongside
+# streamlit/plotly/redis, none of which had any consumer outside the dashboard
+# (qs-6yyk.6); this extra is what's left after that cut.
+scheduler = [
     "prefect>=2.19,<3",
-    "redis>=5.0",
 ]
 dev = [
     "pytest>=8.1",
@@ -164,7 +165,7 @@ web = [
     "scalar-fastapi>=1.0",  # /api/docs — the single canonical API-docs UI
 ]
 # OpenBB ODP facade (discoverability only). The full `openbb` metapackage pulls
-# websockets>=14 and conflicts with [app]'s prefect pin — do NOT add it here.
+# websockets>=14 and conflicts with [scheduler]'s prefect pin — do NOT add it here.
 # Install in an isolated venv/tool; quant.data.openbb lazy-imports `obb`.
 #   uv venv .venv-openbb && uv pip install --python .venv-openbb openbb
 # See docs/deep/openbb-integration.md.
@@ -210,17 +211,6 @@ strict = true
 warn_unused_ignores = true
 disallow_untyped_defs = true
 ignore_missing_imports = true
-
-# torch lives in the optional [ml] extra: CI type-checks without it, so torch resolves
-# to Any there while local dev (with torch) sees real types. These relaxations are the
-# overlap that passes in BOTH environments — don't tighten without installing torch in CI.
-[[tool.mypy.overrides]]
-module = "quant.sit.model"
-disallow_subclassing_any = false
-
-[[tool.mypy.overrides]]
-module = "quant.sit.train"
-disallow_untyped_calls = false
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

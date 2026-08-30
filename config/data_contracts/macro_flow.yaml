@@ -1,0 +1,35 @@
+# macroflow axis — global liquidity / money / funding-rate / on-chain / prediction-market
+# series in the committed macro store (spec docs/superpowers/specs/2026-08-23-macroflow-*).
+id: macro.flow
+source: macro_catalog            # keyless multi-vendor: FRED csv, DBnomics, Eastmoney, DefiLlama, OKX, Polymarket
+stage: raw
+path: market_data/macro/{series_id}.csv
+grain: series_id x date
+schema:
+  date: datetime
+  value: float
+coverage:
+  start: '1999-01-01'             # ECB_DFR / SONIA / M2_US reach 1999; crypto legs start 2017+
+  end: rolling
+cadence: daily                    # native freq per series = catalog MacroSeries.freq (D / W / M)
+freshness_sla_days: 45            # monthly money supply trails ~4-8 weeks; weekly H.4.1 trails 1 week
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 12
+provenance: 'FRED fredgraph.csv (WALCL/WTREGEN/RRPONTSYD/WRESBAL/M1SL/M2SL/BOGMBASE/SOFR/EFFR/IORB/
+  DPCREDIT/ECBASSETSW/JPNASSETS/ECBDFR/IUDSOIA/BAMLH0A0HYM2/BAMLC0A0CM/DEXJPUS/DEXCHUS/DTWEXBGS);
+  DBnomics ECB/BSI (M1_EA, M2_EA), IMF/IFS (M2_JP), NBS fallback (M*_CN); Eastmoney
+  RPT_ECONOMY_CURRENCY_SUPPLY (M0/M1/M2_CN 2008->); Yahoo ^MOVE; DefiLlama stablecoincharts;
+  OKX rubik open-interest-volume; Polymarket Gamma+CLOB "Fed Decision in <Month>?" stitch.'
+owner: macro-data
+notes: 'PIT contract = latest-revised value + per-series publication lag (catalog
+  MacroSeries.pub_lag_bdays, applied by macro_pit_panel(lags=pub_lags(...))). Monthly
+  money supply is NOT knowable one business day after the reference date — the misuse this
+  contract exists to name is aligning M2 with the daily-rate default lag_days=1. Not vintage
+  PIT: M2/M1 carry benchmark revisions; true as-released work still needs ALFRED (macro.vintage).
+  Known holes: HY_OAS/IG_OAS only from 2023-08 (ICE licensing on FRED — use HYG/LQD credit
+  proxy for history); M2_JP IMF mirror trails ~6-18 months; OKX contract stats ~6 months of
+  depth and accrete forward; STABLECOIN_MCAP is recomputed by DefiLlama on reclassification;
+  PM_FED_CUT_NEXT begins 2025-02 (no earlier FOMC markets on Polymarket).'

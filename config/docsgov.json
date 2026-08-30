@@ -29,7 +29,7 @@
   "pages": {
    "bab": "docs/ideas/betting-against-beta.md",
    "bb_reversion_gated": null,
-   "bond_carry": null,
+   "bond_carry": "docs/ideas/global-bond-term-carry.md",
    "capstone": null,
    "capstone_best": null,
    "clv_reversal_CS": null,
@@ -67,6 +67,8 @@
    "high52w_timing": null,
    "illiquidity_costaware": null,
    "insider_form4": "docs/ideas/insider-form4.md",
+   "ipo_first_month": "docs/ideas/post-ipo-first-month.md",
+   "ipo_first_month_naive": "docs/ideas/post-ipo-first-month.md",
    "smallcap_reversal_1w": "docs/ideas/us-smallcap-universe.md",
    "smallcap_reversal_1m": "docs/ideas/us-smallcap-universe.md",
    "smallcap_lowvol_long": "docs/ideas/us-smallcap-universe.md",
@@ -124,6 +126,8 @@
    "crypto_vrp": null,
    "xs_momentum": null,
    "xs_momentum_vt": null,
+   "xs_momentum_sized": null,
+   "xs_momentum_sweep": null,
    "xs_reversal": null,
    "edgar_bulk_pead": "docs/ideas/edgar-bulk-pead.md",
    "finra_short": "docs/ideas/finra-short-data.md",
@@ -758,6 +762,18 @@
    {
     "path": "docs/reference/cn-and-eodhd-data-inventory.md",
     "last_reviewed": "2026-07-31"
+   },
+   {
+    "path": "docs/reference/fornax-environments.md",
+    "last_reviewed": "2026-08-14"
+   },
+   {
+    "path": "docs/ideas/post-ipo-first-month.md",
+    "last_reviewed": "2026-08-15"
+   },
+   {
+    "path": "docs/architecture/module-map.md",
+    "last_reviewed": "2026-08-18"
    }
   ]
  },
@@ -824,6 +840,10 @@
     "type": "architecture"
    },
    "docs/architecture/module-graph.md": {
+    "owner": "infra",
+    "type": "architecture"
+   },
+   "docs/architecture/module-map.md": {
     "owner": "infra",
     "type": "architecture"
    },
@@ -1115,6 +1135,10 @@
     "owner": "infra",
     "type": "reference"
    },
+   "docs/reference/fornax-environments.md": {
+    "owner": "infra",
+    "type": "reference"
+   },
    "docs/reference/ibkr-data-capabilities.md": {
     "owner": "infra",
     "type": "reference"
@@ -1171,6 +1195,10 @@
     "owner": "research",
     "type": "ideas"
    },
+   "docs/ideas/global-bond-term-carry.md": {
+    "owner": "research",
+    "type": "ideas"
+   },
    "docs/ideas/cn-futures-carry.md": {
     "owner": "research",
     "type": "idea"
@@ -1224,6 +1252,10 @@
     "type": "idea"
    },
    "docs/ideas/index-reconstitution.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/post-ipo-first-month.md": {
     "owner": "research",
     "type": "idea"
    },
@@ -1334,6 +1366,62 @@
    "docs/guides/research-campaign-playbook.md": {
     "owner": "research",
     "type": "guide"
+   },
+   "docs/interview/01-role-map.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/02-language-runtime.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/03-algorithms.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/04-systems-storage.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/05-system-design.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/06-design-patterns.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/07-domain-modeling.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/08-market-microstructure.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/09-research-infra.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/10-statistics-honesty.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/11-production-engineering.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/12-behavioral-narrative.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/appendix.md": {
+    "owner": "shared",
+    "type": "interview"
+   },
+   "docs/interview/index.md": {
+    "owner": "shared",
+    "type": "interview"
    }
   }
  }

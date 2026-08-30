@@ -114,3 +114,34 @@ def test_no_api_key_returns_empty_without_network() -> None:
         df = EODHDMacroSource(api_key="").fetch(["UST10Y"], _START, _END)
     assert df.empty
     g.assert_not_called()
+
+
+def test_a_transport_failure_is_logged_without_the_key() -> None:
+    """The sibling of the intraday source's test: these two are the only places in the repo
+    that write a vendor exception into a log sink, and the message carries
+    ``api_token=<key>`` (qs-wm55). A transport failure fires with a LIVE key."""
+    import requests
+    from loguru import logger
+    from urllib3.exceptions import MaxRetryError
+
+    key = "live-key-do-not-publish"
+    boom = requests.ConnectionError(
+        MaxRetryError(
+            "HTTPSConnectionPool(host='eodhd.com', port=443)",
+            f"/api/eod/DGS10.GBOND?api_token={key}&fmt=json",
+            "connection refused",
+        )
+    )
+    written: list[str] = []
+    handler = logger.add(written.append, format="{message}")
+    try:
+        with patch("quant.data.macro.sources.eodhd_src.requests.get", side_effect=boom):
+            df = EODHDMacroSource(api_key=key).fetch(["UST10Y"], _START, _END)
+    finally:
+        logger.remove(handler)
+
+    assert df.empty
+    logged = "\n".join(written)
+    assert "unreachable" in logged, "the warning must still be emitted, just scrubbed"
+    assert key not in logged, logged
+    assert "api_token=***" in logged

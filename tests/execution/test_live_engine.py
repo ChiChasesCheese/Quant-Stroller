@@ -7,12 +7,18 @@ import pytest
 from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine, TickResult
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 
 AAPL = Symbol.parse("us.stock.AAPL")
 MSFT = Symbol.parse("us.stock.MSFT")
+
+
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
 
 
 def _engine(
@@ -31,7 +37,7 @@ def _engine(
         max_orders_per_window=max_orders_per_window,
         rate_window_sec=rate_window_sec,
     )
-    engine = LiveEngine(router, risk, min_trade_notional=min_trade_notional)
+    engine = LiveEngine(router, risk, min_trade_notional=min_trade_notional, clearance=_CLEARANCE)
     return engine, broker
 
 
@@ -182,7 +188,7 @@ def test_tick_optional_taker_policy_plans_market() -> None:
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
-    engine = LiveEngine(router, risk, policy=ExecutionPolicy(style="taker"))
+    engine = LiveEngine(router, risk, policy=ExecutionPolicy(style="taker"), clearance=_CLEARANCE)
     res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
     assert len(res.submitted) == 1
     assert res.submitted[0].type == OrderType.MARKET
@@ -203,7 +209,7 @@ def test_tick_rounds_target_to_a_board_lot_for_cn_stock() -> None:
     broker = PaperBroker(initial_cash=1_000_000.0, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=1.0, max_gross_exposure=2.0)
-    engine = LiveEngine(router, risk, min_trade_notional=0.0)
+    engine = LiveEngine(router, risk, min_trade_notional=0.0, clearance=_CLEARANCE)
 
     # weight * equity / mark = 0.137 * 1_000_000 / 10.0 = 13_700 shares raw ->
     # truncated to a multiple of the 100-share board lot -> 13_700 is already a
@@ -258,7 +264,9 @@ def test_tick_maker_policy_plans_limit_in_flight() -> None:
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     router = BrokerRouter([broker])
     risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
-    engine = LiveEngine(router, risk, policy=ExecutionPolicy(style="post_only"))
+    engine = LiveEngine(
+        router, risk, policy=ExecutionPolicy(style="post_only"), clearance=_CLEARANCE
+    )
     res = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
     assert len(res.submitted) == 1
     o = res.submitted[0]
@@ -286,14 +294,18 @@ def test_no_dry_run_flag_the_broker_behind_the_router_is_the_only_seam() -> None
     risk = RiskManager(max_position_pct=0.25, max_gross_exposure=2.0)
 
     with pytest.raises(TypeError):
-        LiveEngine(router, risk, dry_run=True)  # type: ignore[call-arg]
+        LiveEngine(router, risk, dry_run=True, clearance=_CLEARANCE)  # type: ignore[call-arg]
 
     # A default-constructed engine really trades — what "dry_run=True" never prevented.
-    engine = LiveEngine(router, risk)
+    engine = LiveEngine(router, risk, clearance=_CLEARANCE)
     assert engine.tick({AAPL: 100.0}, {AAPL: 0.10}).submitted
 
     # Suppression is spelled by the risk gate (halt), not by an engine flag …
-    halted = LiveEngine(router, RiskManager(max_position_pct=0.25, max_gross_exposure=2.0))
+    halted = LiveEngine(
+        router,
+        RiskManager(max_position_pct=0.25, max_gross_exposure=2.0),
+        clearance=_CLEARANCE,
+    )
     halted.risk.halt("kill-switch")
     res = halted.tick({MSFT: 100.0}, {MSFT: 0.10})
     assert not res.submitted

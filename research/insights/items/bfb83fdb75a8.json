@@ -1,0 +1,12 @@
+{
+ "date": "2026-08-25",
+ "category": "formula_space",
+ "tier": 3,
+ "title": "13F 净敞口拆穿术:effective-N/PCA/多空同因子 三件套验证「伪对冲」",
+ "body": "Algovibes 复盘 Situational Awareness(Leopold Aeschbacher)2026-07 单月 -67% 案例,方法论可复用于我们自己审查任何披露持仓(13F/公开季报)是否为「多标的、单因子」的伪分散:\n1) effective-N = 1/HHI(按权重,而非等权计数)——本仓 quant.portfolio.construction.effective_number_of_bets 已实现(按 risk-contribution 版本,更严格),可直接拿来对第三方披露持仓做尽调,不必等对方给出组合;\n2) PCA 首主成分方差占比——衡量「不同标的实际只是同一条叙事的皮」,视频案例中 12 只重仓股首主成分解释 50.5% 日收益方差,叠加权重集中(top5=77.6%, effective-N从23降到5.6),证明「敞口分散」是假象;\n3) 多空同因子陷阱:若空头篮子和多头篮子的收益都由同一宏观叙事驱动(本例为 AI capex 预期),叙事反转时多头跌、空头也可能因「非受益标的补涨」而同时亏损——这不是对冲失效,是从未真正对冲。验证方法是测空头篮子相对多头篮子/其驱动因子的**收益相关性**,而非看行业/名称标签是否不同。\n本仓当前无「多空篮子相关性/共同因子暴露」诊断(effective_number_of_bets 覆盖了(1),risk/transient.py 的 PCA 覆盖了(2)的一部分),(3)若未来跑多空 pod 时可能需要补一个hedge-quality check;当前无具体 pod 需求,不开票,先记录方法论。",
+ "source": "https://www.youtube.com/watch?v=P3wISpBrN8k",
+ "origin": "curated",
+ "next_action": "跑多空 pod 前:补一个「空头篮子 vs 多头因子暴露」相关性诊断，避免同因子伪对冲",
+ "module": "portfolio",
+ "ticket_id": ""
+}

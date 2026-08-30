@@ -1,0 +1,27 @@
+{
+  "idea_id": "4bb8841afad9",
+  "source": "arxiv",
+  "title": "Self-Consistent Adjoint Policy Iteration for Constrained Dynamic Portfolio Choice",
+  "url": "http://arxiv.org/abs/2608.17808v1",
+  "summary": "We develop simulation-based policy iteration for continuous-time portfolio choice with predictable returns and convex constraints. Each outer step re-evaluates a fixed-latent OL-BPTT adjoint after deployment and solves the constrained update. Shifted-adjoint cancellation controls the adjoint--HJB Hamiltonian-gradient discrepancy by the policy-improvement residual. For CRRA portfolios, exact HJB policy iteration identifies the optimal reduced value factor, while population OL-BPTT iteration converges globally under an occupation-measure relative-error condition. A theorem-matched audit yields a maximal 95% upper endpoint of 0.074 against the required 0.75 threshold. In a three-factor, fifty-asset design, current-policy re-evaluation outperforms matched pooled refinement under both evaluation laws.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-08-19",
+  "raw": {
+    "arxiv_id": "2608.17808v1",
+    "title": "Self-Consistent Adjoint Policy Iteration for Constrained Dynamic Portfolio Choice",
+    "summary": "We develop simulation-based policy iteration for continuous-time portfolio choice with predictable returns and convex constraints. Each outer step re-evaluates a fixed-latent OL-BPTT adjoint after deployment and solves the constrained update. Shifted-adjoint cancellation controls the adjoint--HJB Hamiltonian-gradient discrepancy by the policy-improvement residual. For CRRA portfolios, exact HJB policy iteration identifies the optimal reduced value factor, while population OL-BPTT iteration converges globally under an occupation-measure relative-error condition. A theorem-matched audit yields a maximal 95% upper endpoint of 0.074 against the required 0.75 threshold. In a three-factor, fifty-asset design, current-policy re-evaluation outperforms matched pooled refinement under both evaluation laws.",
+    "authors": [
+      "Jeonggyu Huh",
+      "Yeoneung Kim",
+      "Seungwon Jeong"
+    ],
+    "categories": [
+      "math.OC",
+      "q-fin.CP",
+      "q-fin.PM"
+    ],
+    "published": "2026-08-18T14:05:51Z",
+    "updated": "2026-08-18T14:05:51Z",
+    "url": "http://arxiv.org/abs/2608.17808v1"
+  }
+}

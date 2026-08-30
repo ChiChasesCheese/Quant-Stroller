@@ -178,7 +178,7 @@ lists 6 表 18.4MB,今日已花 5,452 credits。</p>
     <td>规范化逻辑分散在各 adapter 里(tz floor、dropna、pre_close 复权、去 paused),
         无统一"从 L0 重放"的入口</td></tr>
 <tr><td><strong>L2 research panels</strong><br><span class="muted">研究就绪、内容寻址</span></td>
-    <td><code>UniversePanel</code>(PIT 掩码、去幸存者)+
+    <td><code>ohlcv_panels</code>(PIT 掩码、去幸存者)+
         <code>artifacts.clean_panel</code>(证据驱动去污:整票垃圾/孤立坏 tick/spike-and-reversal)+
         <code>artifacts.build_artifact</code>(sha256 版本 + manifest)✅</td>
     <td>manifest 记了 cleaner 版本,但没有指回上游快照的 lineage</td></tr>

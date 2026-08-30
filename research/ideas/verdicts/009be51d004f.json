@@ -1,0 +1,11 @@
+{
+  "idea_id": "009be51d004f",
+  "decision": "reject",
+  "rationale": "DeFi 链上信贷/清算协议机制设计论文,非可测试 alpha 命题,超出仓库标的范围(us.stock/crypto CEX 现货永续)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

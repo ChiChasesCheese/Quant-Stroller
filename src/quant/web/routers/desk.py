@@ -1,4 +1,4 @@
-"""Research-desk routes — thin HTTP over :class:`~quant.experiment.desk_projection.DeskProjection`.
+"""Research-desk routes — thin HTTP over :class:`~quant.experiment.desk_projection.FileDeskProjection`.
 
 Never re-runs :class:`~quant.experiment.decay_monitor.DefaultDecayMonitor` or
 :class:`~quant.risk.calibration_patrol.DefaultCalibrationMonitor` in the request
@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from fastapi import APIRouter, Query
 
-from quant.experiment.desk_projection import DeskProjection, FileDeskProjection
+from quant.experiment.desk_projection import FileDeskProjection
 from quant.web.schemas import (
     CalibrationReportView,
     DecayReportView,
@@ -21,12 +21,12 @@ from quant.web.schemas import (
 router = APIRouter()
 
 # Tests swap this module attribute with a FileDeskProjection(tmp paths=…).
-_projection: DeskProjection = FileDeskProjection()
+_projection: FileDeskProjection = FileDeskProjection()
 
 
 @router.get("/desk/health", response_model=DeskHealthResponse)
 def desk_health(hours: int = Query(default=24, ge=1, le=168)) -> DeskHealthResponse:
-    """24h health bar: aggregate decay + calibration + routine alert trails via DeskProjection."""
+    """24h health bar: aggregate decay + calibration + routine alert trails via the projection."""
     snap = _projection.health(hours=hours)
     return DeskHealthResponse(
         hours=snap.hours,

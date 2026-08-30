@@ -104,7 +104,7 @@
 
 **family(家族标签)** —— 给策略归类(pairs / tsmom / 52wh…),用于查重和拥挤检测。
 
-**DuckDBStore / CsvBarStore / ParquetStore** —— 三种数据存储后端,都实现 `BarStore` 接口。CsvBarStore 对 git 友好(文本、可提交);DuckDB 是本地查询库;Parquet 是二进制归档。
+**DuckDBStore / CsvBarStore** —— 两种日线数据存储后端,都实现 `BarStore` 接口。CsvBarStore 对 git 友好(文本、可提交,CI 基线唯一后端);DuckDB 是本地查询库。日内 parquet 落盘归 `IntradayStore`(旧 `ParquetStore` 已于 qs-6yyk.1 删除)。
 
 ---
 

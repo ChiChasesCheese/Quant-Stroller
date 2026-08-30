@@ -5,10 +5,17 @@ Read-only over ``~/dataset``; writes cleaned parquet + a MANIFEST to
 
 The ``.npz`` markets (12 equity countries, FX, crypto) go through
 :class:`quant.data.sources.npz_matrix_src.NpzMatrixSource` — the tested adapter that turns
-the raw ``(tickers x times)`` matrices into a cleaned, survivorship-free close panel
-(``.close_panel``). CN A-share (via ``cn_panel``) and commodities (World-Bank parquet)
-reuse their existing readers. Each cached panel gets a light audit (random sample through
-``audit_bars``). Restartable: an existing cache file is skipped.
+the raw ``(tickers x times)`` matrices into a cleaned close panel (``.close_panel``). Those
+panels are **severely survivor-biased** (the .npz ticker lists are a currently-listed
+snapshot back-filled through history — qs-5kkj); read that adapter's class docstring before
+using one for a cross-sectional verdict. Measured on the ``us`` dir only; the other equity
+dirs come off the same vendor pipeline, so assume the same until someone measures them.
+FX and crypto are unmeasured and a different question anyway — an FX cross or a dead token
+does not "delist" the way a stock does, and the FX dir is mostly synthetic crosses (see
+`reference_fornax_forex_audit`), so treat its coverage as its own open question rather than
+as either clean or biased. CN A-share (via ``cn_panel``) and commodities
+(World-Bank parquet) reuse their existing readers. Each cached panel gets a light audit
+(a random sample through ``audit_bars``). Restartable: an existing cache file is skipped.
 
 Run on fornax:
     conda run -n zc python research/fornax_data_prep.py            # everything

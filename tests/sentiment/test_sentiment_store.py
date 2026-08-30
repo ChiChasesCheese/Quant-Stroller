@@ -6,7 +6,7 @@ from __future__ import annotations
 
 import pandas as pd
 
-from quant.data.sentiment.base import SENTIMENT_COLS
+from quant.data.sentiment.sources.alt_me_fng_src import SENTIMENT_COLS
 from quant.data.sentiment.store import SentimentStore
 
 

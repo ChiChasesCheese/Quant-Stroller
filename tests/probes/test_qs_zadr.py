@@ -3,10 +3,15 @@
 `reports.py` 开篇就是这条契约:「Streamlit、CLI 和 web 后端都是 **THIN rendering shells**;
 它们显示的每个数字/序列都在这里产生」。web 层遵守了,CLI 没有。
 
-`cli.factor_report`(cli.py 1166-1303,约 137 行)把 F1/F3/F4/F5 那条线**整条重写**了一遍
-—— 自己建 `FactorModel`、自己 `factor_neutralize`、自己 `attribute_pnl`、自己算 capacity 与
-decay —— 而 `reports.factor_lab` 就是为这件事存在的。只有 `--ensemble` 分支在末尾回头调了
+`factor_report`(约 137 行)把 F1/F3/F4/F5 那条线**整条重写**了一遍 —— 自己建 `FactorModel`、
+自己 `factor_neutralize`、自己 `attribute_pnl`、自己算 capacity 与 decay —— 而
+`reports.factor_lab` 就是为这件事存在的。只有 `--ensemble` 分支在末尾回头调了
 `reports.ensemble_lab`。
+
+**qs-e1nu.11 只搬了它的位置,没有碰这个主张**:`factor_report` 从 `cli.py` 搬到
+`quant/reports/commands.py`,`reports.py` 变成 `reports/__init__.py`。路径随之更新——
+不更新的话 `_names_called_by` 会因为「函数不在那个文件里」而抛断言,探针照样红,
+但红的原因错了,而这正是本文件下面警告过的 qs-ge8a 失效模式。分叉本身一行未动。
 
 于是「这个数字从哪来」有两个答案(web 一个、CLI 一个),而两份实现已经分叉。
 
@@ -16,15 +21,6 @@ decay —— 而 `reports.factor_lab` 就是为这件事存在的。只有 `--en
 
 阳性对照因此格外干净:**同一个函数、同一套提取逻辑**,`ensemble_lab` 找得到、
 `factor_lab` 找不到 —— 提取器没问题,缺的是那次委托。
-
-**已修复(2026-08-02)**:那 110 行换成一次 `factor_lab(...)` 调用 + 纯渲染。
-
-**修的方向与评审说的相反**,值得记一笔:评审说 CLI「重实现了同一个风险模型」——不准确。
-CLI 用的是 `market_exposures("us.stock", …)`,带真实市值与行业(#202 的能力),而
-`factor_lab` 用的是 style-only 的 `style_exposures`。**CLI 那份更全**,直接让它去调
-`factor_lab` 会是**降级**。所以 `factor_lab` 新增了可注入的 `exposures` 参数:CLI 把它更
-丰富的尺子传过去,web 层默认行为一字未改。**「消除重复」不等于「删掉其中一份」——
-先要问清楚两份是不是同一件事。**
 """
 
 from __future__ import annotations
@@ -32,10 +28,12 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-_CLI = Path("src/quant/cli.py")
+# 命令自 qs-e1nu.11 起住在拥有它的包里,不再住在 cli.py。
+_FACTOR_REPORT = Path("src/quant/reports/commands.py")
+_CONTRACT = Path("src/quant/reports/__init__.py")
 
 
-def _names_called_by(func_name: str, *, path: Path = _CLI) -> set[str]:
+def _names_called_by(func_name: str, *, path: Path = _FACTOR_REPORT) -> set[str]:
     """`func_name` 函数体里出现的所有被调用名(含 `mod.attr` 的 attr 部分)。"""
     tree = ast.parse(path.read_text(encoding="utf-8"))
     for node in ast.walk(tree):
@@ -85,6 +83,17 @@ def test_the_declared_contract_still_says_so_positive_control() -> None:
     契约若被人悄悄删掉,这条会先红 —— 免得「CLI 违约」这个主张在契约已经不存在之后
     还挂在那里假装成立。
     """
-    contract = Path("src/quant/reports.py").read_text(encoding="utf-8")[:1200]
+    contract = _CONTRACT.read_text(encoding="utf-8")[:1200]
 
     assert "THIN" in contract and "every number" in contract
+
+
+def test_the_delegation_survived_the_cli_split_positive_control() -> None:
+    """qs-e1nu.11 把命令从 cli.py 拆进各自的包 —— 这条钉住修复**跟着函数搬了家**。
+
+    修复最初写在 `src/quant/cli.py` 里;合并回 main 时那个文件已被掏空成加载器,
+    实现搬到了 `reports/commands.py`,而内联分叉**原封不动跟着搬了过去**。
+    一次跟着重构走丢的修复,和从没修过没有区别。
+    """
+    assert not Path("src/quant/cli.py").read_text(encoding="utf-8").count("market_exposures")
+    assert "factor_lab" in _FACTOR_REPORT.read_text(encoding="utf-8")

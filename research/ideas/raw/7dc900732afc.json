@@ -1,0 +1,27 @@
+{
+  "idea_id": "7dc900732afc",
+  "source": "arxiv",
+  "title": "Data-Driven Measures of High-Frequency Trading",
+  "url": "http://arxiv.org/abs/2608.00858v1",
+  "summary": "We introduce data-driven measures of high-frequency trading (HFT) that distinguish between liquidity-supplying and liquidity-demanding strategies. We train machine learning models on a proprietary dataset with observed HFT activity, then apply these models to public intraday data to generate HFT measures across all U.S. stocks during 2010-2023. Our measures outperform conventional proxies, which struggle to capture the temporal dynamics of HFT. Consistent with theory, our measures respond to a quasi-exogenous speed bump introduction and a data feed upgrade. The measures help uncover the differential impact of HFT on information acquisition. Liquidity-supplying HFT improves price informativeness around earnings announcements, while liquidity-demanding HFT impedes it.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-08-08",
+  "raw": {
+    "arxiv_id": "2608.00858v1",
+    "title": "Data-Driven Measures of High-Frequency Trading",
+    "summary": "We introduce data-driven measures of high-frequency trading (HFT) that distinguish between liquidity-supplying and liquidity-demanding strategies. We train machine learning models on a proprietary dataset with observed HFT activity, then apply these models to public intraday data to generate HFT measures across all U.S. stocks during 2010-2023. Our measures outperform conventional proxies, which struggle to capture the temporal dynamics of HFT. Consistent with theory, our measures respond to a quasi-exogenous speed bump introduction and a data feed upgrade. The measures help uncover the differential impact of HFT on information acquisition. Liquidity-supplying HFT improves price informativeness around earnings announcements, while liquidity-demanding HFT impedes it.",
+    "authors": [
+      "Gbenga Ibikunle",
+      "Ben Moews",
+      "Dmitriy Muravyev",
+      "Khaladdin Rzayev"
+    ],
+    "categories": [
+      "q-fin.GN",
+      "q-fin.TR"
+    ],
+    "published": "2026-08-01T20:34:08Z",
+    "updated": "2026-08-01T20:34:08Z",
+    "url": "http://arxiv.org/abs/2608.00858v1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "07616fa8c042",
+  "decision": "reject",
+  "rationale": "No existing data path (earnings-call transcripts + custom LLM event classifier not in repo); measures idiosyncratic-vol/downside-risk elevation, not return-predictiveness — a risk descriptor, not a testable alpha; build cost disproportionate to a daily triage batch.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-18",
+  "ticket_id": ""
+}

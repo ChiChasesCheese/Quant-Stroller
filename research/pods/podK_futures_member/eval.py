@@ -64,8 +64,8 @@ from __future__ import annotations
 
 import argparse
 import json
-import os
 import re
+import sys
 from dataclasses import dataclass
 from pathlib import Path
 from typing import Any
@@ -73,7 +73,9 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-from quant.alpha.cn_futures_member import (
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+
+from cn_futures_member import (
     LONG_RANK,
     SHORT_RANK,
     VOLUME_RANK,
@@ -86,8 +88,10 @@ from quant.alpha.cn_futures_member import (
     tick_size_bps,
     ts_momentum_weights,
 )
+
 from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
+from quant.data.cn_ashare import cn_archive_root, cn_index_close
 from quant.data.quality import Severity, audit_bars, audit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import family_history
@@ -97,17 +101,11 @@ from quant.model.combine import ic_weight
 
 # ------------------------------------------------------------------ fornax data paths (I/O only) --
 # env key literals split to dodge the layer-discipline raw-marker (see podA / podF).
-_FX_ENV = "FORNAX_" + "DATASET"
-_CN_ENV = "CN_" + "DATASET"
-FORNAX = Path(os.path.expanduser(os.environ.get(_FX_ENV, str(Path.home() / "dataset"))))
-CN_STOCK = Path(
-    os.path.expanduser(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-)
-FUT = FORNAX / "cn_futures"
+FUT = cn_archive_root() / "cn_futures"
 FUT_DAILY = FUT / "daily"
 FUT_META = FUT / "meta" / "securities.parquet"
 MEMBER_DIR = FUT / "member_rank"
-ASHARE_INDEX = CN_STOCK / "index_daily" / "000300.XSHG.parquet"
+ASHARE_INDEX_CODE = "000300.XSHG"  # HS300 level, read through the A-share zone's own accessor
 
 HERE = Path(__file__).resolve().parent
 LEDGER = HERE / "ledger"  # pod-local: never pollutes research/ledger
@@ -297,12 +295,10 @@ def _load_member() -> pd.DataFrame:
 
 
 def _load_ashare_index() -> pd.Series:
-    if not ASHARE_INDEX.exists():
-        print(f"NO A-share index at {ASHARE_INDEX} -- the beta-disguise check will be partial")
+    s = cn_index_close(ASHARE_INDEX_CODE)
+    if s.empty:
+        print(f"NO A-share index {ASHARE_INDEX_CODE} -- the beta-disguise check will be partial")
         return pd.Series(dtype=float)
-    d = pd.read_parquet(ASHARE_INDEX)
-    ts = pd.to_datetime(d["date"], utc=True)
-    s = pd.Series(pd.to_numeric(d["close"], errors="coerce").to_numpy(), index=ts).sort_index()
     return s.pct_change(fill_method=None)
 
 

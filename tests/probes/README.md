@@ -7,7 +7,8 @@
 
 ## 怎么写一个探针
 
-文件名 `test_<票号,横杠换下划线>.py`,里面**两样都要有**:
+文件名 `test_<票号,非标识符字符一律换下划线>.py`(`qs-e1nu.19` → `test_qs_e1nu_19.py`;
+理由见下面的坑一),里面**两样都要有**:
 
 ```python
 import pytest
@@ -37,6 +38,47 @@ def test_<检测逻辑真的会响>_positive_control() -> None:
 qs-ge8a(已撤回)用 `max(date)` 检验幸存者偏差,而档案是**按完整日历填充**的 —— 那个探针
 **从来没有能力答对**,但它看起来完全正常。阳性对照就是问一句:**给它一个已知的缺陷,它响不响?**
 
+## 两条踩过的坑(qs-e1nu.22,来自 qs-e1nu.19 的实测)
+
+两条都是**闸自己**的洞,共同点是:闸看起来是绿的,而它守的东西已经不在了。
+
+### 坑一 · 文件名就是模块名
+
+pytest 默认 import 模式拿 basename 去 `import_module`,**点号在模块名里是包分隔符**:
+`test_qs_e1nu.19` 会被读成「包 `test_qs_e1nu` 下的模块 `19`」,实测 `ModuleNotFoundError`。
+`probe_path` 从此把标识符以外的字符**一律**归一成 `_`(此前只归一 `-`)。
+写探针时照做就行 —— 带点号的子票 id(`qs-xxxx.n`)是 bd 的常态。
+
+### 坑二 · `Skipped` 逃逸会让探针静默变哑
+
+**`strict=True` 的 xfail 只裁决两种结局:红(吸收)和绿(XPASS,逼你收尾)。
+`skipped` 是它唯一不管的那一种。** 一条会把自己变成 skip 的探针,在 CI 上永远是一行安静的绿,
+和「查过了、没问题」长得一模一样 —— 这正是 qs-ge8a 那个「从来没有能力答对的探测器」换了身衣服。
+
+而 `Skipped` 继承的是 **`BaseException` 不是 `Exception`**,所以 `pytest.raises(SomeError)`
+**拦不住它**。qs-e1nu.19 的探针体里就是这个形状:被测的 fixture 会把「没 key」翻译成 skip,
+它穿过 `pytest.raises` 直接逃出探针。正确的写法是**就地把它翻译成一次失败**
+(`tests/probes/test_qs_e1nu_19.py:141-148`):
+
+```python
+try:
+    with pytest.raises(RawUnavailableError):
+        _fixture_body()()
+except pytest.skip.Exception as exc:          # 点名要拦的异常,不要裸捕 BaseException
+    pytest.fail(f"非 auth 的失败被吞成了 skip:{exc}")
+```
+
+现在有两道机器闸兜着,**分工是刻意的**:
+
+| 闸 | 位置 | 抓什么 | 抓不到什么 |
+|---|---|---|---|
+| AST 形状 | `quant.probes.probe_shape` → gap kind `silent-skip` | 探针文件**自己写得出来**的形状:`except BaseException` / 裸 `except`、`pytest.skip()` / `importorskip()`(尤其模块级)、压在主张上的 `mark.skip(if)` | 生产代码抛出的 `Skipped` |
+| 结局守卫 | `tests/probes/conftest.py` | 任何探针把自己报成 `skipped`(xfail 的那种除外) | 收集期就炸掉的文件 |
+
+**文件里写得出来的形状归 AST,跑出来才知道的归结局。** 结局守卫刻意**没有**豁免开关:
+一个「这条可以 skip」的标记会立刻变成下一条哑探针的藏身处。环境真的供给不上,
+说明这条主张还不是可执行证据 —— 改成注入 / mock,不要在 CI 上换一行安静的绿。
+
 ## 边界
 
 - **只门 `bug` 类票。** task/feature 说的是「应该有 X」,不是「X 是坏的」——
@@ -59,6 +101,7 @@ qs-ge8a(已撤回)用 `max(date)` 检验幸存者偏差,而档案是**按完整�
 ## 跑
 
 ```bash
-uv run python -m quant.probes          # 退出码 1 = 有缺陷主张没有探针
-uv run pytest tests/architecture/test_every_bug_claim_has_a_probe.py
+uv run python -m quant.probes          # 退出码 1 = 有缺陷主张没有探针(或探针形状不对)
+uv run pytest tests/architecture/test_every_bug_claim_has_a_probe.py   # 闸自己的正反用例
+uv run pytest tests/probes             # 结局守卫在这里生效
 ```

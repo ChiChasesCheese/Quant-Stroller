@@ -20,13 +20,17 @@ fine, informative outcome -- thetas are NOT tuned to force a PASS.
 
 from __future__ import annotations
 
+import sys
 from collections.abc import Sequence
 from datetime import UTC, datetime
 
 import numpy as np
 import pandas as pd
 
-from quant.alpha.directional_change import dc_trend, overshoot_ratio
+sys.path.insert(0, str(Path(__file__).resolve().parent / "pods" / "_shared"))
+
+from directional_change import dc_trend, overshoot_ratio
+
 from quant.backtest.engine import SignalFn
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol

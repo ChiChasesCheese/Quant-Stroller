@@ -45,30 +45,6 @@ _END = datetime(2024, 1, 10, tzinfo=UTC)
 # ---------------------------------------------------------------------------
 
 
-def _case_yfinance() -> tuple[pd.Timestamp, str]:
-    from quant.data.sources.yfinance_src import YFinanceSource
-
-    idx = pd.DatetimeIndex([pd.Timestamp("2024-01-02")], name="Date")  # tz-naive, like yfinance
-    mock_df = pd.DataFrame(
-        {"Open": [185.0], "High": [186.0], "Low": [184.0], "Close": [185.5], "Volume": [1_000_000]},
-        index=idx,
-    )
-    with patch("yfinance.download", return_value=mock_df):
-        df = YFinanceSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
-    # qs-3jxz VERDICT: yfinance's daily ``yf.download()`` index is date-only (tz-naive, no
-    # time-of-day component at all -- see the fixture above), so it falls in the same
-    # self-consistent "midnight of trading date" bucket as eodhd_eod/raw_src/cn_stock/akshare_cn
-    # (_case_eodhd_eod). Lower-priority than those: this adapter is not referenced by
-    # ``ingest._SOURCE_BUILDERS`` or the CLI at all (only yahoo_chart_src.py's docstring
-    # mentions it, as a dedup-key comparison point) -- dormant/library-level, never a registry
-    # default, so no exclude-vs-normalize decision is actually live for it.
-    return (
-        df["ts"].iloc[0],
-        "yfinance: date-only index (tz-localize only) -- same self-consistent daily-date "
-        "convention as the other daily sources; not wired anywhere as a registry default",
-    )
-
-
 def _case_ccxt() -> tuple[pd.Timestamp, str]:
     from quant.data.sources.ccxt_src import CCXTSource
 
@@ -106,7 +82,7 @@ def _case_ccxt_okx() -> tuple[pd.Timestamp, str]:
         df = CCXTSource(exchange="okx").fetch_bars(
             Symbol.parse("crypto.spot.BTC/USDT"), start=_START, end=_END, timeframe="1d"
         )
-    # qs-3jxz: okx is empirically confirmed OPEN-stamped (research/logs/qs-3jxz_okx_ts_probe.*)
+    # qs-3jxz: okx is empirically confirmed OPEN-stamped (research/probes/qs-3jxz_okx_ts_probe.*)
     # and is a real registry default for crypto.perp (config/markets/crypto_perp.yaml), not an
     # opt-in convenience — so this adapter SHIFTS okx by one bar width (here: +1 day) rather
     # than excluding it. The fixture's raw vendor ts is 2024-01-02 00:00 UTC; the produced ts
@@ -169,7 +145,7 @@ def _case_eodhd_intraday() -> tuple[pd.Timestamp, str]:
         )
     # qs-3jxz FIXED a real misalignment here (was: identity passthrough of vendor unix
     # `timestamp`). Empirically confirmed OPEN-stamped via a volume-spike-at-session-open probe
-    # (research/logs/qs-3jxz_eodhd_intraday_probe.py/.json/.txt — the ~1.29M-share opening-
+    # (research/probes/qs-3jxz_eodhd_intraday_probe.py/.json/.txt — the ~1.29M-share opening-
     # auction print landed inside the bar timestamped 13:30:00 UTC, not 13:29:00, which is only
     # possible if the vendor labels a bar by its start). fetch_bars now shifts every ts by one
     # bar width (+1m here) to land on close.
@@ -480,7 +456,6 @@ def _case_tick_aggregator() -> tuple[pd.Timestamp, str]:
 
 
 CASES: list[tuple[str, object]] = [
-    ("yfinance", _case_yfinance),
     ("ccxt", _case_ccxt),
     ("ccxt_okx", _case_ccxt_okx),
     ("eodhd_eod", _case_eodhd_eod),

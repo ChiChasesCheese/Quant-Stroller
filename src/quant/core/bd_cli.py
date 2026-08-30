@@ -2,6 +2,10 @@
 
 Scout / review / future agent paths share this so ``created_by`` is stable and
 ``review`` does not import ``scout``. See ``docs/agents/issue-tracker.md``.
+
+qs-6yyk.4: stdlib-only on purpose (dropped ``loguru``) — ``quant.review.coord``
+imports this directly, and ``tests/review/test_review_module.py`` allowlists
+only stdlib + ``quant.review.*`` top-level imports for the package.
 """
 
 from __future__ import annotations
@@ -9,9 +13,8 @@ from __future__ import annotations
 import os
 import shutil
 import subprocess
+import warnings
 from pathlib import Path
-
-from loguru import logger
 
 
 def resolve_bd_actor(*, default: str | None = None) -> str | None:
@@ -41,7 +44,10 @@ def bd_executable() -> str | None:
         configured_path = Path(configured).expanduser()
         if configured_path.exists() and os.access(configured_path, os.X_OK):
             return str(configured_path)
-        logger.warning("bd_cli: BD_BIN={} 不存在或不可执行,回落 PATH/~/.local/bin 解析", configured)
+        warnings.warn(
+            f"bd_cli: BD_BIN={configured!r} 不存在或不可执行,回落 PATH/~/.local/bin 解析",
+            stacklevel=2,
+        )
     found = shutil.which("bd")
     if found is not None:
         return found

@@ -106,6 +106,15 @@
       "severity": "warn"
     },
     {
+      "_comment": "qs-e1nu.11: cli.py is now a loader that will rarely change again — the CLI surface moves in each package's commands.py. Without this the rule above quietly stops firing.",
+      "pattern": "src/quant/*/commands.py",
+      "docs": [
+        "docs/getting-started.md",
+        "docs/reference/capabilities.md"
+      ],
+      "severity": "warn"
+    },
+    {
       "pattern": "src/quant/docsgov/",
       "docs": [
         "docs/for-agents.md"

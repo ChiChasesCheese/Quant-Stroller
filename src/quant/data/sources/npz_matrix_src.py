@@ -22,13 +22,43 @@ import numpy as np
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 
 
 class NpzMatrixSource(DataSource):
+    """One fornax ``.npz`` market dir behind the canonical bars/panel contract.
+
+    **Coverage warning — this universe is survivor-biased, and severely so.** The ticker list
+    is the vendor's currently-listed snapshot back-filled through history; names that delisted
+    are not in ``pairs.txt`` at all. Measured 2026-08-02 on ``~/dataset/stock_data/us``
+    (51 687 tickers x 16 778 days, 1962→2026): of the 46 657 names with >= 250 observations,
+    the last-observation year takes only **six** distinct values and every one of them is
+    >= 2021 — no delisting anywhere in 64 years. Spot checks agree: ENRN, LEH, WCOM, TWTR,
+    ATVI, SIVB and FRC are all absent. Only the ``us`` dir has been measured; the other equity
+    dirs come off the same vendor pipeline, so assume the same until someone measures them —
+    an unmeasured market is not a clean one.
+
+    NaN cells outside a name's quoted history *are* preserved rather than forward-filled, which
+    is easy to mistake for delisting coverage. It is not the same property: a fill rule says
+    nothing about which tickers made it into the snapshot in the first place.
+
+    Consequences for use. The bias inflates results, so it is safe behind an already-negative
+    verdict but not behind a positive one: fine for hedge legs, mechanism prototypes and
+    plumbing tests, **not** admissible evidence for a cross-sectional stock-selection verdict.
+    A US universe that actually contains its dead tickers needs a different vendor — CRSP, or an
+    EODHD delisted-inclusive pull (**that key is dead as of 2026-07-31, qs-08h7 — do not plan
+    around it without checking there first**). Tracked as qs-5kkj.
+    """
+
     name = "npz_matrix"
+    #: The *default* market, declared on the CLASS so ``supported_markets`` survives class-level
+    #: introspection (qs-e1nu.21). It used to be set only in ``__init__``, which meant any "which
+    #: adapters serve us.stock" scan over :class:`DataSource` subclasses found an empty tuple here
+    #: and would have had to construct an instance — needing a root path it has no way to know.
+    #: An instance built for another dir still overrides it below; one instance, one market dir.
+    supported_markets: tuple[str, ...] = ("us.stock",)
 
     def __init__(self, root: str | Path, *, market_full: str = "us.stock") -> None:
         self.root = Path(root)
@@ -117,11 +147,13 @@ class NpzMatrixSource(DataSource):
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> pd.DataFrame:
-        """Cleaned, survivorship-free ``(dates x tickers)`` adjusted-close panel.
+        """Cleaned ``(dates x tickers)`` adjusted-close panel — **survivor-biased**, see below.
 
         Keep tickers with >= ``min_days`` valid obs, then the ``top_n`` most liquid by median
-        dollar volume (or an explicit ``tickers`` whitelist). NaN cells before listing / after
-        delisting are preserved, not filled — survivorship-free by construction.
+        dollar volume (or an explicit ``tickers`` whitelist). NaN cells outside a name's quoted
+        history are preserved, not filled — but that is a *fill* property, not a *coverage* one:
+        the columns are the vendor's currently-listed ticker snapshot back-filled through
+        history, so names that died are simply absent (see the class docstring).
         """
         keep, codes, dates = self._select(top_n, min_days, tickers)
         if len(keep) == 0:
@@ -141,11 +173,14 @@ class NpzMatrixSource(DataSource):
         start: datetime | None = None,
         end: datetime | None = None,
     ) -> dict[str, pd.DataFrame]:
-        """Aligned ``{open,high,low,close,volume,vwap}`` wide panels for one liquidity-selected,
-        survivorship-free universe — the OHLCV bundle a formulaic-alpha zoo (Alpha101/GTJA191)
-        consumes. All panels share the same (dates x tickers) grid so ``correlation(open, close)``
-        aligns. ``close`` is adjusted; ``vwap`` falls back to typical price (H+L+C)/3 (the npz
-        markets ship no turnover). NaN cells are kept (survivorship-free)."""
+        """Aligned ``{open,high,low,close,volume,vwap}`` wide panels for one liquidity-selected
+        universe — the OHLCV bundle a formulaic-alpha zoo (Alpha101/GTJA191) consumes. All panels
+        share the same (dates x tickers) grid so ``correlation(open, close)`` aligns. ``close``
+        is adjusted; ``vwap`` falls back to typical price (H+L+C)/3 (the npz markets ship no
+        turnover). NaN cells are kept, not filled.
+
+        The universe carries the same severe survivor bias as :meth:`close_panel` — read the
+        class docstring before using this for any cross-sectional verdict."""
         keep, codes, dates = self._select(top_n, min_days, tickers)
         out: dict[str, pd.DataFrame] = {}
         if len(keep) == 0:
@@ -178,14 +213,20 @@ class NpzMatrixSource(DataSource):
     ) -> pd.DataFrame:
         if timeframe != "1d":
             raise ValueError(f"NpzMatrixSource is daily-only; got timeframe={timeframe!r}")
+        # One instance serves one market dir, so a symbol from another market is a routing bug —
+        # and an unguarded lookup cannot tell it apart from a ticker absent from pairs.txt. That
+        # matters more here than elsewhere: the same matrices back us/fx/crypto dirs, so mixing
+        # up which instance to ask is an easy mistake to make and a silent one (qs-e1nu.21).
+        if not self.supports(symbol):
+            raise ValueError(f"{self.name} does not support {symbol.market_full} ({symbol})")
         try:
             i = self._tickers.index(symbol.code)
         except ValueError:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
 
         close = self._price_row(i)
         if close is None:
-            return pd.DataFrame(columns=_COLUMNS)
+            return empty_bars()
         n = min(len(close), len(self._dates))
         close = close[:n]
         dates = self._dates[:n]
@@ -204,8 +245,19 @@ class NpzMatrixSource(DataSource):
                 "volume": (lambda v: np.zeros(n) if v is None else v[:n])(self._row("volume", i)),
             }
         )
-        # a survivorship-free matrix pads with NaN before listing / after delisting; drop those
-        # (and non-positive prices) so only the genuine trading history is returned.
+        # the matrix pads with NaN outside a name's quoted history; drop those (and non-positive
+        # prices) so only the genuine trading history is returned. NB the pad is a fill rule, not
+        # a coverage claim — dead tickers never enter the matrix at all (see class docstring).
         out = out.loc[np.isfinite(close) & (close > 0)].reset_index(drop=True)
         mask = (out["ts"] >= pd.Timestamp(start)) & (out["ts"] <= pd.Timestamp(end))
-        return out.loc[mask, _COLUMNS].reset_index(drop=True)
+        # base.py's contract says "sorted ascending" and "one row per ts", and this adapter did
+        # neither: it emitted the timestamps.npy axis in FILE order, one row per axis entry
+        # verbatim (qs-e1nu.21). That was safe only because the fornax pipeline happens to write
+        # the axis monotonic and unique — properties nothing in this repo checks, on a file this
+        # repo does not produce. Sorting and deduping here removes the dependency entirely.
+        return (
+            out.loc[mask, _COLUMNS]
+            .sort_values("ts", kind="stable")
+            .drop_duplicates("ts", keep="last")
+            .reset_index(drop=True)
+        )

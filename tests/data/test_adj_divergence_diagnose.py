@@ -4,19 +4,41 @@ Locates *why* two adjusted closes disagree on returns: dividend-like periodic
 spikes vs a mid-history policy drift cluster (the 2016-05 FMP class) vs a
 one-shot split-ratio mismatch. Also detects mixed OHLC/close adjustment axes
 in a single bars frame (baseline_cache NVDA symptom).
+
+The code under test lives in ``research/adj_diagnostics.py`` (moved out of
+``quant.data.reconcile`` at qs-6yyk.22 — zero ``src/`` consumers), loaded here the
+same way ``tests/experiment/test_seeds_screen_parity.py`` loads ``research/seeds_battery.py``.
 """
 
 from __future__ import annotations
+
+import importlib.util
+import sys
 
 import numpy as np
 import pandas as pd
 import pytest
 
-from quant.data.reconcile import (
-    check_split_boundary,
-    diagnose_adj_divergence,
-    ohlc_close_adj_consistency,
-)
+from tests.conftest import REPO_ROOT
+
+
+def _load_adj_diagnostics():  # type: ignore[no-untyped-def]
+    path = REPO_ROOT / "research" / "adj_diagnostics.py"
+    spec = importlib.util.spec_from_file_location("adj_diagnostics", path)
+    assert spec is not None and spec.loader is not None
+    mod = importlib.util.module_from_spec(spec)
+    # frozen dataclasses need their module registered in sys.modules before exec —
+    # `from __future__ import annotations` defers dataclass field-type resolution to a
+    # sys.modules[cls.__module__] lookup that a bare module_from_spec() has not set up yet.
+    sys.modules[spec.name] = mod
+    spec.loader.exec_module(mod)
+    return mod
+
+
+_adj = _load_adj_diagnostics()
+check_split_boundary = _adj.check_split_boundary
+diagnose_adj_divergence = _adj.diagnose_adj_divergence
+ohlc_close_adj_consistency = _adj.ohlc_close_adj_consistency
 
 
 def _bars(returns: list[float], start: str = "2016-01-04") -> pd.DataFrame:

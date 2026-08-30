@@ -1,0 +1,11 @@
+{
+  "idea_id": "2cb046fb58be",
+  "decision": "reject",
+  "rationale": "AgonAlpha 是自治 alpha 挖掘研究系统(agentic search + adversarial reviewer),搜索对象是研究工件/流程而非具体因子,且验证场地是 WorldQuant BRAIN 平台专属指标(Fitness/Sharpe on BRAIN),与本仓基础设施不兼容。符合『工具/框架非可测 alpha』的拒绝标准。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-13",
+  "ticket_id": ""
+}

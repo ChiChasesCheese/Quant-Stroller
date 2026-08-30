@@ -9,6 +9,7 @@ from __future__ import annotations
 from typing import cast
 
 from quant.broker.base import BaseBroker
+from quant.broker.order_state import advance
 from quant.config import settings
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
@@ -86,7 +87,16 @@ class AlpacaBroker(BaseBroker):
         raw_status = str(resp.status).split(".")[-1].lower()
         # A synchronous response is acknowledged, but terminal venue states must
         # remain terminal. Unknown non-terminal states conservatively stay OPEN.
-        order.status = _ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN)
+        # The map says what the venue MEANS; ``advance`` says whether the lifecycle can
+        # get there from here (qs-p6sx). NB this is defense-in-depth, not a live gate:
+        # every order reaching submit() today is freshly built (PENDING), and the whole
+        # range of the map is reachable from PENDING, so ``advance`` is currently an
+        # identity here. It is wired anyway because the real defense lives in TradeDB,
+        # and the day an order arrives carrying prior state (a reconcile/poll loop
+        # re-submitting a recovered order) this call is already correct rather than
+        # something someone has to remember. Swallow-not-raise for the same reason:
+        # out-of-order venue messages must not take the process down mid-submit.
+        order.status = advance(order.status, _ALPACA_STATUS_MAP.get(raw_status, OrderStatus.OPEN))
         order.filled_qty = float(resp.filled_qty or 0.0)
         order.avg_fill_price = float(resp.filled_avg_price) if resp.filled_avg_price else None
         return order
@@ -145,7 +155,7 @@ class AlpacaBroker(BaseBroker):
         out: list[Position] = []
         # get_all_positions returns list[Position] | RawData(dict) with the
         # default raw_data=False, so it is a list of Position models.
-        for p in cast("list[AlpacaPosition]", self._client.get_all_positions()):
+        for p in cast(list[AlpacaPosition], self._client.get_all_positions()):
             out.append(
                 Position(
                     symbol=_from_alpaca_symbol(p.symbol),

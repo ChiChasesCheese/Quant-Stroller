@@ -16,7 +16,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.config import PROJECT_ROOT
-from quant.data.trends.base import RECORD_COLS, empty_records
+from quant.data.trends.source import RECORD_COLS, empty_records
 
 _KEY = ["keyword", "date", "as_of"]
 

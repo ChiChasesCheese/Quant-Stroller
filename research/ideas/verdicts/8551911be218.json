@@ -1,0 +1,11 @@
+{
+  "idea_id": "8551911be218",
+  "decision": "reject",
+  "rationale": "closed-form quadratic-risk-measure optimization result — pure portfolio-construction theory, not itself a testable alpha/signal; existing portfolio module already covers Markowitz-family construction, no empirical edge claimed",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "scout-triage:daily",
+  "reviewed_at": "2026-08-27",
+  "ticket_id": ""
+}

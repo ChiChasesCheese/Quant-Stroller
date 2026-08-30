@@ -14,6 +14,17 @@
 n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编排)。
 分层纪律由 `tests/data/test_layer_discipline.py` CI 强制(L0 路径只许 data 层碰)。
 
+代码区的两个子目录(2026-08-16 起,qs-6yyk.11;`tests/architecture/test_research_imports_resolve.py`
+静态检查 `research/**/*.py` 的每个 `quant.*` import 都能解析,含这两处):
+
+| 目录 | 内容 | 纪律 |
+|---|---|---|
+| `archive/` | 已出判决、无活跃消费者的 e2e / probe / demo(判决在 ledger,脚本只留可复现性)。进这里的条件:全仓 `rg -w` 只剩历史引用(changelog / tickets 镜像)。不再迭代;要复活就搬回根 | 只进不改;根下零引用且**无判决、无 sibling 产物**的脚本不归档,直接删 |
+| `probes/` | 出处脚本:cost_profiles 的实测(`adhoc_measure_*.py` → `market_data/reference/cost_profiles.csv`,`core/cost_model.py` 引用)、qs-3jxz 时间戳探针(`.py` + `.json/.txt` 收据)、baseline 重建 | 被 `src/` / `tests/` docstring 点名 → **不可删**;搬家必须同步引用(探针 `test_qs_6yyk_11` 守着) |
+
+`logs/` **不放代码**:它是本地运行产物,`.gitignore` 整体忽略,只有 `logs/README.md`
+里的收据白名单被跟踪。
+
 ### 数据区(子目录,机器写入)
 
 | 目录 | 内容 | 写入者 | git |
@@ -24,7 +35,7 @@ n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编
 | `vault/` | 因子对象 showcase(quant.vault 的 git 切片) | qlib lab / battery | **committed**(工作对象留 `/artifacts/`,ignored) |
 | `paper_track/` | 部署线 reconcile 摘要 + 目标持仓 | paper-track 环 | committed(equity.csv 可再生,ignored) |
 | 根下 `*.json` | 种子/候选(`alpha2026_candidates.json`、`alpha_seeds_*.json`) | scout 蒸馏轮 | committed(catalog 自动收录) |
-| `logs/`、`data_cache/` | 本地运行产物 | 各脚本 | **不提交** |
+| `logs/`、`data_cache/` | 本地运行产物 | 各脚本 | **不提交**(`logs/README.md` 白名单的几份收据除外) |
 
 **`catalog/` 只存实体,绝不存判决**:因子的公式/tags/出处需要装 `alphas` extra
 (ta_cn/ta/tsfresh)才能全量枚举,值得持久化给没装这个 extra 的主机(文档站构建、

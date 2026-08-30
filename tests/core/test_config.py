@@ -216,3 +216,225 @@ def test_settings_defaults() -> None:
     # Paper-first default
     assert "paper" in s.alpaca_base_url
     assert str(s.quant_duckdb_path).endswith(".duckdb")
+
+
+class TestRedactSecrets:
+    """A credential must not survive a round trip through an error message (qs-wm55)."""
+
+    def test_the_api_token_value_is_replaced(self) -> None:
+        from quant.config import redact_secrets
+
+        url = "https://eodhd.com/api/eod/AAPL.US?api_token=abc123.def456&fmt=json&period=d"
+
+        out = redact_secrets(f"401 Client Error: Unauthorized for url: {url}")
+
+        assert "abc123.def456" not in out
+        assert "api_token=***&fmt=json" in out  # the rest of the URL survives — it's diagnostic
+
+    def test_the_other_credential_spellings_are_covered(self) -> None:
+        from quant.config import redact_secrets
+
+        out = redact_secrets("?api_key=k1&apikey=k2&access_token=k3&token=k4")
+
+        assert "k1" not in out and "k2" not in out and "k3" not in out and "k4" not in out
+
+    def test_a_prefixed_identifier_is_covered(self) -> None:
+        """``EODHD_API_KEY=…`` — the unquoted, upper-case spelling of an **env dump**.
+
+        A word boundary cannot reach it — ``_`` is a word character, so ``\\b`` never matches
+        inside ``EODHD_API_KEY`` — which is exactly how this spelling slipped through the
+        first cut of the filter.
+
+        This case is *only* the env-dump shape (``env | grep``, a shell echo, a CI log line).
+        It used to claim it also covered "a config repr", and it did not: pydantic's real
+        ``repr`` emits the lower-case field name **in quotes** (``eodhd_api_key='…'``), a
+        shape the value class excluded and this hand-written approximation never produced —
+        so the claim was untested and, as it turned out, false (qs-e1nu.18 N3). The repr
+        shape is pinned below and, against the genuine ``repr(Settings(...))`` output where
+        it cannot drift from pydantic, in ``tests/probes/test_qs_e1nu_18.py``.
+        """
+        from quant.config import redact_secrets
+
+        out = redact_secrets("Settings(EODHD_API_KEY=s3cr3t-live, tracking_backend=null)")
+
+        assert "s3cr3t-live" not in out
+        assert "EODHD_API_KEY=***" in out
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("eodhd_api_key='s3cr3t-live'", "eodhd_api_key='***'"),  # pydantic repr
+            ('{"eodhd_api_key": "s3cr3t-live"}', '{"eodhd_api_key": "***"}'),  # JSON
+            ("{'api_token': 's3cr3t-live'}", "{'api_token': '***'}"),  # dict repr
+            ('api_token="s3cr3t-live"', 'api_token="***"'),  # quoted query param
+        ],
+    )
+    def test_quoted_and_mapping_shapes_are_covered(self, text: str, expected: str) -> None:
+        """A credential in quotes, or behind a ``:``, is still a credential.
+
+        The delimiters have to survive so the redacted line stays readable as the JSON /
+        repr it was — hence the full expected string here, not just an absence check.
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets(text) == expected
+
+    def test_an_empty_value_is_not_dressed_up_as_a_secret(self) -> None:
+        """``eodhd_api_key=''`` stays verbatim: "unset" is a diagnosis worth keeping.
+
+        Redacting it to ``'***'`` would make an *unconfigured* key read as a configured one
+        — turning the most common misconfiguration into an invisible one.
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets("Settings(eodhd_api_key='', tracking_backend='null')") == (
+            "Settings(eodhd_api_key='', tracking_backend='null')"
+        )
+
+    @pytest.mark.parametrize(
+        ("text", "expected"),
+        [
+            ("api_token  = 'sEcReT-live'", "api_token  = '***'"),
+            ('api_key    = "sEcReT-live"', 'api_key    = "***"'),
+            ("self.api_key = 'sEcReT-live'", "self.api_key = '***'"),
+        ],
+    )
+    def test_the_column_aligned_showlocals_spelling_is_covered(
+        self, text: str, expected: str
+    ) -> None:
+        """``--showlocals`` prints frame locals as ``name<pad>= 'value'`` — whitespace and all.
+
+        This is why the separator tolerates *horizontal* whitespace before the quote instead
+        of demanding the quote come first. Requiring ``['\\"]\\s*:\\s*`` (quote before the
+        separator) reads tighter and passes every other case in this file, and it leaves this
+        one leaking: measured on a real ``--showlocals`` render of a test holding the key in a
+        local, 43 raw occurrences → 0 with the shipped pattern, 1 with that variant
+        (qs-e1nu.18 F2). Swapping the variant in and running the **whole 5230-test suite**
+        turns exactly one pre-existing test red — ``test_ordinary_source_code_is_not_rewritten``
+        on ``full = {**params, "api_token": …}`` — and that one catches the variant
+        *over*-redacting, not this *under*-redaction. Nothing caught the leak.
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets(text) == expected
+
+    def test_a_long_unbroken_token_does_not_take_the_run_down(self) -> None:
+        """The identifier prefix must stay bounded, or this filter is a denial of service.
+
+        An unbounded ``[\\w.-]*`` prefix is quadratic in the length of one unbroken run of
+        those characters: every start position re-walks the run looking for a credential word
+        to end on. Measured: 4k chars 221 ms, 16k 3.7 s, **32k 14.4 s** — and ``conftest.py``
+        feeds this whole rendered reports, where a base64url blob or a long ``repr`` in
+        captured output is exactly that run. With the bound, 32k costs ~63 ms.
+
+        The threshold is 32x the measured bounded cost and 1/7 of the unbounded one, so it
+        distinguishes "bounded" from "quadratic" without being a benchmark — a shared CI
+        runner would have to be 32x slower than this laptop to make it flake, while the
+        unbounded pattern misses it by 7x even on an idle machine (qs-e1nu.18).
+        """
+        import time
+
+        from quant.config import redact_secrets
+
+        haystack = "a_b.c-" * 5400  # ~32k chars, no separator anywhere -> no match, all scan
+
+        start = time.perf_counter()
+        assert redact_secrets(haystack) == haystack
+        elapsed = time.perf_counter() - start
+
+        assert elapsed < 2.0, f"credential regex went quadratic again: {elapsed:.1f}s on 32k chars"
+
+    def test_text_without_a_credential_is_returned_verbatim(self) -> None:
+        # a filter that rewrites innocent text would corrupt every message it touches
+        from quant.config import redact_secrets
+
+        msg = "500 Server Error: for url: https://eodhd.com/api/eod/AAPL.US?fmt=json"
+
+        assert redact_secrets(msg) == msg
+
+    @pytest.mark.parametrize(
+        "line",
+        [
+            "def helper(api_key: str | None = None, timeout: float = 20.0) -> str:",
+            "    token = str(api_key).strip().lower()",
+            "if not settings().eodhd_api_key:\n    raise RuntimeError(",
+            "Missing token:\nSee docs for how to configure it",
+            '    eodhd_api_key: str = ""',
+            "api_key: str",
+            '        full = {**params, "api_token": self.api_key, "fmt": "json"}',
+        ],
+    )
+    def test_ordinary_source_code_is_not_rewritten(self, line: str) -> None:
+        """The other half of "verbatim": these have the *words* but not a credential.
+
+        Every one of them is a real line from this repo's ``src/`` or ``tests/``, and every
+        one of them lands in a traceback sooner or later. A separator that allows whitespace
+        around a bare ``:`` rewrites all of them — ``api_key: str`` becomes ``api_key: ***``,
+        and because ``\\s`` matches a newline, ``…eodhd_api_key:`` even eats ``raise`` off the
+        *next* line. Measured over ``src/`` + ``tests/`` at ``origin/main``: 113 lines
+        silently rewritten that way, against 65 for the current pattern and 20 for the
+        ``=``-only one it replaced (qs-e1nu.18 F2).
+        """
+        from quant.config import redact_secrets
+
+        assert redact_secrets(line) == line
+
+
+class TestRedactTerminalText:
+    """A credential that pytest has syntax-highlighted is still a credential (qs-e1nu.18 F1)."""
+
+    #: What ``{'api_token': '…'}`` looks like after pygments has coloured it token by token —
+    #: which is how it reaches ``ExceptionChainRepr.lines``, and therefore ``str(longrepr)``.
+    COLOURED = (
+        "\x1b[0m{\x1b[33m'\x1b[39;49;00m\x1b[33mapi_token\x1b[39;49;00m"
+        "\x1b[33m'\x1b[39;49;00m: \x1b[33m'\x1b[39;49;00m"
+        "\x1b[33ms3cr3t-live\x1b[39;49;00m\x1b[33m'\x1b[39;49;00m}"
+    )
+
+    def test_the_plain_filter_cannot_see_through_the_escapes(self) -> None:
+        """Pin the mechanism first, so the next test cannot pass for the wrong reason."""
+        from quant.config import redact_secrets
+
+        assert "s3cr3t-live" in redact_secrets(self.COLOURED)
+
+    def test_the_terminal_filter_redacts_a_coloured_credential(self) -> None:
+        from quant.config import redact_terminal_text
+
+        assert "s3cr3t-live" not in redact_terminal_text(self.COLOURED)
+
+    def test_coloured_text_without_a_credential_keeps_every_byte(self) -> None:
+        """Escapes are only dropped from text that actually held a credential.
+
+        Stripping colour unconditionally would trade one report-quality regression for
+        another — every failure in the suite would lose its highlighting.
+        """
+        from quant.config import redact_terminal_text
+
+        innocent = "\x1b[31mAssertionError\x1b[0m: 1 != 2"
+
+        assert redact_terminal_text(innocent) == innocent
+
+
+class TestRedactExceptionChain:
+    """The redactor has to reach everything ``traceback`` prints (qs-e1nu.18 N1 / F5)."""
+
+    def test_a_pep_678_note_is_redacted(self) -> None:
+        """``traceback`` prints ``__notes__`` under the exception line."""
+        from quant.config import redact_exception_chain
+
+        exc = ValueError("boom")
+        exc.add_note("while fetching https://eodhd.com/api?api_token=s3cr3t-live")
+
+        redact_exception_chain(exc)
+
+        assert exc.__notes__ == ["while fetching https://eodhd.com/api?api_token=***"]
+
+    def test_a_sub_exception_of_a_group_is_redacted(self) -> None:
+        """``BaseExceptionGroup.exceptions`` is outside the ``__cause__``/``__context__`` graph."""
+        from quant.config import redact_exception_chain
+
+        group = ExceptionGroup("batch failed", [ValueError("api_token=s3cr3t-live")])
+
+        redact_exception_chain(group)
+
+        assert "s3cr3t-live" not in str(group.exceptions[0])

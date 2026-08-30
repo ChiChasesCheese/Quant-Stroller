@@ -15,10 +15,20 @@ cadence: daily
 freshness_sla_days: 14
 adjustment: adjusted_close
 timezone: UTC
-pit: true
+pit: false
 legality:
   min_rows: 500
 provenance: fornax crypto_data npz (6167 pairs); loader crypto_panel tops by liquidity
 owner: xa-data
-notes: price panel complete (top ~150 by liquidity is a deliberate cut, not a gap). on-chain (TVL/gas/funding)
-  NOT here.
+notes: >-
+  price panel complete (top ~150 by liquidity is a deliberate cut, not a gap). on-chain
+  (TVL/gas/funding) NOT here. That completeness is about FIELDS, not about the universe — do not
+  read it as coverage of every pair that ever traded. NOT point-in-time in the UNIVERSE dimension,
+  which is why pit is false: pairs.txt is the vendor's currently-listed snapshot back-filled
+  through history, the same npz construction (pairs.txt + timestamps.npy + matrix) that was
+  measured survivor-biased on stock_data/us (qs-5kkj). crypto_data itself has NOT been measured, so
+  pit: false records that the PIT claim is unsupported — not that a bias has been quantified here.
+  Dead coins and delisted pairs are exactly the population a currently-listed snapshot drops, and
+  crypto's delisting rate is high, so treat any positive cross-sectional result as unproven until
+  the universe is rebuilt from a listing history. Construction and usage boundary: NpzMatrixSource
+  (src/quant/data/sources/npz_matrix_src.py); tickets qs-5kkj / qs-e1nu.17.

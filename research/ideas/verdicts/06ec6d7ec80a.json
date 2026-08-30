@@ -1,0 +1,11 @@
+{
+  "idea_id": "06ec6d7ec80a",
+  "decision": "reject",
+  "rationale": "LLM(ChatGPT/DeepSeek)生成的宏观基本面强度评分存在训练语料前视污染风险,违反仓库 PIT 铁律,不可复现,拒",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": ""
+}

@@ -1,0 +1,224 @@
+{
+  "all_equal": true,
+  "provenance": {
+    "generated_at": "2026-08-10T09:01:40.067755+00:00",
+    "generated_by": "research/qs_e1nu7_fornax_equivalence.py",
+    "commit": "f338eee436295db8b622923a9f3c073fccd33326",
+    "commit_source": "QS_E1NU7_COMMIT env (deployed without .git)",
+    "commit_subject": "",
+    "worktree_dirty": null,
+    "source_sha256": {
+      "src/quant/data/cn_ashare.py": "38267f7fa37d08a1be7ca0bee05e08539cdf8eb1096bebf0c623d5d575583822",
+      "research/qs_e1nu7_fornax_equivalence.py": "76bb8284109bacf82efbded4248e6ac591876a266a3e7e6366e92d8f95237a4d",
+      "research/pods/podB_index_recon/eval.py": "d0a3a9bd7ac1a7ee60b60cf889f242fffe464d15b52045f5abf1daf4e85d5cdb",
+      "research/pods/podD_margin_flow/eval.py": "aa61694071b74249fd45541983567efd0d3168772be4a1d8b58f00c39bcbd490",
+      "research/pods/podH_cn_option_varharvest/eval.py": "c071001ca95fe1cd5efa9be273201d04c5eb6476c97c2ca255d0f5b72357ca62",
+      "research/pods/podI_lockup_supply/eval.py": "4ea0fb3919d49387805232781d933091a262d5e9a138276147b5b860dbb5f567",
+      "research/pods/podJ_call_auction/eval.py": "c7216e3f25dc5201ab808898b8ef26873412bbd9fb8e385233e6c967c16ae5cf",
+      "research/pods/podK_futures_member/eval.py": "9ebfefc8f15ba7e190accb63f85dd8910c148e354dd07c4ed4a138e4e7a92578"
+    },
+    "host": "fornax",
+    "platform": "Linux-6.8.0-136-generic-x86_64-with-glibc2.39",
+    "python": "3.12.13",
+    "pandas": "2.3.3",
+    "numpy": "2.4.6",
+    "pyarrow": "24.0.0",
+    "archive_root": "/home/chenheng/dataset/cn_stock"
+  },
+  "checks": [
+    {
+      "check": "podB_components_union_long",
+      "equal": true,
+      "rows": 332886,
+      "rows_legacy": 332886,
+      "rows_before_dedup": 345560,
+      "codes": 3557,
+      "membership_panel_shape": [
+        258,
+        3557
+      ]
+    },
+    {
+      "check": "norm_code_is_identity_on_components",
+      "equal": true,
+      "n_codes_checked": 3557,
+      "n_unnormalized": 0,
+      "sample": []
+    },
+    {
+      "check": "podD_pit_universe_union",
+      "equal": true,
+      "indices": [
+        "hs300",
+        "zz500"
+      ],
+      "shape": [
+        254,
+        2006
+      ],
+      "span": [
+        "2005-05-09 00:00:00+00:00",
+        "2026-06-01 00:00:00+00:00"
+      ]
+    },
+    {
+      "check": "podI_pit_universe_zz1000",
+      "equal": true,
+      "shape": [
+        140,
+        2782
+      ],
+      "span": [
+        "2014-11-03 00:00:00+00:00",
+        "2026-06-01 00:00:00+00:00"
+      ]
+    },
+    {
+      "check": "podI_pit_universe_hs300",
+      "equal": true,
+      "shape": [
+        254,
+        939
+      ],
+      "span": [
+        "2005-05-09 00:00:00+00:00",
+        "2026-06-01 00:00:00+00:00"
+      ]
+    },
+    {
+      "check": "podJ_pit_universe_zz1000",
+      "equal": true
+    },
+    {
+      "check": "podH_index_close_000300",
+      "equal": true,
+      "n": 5221
+    },
+    {
+      "check": "podK_ashare_index_returns_000300",
+      "equal": true,
+      "close_dtype": "float64",
+      "n_non_numeric": 0
+    },
+    {
+      "check": "axis_locked_shares",
+      "equal": true,
+      "rows": 32460,
+      "shards": 18
+    },
+    {
+      "check": "axis_call_auction_shards",
+      "equal": true,
+      "shards": 11,
+      "shards_on_disk": 11,
+      "rows": 10523038,
+      "columns": [
+        "code",
+        "time",
+        "current",
+        "volume",
+        "money",
+        "a1_p",
+        "a2_p",
+        "a3_p",
+        "a4_p",
+        "a5_p",
+        "a1_v",
+        "a2_v",
+        "a3_v",
+        "a4_v",
+        "a5_v",
+        "b1_p",
+        "b2_p",
+        "b3_p",
+        "b4_p",
+        "b5_p",
+        "b1_v",
+        "b2_v",
+        "b3_v",
+        "b4_v",
+        "b5_v"
+      ]
+    },
+    {
+      "check": "podD_close_and_money",
+      "equal": true,
+      "close_shape": [
+        5215,
+        2006
+      ],
+      "money_shape": [
+        5215,
+        2006
+      ],
+      "column_census": {
+        "money_and_factor": 2006,
+        "money_no_factor": 0,
+        "factor_no_money": 0,
+        "neither": 0
+      }
+    },
+    {
+      "check": "podI_load_fornax_zz1000",
+      "equal": true,
+      "close_shape": [
+        2831,
+        2781
+      ],
+      "span": [
+        "2014-11-03",
+        "2026-06-26"
+      ],
+      "n_nan_cells": 5138308,
+      "at_limit_true": 194884
+    },
+    {
+      "check": "podI_load_fornax_hs300",
+      "equal": true,
+      "close_shape": [
+        5138,
+        939
+      ],
+      "span": [
+        "2005-05-09",
+        "2026-06-26"
+      ],
+      "n_nan_cells": 3326664,
+      "at_limit_true": 81726
+    },
+    {
+      "check": "podJ_price_frames_zz1000",
+      "equal": true,
+      "n_frames": 2782,
+      "n_legacy": 2782,
+      "n_mismatched": 0
+    },
+    {
+      "check": "podJ_price_panels_zz1000",
+      "equal": true,
+      "panels": [
+        "close",
+        "close_adj",
+        "factor",
+        "high_limit",
+        "low_limit",
+        "open",
+        "open_adj"
+      ],
+      "shape": [
+        5215,
+        2782
+      ],
+      "span": [
+        "2005-01-04",
+        "2026-06-26"
+      ],
+      "n_nan_cells": 5267645
+    },
+    {
+      "check": "iter_price_frames_matches_eager",
+      "equal": true,
+      "n_codes": 200
+    }
+  ]
+}

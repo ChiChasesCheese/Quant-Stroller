@@ -159,7 +159,7 @@ parity 的免费证明,ROI 为负。
 | 票 | 内容 | 状态 |
 |---|---|---|
 | `qs-lve.9` | Strategy ABC 事件回调 `on_bar`/`on_tick`/`on_quote`,批路径不动 | 已存在,依赖本票 |
-| `qs-lve.10` | live L1 feed handler(`TradingNode` 的 `DataClient` 数据源) | 已存在 |
+| `qs-lve.10` | live L1 feed handler(`TradingNode` 的 `DataClient` 数据源) | 已存在;自建 quant.data.feed 包已退役(qs-6yyk.2)—— 零 vendor transport、零消费者,`.17` 改接 Nautilus `DataClient` 原生 |
 | `qs-lve.11` | tick→bar 聚合,评估直接用 Nautilus `BarAggregator` | 已存在 |
 | `qs-lve.13` | 首个日内策略双闸后跑到 paper(event-driven 落地证据件) | 已存在,依赖 `.9/.11`,新增依赖 `.17` |
 | `qs-lve.14` | 实时持仓/PnL + reconcile → ledger | 已存在 |

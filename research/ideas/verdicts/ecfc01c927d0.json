@@ -1,0 +1,11 @@
+{
+  "idea_id": "ecfc01c927d0",
+  "decision": "reject",
+  "rationale": "abstract control-theory paper (eess.SP cross-listed), coupled feedback-network identification with no concrete asset, market, or backtest — not a testable financial mechanism as written",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "scout-triage:daily",
+  "reviewed_at": "2026-08-27",
+  "ticket_id": ""
+}

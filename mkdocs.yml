@@ -44,6 +44,7 @@ nav:
       - "2 · 数据面与流": architecture/data-flow.md
       - "3 · 扩展缝(ABC)逐个剖析": architecture/seams.md
       - "4 · 模块依赖图": architecture/module-graph.md
+      - "4b · 模块地图": architecture/module-map.md
       - "5 · 风险层 F1–F5": architecture/risk-layer.md
       - "6 · Pod book": architecture/citadel-pod-book.md
       - "7 · 研究纪律 + 资金分配": architecture/citadel-research-and-sizing.md
@@ -90,6 +91,7 @@ nav:
       - "11 · 公开 alpha 因子库(归档)": reference/public-alpha-libraries.md
       - "11b · IBKR 数据能力(实测)": reference/ibkr-data-capabilities.md
       - "11c · EODHD 与 jqdata 实测清单": reference/cn-and-eodhd-data-inventory.md
+      - "11d · fornax 上的两套环境": reference/fornax-environments.md
       - "12 · 多空·中性·自融资": concepts/long-short-and-neutral.md
       - "13 · 宏观状态与仓位管理": concepts/macro-regime-and-sizing.md
       - "13b · 市场情绪的因子化框架(2026 调研)": concepts/market-sentiment-factors.md
@@ -145,6 +147,7 @@ nav:
       - 中国商品期货 carry: ideas/cn-futures-carry.md
       - 会员持仓排名(CN 期货 · REJECT): ideas/cn-futures-member-positioning.md
       - 全球期货截面 carry(IB · 能源赌注): ideas/global-futures-carry.md
+      - "全球债券期限 carry(构造闸 VALIDATED · 卡在宇宙口径 · 信号未跑)": ideas/global-bond-term-carry.md
       - 内部人交易(Form 4): ideas/insider-form4.md
       - 美股小盘 universe: ideas/us-smallcap-universe.md
       - 小盘低风险簇 combo: ideas/smallcap-lowrisk-combo.md
@@ -158,6 +161,7 @@ nav:
       - Relief-Gated 相对轮动(宏观门控 QQQ/DIA): ideas/relief-gated-rotation.md
       - CN 指数期权 VRP 降险 overlay: ideas/cn-option-vrp-overlay.md
       - 指数纳入/剔除强制流事件: ideas/index-reconstitution.md
+      - 上市后第一个月(post-IPO): ideas/post-ipo-first-month.md
       - CN 融资融券余额流因子: ideas/cn-margin-flow.md
       - CN 龙虎榜 informed-flow 事件因子: ideas/cn-dragon-tiger-flow.md
       - CN 业绩预告漂移因子(weak-lead): ideas/cn-earnings-preannouncement.md
@@ -172,6 +176,21 @@ nav:
       - CN 开盘集合竞价失衡: ideas/cn-call-auction.md
       - CN 期权卖方波动率收割: ideas/cn-option-variance-harvest.md
       - "CN 商品期货席位持仓流(+carry 复核)": ideas/cn-futures-member-flow.md
+  - 跳槽教科书:
+      - "0 · 导读与全书地图": interview/index.md
+      - "1 · 岗位地图:JD 拆解与定级信号": interview/01-role-map.md
+      - "2 · 语言与运行时内核": interview/02-language-runtime.md
+      - "3 · 算法的 28 定律与交易题型": interview/03-algorithms.md
+      - "4 · 操作系统 · 网络 · 存储引擎": interview/04-systems-storage.md
+      - "5 · 系统设计面试方法论": interview/05-system-design.md
+      - "6 · 设计模式与抽象工艺": interview/06-design-patterns.md
+      - "7 · 领域建模与架构治理": interview/07-domain-modeling.md
+      - "8 · 市场微结构与交易系统": interview/08-market-microstructure.md
+      - "9 · 研究基础设施": interview/09-research-infra.md
+      - "10 · 统计闸门与反自欺": interview/10-statistics-honesty.md
+      - "11 · 生产工程与可靠性": interview/11-production-engineering.md
+      - "12 · 行为面与项目叙事": interview/12-behavioral-narrative.md
+      - "附录 · 90 天计划 · 自测清单 · 术语对照": interview/appendix.md
   - 日记:
       - 总览: diary/index.md
       - "2026-07-07 · 风险层 F1–F5:读图、方法论与边界": diary/2026-07-07.md

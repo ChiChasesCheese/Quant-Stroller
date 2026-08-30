@@ -7,7 +7,7 @@ verifies only the exchange actually used by default (``crypto.perp``'s ``config/
 crypto_perp.yaml`` sets ``data.source: ccxt`` / ``exchange: okx`` -- ccxt/okx is the ONLY data
 plane for that market, not an opt-in convenience):
 
-* **okx: OPEN-stamped, confirmed empirically** (``research/logs/qs-3jxz_okx_ts_probe.py`` /
+* **okx: OPEN-stamped, confirmed empirically** (``research/probes/qs-3jxz_okx_ts_probe.py`` /
   ``.json`` / ``.txt`` -- polled OKX's live ``fetch_ohlcv`` three times 20s apart; the LAST
   returned 1m and 1d candle's ``ts`` was the STILL-FORMING current bucket's start, e.g. a poll at
   08:29:56 UTC returned a 1m candle timestamped 08:29:00 that was still 4s from closing, and a
@@ -32,7 +32,7 @@ from datetime import UTC, datetime
 import pandas as pd
 
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 #: Exchanges whose candle-open convention has been empirically verified (see module docstring)
 #: and are therefore shifted to close-time here. Extend only after the same live-probe method
@@ -82,10 +82,13 @@ class CCXTSource(DataSource):
             cursor = last_ts + 1
 
         if not rows:
-            return pd.DataFrame(columns=["ts", "open", "high", "low", "close", "volume"])
+            return empty_bars()
 
         df = pd.DataFrame(rows, columns=["ts", "open", "high", "low", "close", "volume"])
         df["ts"] = pd.to_datetime(df["ts"], unit="ms", utc=True)
+        # An int-volume exchange would otherwise leave this int64, which cannot hold NaN — see
+        # the volume paragraph in quant.data.base.DataSource.
+        df["volume"] = pd.to_numeric(df["volume"], errors="coerce").astype("float64")
         if self.exchange in _OPEN_STAMPED_VERIFIED_EXCHANGES:
             # qs-3jxz: okx's candle ts is the bar's OPEN (empirically confirmed, see module
             # docstring) -- shift to CLOSE (open + one bar width) to match CONTEXT.md's

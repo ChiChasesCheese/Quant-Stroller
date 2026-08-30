@@ -1,0 +1,11 @@
+{
+  "idea_id": "9b70ccd195d2",
+  "decision": "accept",
+  "rationale": "论文提出最小隐状态模型:标的触及涨跌停时未观测超额收益部分留存到次日,产生同向延续(幅度随带宽正比增长),而反向触限被幂律压制。机制具体可证伪、非泛化动量的重新包装(专指limit-clip event后的条件延续)。数据路径现成:CN A股OHLCV+涨跌停标记已有(jqdata源,MarketStructure trade_mode已建模涨跌停约束)。方向未在ledger/backlog出现,不饱和。小资本友好:事件驱动、单标的条件信号,不需要大额部署验证",
+  "priority": 1,
+  "module": "strategy-research",
+  "title": "涨跌停后同向延续:限价隐藏超额记忆效应(retained hidden excess)测试",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-11",
+  "ticket_id": "✓ Created issue: qs-5k5d — 涨跌停后同向延续:限价隐藏超额记忆效应(retained hidden excess)测试\n  Priority: P1\n  Status: open"
+}

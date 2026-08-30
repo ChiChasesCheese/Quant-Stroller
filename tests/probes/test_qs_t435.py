@@ -6,8 +6,8 @@
 
 关键不在「有默认值」,而在**谁用了哪些**:
 
-* `place_paper_orders` —— docstring 第一行自称 **"NON-PROD SMA demo"** —— 走
-  `flow_risk_manager()`,设了四个控制;
+* `flow_risk_manager()` —— 已退役的 NON-PROD SMA demo(qs-6yyk.5)曾经唯一的调用方;
+  设了四个控制,现在只作为本探针的参照基线留着(不再接在任何交易路径上);
 * `book_engine` —— 注释指明它是 "production weight-reconcile seam" 的驱动 ——
   和 `papertrack.track._replay` 一样,只传两个,其余六个静默关闭。
 

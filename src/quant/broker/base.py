@@ -61,9 +61,19 @@ class BaseBroker(ABC):
     def open_orders(self) -> list[Order]:
         """Venue-side resting / in-flight orders — the set startup boot-reconcile
         (qs-lve.3) diffs against the local TradeDB before allowing the first tick.
-        Default is empty: a broker with no venue-side order book (or no way to query
-        it) reports none. Real venue adapters (CCXT / Alpaca) override this to fetch
-        live open orders; PaperBroker exposes its resting limit orders."""
+
+        **Every non-terminal order the venue holds**, which is what makes the diff a
+        comparison of like with like: ``TradeDB.open_orders`` is non-terminal on the local
+        side, and ccxt's ``fetch_open_orders`` is non-terminal on the venue side. An
+        adapter that narrows further manufactures drift — ``PaperBroker`` returned ``OPEN``
+        only until qs-e1nu.8, so an unacked LIMIT order it was demonstrably holding read as
+        "local has an order the venue lost", i.e. a false HALT every tick.
+
+        Default is empty: a broker with no venue-side order book (or no way to query it)
+        reports none. Real venue adapters (CCXT / Alpaca) override this to fetch live open
+        orders; ``PaperBroker`` returns its own non-terminal orders (resting and in-flight
+        alike). Cancellability is a SEPARATE question — an in-flight order appears here and
+        still refuses ``cancel`` via the in-flight barrier."""
         return []
 
     def market_buy(self, symbol: Symbol, qty: float, client_id: str) -> Order:

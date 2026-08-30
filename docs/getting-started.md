@@ -5,7 +5,7 @@
 ## 1. 装 + 自检
 
 ```bash
-uv sync --extra dev --extra backtest --extra app --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
+uv sync --extra dev --extra backtest --extra scheduler --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
 uv run pytest -q          # ~30s,看到 "xxx passed"
 uv run ruff check . && uv run mypy src                              # 规范 + 严格类型
 ```
@@ -19,7 +19,7 @@ uv run quant symbols                                               # 本地有�
 uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 ```
 
-**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。详见 [当前架构与数据流](architecture/data-flow.md)。
+**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。`quant ingest` 日线只落 DuckDB(旧 `--parquet` 归档开关已于 qs-6yyk.1 移除;日内 `-t 1m` 走 `IntradayStore` parquet)。详见 [当前架构与数据流](architecture/data-flow.md)。
 
 ## 3. 回测(执行保真闸)
 
@@ -43,6 +43,11 @@ uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 
 怎么写自己的实验 → [跑一个实验](guides/run-an-experiment.md);为什么需要这些闸门 → [为什么回测会撒谎](concepts/why-backtests-lie.md)。
 
+记分板上会看到两样只存在于**投影**里、日志里永远没有的东西(qs-e1nu.23):`arm` 列说明榜首那一行是
+申报过的候选(`strategy`)、对照(`control`),还是**没有申报**(`undeclared`);`verdict` 读作
+`UNDECLARED` 表示这个方向一行可判决的候选都没有 —— 行仍然留在榜上、`n_runs` / `cum_trials` 一分不少
+(工作发生过就得算多重检验的 N),但它的 `sharpe` / `verdict` 等**陈述结果**的列一律不呈现。
+
 ## 5. 研究控制台(主界面)
 
 ```bash
@@ -53,9 +58,8 @@ cd frontend && npm install && npm run dev       # 前端:5173,代理 /api -> :80
 
 React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport + 24h 健康条 + ReportCard)
 / 行情回测与数据健康 / 因子风险实验室 / 因子库 / Scout 洞见(只读,建票走 agent/CLI)/ 信号集成优化器 /
-研究记分板 / 宏观层 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
-本地基线缓存上。Streamlit `quant.app.dashboard` 仍可用,是迁移前的 legacy 备用界面
-(上述报表已迁到 Web;新功能只加 Web)。
+研究记分板 / 宏观层 / 全球流动性 / 研究结论 / 更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页,全部离线跑在
+本地基线缓存上。Web 是唯一的研究看板(迁移前的 Streamlit legacy 备用界面已在 qs-6yyk.6 删除)。
 
 ## 命令速查
 
@@ -63,7 +67,11 @@ React + FastAPI 报表页——**研究台中栏**(`/reports/desk`:DecayReport +
 uv run pytest -k ingest              # 关键字过滤
 uv run ruff format .                 # 自动格式化(ruff 就是格式化器,不是 black)
 uv run pytest -m baseline_data              # 供给/刷新基线缓存(需 EODHD_API_KEY)
-uv run quant macro                   # 宏观数据目录 + 覆盖
+uv run quant macro                   # 宏观数据目录 + 覆盖(--root 的相对路径锚在**仓根**、不随 cwd,qs-e1nu.31)
+uv run quant macro-ingest -s UST3M --start 2004-01-01  # 单序列 cache-first 补数;同样仓根锚定,且这条是**写**路径
+uv run quant macroflow refresh       # 全球流动性轴(Fed 净流动性/四国 M2/SOFR-IORB/稳定币/预测市场)补数
+uv run quant macroflow train         # CPCV 体检(ridge/pcr/pls/LightGBM/MLP,路径分布+PBO);--protocol yearly 为旧对照
+uv run quant macroflow report        # → research/macroflow/report.md
 uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(离线);SDK 隔离安装见 deep/openbb-integration
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
@@ -72,13 +80,13 @@ uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubri
 uv run quant triage-run              # 定时:queue→rubric→apply(actor=scout-triage:<reviewer>)
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
 uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 accept verdict → bd 票
-uv run quant jungle-autoloop --dry-run  # Jungle 无人值守一轮:proposer→run_queue→REJECT 变异再提(dry-run 只规划不落账)
+uv run quant jungle-autoloop --dry-run  # Jungle 无人值守一轮:proposer→run_queue→REJECT 变异再提(dry-run 只规划不落账;CLI 直调 run_autoloop,qs-6yyk.5 起无 Prefect flow 中间层)
 uv run quant jungle-autoloop --n-jobs 8   # 同一条判决路径,只把 run_queue 换成 8 个 loky 进程(默认 1=串行);
                                            # qs-u201 起对同 family 批次也安全并行(账本计费段永远串行、按队列序执行)
-uv run quant review-sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
-uv run quant review-merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
-uv run quant review-rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
-uv run quant review-check-guard --pr N --timeout-minutes 10 --json  # 预期 check-suite 超时未出现则告警
+uv run python -m quant.review sync --pr N --json   # 拉取 Bugbot/人类/CI 评审 → inbox + ActionPlan
+uv run python -m quant.review merge-gate --pr N --json  # 本仓 CI 绿即可合并(Bugbot 永不挡)
+uv run python -m quant.review rubric --changed-file src/quant/<pkg>/foo.py --json  # 新模块结构闸
+uv run python -m quant.review check-guard --pr N --timeout-minutes 10 --json  # 预期 check-suite 超时未出现则告警
 uv run quant warehouse-report --inventory <inv.json> --cross-validation <xval.json>  # 状态页 + 交叉验证节
 uv run quant data-contracts --json   # 数据契约目录(每个数据集的 schema/coverage/PIT/freshness)
 uv run quant eodhd-health --root <archive-root> [--apply-repairs]  # 归档健康审计+幂等修复(cron)
@@ -112,5 +120,5 @@ agent routine 跑(见 ADR-0005),把原来 agent 手动的"蒸馏+落地"固化�
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [验证方法论](reference/validation-methodology.md)
-- **源码入口:** `uv run quant --help`;[`cli.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/cli.py)
+- **源码入口:** `uv run quant --help`;[`cli.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/cli.py) 只是加载器,每条命令住在拥有它的包的 `commands.py` 里(qs-e1nu.11)
 - **外部:** uv 文档;本仓一律 `uv run`,禁裸 pip

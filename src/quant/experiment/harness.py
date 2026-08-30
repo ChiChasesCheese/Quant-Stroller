@@ -13,6 +13,8 @@ under-charge the old ``SameFamilyParallelError`` guardrail used to refuse outrig
 
 from __future__ import annotations
 
+import math
+import sys
 import uuid
 from collections.abc import Callable, Mapping, Sequence
 from dataclasses import dataclass, field
@@ -24,11 +26,16 @@ import pandas as pd
 from quant.backtest.engine import BacktestEngine, SignalFn, VectorEngine
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.backtest.trades import trade_stats, trades_from_weights
-from quant.config import market_config
+from quant.config import PROJECT_ROOT, market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
 from quant.core.financing import FinancingCharge, financing_charge
-from quant.core.market_structure import ConstructFn, MarketStructure, TradeMode
+from quant.core.market_structure import (
+    ConstructFn,
+    MarketStructure,
+    TradeMode,
+    compose_constructs,
+)
 from quant.data.macro.rates import short_rate_series
 from quant.data.quality import Severity
 from quant.experiment import ledger
@@ -45,6 +52,7 @@ from quant.experiment.gates import (
     trade_mode_gate,
     truncation_invariance_gate,
 )
+from quant.experiment.splits import purged_embargo_split
 from quant.experiment.tearsheet import financing_gate, report_gate, strategy_tearsheet
 from quant.experiment.tracking import emit_tracking
 from quant.experiment.walk_forward import (
@@ -68,6 +76,61 @@ _DEFAULT_ENGINE: BacktestEngine = VectorEngine()
 # taking the raw weights AND the bundle so it can read prices for risk scaling) is defined once
 # in ``quant.core.market_structure`` — the same module that produces one via ``as_construct`` —
 # and imported here, so the seam contract has a single home.
+
+#: What a caller may hand ``construct=``: one hook, or a stack of them applied left-to-right.
+#: The Sequence form exists because ``construct`` is NOT the market's slot — the harness always
+#: appends the named market's own enforcement after the caller's (qs-e1nu.2) — so a caller who
+#: wants two shaping steps should not have to hand-compose them (and get the order wrong).
+ConstructArg = ConstructFn | Sequence[ConstructFn] | None
+
+
+def _resolve_source_script() -> str | None:
+    """Best-effort path of the top-level script that called :func:`run_experiment`, relative to
+    the repo root (qs-6yyk.25).
+
+    The clutter audit (R5/R6) found that NOTHING in the ledger row ties a verdict back to the
+    script that produced it — 33 research scripts survived only because their ``exp_id``/
+    ``family`` string literals happened to still be grep-able in ``research/**/*.py``. That is
+    a fragile, manual reconstruction; this makes the link automatic and queryable.
+
+    Prefers ``__main__.__file__`` (set for both ``python foo.py`` and ``python -m pkg.mod``);
+    falls back to ``sys.argv[0]``. **Under pytest this is never the individual test file** —
+    Python does not expose the running test module as ``__main__``; the value pytest's own
+    entry point resolves to. Measured (qs-6yyk.25, pinned in
+    ``tests/experiment/test_ledger_source_script.py``): whether that lands as a repo-relative
+    path or ``None`` depends on where the interpreter's ``bin/pytest`` console script lives —
+    inside the checkout's own ``.venv`` (the common case: ``uv run pytest``) it resolves to
+    something like ``.venv/bin/pytest``; from a global/outside-repo interpreter it resolves to
+    ``None`` (outside :data:`quant.config.PROJECT_ROOT`). Neither is a research script, but
+    that is honest — a stack-walking guess at "the test file that called this" would attribute
+    rows to whichever caller ran first, which is not meaningfully more honest.
+    """
+    import __main__
+
+    candidate: str | None = getattr(__main__, "__file__", None)
+    if not candidate and sys.argv and sys.argv[0]:
+        candidate = sys.argv[0]
+    if not candidate:
+        return None
+    try:
+        return str(Path(candidate).resolve().relative_to(PROJECT_ROOT))
+    except ValueError:
+        return None  # outside the repo (installed console script, frozen build, ...)
+
+
+def _normalize_construct(construct: ConstructArg) -> ConstructFn | None:
+    """Fold the caller's ``construct=`` into a single hook, or ``None`` when there is none.
+
+    ``None``/empty stays ``None`` rather than collapsing to the identity: the no-construct path
+    then still calls the raw signal directly, which is what keeps it byte-for-byte what it was
+    before the hook existed."""
+    if construct is None:
+        return None
+    if callable(construct):
+        return construct
+    fns = tuple(construct)
+    return compose_constructs(*fns) if fns else None
+
 
 #: ``run_experiment`` kwargs that belong to stage B (:func:`finish_experiment`) — the ledger
 #: interaction, never part of stage A. ``quant.experiment.alpha_queue`` reads this to split its
@@ -135,6 +198,158 @@ def _risk_report_detail(
         }
     except Exception as exc:  # pragma: no cover - defensive: passenger must not crash the ride
         return {"skipped": f"risk step failed: {exc!r}"}
+
+
+@dataclass(frozen=True)
+class FoldStats:
+    """The purged/embargo fold geometry a verdict was actually computed on (qs-shaj).
+
+    Every experiment is scored on ``n_folds`` OOS test windows cut by
+    :func:`quant.experiment.splits.purged_embargo_split`, but the harness used to keep that
+    geometry to itself: the result carried one concatenated ``oos_returns`` series and nothing
+    that said where one fold ended and the next began. So every pod that wanted a per-fold /
+    worst-fold report had to RE-CUT the folds itself — and to re-cut it had to re-derive the
+    embargo, which is ``max(lookback, holding)`` here but was hand-written at each call site.
+    **Eleven pods derive this same quantity independently and five of them get a different
+    number** (qs-shaj: podD 60 vs 20, podE 20 vs 5, podF/podF2/podL 30 vs 20). Carrying the
+    geometry WITH the result removes the second derivation entirely.
+
+    **What that divergence does and does not mean** (measured, not assumed — an earlier draft of
+    this docstring claimed a leak that does not exist, so the mechanism is spelled out here).
+    ``purged_embargo_split`` applies ``embargo`` to the TRAIN side only: the test spans depend
+    on ``n_folds`` and index length alone. And on the frozen path (``reestimate="none"``, which
+    is every one of those eleven pods) :meth:`~quant.backtest.engine.VectorEngine.oos_returns`
+    never consumes ``train`` at all — it computes the signal on ``bundle.loc[:test.max()]``.
+    Measured on an 800-bar panel: embargo 5/20/60/90 give a byte-identical OOS series, and
+    lookback 5/20/60 give an identical Sharpe, identical ``sharpes``, identical ``spans``. So a
+    mismatched local embargo is **a mislabeled geometry, not a purge deficit** — the pods'
+    per-fold numbers coincide with these today. Two channels make it bite anyway:
+
+    * **Fold dropping.** A larger embargo empties the train side of the early folds and
+      ``purged_embargo_split`` drops them. On a 120-bar index: embargo 5 → 5 folds, 60 → 4,
+      90 → 2. A pod re-cutting at 60 against a harness cut of 20 then reports a per-fold list
+      that does not correspond one-to-one with the folds its returns were built from.
+    * **The walk-forward path.** With ``reestimate != "none"``,
+      :func:`~quant.experiment.walk_forward.reestimate_oos_returns` DOES fit on ``train``
+      (``select_params``), so there the embargo is a real purge and a wrong one is a real leak.
+      Latent for these pods today; one ``reestimate=`` away from not being.
+
+    The defect is therefore the drift hazard itself: one quantity, eleven derivations, five
+    already disagreeing, feeding a ``worst_fold >= 0`` PASS clause.
+
+    ``sharpes[i]`` is the annualized Sharpe of fold ``i`` from
+    :func:`~quant.backtest.metrics.compute_metrics` on that fold's slice of the SAME
+    post-financing OOS series the headline Sharpe uses — same statistic, same calendar, same
+    cost and financing basis. **One caveat before treating it as strictly comparable**:
+    ``compute_metrics`` takes an equity curve and differences it, so the fold's FIRST bar is
+    consumed as the curve's origin and does not enter the fold Sharpe. That bar is the fold
+    entry — the one carrying the rebalance cost out of the previous fold's book — so per-fold
+    Sharpes are marginally kinder to entry cost than the headline, which only loses the first
+    bar of the whole series. The formula is kept anyway because it is bit-identical to the
+    ``_per_fold_sharpe`` every pod already ships, so migrating a pod onto this field does not
+    silently restate its published numbers.
+
+    ``worst_idx`` is the index of the lowest FINITE fold Sharpe. ``-1`` is an **in-band
+    sentinel meaning "no fold has one"**, not an index — Python would read it as the last fold,
+    so callers must test it explicitly before indexing ``sharpes``/``spans`` with it.
+
+    ``sharpes[i]`` is ``nan``, never ``0.0``, when the fold cannot support the statistic (fewer
+    than 3 finite observations, or zero dispersion): a zero there reads as "a real, mediocre
+    fold" and would rank a flat fold ABOVE a genuinely losing one in a worst-fold gate.
+
+    ``n_folds`` is the REALIZED fold count (``len(spans)``), which can be smaller than the
+    ``n_folds=`` that was requested — the fold-dropping channel above. ``embargo`` is the row
+    count that was purged from train, i.e. ``max(lookback, holding)``.
+
+    **Migration boundary.** ``sharpes`` describes the harness's own scored OOS series. A pod
+    reporting folds of a DERIVED series — podL's excess-over-benchmark arm, podI's
+    cross-sectional sub-book — cannot read ``sharpes`` for those; it should slice its own series
+    with ``spans``, which is series-agnostic and is the part that removes the re-derivation.
+
+    Every field is a plain builtin / ``pd.Timestamp``, so the whole record pickles across the
+    ``joblib``/loky boundary that :class:`PrecomputedExperiment` has to survive.
+
+    See also ``detail["param_drift"]``'s ``oos_sharpe`` column (walk-forward path only), which
+    is a DIFFERENT per-fold Sharpe: pre-financing, computed straight off the fold return series
+    (``quant.experiment.walk_forward._sharpe``) including its first bar. Two per-fold Sharpes in
+    one ``detail`` is exactly the duplication this class exists to remove, so the two are
+    cross-referenced rather than left to be discovered by whoever diffs them.
+    """
+
+    spans: list[tuple[pd.Timestamp, pd.Timestamp]]
+    sharpes: list[float]
+    worst_idx: int
+    n_folds: int
+    embargo: int
+
+
+def _fold_stats(
+    index: pd.Index,
+    oos: pd.Series,
+    *,
+    n_folds: int,
+    embargo: int,
+    periods_per_year: int,
+) -> FoldStats:
+    """Cut the same folds the engine was handed and score ``oos`` on each of them.
+
+    Uses :func:`quant.experiment.splits.purged_embargo_split` with the identical
+    ``n_folds``/``embargo`` the engine received, so the spans are the engine's own test windows
+    rather than a second, hand-rolled geometry (the qs-shaj failure mode). A custom
+    :class:`~quant.backtest.engine.BacktestEngine` that cuts folds some other way is the one
+    case where these spans describe the harness's declared geometry rather than the engine's;
+    the shipped ``VectorEngine`` / walk-forward paths both call the very same splitter.
+
+    This runs inside the mandatory chokepoint, so it must not invent a new way for
+    ``run_experiment`` to die on a bundle the engine itself would have survived — hence the
+    explicit index check and the label-slice (not ``reindex``) below.
+    """
+    if not isinstance(index, pd.DatetimeIndex):
+        # pd.DatetimeIndex(RangeIndex(5)) does not fail — it reads the ints as a nanosecond
+        # epoch and hands back five 1970-01-01 timestamps. Spans built from that are fiction
+        # that looks like data, which is worse than a crash. Refuse instead.
+        raise TypeError(
+            f"fold spans need a DatetimeIndex, got {type(index).__name__} — coercing would "
+            "fabricate 1970-epoch timestamps rather than fail"
+        )
+    spans: list[tuple[pd.Timestamp, pd.Timestamp]] = []
+    sharpes: list[float] = []
+    for _train, test in purged_embargo_split(index, n_folds=n_folds, embargo=embargo):
+        lo, hi = pd.Timestamp(test[0]), pd.Timestamp(test[-1])
+        spans.append((lo, hi))
+        # label slice, NOT reindex: a fold is contiguous, and `oos.reindex(test)` raises
+        # `cannot reindex on an axis with duplicate labels` on a bundle with a repeated
+        # timestamp — which VectorEngine itself tolerates and data_quality_gate does not check,
+        # so reindex here would newly kill experiments that ran fine before this field existed
+        # (a hand-assembled/resampled bundle can reach it).
+        # Known edge, stated rather than hidden: `.loc` is inclusive on BOTH ends, so a
+        # duplicate timestamp landing exactly on a fold boundary is counted once by each
+        # neighbouring fold (measured: len=181 index with a dup at position 107 -> folds 0 and 1
+        # each score 19 rows instead of 18). Both copies are inside OOS test windows
+        # (`train.max() < test.min()` holds for every fold), so this contaminates two per-fold
+        # statistics by one bar each — it is not lookahead, and it is strictly better than the
+        # outright crash the reindex form gave the same bundle.
+        seg = oos.loc[lo:hi].dropna()
+        if len(seg) < 3:
+            sharpes.append(float("nan"))  # too short to be a statistic — say so, don't say 0.0
+            continue
+        fold = compute_metrics((1 + seg).cumprod(), periods_per_year=periods_per_year)
+        # compute_metrics reports 0.0 for a zero-dispersion book (a flat fold); that is a
+        # legitimate reading of "no risk-adjusted information" but a terrible one for a
+        # worst-fold gate, which would rank it ABOVE a genuinely negative fold. nan instead.
+        std = float(fold.returns.std()) if len(fold.returns) else float("nan")
+        sharpes.append(float(fold.sharpe) if std > 0 else float("nan"))
+    # a nan fold must never WIN the worst slot — min() over a list containing nan is
+    # order-dependent, which is how "the worst fold" could silently become "the first fold".
+    finite = [i for i, s in enumerate(sharpes) if not math.isnan(s)]
+    worst_idx = min(finite, key=lambda i: sharpes[i]) if finite else -1
+    return FoldStats(
+        spans=spans,
+        sharpes=sharpes,
+        worst_idx=worst_idx,
+        n_folds=len(spans),
+        embargo=int(embargo),
+    )
 
 
 @dataclass
@@ -207,6 +422,13 @@ class PrecomputedExperiment:
     param_drift: pd.DataFrame | None
     decay_detail: dict[str, object] | None
     reestimate: ReestimateArg
+    #: qs-shaj: the fold geometry these returns were scored on — computed HERE (stage A), where
+    #: the embargo is derived, and carried to stage B so it reaches ``detail["folds"]`` without
+    #: anyone downstream re-deriving it. Picklable like every other field on this dataclass.
+    folds: FoldStats
+    # qs-h5vb: the catalog factor ids this run was built from — the shared key that lets
+    # join_ledger_status find a run by WHAT it used, not by how its family was spelled.
+    factor_ids: tuple[str, ...] = ()
 
 
 def precompute_experiment(
@@ -223,7 +445,7 @@ def precompute_experiment(
     cost_scenario: str | None = None,
     cost_model: CostModel | None = None,
     n_folds: int = 5,
-    construct: ConstructFn | None = None,
+    construct: ConstructArg = None,
     engine: BacktestEngine = _DEFAULT_ENGINE,
     market: str | None = None,
     declared_mode: TradeMode | None = None,
@@ -241,6 +463,7 @@ def precompute_experiment(
     signal_factory: Callable[..., SignalFn] | None = None,
     param_grid: Mapping[str, Sequence[Any]] | None = None,
     target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
+    factor_ids: Sequence[str] = (),
 ) -> PrecomputedExperiment:
     """Stage A (qs-u201): every ``run_experiment`` input except the three stage-B/ledger args
     (``ledger_root``, ``use_ledger_trials``, ``notify`` — :data:`STAGE_B_KWARGS`). Pass the
@@ -323,6 +546,30 @@ def precompute_experiment(
         cost_model = as_cost_model(fee_bps)
     close = bundle["close"]
 
+    # qs-e1nu.2: the two hooks that shape a signal into the book actually traded, resolved ONCE
+    # here and used by both the frozen and the walk-forward path below.
+    #
+    #   user_construct    the caller's shaping layer(s) — vol-target, turnover reduction, a
+    #                     drawdown guard. Part of the INTENDED book (the one the trade_mode gate
+    #                     judges), because it is the caller's own idea of what to trade.
+    #   market_construct  the named market's physics — A-share no-short / price limits. Applied
+    #                     strictly AFTER the caller's, and applied whenever ``market`` is named.
+    #
+    # That second "whenever" is the fix. These used to be one slot: enforcement ran only `if
+    # market is not None and construct is None`, so passing ANY construct — even an identity —
+    # silently switched off the A-share rules while the ledger row still said `market=cn.stock`.
+    # Two alpha modules had grown their own re-application of enforce to work around it. Being a
+    # composition rather than a slot, the caller cannot take the market's turn by accident.
+    user_construct: ConstructFn | None = _normalize_construct(construct)
+    market_construct: ConstructFn | None = (
+        # Declared hedge legs (an index-futures short against an A-share basket) trade where the
+        # single-name rules do not reach, so they stay exempt — the exemption moves onto
+        # ``as_construct`` rather than being re-derived at each call site.
+        MarketStructure.from_market(market).as_construct(hedge_cols=hedge_cols)
+        if market is not None
+        else None
+    )
+
     # Optional walk-forward re-estimation (qs-rp0): wrap the caller's factory so construct +
     # market enforce apply to every fold's selected params the same way the frozen-signal path
     # composes them once. Every grid candidate feeds the leak/trade_mode gates.
@@ -334,31 +581,21 @@ def precompute_experiment(
     if reestimate != "none":
         assert signal_factory is not None and param_grid is not None
         _raw_factory = signal_factory
-        _ms_re: MarketStructure | None = (
-            MarketStructure.from_market(market)
-            if market is not None and construct is None
-            else None
-        )
-        _hedges_re = tuple(hedge_cols)
+        _effective_construct = compose_constructs(user_construct, market_construct)
 
         def intended_factory(**params: Any) -> SignalFn:
             raw = _raw_factory(**params)
 
             def intended(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-                return construct(raw(b), b) if construct is not None else raw(b)
+                return user_construct(raw(b), b) if user_construct is not None else raw(b)
 
             return intended
 
         def active_factory(**params: Any) -> SignalFn:
-            intended = intended_factory(**params)
-            if _ms_re is None:
-                return intended
+            raw = _raw_factory(**params)
 
             def enforced(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-                w = intended(b).copy()
-                free = [c for c in w.columns if c not in _hedges_re]
-                w[free] = _ms_re.enforce(w[free], b["close"][free])
-                return w
+                return _effective_construct(raw(b), b)
 
             return enforced
 
@@ -374,28 +611,24 @@ def precompute_experiment(
     # identity, so behavior is byte-for-byte unchanged from before the hook existed.
     assert signal_fn is not None  # narrowed: required, or built from factory probe above
     intended_signal: SignalFn = probe_intended_signal or signal_fn
-    if reestimate == "none" and construct is not None:
+    if reestimate == "none" and user_construct is not None:
+        _user = user_construct
 
         def intended_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            return construct(signal_fn(b), b)
+            return _user(signal_fn(b), b)
 
-    # `market=` is the single source of market structure. When named (and no custom construct
-    # already owns enforcement), the no-short / price-limit rules are auto-applied to the traded
-    # book as the LAST step — so a caller names the market once for annualization, the trade_mode
-    # gate, AND enforcement, instead of also re-passing MarketStructure.from_market(market) as a
+    # `market=` is the single source of market structure: naming it applies the no-short /
+    # price-limit rules to the traded book as the LAST step — after the caller's construct, never
+    # instead of it — so a caller names the market once for annualization, the trade_mode gate,
+    # AND enforcement, instead of also re-passing MarketStructure.from_market(market) as a
     # construct (the two could silently disagree). Permissive markets (US / crypto / FX:
-    # allow_short, no price limit) make enforce a no-op, so only A-shares are affected. Declared
-    # hedge legs (a futures short in a shortable venue) are exempt from the single-name no-short.
+    # allow_short, no price limit) make enforce a no-op, so only A-shares are affected.
     effective_signal: SignalFn = signal_fn if reestimate != "none" else intended_signal
-    if reestimate == "none" and market is not None and construct is None:
-        _ms = MarketStructure.from_market(market)
-        _hedges = tuple(hedge_cols)
+    if reestimate == "none" and market_construct is not None:
+        _enforce = market_construct
 
         def effective_signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            w = intended_signal(b).copy()
-            free = [c for c in w.columns if c not in _hedges]
-            w[free] = _ms.enforce(w[free], b["close"][free])
-            return w
+            return _enforce(intended_signal(b), b)
 
     gated_effective_signals = grid_effective_signals or [effective_signal]
     gates: list[GateResult] = [data_quality_gate(close)]
@@ -523,6 +756,13 @@ def precompute_experiment(
     if risk_report:
         risk_detail = _risk_report_detail(market, bundle, oos_weights, periods_per_year)
 
+    # qs-shaj: the fold geometry, recorded where the embargo is DERIVED rather than re-derived
+    # downstream. `oos` here is the post-financing series every gate scores, so a fold Sharpe
+    # read off this record is on the same basis as the headline.
+    folds = _fold_stats(
+        close.index, oos, n_folds=n_folds, embargo=embargo, periods_per_year=periods_per_year
+    )
+
     return PrecomputedExperiment(
         cost_scenario=str(cost_scenario or "default"),
         exp_id=exp_id,
@@ -554,6 +794,8 @@ def precompute_experiment(
         param_drift=param_drift,
         decay_detail=decay_detail,
         reestimate=reestimate,
+        folds=folds,
+        factor_ids=tuple(factor_ids),
     )
 
 
@@ -563,6 +805,7 @@ def finish_experiment(
     ledger_root: Path,
     use_ledger_trials: bool = True,
     notify: NotificationManager | None = None,
+    source_script: str | None = None,
 ) -> ExperimentResult:
     """Stage B (qs-u201): family_history charge, DSR/net-gain gate, ledger write.
 
@@ -575,6 +818,12 @@ def finish_experiment(
     need parallelism (``quant.experiment.alpha_queue.run_queue``) run
     :func:`precompute_experiment` in a worker pool and then call THIS function from the main
     process, one candidate at a time, in the batch's declared order.
+
+    ``source_script`` (qs-6yyk.25): the repo-relative path of the top-level script attributed
+    to this run, or ``None`` — see :func:`_resolve_source_script`. Only :func:`run_experiment`
+    fills this in automatically; callers that split the stages themselves (``run_queue``) get
+    ``None`` unless they pass it explicitly, since a batch runner's "caller script" is a
+    judgment call this function should not make on their behalf.
     """
     exp_id = pre.exp_id
     family = pre.family
@@ -674,6 +923,10 @@ def finish_experiment(
     ledger_row: dict[str, Any] = {
         "exp_id": exp_id,
         "family": family,
+        # qs-6yyk.25: which script produced this row, or None when not attributable — see
+        # _resolve_source_script. Schema-tolerant (union_by_name), so pre-existing rows read
+        # NULL here, same pattern as turnover_ann/ts_* above.
+        "source_script": source_script,
         "stack": pre.stack,
         "arm": pre.arm,
         "overlay_claim": pre.overlay_claim,
@@ -717,6 +970,8 @@ def finish_experiment(
         "oos_start": pre.coverage_gate.detail["oos_start"],
         "oos_end": pre.coverage_gate.detail["oos_end"],
         "oos_n_bars": pre.coverage_gate.detail["oos_n_bars"],
+        # qs-h5vb: list column; legacy rows read NULL under union_by_name.
+        "factor_ids": list(pre.factor_ids),
         **(
             {
                 "delta_sharpe": float(net_gain.detail.get("delta_sharpe", float("nan"))),
@@ -772,6 +1027,11 @@ def finish_experiment(
             # it) next to the returns, so a report built off `detail` cannot fall back on the
             # panel's span.
             "oos_coverage": pre.coverage_gate.detail,
+            # qs-shaj: the fold geometry the verdict was computed on (:class:`FoldStats`) —
+            # spans / per-fold Sharpe / worst fold / the embargo that cut them. A caller that
+            # wants a per-fold report reads THIS instead of re-cutting the folds with an
+            # embargo it re-derived by hand (five of eleven pods re-derived a different one).
+            "folds": pre.folds,
             # legacy keys (backward-compat — existing tests / e2e read these directly)
             "max_dd": pre.metrics.max_drawdown,
             "trades": pre.trade_summary,
@@ -818,7 +1078,7 @@ def run_experiment(
     cost_model: CostModel | None = None,
     n_folds: int = 5,
     exp_id: str | None = None,
-    construct: ConstructFn | None = None,
+    construct: ConstructArg = None,
     engine: BacktestEngine = _DEFAULT_ENGINE,
     market: str | None = None,
     declared_mode: TradeMode | None = None,
@@ -838,6 +1098,7 @@ def run_experiment(
     param_grid: Mapping[str, Sequence[Any]] | None = None,
     notify: NotificationManager | None = None,
     target_events: Mapping[str, tuple[str, str]] | Sequence[str] | None = None,
+    factor_ids: Sequence[str] = (),
 ) -> ExperimentResult:
     """The mandatory chokepoint every backtest goes through — signature UNCHANGED by qs-u201.
 
@@ -877,7 +1138,12 @@ def run_experiment(
         signal_factory=signal_factory,
         param_grid=param_grid,
         target_events=target_events,
+        factor_ids=factor_ids,
     )
     return finish_experiment(
-        pre, ledger_root=ledger_root, use_ledger_trials=use_ledger_trials, notify=notify
+        pre,
+        ledger_root=ledger_root,
+        use_ledger_trials=use_ledger_trials,
+        notify=notify,
+        source_script=_resolve_source_script(),
     )

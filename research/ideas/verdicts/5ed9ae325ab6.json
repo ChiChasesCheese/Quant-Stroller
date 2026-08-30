@@ -1,0 +1,11 @@
+{
+  "idea_id": "5ed9ae325ab6",
+  "decision": "accept",
+  "rationale": "把 75% conformal prediction interval 宽度作为 fractional Kelly 仓位缩放的 scale(区间越窄仓位越大、越宽仓位越小)。这是纯仓位管理/风险覆盖层(overlay stack),不需要新数据轴——套在仓库现有任何已过闸信号的预测输出上即可试验,数据路径就绪。经费方向直接对齐 CLAUDE.md 的 overlay/风险覆盖层定位。优先级 1(数据路径就绪且机制可信)。",
+  "priority": 1,
+  "module": "risk",
+  "title": "Conformal Kelly:用一致性预测区间宽度做分数 Kelly 仓位缩放",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-08",
+  "ticket_id": "✓ Created issue: qs-xvdu — Conformal Kelly:用一致性预测区间宽度做分数 Kelly 仓位缩放\n  Priority: P1\n  Status: open"
+}

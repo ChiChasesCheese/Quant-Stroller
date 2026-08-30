@@ -1,0 +1,11 @@
+{
+  "idea_id": "38697d51d2bb",
+  "decision": "reject",
+  "rationale": "single unrigorous backtest (synthetic+one real dataset), no PIT/purged-CV disclosed; -63.9% max drawdown signals a fragile/overfit lead-lag edge; lead-lag clustering is a mature sub-area already well covered",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "scout-triage:daily",
+  "reviewed_at": "2026-08-27",
+  "ticket_id": ""
+}

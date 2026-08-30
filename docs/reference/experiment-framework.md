@@ -20,7 +20,9 @@ run_experiment(
     fee_bps=None,            # None -> resolve_fee_bps(market/cost_scenario);学术回退 5.0
     cost_scenario=None,      # 命名成本档(cost_profiles.csv 的实测三档)
     n_folds=5, exp_id=None,
-    construct=None,          # 可选:权重后处理钩子(MarketStructure / 宏观 overlay 等)
+    construct=None,          # 可选:权重后处理钩子,或一叠钩子(Sequence,左到右施加)。
+                             # 它**不是** market 的槽位:market= 非空时市场自身的强制永远
+                             # 追加在它之后(qs-e1nu.2),传 construct 不会关掉 A 股规则
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
     beta_window=126, beta_threshold=0.15,  # realized_beta_gate 的因果滚动窗口 / 中性阈值(qs-d847)
@@ -35,6 +37,11 @@ run_experiment(
     target_events=None,      # 危机/顶部类研究声明打的是哪个事件(qs-qqk):DEFAULT_REGIMES 里的
                              # 名字(["gfc_2008"]),或 {name: (start, end)} 显式窗口。
                              # 落在训练半区 = FAIL;不声明则只记录评分区间,不 block
+    factor_ids=(),           # qs-h5vb:这次实验由哪些 catalog 因子 id 构成,原样落 ledger 行
+                             # (list 列;老行读 NULL)。这是 catalog 与 ledger 的共同主键——
+                             # 实测两边命名体系(aj_pv_mom_norm vs accel+cci)136×6454 只交 9 个,
+                             # join_ledger_status 先按它匹配,再回落到 family/id 拼写。
+                             # gate_vault_factor / run_queue 自动填;策略级 run 留空即诚实。
 ) -> ExperimentResult
 ```
 
@@ -49,11 +56,53 @@ DSR/net-gain 闸、`crowding_warn`、tearsheet、落 ledger,串行、廉价)。�
 相同(此前并行会读到空/旧 ledger,少计 `n_trials`、且不可复现——PR #558 的
 `SameFamilyParallelError` 止血护栏因此不再需要触发,类保留但不再被构造)。
 
+**script↔判决的关联不再只靠字面量反查(qs-6yyk.25)**:`run_experiment` 现在把调用方脚本
+自动写进 ledger 行的 `source_script`(`__main__.__file__`/`sys.argv[0]` 相对仓根解析,解不出
+或不在仓内时为 `None`)——此前**没有任何一列**记录「这行是哪个脚本产出的」,反查只能靠
+`exp_id`/`family` 字面量在 `research/**/*.py` 里 grep,一次清杂审计的 33 个脚本仅靠这条
+脆弱链路才保住 attribution。段 B `finish_experiment` 新增可选形参 `source_script=`
+(schema-tolerant,老行读 `NULL`);只有 `run_experiment` 自动填——直接调用 `finish_experiment`
+的批跑路径(`alpha_queue.run_queue`)默认为 `None`,除非显式传入,因为「批跑的调用方脚本是
+谁」不该由这个函数替调用方猜。一次性回填脚本见 `scripts/backfill_ledger_source_script.py`
+(AST 匹配 `family`/`exp_id` 字面量,存量 449 行里 251 填上、36 歧义、162 未匹配)。
+
 **评分区间恒入账(qs-qqk)**:`purged_embargo_split` 的测试折按设计只铺后半段,所以
 **面板跨度 ≠ 评分跨度**(2004→2026 的面板,OOS 实为 2015→2026)。`run_experiment` 现在无条件
 把 `oos_start` / `oos_end` / `oos_n_bars` 写进 ledger 行和 `detail["oos_coverage"]`;声明了
 `target_events` 且切分没评到该事件时,`scoring_coverage_gate` FAIL → REJECT。做危机/顶部类
 研究前的完整流程见 [验证方法论 §6.1](validation-methodology.md#61-qs-qqk)。
+
+**折几何随结果携带(qs-shaj)**:`run_experiment` 现在把 `FoldStats` 挂在
+`detail["folds"]` —— `spans`(每折 OOS 测试窗的首末日)/ `sharpes`(逐折年化 Sharpe)/
+`worst_idx` / `n_folds`(**实际**切出的折数)/ `embargo`。此前结果里只有一条拼接好的
+`oos_returns`,没有任何东西说得清一折从哪结束、下一折从哪开始,于是每个要出 per-fold /
+worst-fold 报告的 pod 都**自己再切一遍折** —— 再切就得**再推一次 embargo**,而
+`embargo = max(lookback, holding)` 是手写在各调用点上的。**十一处独立推导同一个量,五处推出了
+不同的数**(podD 60 vs 20、podE 20 vs 5、podF/F2/L 30 vs 20)。
+
+**这个分歧的准确含义(实测)**:`purged_embargo_split` 的 embargo 只作用于 train 一侧,test 折
+位置只由 `n_folds` 与索引长度决定;而冻结路径(`reestimate="none"`,这十一个 pod 全在上面)的
+`VectorEngine.oos_returns` **根本不消费 train**(信号算在 `bundle.loc[:test.max()]`)。800 根面板
+实测:embargo 5/20/60/90 的 OOS 逐字节相同,lookback 5/20/60 的 Sharpe / 逐折 Sharpe / spans 全同。
+所以错位是**标签错了,不是 purge 漏了**,今天两侧数字相等。它仍会咬人的两条通道:(1)**丢折**
+—— embargo 变大掏空前几折 train,`purged_embargo_split` 直接丢弃(120 根索引实测:5 → 5 折、
+60 → 4 折、90 → 2 折),按 60 重切而 harness 按 20 切的 pod,逐折清单与其收益的来源不再一一对应;
+(2)**walk-forward 路径** —— `reestimate != "none"` 时 `reestimate_oos_returns` 确实在 train 上
+`select_params` 拟合,那里的 embargo 是真 purge。缺陷因此是**漂移隐患本身**,而它喂的是
+`worst_fold >= 0` 这条 PASS 硬条款。
+
+折在段 A(`precompute_experiment`,embargo 被推导出来的那一处)用 `purged_embargo_split` 按引擎
+拿到的同一组 `n_folds`/`embargo` 切,逐折 Sharpe 算在同一条**扣完融资费**的 OOS 序列上。**可比性
+的边界**:`compute_metrics` 吃的是净值曲线,每折**首根**被差分吃掉,而那正是承担该折入场成本的
+那根 —— 逐折 Sharpe 对入场成本比 headline 略宽松;保留此公式是因为它与各 pod 现有
+`_per_fold_sharpe` 逐位相同,迁移不会静默改写已发表数字。两处刻意与 `compute_metrics` 不同:
+观测不足 3 或零离散度报 `nan` 而不是 `0.0`(`0.0` 会被 worst-fold 闸读成「一个真实但平庸的折」,
+排在真亏损折之前);无有限折时 `worst_idx = -1`,那是**带内哨兵不是下标**(Python 会当成最后一折)。
+`reestimate != "none"` 时 `detail` 里还有 `param_drift.oos_sharpe`,那是**另一套口径**(费前、
+不丢首根),两边 docstring 互指。**一处收紧**:`run_experiment` 现在对**非 `DatetimeIndex`** 的
+`close` 索引硬拒(`TypeError`)——`pd.DatetimeIndex(RangeIndex(5))` 并不报错,它把 int 当纳秒纪元
+造出五个 1970-01-01,而**读起来像数据的虚构比崩溃更坏**。错位主张的可执行形式在
+`tests/probes/test_qs_shaj.py`(ADR-0012),pod 侧迁移与 podD/podE 失实申报的修正另票。
 
 **年化换手恒入账(qs-igbe)**:`run_experiment` 把 `turnover_ann`(每根 bar 的 `sum|Δw|` 年化)写进
 ledger 行。此前换手在 ledger / 报告 / tearsheet 里**全都没有被记录过**(只有 `trade_n_trades` 这类
@@ -189,6 +238,8 @@ long-only fixture,融资吃掉 **0.229 Sharpe**。那笔钱一直在花,只是�
 
 > **约束会"压低表现"是 feature 不是 bug**(2026-07-03 澄清):`MarketStructure` 不是事后剔除非法成交的过滤器,而是因果地修正持仓路径——涨停日买不进就是买不进。所以加约束后数字下降,只说明**不加约束的数字本来就是假的**。设计期和评估期两层都要:设计期读 `MarketStructure.supports()` / 市场 yaml,不浪费搜索预算(`trade_mode` 闸的 "sense it up front" 就是这个思路——禁空市场的 L/S 开跑前就 FAIL),主动避开依赖涨停日建仓、当日回转的信号形式;评估期的 `construct=` 是兜底,保证漏想的约束不会漏算。
 
+> **`construct=` 不是 market 的槽位**(qs-e1nu.2):强制曾经只在 `market is not None and construct is None` 时施加(冻结分支与 walk-forward 重估分支**各一份**),于是传任何自定义 construct——哪怕恒等——都会静默关掉 A 股禁做空/涨跌停,而 ledger 行照旧写着 `market=cn.stock`,`trade_mode` 闸读的又是强制前的 intended 簿,两边都不会报。现在 `quant.core.market_structure.compose_constructs` 把它变成一条链:调用者的钩子在前、市场物理**永远**在最后,申报的 `hedge_cols` 仍豁免(语义搬到 `MarketStructure.as_construct(hedge_cols=)`)。`construct=` 因此可以直接收一个 `Sequence[ConstructFn]`,不必手写嵌套。可执行形式在 `tests/probes/test_qs_e1nu_2.py`。
+
 ## `quant.experiment.gates`
 
 ```python
@@ -210,6 +261,18 @@ realized_beta_gate(oos_returns, market_returns, weights, *,
     # advisory(qs-d847):横截面 L/S 因果滚动实现 beta——weights_mode(weights)!=LONG_SHORT
     # 或单标的时 eligible=False(报 NaN,不 WARN);declared_mode=LONG_SHORT 或非空
     # hedge_cols(声明市场中性)且 |beta|>threshold 才 WARN,从不 FAIL。见上文详述。
+borrow_availability_gate(weights, shortable, *, min_covered_share=0.95)
+    # blocking(qs-e0dc):空头腿在每根 bar 上真的借得到券吗。`MarketStructure` 早就能答
+    # 「这个市场可不可以做空」,其 short_requires_borrow 甚至点明了机制(要从别人那里借入
+    # 标的),但没有任何东西验证借入存在 —— book 可以在根本填不上的腿上被打分。
+    # `shortable` = PIT(date × code)可借掩码;A 股用 quant.data.cn_ashare.cn_shortable_panel
+    # (jqdata margin 轴 kind=='sec' 融券标的;kind=='cash' 是融资买入名单,是另一种权限)。
+    # 覆盖率按**空头 gross 加权**而非按只数计:一个大的不可借头寸后面跟一串小的可借头寸,
+    # 不该读成「基本没问题」。缺失/NaN 一律算不可借(未知的 locate 不是获批的 locate),
+    # 数据拉取不全失败关闭。detail 里报 covered_share 与 covered_share_by_year ——
+    # 只报均值会把「早期结构性不可能」读成「一直勉强」。无空头敞口的 book 平凡通过。
+    # 依据:2026-08 复核外部 A 股多空模型,52.5% 空头持仓在持有当月不在名单内
+    # (2018 覆盖 27% / 2025 65%),仅此一项即把 Sharpe 2.04 压到 1.12。
 report_gate(tearsheet)                                   # advisory(qs-kuuy.6):strategy_tearsheet
     # 的 report_beta_dominated——残差 alpha < 半个绝对 Sharpe(beta 主导)→ WARN,从不 FAIL。
     # run_experiment 对每个实验强制算 tearsheet(基准=EW 市场),挂 detail["tearsheet"]。见上文。

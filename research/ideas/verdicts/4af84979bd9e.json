@@ -1,0 +1,11 @@
+{
+  "idea_id": "4af84979bd9e",
+  "decision": "reject",
+  "rationale": "NASDAQ ITCH tick 级订单簿解析工具(MeatPy);SOT(fornax)只到 bars 级,无 tick/LOB 数据管道,ITCH 订阅成本+HFT 执行基建超出 <$0.5M propshop 范围;tool not testable alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-25",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "88efd2d59f13",
+  "decision": "reject",
+  "rationale": "OTC RFQ做市商skew/quote-width理论模型,面向报价型做市台;本仓不运营OTC做市/RFQ响应业务,无对应strategy stack可挂载,非可测alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-11",
+  "ticket_id": ""
+}

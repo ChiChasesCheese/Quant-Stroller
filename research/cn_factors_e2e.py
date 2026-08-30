@@ -15,20 +15,14 @@ single-name A-share shorting is constrained, so the deployable form is long-top 
 
 from __future__ import annotations
 
-import glob
-import os
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
+from quant.data.cn_ashare import cn_adjusted_close, cn_axis, cn_pit_universe
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 
-DATASET = Path(os.environ.get("CN_DATASET", str(Path.home() / "dataset" / "cn_stock")))
-PRICE = DATASET / "daily" / "price"
-VAL = DATASET / "daily" / "valuation"
-IND = DATASET / "financials" / "indicator.parquet"
+UNIVERSE_INDICES = ("hs300", "zz500")
 LEDGER = LedgerRoot.canonical()
 FRAC = 0.2  # top/bottom quintile each leg
 N_TRIALS = 5  # we test 5 distinct factors -> honest multiple-testing count for the DSR gate
@@ -37,39 +31,17 @@ N_TRIALS = 5  # we test 5 distinct factors -> honest multiple-testing count for 
 # ----------------------------- data loaders -----------------------------
 def _pit_membership() -> pd.DataFrame:
     """Daily HS300+ZZ500 membership mask (rebalances forward-filled) -> date x code bool."""
-    frames = []
-    for idx in ("hs300", "zz500"):
-        c = pd.read_parquet(DATASET / "index" / f"components_{idx}.parquet")
-        c["date"] = pd.to_datetime(c["date"], utc=True)
-        frames.append(c)
-    comp = pd.concat(frames, ignore_index=True).drop_duplicates(["date", "code"])
-    wide = comp.assign(m=True).pivot_table(
-        index="date", columns="code", values="m", fill_value=False
-    )
-    return wide.sort_index().astype(bool)
+    return cn_pit_universe(UNIVERSE_INDICES)
 
 
 def _close_panel(codes: list[str]) -> pd.DataFrame:
-    cols: dict[str, pd.Series] = {}
-    for code in codes:
-        fp = PRICE / f"{code}.parquet"
-        if not fp.exists():
-            continue
-        df = pd.read_parquet(fp, columns=["date", "close", "factor", "paused", "volume"])
-        df = df[df["paused"] == 0.0]
-        if df.empty:
-            continue
-        ts = pd.to_datetime(df["date"], utc=True)
-        cols[code] = pd.Series((df["close"] * df["factor"]).to_numpy(), index=ts)
-    return pd.DataFrame(cols).sort_index()
+    close, _ = cn_adjusted_close(codes)
+    return close
 
 
 def _valuation_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> pd.DataFrame:
     """Daily panel of a valuation field (e.g. turnover_ratio), aligned to the price grid."""
-    frames = []
-    for fp in sorted(glob.glob(str(VAL / "*.parquet"))):
-        frames.append(pd.read_parquet(fp, columns=["code", "day", field]))
-    v = pd.concat(frames, ignore_index=True)
+    v = cn_axis("valuation", columns=["code", "day", field])
     v["day"] = pd.to_datetime(v["day"], utc=True)
     panel = v.pivot_table(index="day", columns="code", values=field, aggfunc="last").sort_index()
     panel = (
@@ -80,7 +52,7 @@ def _valuation_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> pd
 
 def _fundamental_panel(field: str, index: pd.DatetimeIndex, cols: list[str]) -> pd.DataFrame:
     """Point-in-time fundamental: value known from pubDate onward, forward-filled. No lookahead."""
-    f = pd.read_parquet(IND, columns=["code", "pubDate", field])
+    f = cn_axis("fin_indicator", columns=["code", "pubDate", field])
     f["pubDate"] = pd.to_datetime(f["pubDate"], utc=True)
     f = f.dropna(subset=["pubDate"]).sort_values("pubDate")
     panel = f.pivot_table(

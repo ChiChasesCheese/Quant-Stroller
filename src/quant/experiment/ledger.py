@@ -25,6 +25,8 @@ from __future__ import annotations
 
 import json
 import os
+import time
+import warnings
 from collections.abc import Collection, Iterable
 from dataclasses import dataclass
 from pathlib import Path
@@ -99,20 +101,183 @@ def record(row: dict[str, Any], *, root: LedgerRoot | Path | str) -> Path:
     return path
 
 
-def load_ledger(root: LedgerRoot | Path | str) -> pd.DataFrame:
+# gate_vault_factor / screen_pool name a factor-derived run's family ``vault_<family>`` and
+# its exp_id ``<prefix>_<market>_<recipe id>`` (screen.py: ``f"{exp_id_prefix}_{market_short}_{rec.id}"``).
+# The recipe id IS the catalog id, recoverable by dropping the first two tokens.
+_VAULT_FAMILY_PREFIX = "vault_"
+
+
+def backfill_factor_ids(root: LedgerRoot | Path | str) -> int:
+    """One-shot migration: stamp ``factor_ids`` onto historical factor-derived rows (qs-h5vb).
+
+    Rows written before the column existed read NULL under ``union_by_name``. For the
+    ``vault_*`` rows the producer encoded the catalog id in ``exp_id`` — so it is recovered,
+    not guessed. Every other row gates a strategy and has no single factor to name; those
+    are left untouched, because inventing an id from a family name would be exactly the false
+    match the shared key exists to replace (acceptance ③: honest empty beats a guess).
+
+    Never overwrites a row that already carries ``factor_ids`` — a live producer's stamp is
+    the truth — and is therefore idempotent: a second run over a migrated ledger rewrites
+    nothing. Returns the number of rows rewritten. Each rewrite goes through :func:`record`,
+    so it is the same atomic ``os.replace`` every producer uses and the row keeps its
+    ``ledger_scope``.
+
+    Measured on the canonical ledger (454 rows, 58 ``vault_*``): 48 recover an id that exists
+    in the catalog. Those 48 were ALREADY matched by ``join_ledger_status``'s ``vault_`` prefix
+    fallback, so this migration adds no new matches today; its value is making the key
+    explicit data rather than a naming convention the join has to keep knowing about."""
+    lr = LedgerRoot.coerce(root)
+    if not lr.path.is_dir():
+        return 0
+    rewritten = 0
+    for path in sorted(lr.path.glob("*.parquet")):
+        frame = pd.read_parquet(path)
+        if frame.empty:
+            continue
+        row = frame.iloc[0].to_dict()
+        existing = row.get("factor_ids")
+        is_missing = existing is None or (isinstance(existing, float) and np.isnan(existing))
+        if not is_missing and len(list(existing)) > 0:
+            continue  # a producer already said what this run was built from
+        family = str(row.get("family", ""))
+        if not family.startswith(_VAULT_FAMILY_PREFIX):
+            continue
+        parts = str(row["exp_id"]).split("_", 2)
+        if len(parts) < 3 or not parts[2]:
+            continue  # not in the <prefix>_<market>_<id> shape; leave it honest
+        row["factor_ids"] = [parts[2]]
+        # record() stamps ledger_scope from the root it is given; re-stamping with the SAME
+        # root keeps the row's scope, which is what a migration must do.
+        record(row, root=lr)
+        rewritten += 1
+    return rewritten
+
+
+#: Whole-directory read attempts before degrading to file-by-file. ADR-0004's write model is
+#: lock-free (immutable parquet + atomic ``os.replace``), so a read that collides with a burst
+#: of writes is TRANSIENT: three research scripts appending to the canonical ledger in parallel
+#: made duckdb raise ``TProtocolException``, and re-reading the same directory serially was
+#: clean — no file was ever corrupt. A retry is the honest response to a race.
+_GLOB_READ_ATTEMPTS = 3
+_GLOB_READ_BACKOFF_S = 0.05
+
+
+class LedgerReadDegraded(UserWarning):
+    """A ledger file could not be read, so the returned history is INCOMPLETE.
+
+    Only a **display** reader ever sees this: tolerance is opt-in per call site
+    (``load_ledger(..., tolerate_unreadable=True)``), because a silently dropped row is a
+    silently under-charged Deflated Sharpe — the qs-ctdi disaster class re-entering through a
+    read error. Where the rows become a number someone is charged for (:func:`family_history`)
+    or a file someone else will read as history (``scripts/refresh_ledger_mirror.py``), the
+    default stands and the read raises instead."""
+
+
+def _read_parquet_union(target: str | list[str]) -> pd.DataFrame:
+    # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
+    # optional trade_mode gate only exists when an experiment named a market), and a row
+    # missing a column reads as NULL instead of failing the whole load.
+    #
+    # Parameter-bound (not f-string) so a *list* of files reads through the exact same duckdb
+    # path as a glob. That is not cosmetic: duckdb unions the schema itself, whereas stitching
+    # per-file frames with ``pd.concat`` up-casts (``n_trials_effective`` Int64 -> float64,
+    # ``realized_beta_eligible`` boolean -> object). The degraded read must not hand its caller
+    # differently-typed columns from the healthy one.
+    #
+    # ``sql()`` (a relation), not ``execute()``: FastAPI runs sync endpoints in a threadpool, so
+    # two /reports/* requests can land here at once on duckdb's shared default connection —
+    # ``execute`` parks its result there, where a concurrent call can take it.
+    return duckdb.sql("SELECT * FROM read_parquet($1, union_by_name=true)", params=[target]).df()
+
+
+def _read_file_by_file(root: Path, files: list[Path]) -> pd.DataFrame:
+    """Read every file that *can* be read, naming the ones that cannot. See ``tolerate_unreadable``.
+
+    Two passes on purpose: the first probes each file in isolation to find the bad ones, the
+    second re-reads the survivors in ONE duckdb call so the result is the frame the healthy
+    glob would have produced — schema unioned by duckdb, not by ``pd.concat``, which up-casts
+    (``n_trials_effective`` Int64 -> float64). Measured on the 478-file canonical ledger
+    (median of 3): 0.103s healthy glob vs 0.517s for both passes, and ``DataFrame.equals``
+    True between them with zero dtype differences. The extra read is only ever paid on a
+    directory that is already broken, and a display path that silently changes column types is
+    its own bug.
+
+    Note the standing cost this leaves behind, honestly: while a file stays unreadable, every
+    subsequent tolerant read pays three failing globs + 100ms of backoff before getting here.
+    That is deliberate — the retry is what absorbs the transient race — but it means a
+    persistently broken file degrades the whole read path until an operator removes it.
+    """
+    readable: list[str] = []
+    skipped: list[str] = []
+    for f in files:
+        try:
+            _read_parquet_union(str(f))  # probe only — the survivors are re-read together
+        except (duckdb.Error, OSError) as exc:
+            skipped.append(f"{f.name} ({type(exc).__name__})")
+        else:
+            readable.append(str(f))
+    if skipped:
+        warnings.warn(
+            f"{len(skipped)} of {len(files)} ledger file(s) unreadable in {root} — the history "
+            f"returned is INCOMPLETE, so any multiple-testing charge derived from it is an "
+            f"UNDER-charge: " + ", ".join(skipped),
+            LedgerReadDegraded,
+            stacklevel=3,
+        )
+    return _read_parquet_union(readable) if readable else pd.DataFrame()
+
+
+def load_ledger(
+    root: LedgerRoot | Path | str, *, tolerate_unreadable: bool = False
+) -> pd.DataFrame:
     """Read a ledger. Accepts a directory of per-run parquets (the live write model) OR a
-    single snapshot file (the git mirror cloud consumers read) — same rows either way."""
+    single snapshot file (the git mirror cloud consumers read) — same rows either way.
+
+    **A transient race is absorbed; a broken file is not** (qs-e1nu.23). ADR-0004 buys
+    lock-free parallel writes and the price is paid here, on the read side, where a directory
+    three processes are appending to is a moving target: three research scripts writing the
+    canonical ledger in parallel made duckdb raise ``TProtocolException``, and re-reading the
+    same directory serially was clean. That symptom is a race, so the directory read simply
+    retries :data:`_GLOB_READ_ATTEMPTS` times — which is the whole production fix, and it
+    applies to *every* caller including the billing path.
+
+    ``tolerate_unreadable`` decides only what happens when the read fails **persistently**,
+    i.e. exactly when a file really is unreadable:
+
+    * ``False`` (default) — raise. Every row missing from a persistently broken directory is a
+      trial nobody is charged for, so the callers that turn rows into a *number*
+      (:func:`family_history` -> ``finish_experiment``'s Deflated Sharpe) or into a *file
+      others will read as history* (``scripts/refresh_ledger_mirror.py``, which would otherwise
+      commit a truncated mirror as the cloud SoT) must fail loudly instead. This is also what
+      this function did before the option existed.
+    * ``True`` — read file by file, skip what cannot be read, and NAME every dropped file in a
+      :class:`LedgerReadDegraded` warning. For display seams only (``quant scoreboard``, the web
+      console, the docs build): one bad byte must not blank a whole page, and none of them
+      charge anybody for what they render.
+
+    The asymmetry is the point. A degraded read is a *smaller* history, and smaller is the
+    lenient direction for a multiple-testing charge — the one direction this module must never
+    take quietly.
+    """
     p = LedgerRoot.coerce(root).path
     if p.is_file():  # the derived single-file mirror (research/ledger_snapshot.parquet)
-        return duckdb.sql(f"SELECT * FROM read_parquet('{p}', union_by_name=true)").df()
+        # Nothing to degrade to: skipping the only file returns an EMPTY history, which reads
+        # as "no search ever happened" — strictly worse than raising, for both kinds of caller.
+        return _read_parquet_union(str(p))
     files = sorted(Path(p).glob("*.parquet"))
     if not files:
         return pd.DataFrame()
     glob = str(Path(p) / "*.parquet")
-    # union_by_name tolerates schema evolution across runs: gate columns vary (e.g. the
-    # optional trade_mode gate only exists when an experiment named a market), and a row
-    # missing a column reads as NULL instead of failing the whole load.
-    return duckdb.sql(f"SELECT * FROM read_parquet('{glob}', union_by_name=true)").df()
+    for attempt in range(_GLOB_READ_ATTEMPTS):
+        try:
+            return _read_parquet_union(glob)
+        except (duckdb.Error, OSError):
+            if attempt + 1 >= _GLOB_READ_ATTEMPTS:
+                if not tolerate_unreadable:
+                    raise
+                break
+            time.sleep(_GLOB_READ_BACKOFF_S)
+    return _read_file_by_file(p, files)
 
 
 def readable_ledger() -> LedgerRoot | Path:
@@ -378,6 +543,11 @@ def family_history(
 
     ``exclude_exp_id`` drops the current experiment's own (about-to-be-overwritten) row, so
     re-running one exp_id never charges itself as history.
+
+    The reads below are deliberately **not** ``tolerate_unreadable`` (qs-e1nu.23): a skipped
+    file here is a trial that stops being charged, and the shrunken N is then persisted as
+    ``n_trials_effective`` by ``finish_experiment``. Crashing this run is recoverable; a
+    permanently under-charged Deflated Sharpe is not.
     """
     lr = LedgerRoot.coerce(root)
     frames = [load_ledger(lr)]
@@ -530,6 +700,15 @@ STACKS: tuple[str, ...] = ("alpha", "overlay", "book")
 # 而 family_history 的契约是「绝不放宽」;多收一点费是保守方向,安全。
 ARMS: tuple[str, ...] = ("strategy", "control")
 
+#: 投影层给「这一行根本没申报 arm」起的名字。**不是** :data:`ARMS` 的第三个成员 —— ARMS 是
+#: 写入端可以申报的封闭词汇表,这个是「没有申报」这件事本身在读模型里的渲染,永不写回 parquet。
+ARM_UNDECLARED = "undeclared"
+
+#: 记分板对「这个方向没有一行可判决的候选」的渲染。同样只活在投影里:append-only 日志的
+#: verdict 永远只有 PASS / REJECT(`tests/experiment/test_ledger_integrity.py` 钉着这条),
+#: 而 ADR-0004 的铁律是**动投影不动日志**。
+VERDICT_UNDECLARED = "UNDECLARED"
+
 # family 名前缀 -> stack 的回填映射(legacy 行没有 stack 列;新实验可显式传 stack=)。
 _STACK_PREFIXES: tuple[tuple[str, str], ...] = (
     ("macro_overlay", "overlay"),
@@ -621,7 +800,7 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     but the historical rows remain and the scoreboard still presents them as wins. Showing them
     silently is the second act of the same mistake, so they are marked instead.
 
-    Three reasons, reported together rather than one at a time — a row can have all three and
+    Five reasons, reported together rather than one at a time — a row can have all five and
     fixing them one per round wastes a round each:
 
     * ``no benchmark`` — an overlay claims an increment over a naked leg; without the leg the
@@ -629,7 +808,21 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     * ``no span`` — the gate's severity is entirely a function of sample length, so an unrecorded
       span means the verdict cannot be re-derived (qs-4hvf);
     * ``below floor`` — clearing a delta says nothing about whether the absolute level is worth
-      trading.
+      trading;
+    * ``beta dominated`` — the row's own tearsheet says its Sharpe is mostly market beta
+      (qs-e1nu.35). This is the same objection as ``below floor`` seen from the other side:
+      below-floor guards "cleared a delta ≠ the absolute level is tradable", and this one guards
+      "the absolute level is high ≠ this strategy earned it". Note the asymmetry with
+      ``gate_report_beta_dominated``, which is WARN by design and right to be — a deliberate
+      beta-tilt pod is legitimate, so it must not FAIL; but legitimate is not the same as
+      unqualified, and the board is where the qualification belongs;
+    * ``financing undisclosed`` — the row's own tearsheet says its risk-adjusted ratios were
+      computed as if the book were self-financing when it demonstrably was not, or that nobody
+      said what it was (qs-e1nu.38). Same shape as ``beta dominated``, same asymmetry with its
+      warn-only gate, and the same answer: a genuinely self-financing book is legitimate, an
+      unpriced one is a Sharpe computed on a leg somebody else is paying for. Measured: after
+      qs-e1nu.34/.35 the single remaining unqualified PASS was a multi-asset TREND book —
+      levered futures by construction — carrying ``financing_source=None``.
 
     Only PASS rows are audited: a REJECT missing its span is a bookkeeping gap, not something
     anyone staked money on.
@@ -648,6 +841,30 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
     )
     span = rows["ts_n_obs"] if "ts_n_obs" in rows.columns else pd.Series(pd.NA, index=rows.index)
     sharpe = pd.to_numeric(rows.get("sharpe", pd.Series(dtype=float)), errors="coerce")
+    # The row's OWN verdict on itself. Reading the recorded flag rather than re-deriving it from
+    # ts_beta / ts_alpha_sharpe keeps one definition of "beta dominated" (Tearsheet.beta_dominated
+    # measures the FITTED-beta residual, which a leverage-blind ratio here would get wrong), and a
+    # legacy row that predates the tearsheet stays silent instead of being judged by a rule that
+    # did not exist when it ran.
+    dominated = (
+        rows["ts_beta_dominated"]
+        if "ts_beta_dominated" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
+    alpha = pd.to_numeric(rows.get("ts_alpha_sharpe", pd.Series(dtype=float)), errors="coerce")
+    # Same read-what-the-row-recorded rule as `dominated` above: Tearsheet.financing_undisclosed
+    # knows whether the book demonstrably WAS levered, which a bare `financing_source is None`
+    # here cannot tell from a book that legitimately needs no financing.
+    unfinanced = (
+        rows["ts_financing_undisclosed"]
+        if "ts_financing_undisclosed" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
+    source = (
+        rows["financing_source"]
+        if "financing_source" in rows.columns
+        else pd.Series(pd.NA, index=rows.index)
+    )
 
     reasons: list[str] = []
     for i in rows.index:
@@ -659,9 +876,214 @@ def unreviewable_passes(ledger: pd.DataFrame) -> pd.DataFrame:
         s = sharpe.get(i)
         if pd.notna(s) and float(s) < MIN_DEPLOYABLE_SHARPE:
             why.append(f"below floor (Sharpe {float(s):.3f} < {MIN_DEPLOYABLE_SHARPE})")
+        d = dominated.get(i)
+        if pd.notna(d) and bool(d):
+            a = alpha.get(i)
+            residual = (
+                f"residual alpha {float(a):+.3f}" if pd.notna(a) else "residual alpha unrecorded"
+            )
+            why.append(f"beta dominated ({residual}, not this book's own)")
+        f = unfinanced.get(i)
+        if pd.notna(f) and bool(f):
+            src = source.get(i)
+            named = f"source {src!s}" if pd.notna(src) and str(src) else "no source declared"
+            why.append(f"financing undisclosed ({named}; ratios assume self-financing)")
         reasons.append("; ".join(why))
     rows["reason"] = reasons
     return rows[rows["reason"] != ""]
+
+
+def _candidate_mask(sub: pd.DataFrame) -> pd.Series:
+    """Which rows of one family may stand as its result — the CANDIDATE pool (qs-e1nu.23).
+
+    An empty ``arm`` is **undeclared**: not a control, and not a candidate either. Reading an
+    unknown as a candidate is the lenient direction, and leniency is the one thing a scoreboard
+    that exists to make multiple testing visible must never be. But refusing every undeclared
+    row would empty 122 of 143 families — a board nobody can read is not a stricter board — so
+    the demotion rests on two NARROW, independent grounds, each of which says the row's claim is
+    specifically unsupportable rather than merely old:
+
+    1. **the family already declares arms.** A row that stayed silent while its siblings
+       declared is stale, not legacy. Measured case: ``top_overlay_rig``'s four naive baselines
+       were re-run as ``arm="control"``, while ``_derisk_0.5`` / ``_derisk_1`` kept the old
+       ``n_trials_effective`` (5/10 vs 30-45) and the old ``benchmark_sharpe`` — they are the
+       look-ahead oracle rows that ``research/top_overlay_e2e.py`` documents as "an upper bound
+       proving the rig, never a result", and they topped the whole overlay stack at 1.010/0.886.
+    2. **the stack is ``overlay``.** An overlay verdict is comparative by construction (ΔSharpe
+       over a naked leg); a row that does not say which side of the comparison it is on cannot
+       support the claim at all. Measured case: ``top_cn_issuance``, six rows with zero
+       declarations, whose only two PASSes are ``_base_voltarget`` and ``_guard_nearhigh`` —
+       exp_id suffixes its sister families declare as ``arm="control"``.
+
+    An ``alpha`` row is judged against ZERO, so which arm it is does not change what its number
+    means; that is why ground 2 stops at overlay instead of demoting the whole pre-arm era.
+    """
+    arm = sub["arm"]
+    if arm.notna().any():  # ground 1: this family knows how to declare, so silence is stale
+        return arm == "strategy"
+    return sub["_stack"] != "overlay"  # ground 2: an undeclared comparative claim is no claim
+
+
+def _headline_index(pool: pd.DataFrame) -> Any:
+    """Which row of ``pool`` carries the family's line — best Sharpe, with an all-NA guard.
+
+    ``Series.idxmax()`` on an all-NA column returns NaN (pandas already warns that it will
+    raise), and the caller's ``df.loc[[nan]]`` then dies with a ``KeyError``. Narrowing the
+    pool to candidates made that reachable for the first time: a family whose *candidate* rows
+    have no Sharpe while a non-candidate does used to be rescued by the wider pool. Through the
+    harness it stays unreachable — every recorded run has a finite Sharpe, pinned by
+    ``tests/experiment/test_ledger_integrity.py::test_ledger_sharpe_is_finite`` — but
+    ``union_by_name`` reads a parquet written before the column existed as NULL, so a
+    hand-written or legacy file can produce it.
+    A family with nothing comparable still deserves its line, so fall back to the pool's first
+    row: a deterministic metadata carrier, and still never a non-candidate.
+    """
+    scores = pd.to_numeric(pool["sharpe"], errors="coerce")
+    return scores.idxmax() if bool(scores.notna().any()) else pool.index[0]
+
+
+#: Columns that describe an OUTCOME rather than a label. Two rows agreeing on every one of them
+#: ran the same book, whatever ``family=`` each was typed under: the realized scoring window, the
+#: parameterisation, the turnover, and the whole tearsheet. Deliberately excludes ``family`` /
+#: ``exp_id`` / ``arm`` / ``n_trials`` — those are exactly what a second recording of one book is
+#: free to differ on, and keying on them is how the duplicate stayed invisible.
+_RESULT_FIELDS: tuple[str, ...] = (
+    "oos_start",
+    "oos_end",
+    "oos_n_bars",
+    "periods_per_year",
+    "lookback",
+    "holding",
+    "market",
+    "stack",
+    "turnover_ann",
+    "ts_n_obs",
+    "ts_beta",
+    "ts_alpha_sharpe",
+    "ts_cagr",
+    "ts_max_drawdown",
+)
+
+
+def _book_fingerprint(df: pd.DataFrame) -> pd.Series:
+    """A per-row identity for "the same book", or ``""`` when the row cannot be identified.
+
+    Keyed on the BIT PATTERN of ``sharpe`` (``repr`` of the float, all 17 significant digits)
+    plus every result field the frame carries. A backtest reproducing another's Sharpe to the
+    last bit — and agreeing on the scoring window, the parameters and the whole tearsheet — is
+    not a coincidence at 53 bits of mantissa; it is the same run recorded twice. Rounding here
+    would trade that certainty for a similarity threshold nobody can defend, so it stays exact.
+
+    A row with no finite Sharpe gets ``""`` and matches nothing, including other blank rows:
+    an unidentifiable row must not be pulled into a group and take a verdict from it.
+    """
+    sharpe = pd.to_numeric(df.get("sharpe", pd.Series(dtype=float)), errors="coerce")
+    parts = [sharpe.map(lambda v: repr(float(v)) if pd.notna(v) else "")]
+    for col in _RESULT_FIELDS:
+        if col in df.columns:
+            parts.append(df[col].map(lambda v: "" if pd.isna(v) else repr(v)))
+    joined = parts[0].copy()
+    for extra in parts[1:]:
+        joined = joined.str.cat(extra, sep="|")
+    return joined.where(sharpe.notna(), "")
+
+
+def _charge(df: pd.DataFrame) -> pd.Series:
+    """What each row was charged for multiple testing — never-lenient, so the larger figure wins.
+
+    ``n_trials_effective`` is the family-history-aware charge and ``n_trials`` the run's own
+    budget; a row carrying both is charged the higher, and a row carrying neither is charged 0
+    rather than excused, so it can never outrank a row that declared something.
+    """
+    eff = pd.to_numeric(df.get("n_trials_effective", pd.Series(dtype=float)), errors="coerce")
+    own = pd.to_numeric(df.get("n_trials", pd.Series(dtype=float)), errors="coerce")
+    return pd.concat([eff, own], axis=1).max(axis=1, skipna=True).fillna(0.0)
+
+
+def _verdict_at_highest_charge(df: pd.DataFrame, fp: pd.Series) -> dict[str, tuple[str, str]]:
+    """For each book on the ledger, the ``(verdict, blocked_by)`` recorded at its highest charge.
+
+    The Deflated Sharpe's billing boundary is ``family``, and ``family=`` is free text at the
+    call site: renaming an arm zeroes ``family_history`` and the same book is re-charged from
+    scratch, so one book can sit on the log as a cheap PASS and an expensive REJECT at once
+    (qs-e1nu.34 — it happened twice, both times landing on the PASS board). ``_cumulative_trials``
+    already states the rule this restores: a charge is never forgiven. The honest verdict for a
+    book is therefore the one it got when it was charged in full.
+
+    Ties go to the harsher verdict for the same reason — where the log disagrees with itself at
+    equal charge, presenting the lenient side is a choice, and it is the one choice this module
+    exists to refuse.
+
+    ``fp`` is passed in rather than recomputed so that the map and its lookups are keyed by the
+    SAME frame. Fingerprinting the ledger here and the headline rows later reads as equivalent
+    and is not: by then the projection has back-filled ``market``, which silently adds a field to
+    one side of the key and nothing ever matches — a duplicate-detector that always answers "no
+    duplicates" looks exactly like a clean ledger.
+    """
+    if "verdict" not in df.columns:
+        return {}
+    charge = _charge(df)
+    blocked = df["blocked_by"] if "blocked_by" in df.columns else pd.Series("-", index=df.index)
+    honest: dict[str, tuple[str, str]] = {}
+    best_charge: dict[str, float] = {}
+    for i in df.index:
+        key = str(fp.get(i, ""))
+        if not key:
+            continue
+        c = float(charge.get(i, 0.0))
+        verdict = str(df["verdict"].get(i, ""))
+        seen = best_charge.get(key)
+        harsher_tie = (
+            seen is not None and c == seen and honest[key][0] == "PASS" and verdict != "PASS"
+        )
+        if seen is None or c > seen or harsher_tie:
+            best_charge[key] = max(c, seen if seen is not None else c)
+            honest[key] = (verdict, str(blocked.get(i, "-")))
+    return honest
+
+
+def _projection_keys(ledger: pd.DataFrame) -> pd.DataFrame:
+    """A copy with the private columns every projection of this ledger reads.
+
+    ``_canonical`` collapses alias spellings to one direction; ``_stack`` back-fills the layer
+    for legacy rows; ``arm`` is materialized as all-NA when the column predates ``qs-armc``, so
+    the candidate rule can read it unconditionally. Underscore-prefixed because they are the
+    read model's, never the log's — none of them is ever written back.
+    """
+    df = ledger.copy()
+    df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
+    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。**空 = 未申报**,既不是 control
+    # 也不是候选(qs-e1nu.23)—— 见 _candidate_mask,这里刻意不 fillna("strategy")。
+    if "arm" not in df.columns:
+        df["arm"] = pd.NA
+    stack_raw = df["stack"] if "stack" in df.columns else pd.Series(pd.NA, index=df.index)
+    df["_stack"] = stack_raw.fillna(df["_canonical"].map(lambda f: infer_stack(str(f))))
+    return df
+
+
+def candidate_rows(ledger: pd.DataFrame) -> pd.DataFrame:
+    """The rows that may stand as their family's RESULT, per :func:`_candidate_mask`.
+
+    **One rule, every projection** (qs-e1nu.23). The scoreboard is not the only surface that
+    picks a family's best row: :func:`quant.alpha.catalog.join_ledger_status` does the same for
+    the factor-catalog page and the ``/api/reports/factor-catalog`` endpoint. Measured on the
+    live canonical ledger while this rule lived only inside ``scoreboard``, the two surfaces
+    disagreed on four families and eight-vs-four PASSes — the catalog still headlined
+    ``top_overlay_rig`` at **1.010**, the exact look-ahead oracle the scoreboard had just
+    stopped presenting. A second, more lenient copy of a judgment is how the first one gets
+    quietly undone, so the rule lives here and both surfaces call it.
+
+    Returns a subset of ``ledger`` — original columns, original index — so callers keep their
+    own matching (raw spelling vs canonical) and their own presentation. A family with no
+    candidate contributes NO rows; presenting that absence is the caller's job, and it is never
+    a verdict (the scoreboard reads it as :data:`VERDICT_UNDECLARED`).
+    """
+    if ledger.empty or "family" not in ledger.columns:
+        return ledger
+    df = _projection_keys(ledger)
+    masks = [_candidate_mask(sub) for _, sub in df.groupby("_canonical")]
+    keep = pd.concat(masks).reindex(ledger.index, fill_value=False).astype(bool)
+    return ledger.loc[keep]
 
 
 def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
@@ -674,29 +1096,43 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     Family aliases (``config/family_aliases.json``) collapse to the canonical name so
     ``mvt_mom`` and ``macro_vol_target_momentum`` do not double-count as two directions.
     Non-canonical spellings that appeared are retained in the ``aliases`` column.
+
+    The headline of a family is its best CANDIDATE row (:func:`_candidate_mask`), and the ``arm``
+    column says which kind of row answered. A family with no candidate at all keeps its line —
+    ``n_runs`` / ``cum_trials`` / ``aliases`` are unchanged, because dropping it would hide work
+    and shrink the honest N — but every column that would state a RESULT (``sharpe``,
+    ``verdict``, ``blocked_by``, ``dsr_prob``, ``beats_control``, ``deployable``) reads as
+    :data:`VERDICT_UNDECLARED` / empty. Three of the seven PASS rows in the live canonical
+    ledger were exactly this: a control or a stale look-ahead row presented as the direction's
+    result.
+
+    **动投影不动日志 (ADR-0004).** Nothing here is written back: the append-only log keeps its
+    rows verbatim, ``VERDICT_UNDECLARED`` never reaches a parquet, and
+    :func:`family_history` / :func:`_cumulative_trials` are untouched — a demoted row is still
+    charged in full, because the search really happened and forgiving its charge would be the
+    lenient direction. Physically retiring the two oracle rows in the canonical ledger is an
+    owner decision on the log; the projection's only job is to stop presenting them.
     """
     if ledger.empty:
         return ledger
-    df = ledger.copy()
+    # _canonical / arm / _stack(候选判据要读 stack,而 stack 的回填原本只发生在 best 上;
+    # 这里在行级先算一份私有副本,口径与下面 best["stack"] 一致,不改变输出的 stack 列)。
+    df = _projection_keys(ledger)
     df["blocked_by"] = df.apply(_blocked_by, axis=1)
-    df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
-    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。legacy 行没有 arm 列 →
-    # 视为策略臂(不静默追认标注:受影响的脚本显式声明 arm 后重跑,行按 exp_id 自愈)。
-    if "arm" not in df.columns:
-        df["arm"] = "strategy"
-    df["arm"] = df["arm"].fillna("strategy")
 
-    def _headline_idx(sub: pd.DataFrame) -> Any:
-        """The row that represents this family: its best STRATEGY arm.
-
-        Per-family, not global: a family that only ever ledgered a control still gets a row
-        (silently dropping it would hide work) — the ``control_sharpe`` / ``beats_control``
-        columns then say so.
-        """
-        s = sub[sub["arm"] == "strategy"]
-        return (s if not s.empty else sub)["sharpe"].idxmax()
-
-    best = df.loc[[_headline_idx(sub) for _, sub in df.groupby("_canonical")]].copy()
+    headline_idx: list[Any] = []
+    no_candidate: set[str] = set()
+    for canon, sub in df.groupby("_canonical"):
+        pool = sub[_candidate_mask(sub)]
+        if pool.empty:
+            # 这个方向一行可判决的候选都没有。**保留在榜上**:静默丢行会藏掉已经做过的工作,
+            # 而 n_runs / cum_trials 是诚实 N 的一部分,绝不许因为降级缩水。取 max-Sharpe 的
+            # 一行只是为了搭载 family 元数据(aliases / market / stack),它的主张列在下面
+            # 一律被掩掉 —— 谁都不该从这一行读出「这个方向试出了什么」。
+            no_candidate.add(str(canon))
+            pool = sub
+        headline_idx.append(_headline_index(pool))
+    best = df.loc[headline_idx].copy()
     best["family"] = best["_canonical"]
     best["n_runs"] = df.groupby("_canonical").size().reindex(best["_canonical"]).to_numpy()
     # Visible alias debt: other spellings present in the ledger for this direction.
@@ -751,12 +1187,57 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         ],
         dtype="boolean",
     )
+    # 榜首那一行到底是谁的成绩 —— 读者不该需要回去翻日志才知道(qs-e1nu.23)。
+    best["arm"] = best["arm"].fillna(ARM_UNDECLARED)
+    # 同一本 book 以不同 family 名入账、因此被重复计费的(qs-e1nu.34):呈现它**收费最高**的
+    # 那一次判决。改名就能让 family_history 归零重收,所以便宜的那一支不是一个更宽松的判决,
+    # 它是同一次搜索的一份没付清的账单。判决与 blocked_by 一起搬过来 —— 只搬判决会留下
+    # 「REJECT 但没有任何闸失败」的行,读起来像投影自己发明了一个否决。
+    fingerprints = _book_fingerprint(df)
+    honest = _verdict_at_highest_charge(df, fingerprints)
+    twin_verdict, twin_blocked = [], []
+    for i in best.index:
+        recorded = (str(best["verdict"].get(i, "")), str(best["blocked_by"].get(i, "-")))
+        twin = honest.get(str(fingerprints.get(i, "")), recorded)
+        twin_verdict.append(twin[0])
+        twin_blocked.append(twin[1])
+    best["verdict"] = twin_verdict
+    best["blocked_by"] = twin_blocked
+    # 榜上那个 alpha —— harness.py 落 ts_* 扁平列时写明的理由就是「so the scoreboard can rank
+    # on ALPHA instead of an absolute Sharpe that may be mostly market beta」,而记分板此前一列
+    # 都没有承载它(qs-e1nu.35)。空 = 这一行没留 tearsheet,不是 0。
+    best["alpha_sharpe"] = pd.to_numeric(
+        best.get("ts_alpha_sharpe", pd.Series(pd.NA, index=best.index)), errors="coerce"
+    )
+    # 候选池为空的 family:行留着(工作发生过),但主张列一律不呈现。这里刻意不碰
+    # n_runs / cum_trials / n_trials / aliases —— 那些是「搜索发生过多少次」的记账,
+    # 降级一分都不许少收(never lenient,见 _cumulative_trials)。
+    # 用 Series.where 而不是 .loc 赋值:被掩的列 dtype 是数据决定的(deployable 可能是
+    # numpy bool),往里写 pd.NA 在 pandas 2 是 FutureWarning、将来直接抛;where 会正常升型。
+    keep = ~best["_canonical"].astype(str).isin(no_candidate).to_numpy()
+    best["verdict"] = best["verdict"].where(keep, VERDICT_UNDECLARED)
+    best["sharpe"] = best["sharpe"].where(keep)  # 没有候选 = 没有可报的成绩
+    best["blocked_by"] = best["blocked_by"].where(keep, "-")
+    best["dsr_prob"] = best["dsr_prob"].where(keep)
+    best["deployable"] = best["deployable"].where(keep, pd.NA)
+    # NaN > 0.61 会算成 False,读起来像「候选输了」;真相是没有候选可比。
+    best["beats_control"] = best["beats_control"].where(keep, pd.NA)
+    # unreviewable 是**从被掩掉的那一行派生出来的 claim**(「这个 PASS 复核不了」/「复核得了」)。
+    # 主张列全空了却还留着一句对主张的评注,读者会以为那一行仍有判决可谈 —— 何况 False 更糟:
+    # 它在说「这行没问题」,而真相是这行根本不该被当成这个方向的成绩。astype 到可空 boolean,
+    # 和 deployable / beats_control 同一种「没有可说的」。
+    best["unreviewable"] = best["unreviewable"].astype("boolean").where(keep, pd.NA)
+    best["alpha_sharpe"] = best["alpha_sharpe"].where(keep)
     cols = [
         "stack",
         "market",
         "family",
         "aliases",
+        "arm",
         "sharpe",
+        # 绝对 Sharpe 旁边永远跟着它的 residual —— 榜首那一行的 alpha 是 -3.883 这种事,
+        # 不该需要读者回去翻 tearsheet 才知道(qs-e1nu.35)。
+        "alpha_sharpe",
         "verdict",
         "blocked_by",
         "n_trials",
@@ -770,5 +1251,15 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "deployable",
     ]
     best["_stack_order"] = best["stack"].map(list(STACKS).index)
-    out = best.sort_values(["_stack_order", "market", "sharpe"], ascending=[True, True, False])
+    # 一行自己记下「我的 Sharpe 主要是 beta」之后,就排在没这么记的行之后(qs-e1nu.35)。
+    # 不改主排序键:11/14 个 PASS 根本没留 tearsheet,拿一个多数为空的列当主键会把「没测过
+    # 残差」和「残差为负」排成同一件事。故意的 beta 倾斜 pod 合法(gate 只 warn,那是对的),
+    # 但合法不等于可以顶着一个不是自己挣来的高度坐在真 alpha 前面。**未记录 = 不降级**:
+    # 未知按未知处理,拿今天的规则去追认昨天的行是另一种不诚实。
+    dominated_col = best.get("ts_beta_dominated", pd.Series(pd.NA, index=best.index))
+    best["_beta_dominated"] = [bool(v) if pd.notna(v) else False for v in dominated_col]
+    out = best.sort_values(
+        ["_stack_order", "market", "_beta_dominated", "sharpe"],
+        ascending=[True, True, True, False],
+    )
     return out[cols].reset_index(drop=True)

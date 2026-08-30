@@ -348,6 +348,87 @@ def crowding_warn(family_tag: str, *, root: Path, threshold: int = 5) -> GateRes
     return GateResult("crowding", Severity.OK, f"{n} prior '{family_tag}'", {"family_count": n})
 
 
+def borrow_availability_gate(
+    weights: pd.DataFrame,
+    shortable: pd.DataFrame,
+    *,
+    min_covered_share: float = 0.95,
+) -> GateResult:
+    """Check that the short leg could actually have been BORROWED, bar by bar (qs-e0dc).
+
+    ``MarketStructure`` already answers whether a market may be shorted, and
+    ``short_requires_borrow`` even names the mechanism — "going short here means borrowing the
+    underlying from somebody". Nothing verified the borrow existed, so a book could be scored
+    on a leg that was never fillable.
+
+    ``shortable`` is a point-in-time (date x code) boolean panel: True where the name was on
+    the venue's borrowable list on that bar. For A-shares that is jqdata's ``margin_universe``
+    with ``kind='sec'`` (see ``quant.data.cn_ashare.cn_shortable_panel``). PIT matters as much
+    here as it does for index membership — a name that becomes borrowable in 2023 must not
+    retroactively legitimise a 2018 short, which is the same error class as a terminal-survivor
+    universe.
+
+    Coverage is **weighted by short gross, not counted by name**: one large unborrowable
+    position behind a long tail of small locatable ones is not "mostly fine". Missing or NaN
+    availability counts as UNBORROWABLE — an unknown locate is not a granted locate, so a
+    partial data pull fails closed rather than passing a book by omission.
+
+    The result reports the covered share (headline and per-year) rather than a bare verdict.
+    The 2026-08 audit that motivated this found a model whose short leg averaged 47.5%
+    borrowable but ran at 27% in 2018 and 65% in 2025; the mean alone would have read as
+    uniformly marginal instead of structurally impossible early on. Correcting only for
+    availability moved that strategy from Sharpe 2.04 to 1.12.
+
+    A book with no short exposure passes trivially — there is nothing to locate."""
+    if not 0.0 <= min_covered_share <= 1.0:
+        raise ValueError("min_covered_share must lie in [0, 1]")
+    short = weights.where(weights < 0.0).abs()
+    gross_per_bar = short.sum(axis=1)
+    total_gross = float(gross_per_bar.sum())
+    if total_gross <= 0.0:
+        return GateResult(
+            "borrow_availability",
+            Severity.OK,
+            "no short exposure — nothing to borrow",
+            {"short_gross": 0.0, "covered_share": 1.0, "min_covered_share": min_covered_share},
+        )
+    # Reindex fails closed: codes absent from the availability panel land as NaN -> False.
+    avail = shortable.reindex(index=weights.index, columns=weights.columns)
+    avail = avail.apply(pd.to_numeric, errors="coerce").fillna(0.0).astype(bool)
+    covered_per_bar = short.where(avail).sum(axis=1)
+    covered_share = float(covered_per_bar.sum() / total_gross)
+
+    active = gross_per_bar > 0.0  # bars with no short leg say nothing about borrow
+    by_year: dict[str, float] = {}
+    if active.any():
+        year = pd.Index(weights.index[active]).year.astype(str)
+        num = covered_per_bar[active].groupby(year).sum()
+        den = gross_per_bar[active].groupby(year).sum()
+        by_year = {str(k): float(v) for k, v in (num / den).items()}
+
+    detail: dict[str, Any] = {
+        "short_gross": total_gross,
+        "covered_share": covered_share,
+        "min_covered_share": min_covered_share,
+        "covered_share_by_year": by_year,
+        "uncovered_share": 1.0 - covered_share,
+    }
+    if covered_share < min_covered_share:
+        return GateResult(
+            "borrow_availability",
+            Severity.FAIL,
+            f"only {covered_share:.1%} of short gross was borrowable "
+            f"(need {min_covered_share:.0%}) — the rest could not have been filled",
+            detail,
+        )
+    return GateResult(
+        "borrow_availability",
+        Severity.OK,
+        f"{covered_share:.1%} of short gross borrowable",
+        detail,
+    )
+
+
 def realized_beta_gate(
     oos_returns: pd.Series,
     market_returns: pd.Series,

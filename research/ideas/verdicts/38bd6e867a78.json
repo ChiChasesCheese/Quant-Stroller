@@ -1,0 +1,11 @@
+{
+  "idea_id": "38bd6e867a78",
+  "decision": "reject",
+  "rationale": "量子退火(Dirac-3)vs Gurobi MIP vs RL 的组合优化求解器对比,不是新增 alpha/信号,只是既有因子组合的求解器选型;需要专用光子量子硬件,propshop 无法复现也非 orthogonal 数据源。tool/method not testable alpha.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-17",
+  "ticket_id": ""
+}

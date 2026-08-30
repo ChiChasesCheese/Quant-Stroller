@@ -8,7 +8,6 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | Directory | Mirrors | Notes |
 | --- | --- | --- |
 | `tests/alpha/` | `quant.alpha` | factors, providers, formulaic, smallcap… |
-| `tests/app/` | `quant.app` / reports UI | Streamlit/dashboard views |
 | `tests/architecture/` | repo import contracts | `.importlinter` / `lint-imports` (qs-gkh) |
 | `tests/backtest/` | `quant.backtest` | Vector/Nautilus engines, costs, metrics |
 | `tests/broker/` | `quant.broker` | |
@@ -25,11 +24,12 @@ scope work (`pytest tests/data -q`) and hand off without a 260-file dump.
 | `tests/notify/` | `quant.notify` | |
 | `tests/papertrack/` | `quant.papertrack` | |
 | `tests/portfolio/` | `quant.portfolio` | allocation, sizing, book |
+| `tests/reports/` | `quant.reports` | UI-agnostic reporting layer consumed by `quant.web` |
 | `tests/risk/` | `quant.risk` | |
 | `tests/review/` | `quant.review` | Cloud Review Loop / Bugbot coord |
 | `tests/scheduler/` | `quant.scheduler` | |
 | `tests/scout/` | `quant.scout` | |
-| `tests/sentiment/` | `quant.sentiment` | |
+| `tests/sentiment/` | `quant.data.sentiment` | indicators merged into `quant.macro.indicators` (qs-6yyk.13) |
 | `tests/strategy/` | `quant.strategy` | exits, protections, adapters |
 | `tests/vault/` | `quant.vault` | |
 | `tests/web/` | `quant.web` | already packaged (unchanged) |
@@ -49,8 +49,8 @@ is that each-green gates can still fail together, so an integration loop guards 
 | `tests/execution/test_risk_trading_state.py` | qs-lve.4 | kill-switch / reduce-only / breaker / limits / rate |
 | `tests/execution/test_trade_db.py` | qs-lve.5 | monotonic order state machine + idempotent replay |
 | `tests/backtest/test_nautilus_engine.py` | qs-lve.7 | backtest↔live parity (`incremental` vs `precompute`) |
-| `tests/data/feed/` | qs-lve.10 | live L1 feed: TICK_COLS/LOB_COLS round-trip, out-of-order/duplicate drop policy, staleness + sequence gaps, disconnect→backoff→resubscribe→gap marker, stale-mark refusal, and a `ReplayFeed`→marks→`LiveHeartbeat`→paper-broker e2e |
-| **`tests/execution/test_live_dry_run_e2e.py`** | **qs-lve.16** | **the above COMPOSED**: hermetic paper closed loop + kill-switch + a network-guarded sandbox e2e scaffold (skips without testnet creds — no CI network dependency) |
+| ~~`tests/data/feed/`~~ | qs-lve.10 | retired (qs-6yyk.2): zero vendor transport, zero src consumers — L1 feed handler is now Nautilus `DataClient` (ADR-0008) |
+| **`tests/execution/test_live_dry_run_e2e.py`** | **qs-lve.16** | hermetic paper closed loop + kill-switch + a network-guarded sandbox e2e scaffold (skips without testnet creds — no CI network dependency) |
 
 The sandbox test runs only when `OKX_API_KEY`/`ALPACA_API_KEY` are set; wiring a real
 `TradingNode` socket round-trip is the follow-up qs-lve.17.

@@ -13,16 +13,17 @@ BTC-USD.CC`` (EODHD prices crypto in USD), ``fx.spot.EURUSD -> EURUSD.FOREX``.
 Key from ``settings().eodhd_api_key``; an empty key short-circuits with no call.
 
 **qs-3jxz bar-timestamp verdict: OPEN-stamped, confirmed empirically, now shifted to close.**
-``research/logs/qs-3jxz_eodhd_intraday_probe.py`` / ``.json`` / ``.txt`` pulled AAPL 1m bars
+``research/probes/qs-3jxz_eodhd_intraday_probe.py`` / ``.json`` / ``.txt`` pulled AAPL 1m bars
 for an ordinary trading day and looked at the bars around the 09:30 ET regular-session open
 (13:30 UTC on a DST day): the bar timestamped ``13:30:00`` carried the ~1.29M-share opening-
 auction volume spike (vs ~10-90k on the adjacent pre-market minutes and ~200-300k on the
 following minutes) — the auction print falls INSIDE the bar labeled ``13:30:00``, which is only
 possible if the vendor labels a bar by its START. A close-time label would have put that print
 in the bar timestamped ``13:29:00`` instead. This is priority-#1 in qs-3jxz (this source feeds
-``quant.data.intraday_accumulate`` and the CLI's intraday ingest route — not the daily
-``.baseline_cache``, which is ``EODHDEODSource`` only, see that module's docstring). Fixed here:
-``fetch_bars`` shifts every returned ``ts`` by one bar width (open + width = close)."""
+the CLI's ``quant ingest -t 1m`` intraday route — not the daily ``.baseline_cache``, which is
+``EODHDEODSource`` only, see that module's docstring; the forward-accumulation cron path,
+``quant.data.intraday_accumulate``, was retired as a zero-consumer surface in qs-6yyk.6). Fixed
+here: ``fetch_bars`` shifts every returned ``ts`` by one bar width (open + width = close)."""
 
 from __future__ import annotations
 
@@ -33,10 +34,10 @@ import pandas as pd
 import requests
 from loguru import logger
 
-from quant.config import settings
+from quant.config import redact_secrets, settings
 from quant.core.clock import require_tz_aware
 from quant.core.symbols import Symbol
-from quant.data.base import DataSource
+from quant.data.base import DataSource, empty_bars
 
 _BASE = "https://eodhd.com/api/intraday"
 _TF_MAP = {"1m": "1m", "5m": "5m", "1h": "1h"}
@@ -90,7 +91,7 @@ class EODHDIntradaySource(DataSource):
             raise ValueError(f"Unsupported intraday timeframe: {timeframe}")
         if not self.api_key:
             logger.debug("EODHDIntradaySource: no api key, skipping {}", symbol)
-            return _empty()
+            return empty_bars()
 
         code = eodhd_code(symbol)
         chunk = timedelta(days=_CHUNK_DAYS[timeframe])
@@ -103,7 +104,7 @@ class EODHDIntradaySource(DataSource):
                 frames.append(_parse(rows, _TF_WIDTH[timeframe]))
             lo = hi
         if not frames:
-            return _empty()
+            return empty_bars()
         return (
             pd.concat(frames)
             .drop_duplicates(subset=["ts"], keep="last")
@@ -122,7 +123,9 @@ class EODHDIntradaySource(DataSource):
         try:
             resp = requests.get(f"{_BASE}/{code}", params=params, timeout=self.timeout)
         except requests.RequestException as exc:
-            logger.warning("EODHD intraday {} unreachable: {}", code, exc)
+            # The message carries the request URL, and the URL carries ``api_token=<key>``
+            # — a transport failure would otherwise write a LIVE key into the log (qs-wm55).
+            logger.warning("EODHD intraday {} unreachable: {}", code, redact_secrets(str(exc)))
             return []
         if resp.status_code != 200:
             logger.warning("EODHD intraday {} -> HTTP {} (skipped)", code, resp.status_code)
@@ -145,7 +148,9 @@ def _parse(rows: list[dict[str, Any]], bar_width: pd.Timedelta) -> pd.DataFrame:
             "high": pd.to_numeric(df["high"], errors="coerce"),
             "low": pd.to_numeric(df["low"], errors="coerce"),
             "close": pd.to_numeric(df["close"], errors="coerce"),
-            "volume": pd.to_numeric(df["volume"], errors="coerce"),
+            # to_numeric alone keeps int64 for an integer vendor field, which cannot hold NaN —
+            # see the volume paragraph in quant.data.base.DataSource.
+            "volume": pd.to_numeric(df["volume"], errors="coerce").astype("float64"),
         }
     )
     return out.dropna(subset=["open", "high", "low", "close"])[_COLS]
@@ -154,7 +159,3 @@ def _parse(rows: list[dict[str, Any]], bar_width: pd.Timedelta) -> pd.DataFrame:
 def _epoch(dt: datetime) -> int:
     # fetch_bars already rejected naive datetimes — no silent UTC assumption here
     return int(dt.timestamp())
-
-
-def _empty() -> pd.DataFrame:
-    return pd.DataFrame(columns=_COLS)

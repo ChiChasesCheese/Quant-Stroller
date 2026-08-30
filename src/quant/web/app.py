@@ -16,6 +16,7 @@ from quant.web.routers import (
     factor_catalog,
     insights,
     macro,
+    macroflow,
     market,
     pages,
     reports,
@@ -44,6 +45,7 @@ def create_app() -> FastAPI:
 
     app.include_router(reports.router, prefix="/api/reports", tags=["reports"])
     app.include_router(macro.router, prefix="/api/reports", tags=["reports"])
+    app.include_router(macroflow.router, prefix="/api/reports", tags=["reports"])
     app.include_router(ensemble.router, prefix="/api/reports", tags=["reports"])
     app.include_router(scoreboard.router, prefix="/api/reports", tags=["reports"])
     app.include_router(desk.router, prefix="/api/reports", tags=["reports"])

@@ -14,6 +14,7 @@ from quant.broker.paper import PaperBroker
 from quant.core.cost_model import cost_profile
 from quant.core.symbols import Symbol
 from quant.core.types import OrderSide
+from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
@@ -27,12 +28,18 @@ from quant.papertrack import BookSpec, Schedule, run_track
 AAPL = Symbol.parse("us.stock.AAPL")
 
 
+_CLEARANCE = BootClearance.for_simulated_venue(
+    "hermetic: in-process PaperBroker, no external venue that could have drifted"
+)
+
+
 def _engine(*, slippage_bps: float = 2.0) -> tuple[LiveEngine, PaperBroker]:
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=slippage_bps)
     engine = LiveEngine(
         BrokerRouter([broker]),
         RiskManager(max_position_pct=0.50, max_gross_exposure=2.0),
         min_trade_notional=0.0,
+        clearance=_CLEARANCE,
     )
     return engine, broker
 

@@ -1,0 +1,11 @@
+{
+  "idea_id": "8be57653bbbf",
+  "decision": "reject",
+  "rationale": "同一研究方向的姊妹论文(与 025a2f2efef5 同属 adjoint/Pontryagin 连续时间组合选择求解器),policy iteration 变体而非新机制;理由同上——非可测 alpha、非小资金取向、与现有组合构造工具重复",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-08-28",
+  "ticket_id": ""
+}
