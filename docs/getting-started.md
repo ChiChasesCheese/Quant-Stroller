@@ -41,6 +41,12 @@ uv run quant factor-report --fit gls           # Citadel 风险层 F1-F5(--ensem
 uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 ```
 
+`scoreboard` 不带 `--ledger` 时读**这台机器实际拥有的那个 ledger**,按序回落:canonical
+(`$QUANT_LEDGER`)→ git 快照(云端/CI 的情形:有仓库没 `~/`)→ ADR-0009 迁移前的仓内目录。
+此前默认写死 `research/ledger` —— 那个目录 ADR-0009 已经搬出工作树,于是干净 checkout 上
+它答「No experiments」,而 `GET /api/reports/scoreboard` 读同一份数据却报出真实 family 数:
+同一个事实,两个接口,两个答案(qs-e1nu.9)。显式传 `--ledger` 仍然优先。
+
 怎么写自己的实验 → [跑一个实验](guides/run-an-experiment.md);为什么需要这些闸门 → [为什么回测会撒谎](concepts/why-backtests-lie.md)。
 
 记分板上会看到两样只存在于**投影**里、日志里永远没有的东西(qs-e1nu.23):`arm` 列说明榜首那一行是
