@@ -23,7 +23,7 @@ from __future__ import annotations
 from collections.abc import Mapping
 from dataclasses import dataclass, field
 from datetime import UTC, datetime
-from typing import Any
+from typing import Any, Literal
 
 import numpy as np
 import numpy.typing as npt
@@ -106,6 +106,25 @@ class DataQualityReport:
             raise DataQualityError(f"data quality FAIL for {self.symbol}: {joined}")
 
 
+#: What KIND of quantity these bars carry — the audit's criteria are not all universal (qs-e1nu.24).
+#:
+#: ``"price"`` (default, byte-identical to every pre-qs-e1nu.24 call): a traded price. Strictly
+#: positive, has a volume, has an adjustment basis, and its bar-to-bar move is a return.
+#:
+#: ``"level"``: a rate / yield / spread quoted in its own units. It goes **negative** for years at a
+#: time, it can be pegged flat by a central bank, it has no volume and no adjustment basis, and
+#: ``log(x_t / x_{t-1})`` is not defined on it once it crosses zero. Five of this module's checks
+#: encode price semantics without saying so, which is why ``cross_market_close_panel`` could not be
+#: used for a yield panel at all: ``raise_if_failed`` turned the negative-rate era into a fatal.
+#:
+#: A ``"return"`` mode is deliberately **not** implemented. It is named in the ticket, but it has no
+#: caller today and it is not simply "level with another name" — ``_check_quote_bounce``'s whole
+#: inference (lag-1 autocorrelation of ``close.pct_change()``) becomes a statement about a
+#: *different* quantity when the column already holds returns, and guessing at that without a real
+#: caller produces exactly the half-seam this ticket exists to remove.
+SeriesSemantics = Literal["price", "level"]
+
+
 class DataQualityError(ValueError):
     """Raised by raise_if_failed when a bars series has FAIL-level issues."""
 
@@ -138,8 +157,24 @@ def audit_bars(
     source: str | None = None,
     exchange: str | None = None,
     weight_bearing: bool = False,
+    semantics: SeriesSemantics = "price",
 ) -> DataQualityReport:
     """Audit one OHLCV series. Thresholds are daily-equity defaults; tune per market.
+
+    ``semantics`` (qs-e1nu.24) says WHAT KIND of quantity these bars carry — see
+    :data:`SeriesSemantics`. It is not a strictness knob: it selects which criteria are even
+    *askable*. Five checks here encode price semantics without saying so, and on a rate/yield
+    LEVEL each of them answers a question the data cannot be asked: ``ohlc_sanity`` asserts
+    positivity (an entire negative-rate era is honest data — DE1Y 2092 negative days, FR3M 2127,
+    ES3M 1913, DE10Y 788 on the committed archive), ``constant_series`` calls a pegged policy rate
+    placeholder data, ``staleness`` counts a volume column a yield panel does not have,
+    ``outliers`` takes ``log(x_t/x_{t-1})`` of a series that crosses zero, and
+    ``ohlc_basis_consistency`` looks for an adjustment basis a yield does not have. Since
+    ``cross_market_close_panel`` calls ``raise_if_failed`` on every series it KEEPS, the first of
+    those made the helper unusable for yield panels outright.
+
+    ``semantics="price"`` is the default and is **byte-identical** to the pre-qs-e1nu.24 behaviour
+    — every check, threshold and message unchanged (pinned by ``test_price_semantics_unchanged``).
 
     ``source``/``exchange`` (qs-ip49) name the vendor/exchange these bars came from — the
     "source-identity channel" ``audit_bars`` did not have when qs-3jxz verified ccxt candle-
@@ -162,21 +197,31 @@ def audit_bars(
 
     span_years = _span_years(df)
     checks.append(_check_sample_size(df, span_years, min_years_warn, min_years_fail))
-    checks.append(_check_ohlc(df))
-    checks.append(_check_constant(df))
-    checks.append(_check_staleness(df, max_flat_run))
-    checks.append(
-        _check_quote_bounce(
-            df,
-            warn_autocorr=warn_bounce_autocorr,
-            fail_autocorr=fail_bounce_autocorr,
-            max_weekend_share=max_weekend_share,
-            weight_bearing=weight_bearing,
-            daily=timeframe in ("1d", "1day", "d"),
+    checks.append(_check_ohlc(df, semantics=semantics))
+    checks.append(_check_constant(df, semantics=semantics))
+    checks.append(_check_staleness(df, max_flat_run, semantics=semantics))
+    if semantics == "price":
+        # Both of these are statements ABOUT PRICES that a level cannot even be asked.
+        # _check_quote_bounce infers bid/ask bounce from the lag-1 autocorrelation of
+        # close.pct_change(); a level crossing zero makes that ratio meaningless before the
+        # inference even starts. _check_basis_consistency asks whether open/high/low and close
+        # share one *adjustment* basis — a yield has no splits and no dividends, so there is no
+        # basis to disagree about, and on a close-only panel (open==close) it measures the plain
+        # daily change and calls a 50bp move a phantom dividend. Skipping beats answering the
+        # wrong question confidently (qs-e1nu.24).
+        checks.append(
+            _check_quote_bounce(
+                df,
+                warn_autocorr=warn_bounce_autocorr,
+                fail_autocorr=fail_bounce_autocorr,
+                max_weekend_share=max_weekend_share,
+                weight_bearing=weight_bearing,
+                daily=timeframe in ("1d", "1day", "d"),
+            )
         )
-    )
-    checks.append(_check_outliers(df, max_abs_logret))
-    checks.append(_check_basis_consistency(df, max_abs_overnight_bias))
+    checks.append(_check_outliers(df, max_abs_logret, semantics=semantics))
+    if semantics == "price":
+        checks.append(_check_basis_consistency(df, max_abs_overnight_bias))
     checks.append(_check_freshness_and_regimes(df, span_years))
     if symbol is not None:
         checks.append(_check_calendar_gaps(df, symbol))
@@ -332,47 +377,126 @@ def _check_sample_size(df: pd.DataFrame, span_years: float, warn: float, fail: f
 #: of magnitude above this floor, and ``test_ohlc_tolerance`` pins that such a violation still FAILs.
 _OHLC_RTOL = 1e-9
 
+#: How many robust scales a ``level`` series' bar-to-bar step must exceed to be called anomalous.
+#:
+#: **The scale is the series' own** — ``median(|Δx|)`` — not a number in the level's units, and
+#: that is the whole point. An absolute threshold cannot work here: the shape this has to catch is
+#: a ``0.000`` fake print, which is a 4.9 jump in a 4.9% rate and a 0.05 jump in a 0.05% rate, so
+#: any constant big enough to ignore the second is big enough to miss the first. (Measured: a 5.0
+#: absolute threshold — "500bp, far above any real daily move" — silently missed a 0.000 print
+#: sitting between two 4.9 neighbours, because 4.9 < 5.0.) A self-scaled criterion asks the only
+#: question that transfers across a rate, a spread and a yield: *is this step unlike this series?*
+_LEVEL_STEP_SCALES = 10.0
 
-def _check_ohlc(df: pd.DataFrame) -> Check:
+#: A spike must come back. ``|x_{t+1} - x_{t-1}| <= _LEVEL_SPIKE_REVERSION * |x_t - x_{t-1}|``
+#: separates a **misprint** (out and straight back) from a genuine regime move (out and stays) —
+#: a repricing is not a defect, and a criterion that cannot tell them apart would FAIL every
+#: policy step.
+_LEVEL_SPIKE_REVERSION = 0.25
+
+
+def _level_step_scale(close: npt.NDArray[Any]) -> float:
+    """Robust scale of this series' own daily steps. ``0.0`` for a perfectly pegged series —
+    which is correct rather than degenerate: against a rate that never moves, *any* move is
+    anomalous, and that is exactly the pegged-curve-with-one-bad-print case."""
+    d = np.abs(np.diff(close))
+    return float(np.median(d)) if d.size else 0.0
+
+
+def _level_spikes(close: npt.NDArray[Any]) -> int:
+    """Bars that jump far out of line with this series and come straight back (qs-e1nu.24).
+
+    This is what replaces the positivity assertion for a level. Positivity was never really
+    guarding a sign — on a price it happens to catch corrupt prints, and a corrupt print is what a
+    yield curve needs guarding against too. So the criterion keeps the target and drops the
+    assumption: an out-and-back excursion, measured in the series' own scale."""
+    if close.size < 3:
+        return 0
+    d = np.diff(close)
+    scale = _level_step_scale(close)
+    big = np.abs(d) > _LEVEL_STEP_SCALES * scale
+    out, back = big[:-1], big[1:]
+    reverses = d[:-1] * d[1:] < 0
+    returns_home = np.abs(close[2:] - close[:-2]) <= _LEVEL_SPIKE_REVERSION * np.abs(d[:-1])
+    return int((out & back & reverses & returns_home).sum())
+
+
+def _check_ohlc(df: pd.DataFrame, *, semantics: SeriesSemantics = "price") -> Check:
     o, h, low, c = df["open"], df["high"], df["low"], df["close"]
-    nonpos = int((df[["open", "high", "low", "close"]] <= 0).any(axis=1).sum())
+    # qs-e1nu.24: positivity is a PRICE fact, not a universal one. A yield/rate LEVEL is
+    # legitimately negative for years at a time (DE1Y 2092 negative days, FR3M 2127, ES3M 1913,
+    # DE10Y 788 on the committed cross-market archive), so this assertion FAILed an entire era of
+    # honest data. The ordering assertions below are NOT price-specific — high >= low holds for
+    # any quantity with a daily range — so they stay on for every semantics.
+    nonpos = (
+        int((df[["open", "high", "low", "close"]] <= 0).any(axis=1).sum())
+        if semantics == "price"
+        else 0
+    )
     # Scale the tolerance by the bar's own price level so it means the same thing at $3 and $600.
     tol = df[["open", "high", "low", "close"]].abs().max(axis=1) * _OHLC_RTOL
     hl = int((h < low - tol).sum())
     hi_viol = int((h < o - tol).sum() + (h < c - tol).sum())
     lo_viol = int((low > o + tol).sum() + (low > c + tol).sum())
-    bad = nonpos + hl + hi_viol + lo_viol
+    # What replaces positivity for a level: an absolute jump screen. It catches the shape the
+    # positivity assertion was really guarding against on this kind of series — a 0.000 fake print
+    # dropped into an otherwise-continuous curve — without asserting a sign the data never had.
+    spikes = _level_spikes(c.to_numpy(dtype="float64")) if semantics == "level" else 0
+    bad = nonpos + hl + hi_viol + lo_viol + spikes
     detail = {
         "nonpositive": nonpos,
         "high_lt_low": hl,
         "high_violations": hi_viol,
         "low_violations": lo_viol,
+        "level_spikes": spikes,
     }
     if bad:
         return Check("ohlc_sanity", Severity.FAIL, f"{bad} OHLC integrity violations", detail)
-    return Check("ohlc_sanity", Severity.OK, "high≥{open,close,low}, low≤all, prices>0")
+    ok = (
+        "high≥{open,close,low}, low≤all, prices>0"
+        if semantics == "price"
+        else "high≥{open,close,low}, low≤all, no out-and-back level spikes"
+    )
+    return Check("ohlc_sanity", Severity.OK, ok)
 
 
-def _check_constant(df: pd.DataFrame) -> Check:
+def _check_constant(df: pd.DataFrame, *, semantics: SeriesSemantics = "price") -> Check:
     if float(df["close"].std(ddof=0)) == 0.0:
-        return Check(
-            "constant_series", Severity.FAIL, "close never moves — degenerate / placeholder data"
+        # qs-e1nu.24: a price that never moves is placeholder data; a RATE that never moves is a
+        # central bank holding it there (ZIRP, a pegged policy corridor). Same statistic, opposite
+        # meanings — so it stays reported, but on a level it is not fatal.
+        sev = Severity.FAIL if semantics == "price" else Severity.WARN
+        why = (
+            "close never moves — degenerate / placeholder data"
+            if semantics == "price"
+            else "level never moves over this window — pegged, or a placeholder; check which"
         )
+        return Check("constant_series", sev, why)
     return Check("constant_series", Severity.OK, "close has variance")
 
 
-def _check_staleness(df: pd.DataFrame, max_run: int) -> Check:
+def _check_staleness(
+    df: pd.DataFrame, max_run: int, *, semantics: SeriesSemantics = "price"
+) -> Check:
     close = df["close"].to_numpy()
     # longest run of identical consecutive closes
     longest = _longest_equal_run(close)
-    zero_vol = int((df["volume"] == 0).sum())
+    # qs-e1nu.24: a yield panel has no meaningful volume column (the archive carries zeros), so
+    # "zero-volume bars" would be a 100% hit that says nothing. Drop the clause rather than
+    # threshold around it — a criterion that is always true is not a criterion.
+    zero_vol = int((df["volume"] == 0).sum()) if semantics == "price" else 0
     detail = {"longest_flat_close_run": longest, "zero_volume_bars": zero_vol}
     if longest > max_run:
+        # Reported for BOTH semantics — #648's precedent is that a level audit stays loud and only
+        # the *fatal* is disarmed on the price side. A pegged rate flat for months is worth saying
+        # out loud; it is just not grounds to refuse the data.
+        why = (
+            "likely forward-filled / stale prints"
+            if semantics == "price"
+            else "flat run — pegged policy rate, or forward-filled; check which"
+        )
         return Check(
-            "staleness",
-            Severity.WARN,
-            f"{longest} identical consecutive closes — likely forward-filled / stale prints",
-            detail,
+            "staleness", Severity.WARN, f"{longest} identical consecutive closes — {why}", detail
         )
     if zero_vol > 0.05 * len(df):
         return Check(
@@ -471,22 +595,39 @@ def _check_quote_bounce(
     return Check("quote_bounce", Severity.OK, "no bid-ask bounce signature", detail)
 
 
-def _check_outliers(df: pd.DataFrame, max_abs: float) -> Check:
-    logret = np.log(df["close"].to_numpy()[1:] / df["close"].to_numpy()[:-1])
-    mask = np.abs(logret) > max_abs
+def _check_outliers(
+    df: pd.DataFrame, max_abs: float, *, semantics: SeriesSemantics = "price"
+) -> Check:
+    """Bar-to-bar moves that look like bad ticks.
+
+    qs-e1nu.24: the measure itself is semantics-dependent, not just its threshold.
+    ``log(x_t / x_{t-1})`` is **undefined** the moment a level crosses zero (negative argument ->
+    NaN, and a sign flip -> a ratio the log cannot represent), and even where it is defined it is
+    meaningless: a bill yield going 0.05% -> 0.10% is a +69% log-return and an utterly ordinary
+    Tuesday. A level is therefore screened on its **absolute** step, in its own units."""
+    close = df["close"].to_numpy(dtype="float64")
+    if semantics == "price":
+        with np.errstate(divide="ignore", invalid="ignore"):
+            move = np.log(close[1:] / close[:-1])
+        threshold, label, unit = max_abs, f"|log-return|>{max_abs:.0%}", "threshold_abs_logret"
+        blame = "bad ticks or unadjusted splits?"
+    else:
+        move = np.diff(close)
+        threshold = _LEVEL_STEP_SCALES * _level_step_scale(close)
+        label = f"|Δlevel|>{_LEVEL_STEP_SCALES:g}x the series' own median step"
+        unit = "threshold_abs_level_step"
+        blame = "misprint or a units change?"
+    mask = np.abs(move) > threshold
     n = int(mask.sum())
-    detail: dict[str, Any] = {"threshold_abs_logret": max_abs, "n_outliers": n}
+    detail: dict[str, Any] = {unit: threshold, "n_outliers": n}
     if n:
         idx = np.where(mask)[0] + 1
         dates = [str(pd.Timestamp(df["ts"].iloc[int(i)]).date()) for i in idx[:5]]
         detail["sample_dates"] = dates
         return Check(
-            "outliers",
-            Severity.WARN,
-            f"{n} bars with |log-return|>{max_abs:.0%} — bad ticks or unadjusted splits? e.g. {dates}",
-            detail,
+            "outliers", Severity.WARN, f"{n} bars with {label} — {blame} e.g. {dates}", detail
         )
-    return Check("outliers", Severity.OK, f"no |log-return|>{max_abs:.0%} jumps", detail)
+    return Check("outliers", Severity.OK, f"no {label} jumps", detail)
 
 
 def _check_basis_consistency(df: pd.DataFrame, max_abs_overnight_bias: float) -> Check:
