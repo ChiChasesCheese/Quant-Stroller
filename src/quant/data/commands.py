@@ -183,7 +183,14 @@ def macro_ingest_cmd(series_id: str, start: str, end: str | None, root: str) -> 
     multiple=True,
     help="filter, repeatable; full form (us.stock.AAPL) or bare code (AAPL)",
 )
-@click.option("--root", default=None, help="bar-store root (default: the local baseline cache)")
+@click.option(
+    "--root",
+    default=None,
+    help=(
+        "bar-store root (default: the local baseline cache). A RELATIVE path is anchored "
+        "at the repo root, not at your cwd (qs-z040)."
+    ),
+)
 @click.option("--timeframe", "-t", default="1d", show_default=True)
 def data_health_cmd(symbols: tuple[str, ...], root: str | None, timeframe: str) -> None:
     """Store-wide data health: audit_bars + schema/scale drift over the baseline cache.

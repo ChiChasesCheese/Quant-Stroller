@@ -14,7 +14,10 @@ import click
     "--store",
     "store_root",
     default=None,
-    help="FactorReturnStore root (default: market_data/factors)",
+    help=(
+        "FactorReturnStore root (default: market_data/factors). A RELATIVE path is "
+        "anchored at the repo root, not at your cwd (qs-z040)."
+    ),
 )
 @click.option(
     "--markets",
