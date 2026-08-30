@@ -14,6 +14,7 @@ from pathlib import Path
 
 import pytest
 
+import quant.probes as probes_mod
 from quant.probes import (
     LEGACY_CLOSED_STILL_RED,
     LEGACY_UNPROBED_BUGS,
@@ -24,6 +25,8 @@ from quant.probes import (
     probe_path,
     probe_shape,
     silent_skip_verdict,
+    ticket_source,
+    ticket_source_disagreement,
 )
 
 _CLAIM = """
@@ -145,6 +148,22 @@ def test_the_allowlist_only_shrinks(tmp_path: Path) -> None:
     assert gap.kind == "stale-allow"
 
 
+def _verdict(headline: str, gaps: list[str]) -> str:
+    """失败信息必须说出**这批票是谁答的**,否则一次假红无法在一读之内定位。
+
+    实测(qs-1kwa 复审):`bd` 是优先源,而一台开发机的 bd 库可能停在会话开始那一刻 ——
+    PR 合并后 bd 说票还 open、已提交镜像说 closed,于是同一棵干净的树上带陈旧 bd 的人看到红、
+    CI(只有镜像)看到绿。**陈旧的源赢过新鲜的源**,而信息里没有一句能让他判断出「红的是
+    票据数据,不是代码」。所以这里把取数口、它的新鲜度、以及两个源的分歧一并打出来。
+    """
+    lines = [headline, f"  票据取数口:{ticket_source()}"]
+    for why, ids in ticket_source_disagreement().items():
+        lines.append(f"  ⚠ bd 与已提交镜像不一致 — {why}: {', '.join(ids)}")
+        lines.append("    (刷新:scripts/refresh_ticket_mirror.sh;或 bd dolt pull 让本机 bd 跟上)")
+    lines.extend(f"  {g}" for g in gaps)
+    return "\n".join(lines)
+
+
 def test_the_shipped_allowlist_is_accurate() -> None:
     """随仓发布的白名单里,每一条都必须**此刻仍然没有探针**。"""
     stale = [g.ticket for g in audit_probes(root=".") if g.kind == "stale-allow"]
@@ -160,7 +179,7 @@ def test_no_new_bug_ticket_escapes_the_gate() -> None:
     """
     gaps = [str(g) for g in audit_probes(root=".") if g.kind != "stale-allow"]
 
-    assert not gaps, "缺陷主张没有可执行探针(ADR-0012):\n  " + "\n  ".join(gaps)
+    assert not gaps, _verdict("缺陷主张没有可执行探针(ADR-0012)", gaps)
 
 
 def test_the_ticket_source_degrades_to_the_committed_mirror(tmp_path: Path) -> None:
@@ -301,6 +320,64 @@ def test_the_reverse_gate_reads_the_committed_mirror_too(tmp_path: Path) -> None
     assert closed_bug_tickets(root=r) == ["qs-mirror-closed"]
 
 
+def test_a_stale_live_bd_is_reported_as_a_disagreement(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """陈旧的 **live bd** 是这道闸的另一个失效方向,而且是更坏的那个。
+
+    实测形状(qs-1kwa 复审):PR 合并后 bd 说 `qs-zadr` 还 open、已提交镜像说 closed。因为
+    `bd` 是**优先**源,陈旧的源赢过新鲜的源 —— 同一棵干净的树上,带陈旧 bd 的人看到闸红,
+    CI(只有镜像)看到闸绿。镜像陈旧只是让闸**变瞎**(只漏不误);live bd 陈旧让它**假红**。
+
+    所以「bd 答了,但与已提交镜像不一致」本身是一个**可报的状态**,而不是悄悄信 bd 的理由。
+    """
+    r = _repo(tmp_path, [_bug("qs-aaa", status="closed")])
+    # bd 停在过去:它还认为 qs-aaa 是 open,而镜像已经说 closed。
+    monkeypatch.setattr(
+        probes_mod,
+        "_bd_rows",
+        lambda root, status: [{"id": "qs-aaa", "issue_type": "bug"}] if status == "open" else [],
+    )
+
+    disagreement = ticket_source_disagreement(root=r)
+
+    assert disagreement, "陈旧的 bd 与镜像不一致,却没有被报出来"
+    assert any("qs-aaa" in ids for ids in disagreement.values())
+
+
+def test_agreement_between_bd_and_the_mirror_is_silent_positive_control(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """阳性对照:两个源一致时**不报** —— 一个逢人就响的分歧检测器会立刻被无视。"""
+    r = _repo(tmp_path, [_bug("qs-aaa", status="closed")])
+    monkeypatch.setattr(
+        probes_mod,
+        "_bd_rows",
+        lambda root, status: [{"id": "qs-aaa", "issue_type": "bug"}] if status == "closed" else [],
+    )
+
+    assert ticket_source_disagreement(root=r) == {}
+
+
+def test_without_bd_there_is_nothing_to_disagree_with_positive_control(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    """阳性对照:CI 那条路径(没有 bd)恒空 —— 只剩一个源,谈不上分歧,也就不该有噪声。"""
+    r = _repo(tmp_path, [_bug("qs-aaa", status="closed")])
+    monkeypatch.setattr(probes_mod, "_bd_rows", lambda root, status: None)
+
+    assert ticket_source_disagreement(root=r) == {}
+    assert ticket_source(root=r).kind == "mirror"
+
+
+def test_the_failure_text_names_which_source_answered() -> None:
+    """失败信息必须自带取数口 —— 否则一次假红要靠人去想「是不是我的 bd 旧了」。"""
+    text = _verdict("headline", ["qs-x: something"])
+
+    assert "票据取数口" in text
+    assert ticket_source().kind in text
+
+
 def test_a_stale_mirror_cannot_make_the_two_legs_contradict(tmp_path: Path) -> None:
     """陈旧镜像是这道闸自己的失效模式,所以钉住它**能**与**不能**造成什么。
 
@@ -332,7 +409,7 @@ def test_no_closed_bug_ticket_hides_a_still_red_probe() -> None:
     """
     gaps = [str(g) for g in audit_probes(root=".") if g.kind == "closed-still-red"]
 
-    assert not gaps, "票已关闭而探针仍在 XFAIL(ADR-0012 / qs-1kwa):\n  " + "\n  ".join(gaps)
+    assert not gaps, _verdict("票已关闭而探针仍在 XFAIL(ADR-0012 / qs-1kwa)", gaps)
 
 
 def test_the_standing_red_inventory_names_a_reason_for_every_entry() -> None:

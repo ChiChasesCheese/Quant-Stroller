@@ -53,6 +53,7 @@ import re
 import shutil
 import subprocess
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from pathlib import Path
 
 #: 探针住在哪。一个票一个文件,便于 grep、便于随票删除。
@@ -137,6 +138,110 @@ def probe_path(ticket: str, *, root: Path | str = ".") -> Path:
     return Path(root) / PROBE_DIR / f"test_{_IDENTIFIER_UNSAFE.sub('_', ticket)}.py"
 
 
+@dataclass(frozen=True, slots=True)
+class TicketSource:
+    """哪个取数口答的这批票,以及它有多旧 —— 这道闸的失败信息必须说得出这两件事。
+
+    实测的教训(qs-1kwa 复审):``bd`` 是**优先**源,而一台开发机上的 bd 库可能停在会话开始
+    那一刻;PR 合并后 bd 说某张票还 open、已提交镜像说 closed。于是同一棵干净的树上,
+    带陈旧 bd 的人看到闸红,CI(只有镜像)看到闸绿 —— 而失败信息里**没有任何一句**能让他
+    判断出「红的是票据数据,不是代码」。两个方向的失效形状不同,都要说出来:
+
+    * 镜像陈旧 ⇒ 闸**变瞎**(刚关的票还显示 open,反向那条腿晚一拍才响);
+    * live bd 陈旧 ⇒ 闸**假红**,而且因为 bd 被优先,**陈旧的源赢过新鲜的源**。这是更坏的
+      方向:干净的树上一片红,而红的原因不在树里。
+    """
+
+    kind: str  # "bd" | "mirror"
+    detail: str
+
+    def __str__(self) -> str:
+        return f"{self.kind}({self.detail})"
+
+
+def _mirror_path(root: Path | str) -> Path:
+    return Path(root) / "research" / "backlog" / "tickets.jsonl"
+
+
+def _mirror_age(root: Path | str) -> str:
+    p = _mirror_path(root)
+    if not p.is_file():
+        return "缺失"
+    stamp = datetime.fromtimestamp(p.stat().st_mtime, tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
+    return f"mtime {stamp}"
+
+
+def ticket_source(*, root: Path | str = ".") -> TicketSource:
+    """这次取数会用哪个口 —— 供失败信息引用,与 :func:`_bug_tickets` 的选择逻辑同一条。"""
+    if shutil.which("bd") and _bd_rows(root, "open") is not None:
+        return TicketSource("bd", "live,本机 bd 库;若它停在过去,这道闸会假红")
+    return TicketSource("mirror", _mirror_age(root))
+
+
+def _bd_rows(root: Path | str, status: str) -> list[dict[str, object]] | None:
+    """``bd list --status <status> --json``,答不上来返回 ``None``(而不是空表)。
+
+    空表与「答不上来」必须分开:前者是一个事实,后者是没有事实 —— 把后者当成前者,
+    就是把闸变成「没意见」。
+    """
+    if not shutil.which("bd"):
+        return None
+    try:
+        out = subprocess.run(
+            ["bd", "list", "--status", status, "--json"],
+            capture_output=True,
+            text=True,
+            timeout=30,
+            check=True,
+            cwd=str(root),
+        ).stdout
+        rows = json.loads(out)
+    except (subprocess.SubprocessError, ValueError, OSError):
+        return None  # bd 在但答不了 -> 用镜像,而不是把闸变成"没意见"
+    return rows if isinstance(rows, list) else None
+
+
+def _mirror_rows(root: Path | str, status: str) -> list[str]:
+    mirror = _mirror_path(root)
+    if not mirror.is_file():
+        return []
+    out_ids: list[str] = []
+    for line in mirror.read_text(encoding="utf-8").splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            r = json.loads(line)
+        except ValueError:
+            continue
+        if str(r.get("issue_type", "")).lower() == "bug" and str(r.get("status", "")) == status:
+            out_ids.append(str(r["id"]))
+    return sorted(out_ids)
+
+
+def ticket_source_disagreement(*, root: Path | str = ".") -> dict[str, list[str]]:
+    """``bd`` 与已提交镜像对「哪些缺陷票是 open / closed」的分歧 —— 空 dict = 一致。
+
+    **分歧本身是一个可报的状态**,不是要悄悄用 bd 压过镜像的东西。一台开发机的 bd 停在过去
+    时,这个函数是「红的是票据数据还是代码」这个问题的**一句话答案**。没有 bd(CI)时它恒空:
+    两个源只剩一个,谈不上分歧。
+    """
+    out: dict[str, list[str]] = {}
+    for status in ("open", "closed"):
+        rows = _bd_rows(root, status)
+        if rows is None:
+            return {}
+        live = sorted(str(r["id"]) for r in rows if str(r.get("issue_type", "")).lower() == "bug")
+        mirror = _mirror_rows(root, status)
+        only_bd = sorted(set(live) - set(mirror))
+        only_mirror = sorted(set(mirror) - set(live))
+        if only_bd:
+            out[f"{status}: 只有 bd 这么说"] = only_bd
+        if only_mirror:
+            out[f"{status}: 只有镜像这么说"] = only_mirror
+    return out
+
+
 def _bug_tickets(root: Path | str, status: str) -> list[str]:
     """某个状态下的缺陷票 —— 有 ``bd`` 就读 live,没有就回落已提交的镜像。
 
@@ -156,37 +261,10 @@ def _bug_tickets(root: Path | str, status: str) -> list[str]:
       绕过的地方**(云端 CI)也真的有效 —— qs-zadr 那次误关正是在本地与 CI 都无人可见的
       情况下躺了 7 天。
     """
-    if shutil.which("bd"):
-        try:
-            out = subprocess.run(
-                ["bd", "list", "--status", status, "--json"],
-                capture_output=True,
-                text=True,
-                timeout=30,
-                check=True,
-                cwd=str(root),
-            ).stdout
-            rows = json.loads(out)
-            return sorted(
-                str(r["id"]) for r in rows if str(r.get("issue_type", "")).lower() == "bug"
-            )
-        except (subprocess.SubprocessError, ValueError, KeyError, OSError):
-            pass  # bd 在但答不了 -> 用镜像,而不是把闸变成"没意见"
-    mirror = Path(root) / "research" / "backlog" / "tickets.jsonl"
-    if not mirror.is_file():
-        return []
-    out_ids: list[str] = []
-    for line in mirror.read_text(encoding="utf-8").splitlines():
-        line = line.strip()
-        if not line:
-            continue
-        try:
-            r = json.loads(line)
-        except ValueError:
-            continue
-        if str(r.get("issue_type", "")).lower() == "bug" and str(r.get("status", "")) == status:
-            out_ids.append(str(r["id"]))
-    return sorted(out_ids)
+    rows = _bd_rows(root, status)
+    if rows is not None:
+        return sorted(str(r["id"]) for r in rows if str(r.get("issue_type", "")).lower() == "bug")
+    return _mirror_rows(root, status)
 
 
 def open_bug_tickets(*, root: Path | str = ".") -> list[str]:
@@ -482,7 +560,12 @@ def _closed_still_red_gaps(*, root: Path | str, standing: dict[str, str]) -> lis
 
 def main() -> int:
     """``python -m quant.probes`` —— 缺陷存在时退出 1。闸本身也是一个探针。"""
-    gaps = audit_probes(root=os.environ.get("QUANT_REPO_ROOT", "."))
+    root = os.environ.get("QUANT_REPO_ROOT", ".")
+    gaps = audit_probes(root=root)
+    src = ticket_source(root=root)
+    print(f"ticket source: {src}")
+    for why, ids in ticket_source_disagreement(root=root).items():
+        print(f"WARN [ticket-source-disagreement] {why}: {', '.join(ids)}")
     if not gaps:
         print(
             f"ok — every open bug ticket carries a probe "
