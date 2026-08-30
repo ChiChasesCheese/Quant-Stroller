@@ -104,17 +104,35 @@ def check_ledger_charges_cmd(roots: tuple[str, ...], pods_dir: str) -> None:
 
 
 @click.command("scoreboard")
-@click.option("--ledger", default="research/ledger", show_default=True, help="Ledger root dir")
-def scoreboard_cmd(ledger: str) -> None:
+@click.option(
+    "--ledger",
+    default=None,
+    help=(
+        "Ledger root dir  [default: the canonical ledger ($QUANT_LEDGER), else the git "
+        "snapshot, else the pre-ADR-0009 in-repo directory]"
+    ),
+)
+def scoreboard_cmd(ledger: str | None) -> None:
     """Print the honest research scoreboard: best Sharpe per family, what gate blocked it,
-    and how few of all the families tried cleared every gate (the multiple-testing reality)."""
-    from quant.experiment.ledger import load_ledger, scoreboard
+    and how few of all the families tried cleared every gate (the multiple-testing reality).
 
+    With no --ledger this reads whichever ledger this machine actually has.
+    """
+    from quant.experiment.ledger import LedgerRoot, load_ledger, readable_ledger, scoreboard
+
+    # qs-e1nu.9 — the default is a SEAM, not a path. It used to be the literal
+    # "research/ledger", a directory ADR-0009 moved OUT of the worktree, so a clean checkout has
+    # none and this command answered "No experiments" on machines whose ledger was full, while
+    # GET /api/reports/scoreboard — already on readable_ledger() — reported the real families off
+    # the same data. Two interfaces, one fact, two answers. One seam, three grounds, in order:
+    # canonical ($QUANT_LEDGER) -> git snapshot (the cloud case: CI and the docs build have a repo
+    # but no ~/) -> the pre-migration in-repo directory. An explicit --ledger still wins.
+    root = Path(ledger) if ledger else readable_ledger()
     # Display seam: printing most of the history beats printing none, and nobody is charged
     # for what a terminal renders. Dropped files are named on stderr (LedgerReadDegraded).
-    df = load_ledger(Path(ledger), tolerate_unreadable=True)
+    df = load_ledger(root, tolerate_unreadable=True)
     if df.empty:
-        click.echo(f"No experiments in {ledger}")
+        click.echo(f"No experiments in {ledger or LedgerRoot.coerce(root).path}")
         return
     sb = scoreboard(df)
     # 按策略栈层分段:三层的 PASS 语义不同(alpha=DSR vs 0 / overlay=vs 裸 benchmark /
