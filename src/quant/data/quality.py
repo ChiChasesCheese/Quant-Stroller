@@ -184,6 +184,25 @@ def audit_bars(
     return DataQualityReport(sym_str, timeframe, len(df), span_years, checks)
 
 
+def _last_traded_ts(df: pd.DataFrame) -> pd.Timestamp | None:
+    """最后一根**真正成交过**的 bar 的时间戳,而不是最后一行的时间戳(qs-g8ml)。
+
+    按完整日历填充的档案里,退市之后的行仍然存在,只是价量为 NaN。判断存活性要看
+    「最后一根有量/有价的 bar」;拿最后一行的日期去判断,量到的是填充策略而不是宇宙构成。
+
+    ``volume`` 缺失时回落到 ``close``:有些 vendor 只给价不给量,那时"有价"就是最好的
+    存活证据。两列都没有则返回 ``None`` —— 这只票对存活性问题不携带信息,由调用方排除,
+    而不是让它以"最后一行日期"的身份混进统计。
+    """
+    ts = pd.to_datetime(df["ts"])
+    for col in ("volume", "close"):
+        if col in df.columns:
+            live = ts[pd.to_numeric(df[col], errors="coerce").notna()]
+            if not live.empty:
+                return pd.Timestamp(live.max())
+    return None
+
+
 def audit_universe(
     frames: dict[str, pd.DataFrame], timeframe: str = "1d"
 ) -> tuple[list[DataQualityReport], list[Check]]:
@@ -210,7 +229,22 @@ def audit_universe(
 
     # Survivorship hint: a basket where every series ends at ~the same recent date and
     # none terminate early can't include delisted names — flag the blind spot.
-    ends = {s: pd.to_datetime(df["ts"]).max() for s, df in frames.items() if not df.empty}
+    #
+    # "Ends" means the last bar that actually TRADED, not the last row (qs-g8ml). The fornax
+    # cn_stock archive pads every price file to the full calendar (a uniform 5,215 rows, pure
+    # NaN after delisting), so `ts.max()` is identical for every name whether it is alive or
+    # died in 2019 — the check was measuring the storage policy, not the universe, and
+    # therefore fired WARN on every CN panel regardless of composition. A check that is always
+    # on carries no information: it can neither prove bias nor rule it out, and its permanent
+    # presence trains readers to ignore it. This is the residue of qs-ge8a, a survivorship
+    # claim that was retracted precisely because `max(date)` on a padded archive can never
+    # answer the question. Liveness is still in the archive — volume goes NaN at death — the
+    # criterion just never looked at it.
+    ends: dict[str, pd.Timestamp] = {
+        s: ts
+        for s, df in frames.items()
+        if not df.empty and (ts := _last_traded_ts(df)) is not None
+    }
     if ends:
         latest = max(ends.values())
         early_enders = [s for s, e in ends.items() if (latest - e).days > 365]

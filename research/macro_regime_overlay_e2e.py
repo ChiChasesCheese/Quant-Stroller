@@ -24,7 +24,7 @@ import pandas as pd
 from quant.backtest.regime import regime_breakdown
 from quant.data.macro.ingest import macro_panel
 from quant.data.macro.store import MacroStore
-from quant.data.provision import baseline_close_panel
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
@@ -33,7 +33,7 @@ from quant.macro.overlay import MacroRegimeOverlay
 
 START = datetime(2004, 1, 1, tzinfo=UTC)
 LEDGER = LedgerRoot.canonical()
-BARS = CsvBarStore(root="market_data")
+BARS = CsvBarStore(root=resolve_baseline_root())
 
 
 def _equity_panel() -> pd.DataFrame:

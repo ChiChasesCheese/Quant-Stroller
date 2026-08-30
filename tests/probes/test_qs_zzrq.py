@@ -11,6 +11,11 @@ let it reach a backtest」。但闸在**分发器**里,不在**装配器**里,�
 四份抄本各自应用了不同的处理子集,这是「同一段尾巴抄了四遍」的直接后果。
 
 探针不碰 fornax:注入一个**已知带幻影跳空**的合成面板到装配器的读盘缝上,问它放不放行。
+
+**已修复(2026-08-02)**:闸**下沉进装配器**(`panel.gate_assembled_panels`),分发器只对它
+自己内联装配的那条私有路径兜底。修的时候发现缺陷比票上写的更广 —— 三个装配器都是公开
+可直接 import 的,research/ 里有 16 处这么用(us 1 / cn 9 / smallcap 6),不止 smallcap 一条。
+一道只装在某一个入口上的硬闸不是硬闸,是那个入口的礼貌。xfail 标记随之摘除。
 """
 
 from __future__ import annotations
@@ -65,7 +70,6 @@ def _wired_smallcap(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(sc, "SP500Universe", _NoIndexMembers)
 
 
-@pytest.mark.xfail(strict=True, reason="qs-zzrq: smallcap 装配器不跑 audit_panels,幻影跳空直通")
 def test_the_smallcap_assembler_refuses_a_phantom_split(_wired_smallcap: None) -> None:
     """核心契约:没有任何入口能把未审计的面板交给回测 —— 包括直接 import 装配器。"""
     from quant.data.smallcap import smallcap_ohlcv_panels
@@ -100,15 +104,14 @@ def test_a_clean_panel_passes_the_auditor_positive_control() -> None:
     audit_panels(clean).raise_if_failed()  # 不抛即通过
 
 
-def test_the_dispatcher_is_where_the_gate_lives_positive_control() -> None:
-    """第三个阳性对照,钉住**位置**:闸的调用点在分发器里,不在装配器里。
+def test_the_gate_now_lives_in_every_assembler_positive_control() -> None:
+    """第三个对照钉住**位置**:每个公开装配器返回前都过闸,不再只有分发器一处。
 
-    这条今天是绿的 —— 它记录的是现状。把闸移进尾巴之后它会变红,那正是该回来一起改的信号。
+    修复前这条钉的是相反的事实(闸在分发器里、装配器里没有),它在修好那天变红 ——
+    那正是回来把它改成现在这个方向的信号。
     """
     from pathlib import Path
 
-    dispatcher = Path("src/quant/data/panel.py").read_text(encoding="utf-8")
-    assembler = Path("src/quant/data/smallcap.py").read_text(encoding="utf-8")
-
-    assert "audit_panels" in dispatcher
-    assert "audit_panels" not in assembler
+    for mod in ("panel.py", "smallcap.py"):
+        src = Path(f"src/quant/data/{mod}").read_text(encoding="utf-8")
+        assert "gate_assembled_panels" in src, mod

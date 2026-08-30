@@ -56,7 +56,7 @@
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 262 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:28 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:1 · scripts:0 | — |
-| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:82 · research:89 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
+| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:82 · research:87 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
 
 ### 数据 tier(raw/bars/panel 的唯一看门人)
@@ -113,7 +113,7 @@
 | `quant.data.issuance.source` | 126 | tool | SEC EDGAR quarterly form index → normalized new-issuance records. | src:0 · tests:3 · research:1 · scripts:1 | — |
 | `quant.data.issuance.store` | 52 | wired | Append-only new-issuance store (one parquet file), deduped on the accession | src:1 · tests:1 · research:2 · scripts:1 | — |
 | `quant.data.lending` | 42 | wired | Securities lending / HTB (hard-to-borrow) PIT panels (qs-1yp.12 / G5.6). | src:1 · tests:1 · research:0 · scripts:0 | — |
-| `quant.data.liquidity` | 66 | wired | Liquidity filter — restrict a cross-sectional universe to tradeable names. | src:3 · tests:3 · research:5 · scripts:0 | — |
+| `quant.data.liquidity` | 66 | wired | Liquidity filter — restrict a cross-sectional universe to tradeable names. | src:2 · tests:3 · research:5 · scripts:0 | — |
 | `quant.data.macro` | 9 | tool | Macro data family: source-agnostic acquisition of macro time series. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.macro.base` | 46 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:19 · research:1 · scripts:0 | — |
 | `quant.data.macro.catalog` | 491 | wired | Canonical macro-series catalog: one id, mapped to each vendor's symbol. | src:3 · tests:6 · research:1 · scripts:1 | — |
@@ -159,7 +159,7 @@
 | `quant.data.options.provider` | 262 | tool | OptionVolProvider — raw CN option archive -> ATM implied-vol / put-call-skew panels. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.options.reconcile` | 424 | tool | Reconcile OUR option pricing/greeks against Deribit's own published values (qs-cob2). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.options.signals` | 118 | tool | VRP / skew regime signals — turn option-vol panels into a causal de-risking overlay. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.panel` | 280 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:5 · research:12 · scripts:0 | — |
+| `quant.data.panel` | 302 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:5 · research:12 · scripts:0 | — |
 | `quant.data.panel_view` | 363 | tool | panel_view — the cadence-generic field-panel primitive, plus its private helpers. | src:0 · tests:6 · research:0 · scripts:0 | — |
 | `quant.data.polymarket` | 3 | tool | Polymarket 事件市场数据族 — Gamma/CLOB api、DataSource、fees、raw zone、事件面板。 | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.polymarket.api` | 240 | tool | Gamma / CLOB HTTP 客户端 — 本包唯一直接访问 Polymarket 端点的模块。 | src:0 · tests:1 · research:0 · scripts:1 | — |
@@ -167,8 +167,8 @@
 | `quant.data.polymarket.panel` | 42 | tool | L2 事件面板 — (close, members) 宽表,横截面单位是事件不是资产。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.polymarket.raw` | 32 | tool | Polymarket raw zone 的唯一 reader(层纪律:L0 路径只在 quant.data 层触碰)。 | src:0 · tests:0 · research:4 · scripts:0 | — |
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.data.provision` | 182 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:6 · scripts:0 | — |
-| `quant.data.quality` | 954 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:35 · research:27 · scripts:0 | runtime caller: scheduler |
+| `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:37 · scripts:0 | — |
+| `quant.data.quality` | 988 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:35 · research:27 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:16 · scripts:3 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
@@ -182,7 +182,7 @@
 | `quant.data.shortdata` | 13 | tool | FINRA 空头双轨数据线 — 半月频 short interest(存量)+ 日度 Reg SHO short volume(流量)。 | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.shortdata.finra` | 365 | wired | FINRA 双轨空头数据:URL/解析/归一化/幂等归档计划/加载(schema-on-read)。 | src:1 · tests:1 · research:1 · scripts:1 | — |
 | `quant.data.shortdata.panels` | 47 | wired | PIT 对齐与研究面板(轨 A ΔSI / days-to-cover,轨 B short-volume-ratio)。 | src:1 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.smallcap` | 213 | tool | US small-cap / micro-cap survivorship-free research universe. | src:0 · tests:2 · research:6 · scripts:0 | — |
+| `quant.data.smallcap` | 216 | tool | US small-cap / micro-cap survivorship-free research universe. | src:0 · tests:2 · research:6 · scripts:0 | — |
 | `quant.data.sources` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.sources.akshare_cn_src` | 281 | tool | AksharedCNSource — free East-money A-share increment to thaw the frozen jqdata skeleton. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.data.sources.ccxt_src` | 102 | tool | ccxt-based crypto data source (150+ exchanges, unified API). | src:0 · tests:6 · research:3 · scripts:0 | — |
@@ -195,10 +195,10 @@
 | `quant.data.sources.raw_src` | 76 | tool | RawSource — the raw-only default bar source (fornax is the single source of truth). | src:0 · tests:7 · research:0 · scripts:0 | — |
 | `quant.data.sources.spliced_cn_src` | 90 | tool | SplicedCnSource — THE single A-share bars seam: frozen jqdata history + AkShare fresh tail. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.data.sources.stockanalysis_src` | 165 | tool | stockanalysis.com daily-history adapter — the delisted-inclusive US equity bars source. | src:0 · tests:2 · research:1 · scripts:1 | — |
-| `quant.data.sources.yahoo_chart_src` | 174 | tool | Yahoo Finance v8 chart endpoint data source for US equities. | src:0 · tests:4 · research:26 · scripts:1 | — |
+| `quant.data.sources.yahoo_chart_src` | 180 | tool | Yahoo Finance v8 chart endpoint data source for US equities. | src:0 · tests:4 · research:26 · scripts:1 | — |
 | `quant.data.storage` | 3 | test-only | — | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.storage.base` | 43 | wired | Structural interface shared by bar stores that back incremental ingest. | src:1 · tests:0 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.data.storage.csv_store` | 141 | wired | CSV bar archive: one append-only file per symbol+timeframe. | src:5 · tests:15 · research:58 · scripts:0 | runtime caller: papertrack |
+| `quant.data.storage.csv_store` | 141 | wired | CSV bar archive: one append-only file per symbol+timeframe. | src:5 · tests:15 · research:56 · scripts:0 | runtime caller: papertrack |
 | `quant.data.storage.duckdb_store` | 140 | wired | DuckDB-backed bar storage. One table: bars(symbol, timeframe, ts, ohlcv). | src:2 · tests:5 · research:0 · scripts:1 | runtime caller: scheduler |
 | `quant.data.storage.intraday_store` | 127 | tool | Local intraday bar store: one partitioned parquet file per symbol+timeframe. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.data.storage.r2_artifacts` | 82 | tool | Cloudflare R2 (S3-compatible) artifact store. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -325,20 +325,20 @@
 | `quant.experiment.alpha_queue` | 340 | wired | Data-agnostic alpha test queue — consumes AlphaDefs, runs the standard gate. | src:1 · tests:7 · research:2 · scripts:0 | runtime caller: scheduler |
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
-| `quant.experiment.book` | 177 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
+| `quant.experiment.book` | 201 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
 | `quant.experiment.book_e2e` | 154 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:2 · research:3 · scripts:0 | — |
-| `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:2 · tests:1 · research:2 · scripts:0 | — |
+| `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:1 · tests:1 · research:2 · scripts:0 | — |
 | `quant.experiment.commands` | 378 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:1 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.experiment.cpcv_learn` | 174 | wired | CPCV x learner: one call turns a supervised learner into a *distribution* of OOS paths. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.decay_monitor` | 365 | wired | DecayMonitor:把散落的 alpha-decay / live-vs-paper 证据收成一个深模块出口。 | src:2 · tests:3 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:16 · scripts:0 | — |
-| `quant.experiment.harness` | 1137 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:33 · research:121 · scripts:1 | — |
+| `quant.experiment.harness` | 1149 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:33 · research:121 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1242 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:33 · research:101 · scripts:2 | — |
+| `quant.experiment.ledger` | 1265 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:33 · research:101 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 237 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |
@@ -363,7 +363,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.risk` | 55 | wired | Factor risk model, neutralization, attribution — the Citadel-PRD F1/F3 layers. | src:4 · tests:7 · research:3 · scripts:0 | — |
+| `quant.risk` | 55 | wired | Factor risk model, neutralization, attribution — the Citadel-PRD F1/F3 layers. | src:3 · tests:7 · research:3 · scripts:0 | — |
 | `quant.risk.attribution` | 89 | tool | Realized-PnL attribution — factor vs. specific (Citadel-PRD F3). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.risk.calibration` | 163 | wired | Predicted-vs-realized risk-model calibration check (lightweight F5 trigger, backlog P7). | src:1 · tests:1 · research:1 · scripts:0 | — |
 | `quant.risk.calibration_patrol` | 270 | wired | Predicted↔realized risk-calibration patrol (G3.5 / qs-1yp.8). | src:2 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
@@ -383,7 +383,7 @@
 |---|---|---|---|---|---|
 | `quant.model` | 35 | tool | Cross-sectional model layer: combine feature panels into one score panel. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.model.combine` | 232 | tool | Combine many feature panels into one cross-sectional score panel. | src:0 · tests:0 · research:9 · scripts:0 | — |
-| `quant.model.ensemble` | 149 | wired | Weak-signal ensembling — blend many signal panels into one book (Citadel-PRD F2). | src:5 · tests:1 · research:2 · scripts:0 | — |
+| `quant.model.ensemble` | 149 | wired | Weak-signal ensembling — blend many signal panels into one book (Citadel-PRD F2). | src:4 · tests:1 · research:2 · scripts:0 | — |
 | `quant.model.learners` | 327 | wired | Supervised learners behind one seam: ``fit_predict(spec, xtr, ytr, xte, names)``. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.model.weights` | 48 | wired | Sample weights for overlapping labels — de Prado's average uniqueness (AFML ch.4). | src:1 · tests:1 · research:0 · scripts:0 | — |
 
@@ -400,7 +400,7 @@
 | `quant.papertrack.sellvol_forward` | 203 | tool | sellvol_forward — the crypto sell-vol pod's paper-forward loop (qs-y1na, cob5-adjacent). | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.papertrack.shadow` | 99 | tool | shadow -- assembling a :class:`~quant.strategy.shadow_recorder.ShadowRecorder` for one | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.papertrack.spec` | 200 | wired | BookSpec + Schedule — the declarative half of the paper-track framework. | src:1 · tests:2 · research:1 · scripts:0 | runtime caller: scheduler |
-| `quant.papertrack.track` | 472 | tool | run_track — deterministic paper-track replay of a :class:`BookSpec`. | src:0 · tests:3 · research:2 · scripts:0 | — |
+| `quant.papertrack.track` | 474 | tool | run_track — deterministic paper-track replay of a :class:`BookSpec`. | src:0 · tests:3 · research:2 · scripts:0 | — |
 
 ### 组合/执行 tier
 
@@ -444,7 +444,7 @@
 | `quant.execution.optimal_execution` | 78 | tool | Optimal execution — the Almgren-Chriss liquidation schedule. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.execution.policy` | 156 | tool | ExecutionPolicy — Strategy↔Broker seam for when & what order type. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.execution.protections` | 216 | wired | Protections — auto-lock state machine, freqtrade's ``plugins/protections`` analog. | src:2 · tests:8 · research:8 · scripts:0 | runtime caller: papertrack, scheduler |
-| `quant.execution.risk` | 311 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:23 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.risk` | 382 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:23 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.router` | 255 | wired | Route orders to the appropriate broker based on symbol.market_full. | src:2 · tests:19 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.tca` | 213 | wired | Realized TCA — decision / arrival / fill three prices -> cost_profiles backfill. | src:1 · tests:6 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.execution.trade_db` | 582 | wired | TradeDB — sqlite journal for orders/fills (freqtrade ``persistence`` analog). | src:1 · tests:12 · research:1 · scripts:0 | runtime caller: scheduler |
@@ -470,8 +470,8 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.reports` | 271 | wired | UI-agnostic reporting module — pure functions, testable without a browser. | src:4 · tests:3 · research:1 · scripts:0 | — |
-| `quant.reports.commands` | 180 | entry | ``quant.reports``'s CLI surface — the F1-F5 risk-layer report (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.reports` | 277 | wired | UI-agnostic reporting module — pure functions, testable without a browser. | src:4 · tests:3 · research:1 · scripts:0 | — |
+| `quant.reports.commands` | 167 | entry | ``quant.reports``'s CLI surface — the F1-F5 risk-layer report (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 
 **`quant.web`** —— FastAPI + React 研究台
 
@@ -543,7 +543,7 @@
 | `quant.scheduler` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.scheduler.commands` | 117 | entry | ``quant.scheduler``'s CLI surface — the jungle autoloop cron entry (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.scheduler.flows` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.scheduler.flows.daily` | 1291 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:9 · research:1 · scripts:0 | — |
+| `quant.scheduler.flows.daily` | 1293 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:9 · research:1 · scripts:0 | — |
 
 ### 旁路 / 专项轴
 

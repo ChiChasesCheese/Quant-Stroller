@@ -10,8 +10,6 @@ whole new stack works on real data with PIT integrity.
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
@@ -21,6 +19,7 @@ from quant.data.fundamentals.ingest import load_fundamentals
 from quant.data.fundamentals.pit import as_of_panel, select_duration
 from quant.data.fundamentals.quality import audit_fundamentals
 from quant.data.fundamentals.store import FundamentalStore
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
@@ -47,10 +46,9 @@ def quality_signal(bundle: dict[str, pd.DataFrame], *, top_k: int = 15) -> pd.Da
 
 
 def main() -> None:
-    store = CsvBarStore(root="market_data")
-    tickers = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())[
-        :MAX_TICKERS
-    ]
+    # qs-q3dn: 退役的 committed 根 -> vendor 缓存;名单改读单一入口(与旧目录逐字一致)。
+    store = CsvBarStore(root=resolve_baseline_root())
+    tickers = list(baseline_close_panel().columns)[:MAX_TICKERS]
     close = price_panel(tickers, store)
     close = close[close.index >= pd.Timestamp("2010-01-01", tz="UTC")]
     print(f"price panel: {close.shape}")

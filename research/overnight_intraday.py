@@ -16,22 +16,24 @@ positions realised close-to-close, so the gates apply normally).
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import numpy as np
 import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 
-STORE = CsvBarStore(root="market_data")
+STORE = CsvBarStore(root=resolve_baseline_root())
 
 
 def ohlc_panels() -> tuple[pd.DataFrame, pd.DataFrame]:
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    # qs-q3dn: 手抄的读盘循环换成单一取数入口。旧目录 market_data/us/stock 于
+    # 2026-07-11 退役,列出来的 90 个名字与 config/baseline_universe.yaml 逐字一致,
+    # 所以这次替换是**等价**的,不是换了个宇宙。
+    names = list(baseline_close_panel().columns)
     opens: dict[str, pd.Series] = {}
     closes: dict[str, pd.Series] = {}
     for t in names:

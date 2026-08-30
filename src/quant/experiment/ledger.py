@@ -608,7 +608,30 @@ def _realized_dispersion(rows: pd.DataFrame) -> float | None:
     if "degenerate" in rows.columns:  # the runner already knew the book was ruined
         usable &= ~rows["degenerate"].fillna(False).astype(bool)
     kept = sharpes[usable]
-    return float(kept.std()) if len(kept) >= 3 else None
+    if len(kept) < 3:
+        return None
+    # qs-pg3r: estimate WITHIN a cost tier. Running one strategy at five cost assumptions
+    # produces a Sharpe spread that is DETERMINISTIC — `overnight_etf_truecost_e2e` goes
+    # +1.167 (0bps) -> -0.002 (central) -> -3.486 (10bps), perfectly monotone — and feeding it
+    # to a statistic that means "how much do comparable attempts vary" pushed that family's
+    # sr_std to 1.9125 and its expected-max benchmark to ~5.7. No real strategy clears 5.7, so
+    # the family was being punished for having RECORDED ITS COSTS MORE HONESTLY. That is the
+    # charge running backwards: it exists to stop over-claiming, not to make completeness fatal.
+    #
+    # Never-lenient by construction: the MAX across tiers is taken, not the min or the pooled
+    # value, so a family cannot buy a cheaper bar by adding a tier. And `gates.py` still floors
+    # the whole thing at the analytic null (`sr_std = max(analytic_null, realized)`), so a
+    # within-tier estimate can never drop the bar below where no history at all would put it.
+    tiers = rows.get("cost_scenario")
+    if tiers is None:
+        return float(kept.std())
+    labels = tiers.reindex(kept.index).map(lambda v: "" if pd.isna(v) else str(v))
+    if labels.nunique(dropna=False) <= 1:
+        return float(kept.std())
+    per_tier = [float(g.std()) for _, g in kept.groupby(labels, dropna=False) if len(g) >= 3]
+    # Fewer than 3 rows in every tier => no honest within-tier estimate exists; fall back to
+    # the pooled figure rather than inventing a smaller one (the lenient direction).
+    return max(per_tier) if per_tier else float(kept.std())
 
 
 def _cumulative_trials(rows: pd.DataFrame) -> int:

@@ -33,6 +33,7 @@ from pathlib import Path
 
 import pandas as pd
 
+from quant.data.panel import gate_assembled_panels
 from quant.data.raw import raw_ohlcv_panels, raw_symbol_records
 from quant.data.universe import SP500Universe
 
@@ -153,6 +154,7 @@ def smallcap_ohlcv_panels(
     adv_floor: float = 1_000_000.0,
     price_floor: float = 1.0,
     bottom_frac: float = 0.5,
+    audit: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """Small-cap twin of :func:`quant.data.panel.us_ohlcv_panels`.
 
@@ -210,4 +212,5 @@ def smallcap_ohlcv_panels(
     }
     out["close"] = masked
     out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
-    return out
+    # qs-zzrq: 这条路径此前完全没有审计闸,而它服务的正是复权 artifact 最密集的宇宙。
+    return gate_assembled_panels(out, audit=audit)

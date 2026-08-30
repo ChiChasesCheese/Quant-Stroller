@@ -26,7 +26,6 @@ to reflect the handful of variants/hyperparameters actually considered.
 from __future__ import annotations
 
 from collections.abc import Callable
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
@@ -34,11 +33,12 @@ from signal_composite import build_signals, zscore  # sibling module in research
 
 from quant.backtest.metrics import compute_metrics
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 
-STORE = CsvBarStore(root="market_data")
+STORE = CsvBarStore(root=resolve_baseline_root())
 Panel = pd.DataFrame
 SignalFn = Callable[[dict[str, Panel]], Panel]
 
@@ -157,7 +157,10 @@ def make_single_signal(name: str, frac: float = 0.3) -> SignalFn:
 
 
 def main() -> None:
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    # qs-q3dn: 手抄的读盘循环换成单一取数入口。旧目录 market_data/us/stock 于
+    # 2026-07-11 退役,列出来的 90 个名字与 config/baseline_universe.yaml 逐字一致,
+    # 所以这次替换是**等价**的,不是换了个宇宙。
+    names = list(baseline_close_panel().columns)
     o, h, low, c, v = (_panel(f, names) for f in ("open", "high", "low", "close", "volume"))
     bundle = {"open": o, "high": h, "low": low, "close": c, "volume": v}
     ret = c.pct_change(fill_method=None)

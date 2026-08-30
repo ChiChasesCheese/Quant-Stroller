@@ -37,6 +37,7 @@ uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50        # 快慢均线
 uv run quant scoreboard                        # 看历史实验的诚实判决记录
 uv run quant check-ledger-charges              # 有没有搜索没进 canonical / pod 判决追不到 ledger
 uv run quant allweather                        # 全天候因子择时书:OOS 证据 + λ 风控仪表盘 + 目标权重
+uv run quant factor-report --fit gls           # Citadel 风险层 F1-F5(--ensemble 加 F2 混合)
 uv run python research/benchmark_e2e.py         # 一个端到端实验示例
 ```
 

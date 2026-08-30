@@ -52,10 +52,16 @@ class YahooChartSource(DataSource):
     name = "yahoo_chart"
     supported_markets = ("us.stock", "fx.spot")
 
-    def __init__(self, timeout: float = 15.0, adjusted: bool = False) -> None:
+    def __init__(self, timeout: float = 15.0, adjusted: bool = True) -> None:
         self.timeout = timeout
         # adjusted=True scales OHLC by adjclose/close (Yahoo's close is already
         # split-adjusted; this adds dividend adjustment → total-return prices).
+        #
+        # The default is True (qs-3dwd). CONTEXT.md's 复权基准 entry makes it a rule that
+        # return-type research MUST be adjusted, and `raw`/`eodhd` both default that way;
+        # Yahoo defaulting the other way meant 28 research scripts silently measured price
+        # return while believing they measured total return, systematically understating it.
+        # Wanting as-traded prints is the rarer, auditing case — say so explicitly.
         self.adjusted = adjusted
 
     def fetch_bars(
@@ -120,7 +126,7 @@ class YahooChartSource(DataSource):
         raise RuntimeError(f"Yahoo v8 chart unreachable for {code}: {last_err}")
 
     @staticmethod
-    def _parse(payload: dict[str, Any], *, adjusted: bool = False) -> pd.DataFrame:
+    def _parse(payload: dict[str, Any], *, adjusted: bool = True) -> pd.DataFrame:
         chart = payload.get("chart") or {}
         if chart.get("error"):
             raise ValueError(f"Yahoo v8 chart error: {chart['error']}")

@@ -620,7 +620,7 @@ def _cost_basis_diagnostics(ppy: int, headline_turnover: float) -> dict[str, Any
         },
         "promoted_data_path_provenance": {
             "loader_used_by_promoted_run": (
-                "research/overnight_anomaly_e2e.py -> CsvBarStore(root='market_data'), i.e. the "
+                "research/overnight_anomaly_e2e.py -> CsvBarStore(root=resolve_baseline_root()), i.e. the "
                 "git-committed bars baseline retired in commit 7043cc5f (#195)"
             ),
             "basis_consistent": True,

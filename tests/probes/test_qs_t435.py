@@ -16,6 +16,11 @@
 
 探针取的是 `book_engine` **真实返回的那个 engine 上挂的 risk 对象**,不是照抄那两行构造
 —— 照抄出来的断言只会重述代码,而这里要问的是「它放行了什么」。
+
+**已修复(2026-08-02)**:三个下单路径收进 `execution.risk.pretrade_gateway` 这一个构造点,
+缺省值从 `BookSpec` 派生。xfail 标记随之摘除 —— 探针不随票关闭而消失,它从此在 CI 里
+永久守着这条回归。下面第五条(裸构造仍然六个默认关)刻意保留:根因还在构造函数里,
+真要根治得让那六个控制**必须显式声明**,那是比接线更大的一次改动。
 """
 
 from __future__ import annotations
@@ -24,7 +29,6 @@ from collections.abc import Mapping
 from datetime import UTC, datetime
 
 import pandas as pd
-import pytest
 
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType
@@ -79,7 +83,6 @@ def _production_gateway() -> RiskManager:
     return engine.risk
 
 
-@pytest.mark.xfail(strict=True, reason="qs-t435: 生产 book 网关没设 price band,放行 5 倍胖手指")
 def test_the_production_book_gateway_refuses_a_fat_finger_limit() -> None:
     """核心契约:在跑的 book 路径至少要挡住 demo 路径挡得住的东西。"""
     check = _production_gateway().check(_fat_finger(), _account(), _MARK, now=datetime.now(UTC))
@@ -87,7 +90,6 @@ def test_the_production_book_gateway_refuses_a_fat_finger_limit() -> None:
     assert check.ok is False
 
 
-@pytest.mark.xfail(strict=True, reason="qs-t435: 六个控制在生产网关上全是关的")
 def test_the_production_gateway_is_no_weaker_than_the_non_prod_demo_one() -> None:
     """把不变量写成不变量,而不是逐个数字段:**保护强度不该与路径重要性成反比**。
 
@@ -134,8 +136,10 @@ def test_the_gateway_still_passes_a_sane_order_positive_control() -> None:
 def test_a_bare_risk_manager_silently_leaves_six_controls_off_positive_control() -> None:
     """第三个阳性对照,钉住**根因**:什么都不说就能造出一个六个控制全关的网关。
 
-    这条今天是绿的 —— 它记录的是现状,不是主张。修复(要求显式声明或取市场默认)会让它
-    变红,那正是该回来一起改的信号:根因消失时,描述根因的断言也该消失。
+    接线已经修好(三条路径都走 `pretrade_gateway`),但**根因仍在**:直接
+    `RiskManager()` 依然能造出一个六个控制全关的网关。真要根治得让那六个控制必须显式声明,
+    那会改动全仓 90+ 个构造点。这条因此留着记录现状 —— 哪天根因被消灭,它会变红,
+    那正是该回来一起删掉它的信号。
     """
     bare = RiskManager()
 

@@ -28,8 +28,6 @@ from __future__ import annotations
 import ast
 from pathlib import Path
 
-import pytest
-
 # 命令自 qs-e1nu.11 起住在拥有它的包里,不再住在 cli.py。
 _FACTOR_REPORT = Path("src/quant/reports/commands.py")
 _CONTRACT = Path("src/quant/reports/__init__.py")
@@ -54,7 +52,6 @@ def _names_called_by(func_name: str, *, path: Path = _FACTOR_REPORT) -> set[str]
     raise AssertionError(f"{func_name} not found in {path}")
 
 
-@pytest.mark.xfail(strict=True, reason="qs-zadr: cli.factor_report 自己重实现了 factor_lab")
 def test_the_cli_factor_report_gets_its_numbers_from_reports() -> None:
     """核心契约:CLI 是薄壳 —— 它显示的数字必须产在 `reports` 里。"""
     assert "factor_lab" in _names_called_by("factor_report")
@@ -89,3 +86,14 @@ def test_the_declared_contract_still_says_so_positive_control() -> None:
     contract = _CONTRACT.read_text(encoding="utf-8")[:1200]
 
     assert "THIN" in contract and "every number" in contract
+
+
+def test_the_delegation_survived_the_cli_split_positive_control() -> None:
+    """qs-e1nu.11 把命令从 cli.py 拆进各自的包 —— 这条钉住修复**跟着函数搬了家**。
+
+    修复最初写在 `src/quant/cli.py` 里;合并回 main 时那个文件已被掏空成加载器,
+    实现搬到了 `reports/commands.py`,而内联分叉**原封不动跟着搬了过去**。
+    一次跟着重构走丢的修复,和从没修过没有区别。
+    """
+    assert not Path("src/quant/cli.py").read_text(encoding="utf-8").count("market_exposures")
+    assert "factor_lab" in _FACTOR_REPORT.read_text(encoding="utf-8")

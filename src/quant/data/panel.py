@@ -40,6 +40,28 @@ if TYPE_CHECKING:
 _OHLCV = ["open", "high", "low", "close", "volume"]
 
 
+def gate_assembled_panels(
+    panels: dict[str, pd.DataFrame], *, audit: bool = True
+) -> dict[str, pd.DataFrame]:
+    """装配器的出口闸(qs-zzrq)—— 每个公开装配器返回前的最后一步。
+
+    这道闸原本只装在 `ohlcv_panels` **分发器**里,而三个装配器都是公开可直接 import 的
+    函数,research/ 里有 16 处正是这么用的(us 1 / cn 9 / smallcap 6)。于是最需要它的那条
+    路径完全没有它:`smallcap_ohlcv_panels` 服务的是小微盘 + 长退市尾巴,复权 artifact
+    最密集的宇宙。
+
+    一道**只装在某一个入口上**的硬闸不是硬闸,是那个入口的礼貌。把它下沉到装配器之后,
+    没有任何调用方式能绕过去 —— 包括直接 import。
+
+    `audit=False` 仍然保留:原始面板的诊断/取证需要看未经审计的数据,而那是**显式**的选择。
+    """
+    if audit:
+        from quant.data.quality import audit_panels
+
+        audit_panels(panels).raise_if_failed()
+    return panels
+
+
 def ohlcv_panels(
     market: str,
     start: datetime,
@@ -82,13 +104,11 @@ def ohlcv_panels(
     else:
         raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
 
-    if audit:
-        # hard gate on the default read path: a phantom split move / non-positive print in a
-        # supposedly adjusted panel makes every downstream return fiction — fail loud here
-        # rather than let it reach a backtest. Opt out with audit=False for raw inspection.
-        from quant.data.quality import audit_panels
-
-        audit_panels(panels).raise_if_failed()
+    # qs-zzrq: 闸已下沉到各装配器(`gate_assembled_panels`),分发器只对它自己内联装配的
+    # 那条私有路径(`_raw_basket_panels`)兜底。分发器不再是闸的唯一住处 —— 它曾经是,
+    # 而那正是直接 import 装配器就能绕过去的原因。
+    if market in ("fx.spot", "crypto.spot"):
+        return gate_assembled_panels(panels, audit=audit)
     return panels
 
 
@@ -135,6 +155,7 @@ def us_ohlcv_panels(
     *,
     raw_root: str | Path | None = None,
     universe: SP500Universe | None = None,
+    audit: bool = True,
 ) -> dict[str, pd.DataFrame]:
     """US L2 OHLCV builder: EODHD lake (L1 adjusted) + SP500 PIT mask + clean.
 
@@ -188,7 +209,8 @@ def us_ohlcv_panels(
     }
     out["close"] = cleaned
     out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
-    return out
+    # qs-zzrq: 闸在装配器里,不在分发器里 —— 直接 import 也绕不过去。
+    return gate_assembled_panels(out, audit=audit)
 
 
 def cross_market_close_panel(

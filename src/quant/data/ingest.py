@@ -34,7 +34,7 @@ DEFAULT_CRYPTO_EXCHANGE = "okx"  # globally accessible, standard BTC/USDT pairs
 _SOURCE_BUILDERS: dict[str, Callable[[dict[str, Any]], DataSource]] = {
     "raw": lambda c: RawSource(basis="adjusted" if c.get("adjusted", True) else "raw"),
     "eodhd": lambda c: EODHDEODSource(adjusted=bool(c.get("adjusted", True))),
-    "yahoo": lambda c: YahooChartSource(),
+    "yahoo": lambda c: YahooChartSource(adjusted=bool(c.get("adjusted", True))),
     "ccxt": lambda c: CCXTSource(exchange=str(c.get("exchange", DEFAULT_CRYPTO_EXCHANGE))),
     "jqdata": lambda c: CNStockSource(),
     "polymarket": lambda c: PolymarketSource(),

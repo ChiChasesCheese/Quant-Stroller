@@ -26,6 +26,7 @@ sys.path.insert(
 
 from quant.backtest.report import format_report
 from quant.core.symbols import Symbol
+from quant.data.provision import resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
@@ -35,7 +36,7 @@ from research.strategies.bb_reversion import BBReversion
 
 def main() -> None:
     code = "AAPL"
-    store = CsvBarStore(root="market_data")
+    store = CsvBarStore(root=resolve_baseline_root())
     bars = store.read_bars(Symbol(market="us", kind="stock", code=code), "1d")
     print(
         f"bars: {len(bars)} daily {code} rows, {bars['ts'].min().date()} -> {bars['ts'].max().date()}"

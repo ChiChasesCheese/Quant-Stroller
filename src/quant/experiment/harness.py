@@ -387,6 +387,9 @@ class PrecomputedExperiment:
     family: str
     stack: str
     arm: str
+    #: qs-pg3r:这次实验假设了哪一档成本。落盘是为了让离散度能**分档估计** ——
+    #: 同一个策略跑五个成本档产生的 Sharpe 跨度是**确定性**的,不是抽样噪声。
+    cost_scenario: str
     market: str | None
     lookback: int
     holding: int
@@ -761,6 +764,7 @@ def precompute_experiment(
     )
 
     return PrecomputedExperiment(
+        cost_scenario=str(cost_scenario or "default"),
         exp_id=exp_id,
         family=family,
         stack=stack,
@@ -929,6 +933,14 @@ def finish_experiment(
         "market": str(pre.market) if pre.market else "",
         "verdict": verdict,
         "sharpe": float(pre.sharpe),
+        # qs-un46: 这个 sharpe 跑在多少根上。此前一行里并存两个 Sharpe —— 全样本的
+        # `sharpe` 与只在基准重叠期上的 `ts_sharpe` —— 而**只有后者**带 `ts_n_obs`,
+        # 于是它们看起来平级,实际口径不同,读一条 PASS 的人无从回答「这个 0.675 是哪个
+        # 口径」。注意这个数是 `len(oos) - 1`:`compute_metrics` 走 equity 往返
+        # (`(1+oos).cumprod()` 再 `pct_change().dropna()`)会掉第一根,而 DSR 闸拿的是原始
+        # `oos`(N 根)。两者本就该被看见,而不是被抹平 —— 抹平要改动四个模块的 Sharpe
+        # 实现,那是这张票剩下的那半。
+        "n_obs": len(pre.metrics.returns),
         "lookback": int(pre.lookback),
         "holding": int(pre.holding),
         # local count on purpose: family_history SUMS this column across runs, so the

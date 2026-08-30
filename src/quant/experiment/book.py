@@ -24,6 +24,7 @@ import pandas as pd
 from quant.backtest.metrics import compute_metrics
 from quant.data.quality import Severity
 from quant.experiment.gates import GateResult, deflated_sharpe_gate
+from quant.experiment.ledger import family_history
 from quant.experiment.ledger import record as ledger_record
 from quant.portfolio.allocation import (
     _DEFAULT_LIMITS,
@@ -133,8 +134,25 @@ def gate_book(
     )
     firm = alloc.firm_return.dropna()
     metrics = compute_metrics((1.0 + firm).cumprod(), periods_per_year=periods_per_year)
+    row_id = exp_id or f"book_{uuid.uuid4().hex[:12]}"
+    # qs-pj1g: pay the SAME cumulative multiple-testing charge `run_experiment` pays, BEFORE
+    # building the gate. This used to write a verdict row with only a local `n_trials`, so
+    # `_cumulative_trials` scored it 0 while `_realized_dispersion` still consumed its Sharpe —
+    # a row that moved the family's DSR benchmark without paying for the search that produced
+    # it. ADR-0004 says verdicts come from one place; until they do, the second producer at
+    # least has to settle the same bill.
+    effective_trials = int(n_trials)
+    realized_sr_std: float | None = None
+    if ledger_root is not None:
+        prior_trials, realized_sr_std = family_history(ledger_root, family, exclude_exp_id=row_id)
+        effective_trials = int(n_trials) + prior_trials
     gates = [
-        deflated_sharpe_gate(firm, n_trials, periods_per_year=periods_per_year),
+        deflated_sharpe_gate(
+            firm,
+            effective_trials,
+            periods_per_year=periods_per_year,
+            trials_sr_std=realized_sr_std,
+        ),
         book_diversification_gate(pod_returns, periods_per_year=periods_per_year),
     ]
     blocked = any(g.severity is Severity.FAIL for g in gates)
@@ -142,10 +160,16 @@ def gate_book(
     if ledger_root is not None:
         ledger_record(
             {
-                "exp_id": exp_id or f"book_{uuid.uuid4().hex[:12]}",
+                "exp_id": row_id,
                 "family": family,
                 "verdict": verdict,
                 "sharpe": float(metrics.sharpe),
+                # local count on purpose — `_cumulative_trials` SUMS this column across runs,
+                # so the stored value must be this run's own budget, same convention as
+                # `run_experiment`. The effective figure is derived, never re-summed.
+                "n_trials": int(n_trials),
+                "n_trials_effective": effective_trials,
+                "n_trials_effective_scope": "family-union",
                 **{f"gate_{g.name}": g.severity.value for g in gates},
             },
             root=ledger_root,

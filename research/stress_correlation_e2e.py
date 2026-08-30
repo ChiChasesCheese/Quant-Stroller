@@ -12,12 +12,12 @@ degrades under stress (the 2008 multi-strat failure mode); ~0 or negative = the 
 from __future__ import annotations
 
 from datetime import UTC, datetime
-from pathlib import Path
 
 import numpy as np
 import pandas as pd
 
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.sources.yahoo_chart_src import YahooChartSource
 from quant.data.storage.csv_store import CsvBarStore
 from quant.portfolio.sleeves import stress_correlation
@@ -59,8 +59,11 @@ def _tsmom_returns(src: YahooChartSource) -> pd.Series:
 
 def main() -> None:
     src = YahooChartSource()
-    store = CsvBarStore(root="market_data")
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    store = CsvBarStore(root=resolve_baseline_root())
+    # qs-q3dn: 手抄的读盘循环换成单一取数入口。旧目录 market_data/us/stock 于
+    # 2026-07-11 退役,列出来的 90 个名字与 config/baseline_universe.yaml 逐字一致,
+    # 所以这次替换是**等价**的,不是换了个宇宙。
+    names = list(baseline_close_panel().columns)
     eq = (
         pd.DataFrame(
             {

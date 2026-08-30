@@ -180,3 +180,41 @@ def baseline_close_panel(*, provision: bool = True) -> pd.DataFrame:
             "populated cache"
         )
     return pd.DataFrame(cols).sort_index()
+
+
+def baseline_ohlcv_panels(
+    *, provision: bool = True, fields: tuple[str, ...] = ("open", "high", "low", "close", "volume")
+) -> dict[str, pd.DataFrame]:
+    """基线篮子的 OHLCV 面板 —— :func:`baseline_close_panel` 的多字段版本(qs-q3dn)。
+
+    只给 close 的那个入口覆盖不了九个研究脚本:它们要的是 open/high/low/volume 才能算
+    日内区间、微观结构、流动性过滤。没有这个入口,那九个脚本就只能各自再手抄一遍读盘循环
+    —— 而「手抄读盘循环」正是这张票要消灭的东西,补一个覆盖不到的入口等于把债务留在原地。
+
+    所有字段共用一张 (date x code) 网格,便于 ``high - low`` 这类逐元素运算直接对齐。
+    """
+    from quant.data.storage.csv_store import CsvBarStore
+
+    root = ensure_remote_baseline() if provision else resolve_baseline_root()
+    store = CsvBarStore(root=root)
+    cols: dict[str, dict[str, pd.Series]] = {f: {} for f in fields}
+    for entry in baseline_universe():
+        code = str(entry["code"])
+        df = store.read_bars(Symbol(market="us", kind="stock", code=code), "1d")
+        if df.empty:
+            continue
+        indexed = df.set_index("ts")
+        for f in fields:
+            if f in indexed.columns:
+                cols[f][code] = indexed[f]
+    if not any(cols[f] for f in fields):
+        raise RuntimeError(
+            f"bars baseline at {root} is empty — run quant.data.provision."
+            "ensure_remote_baseline() (needs EODHD_API_KEY) or point QUANT_DATA_CACHE at a "
+            "populated cache"
+        )
+    grid = pd.DataFrame(cols["close"]).sort_index().index if cols.get("close") else None
+    out = {f: pd.DataFrame(cols[f]).sort_index() for f in fields}
+    if grid is not None:
+        out = {f: df.reindex(index=grid) for f, df in out.items()}
+    return out

@@ -61,6 +61,7 @@ def factor_lab(
     volume: pd.DataFrame | None = None,
     fit: str = "ols",
     lookback: int = 252,
+    exposures: pd.DataFrame | None = None,
 ) -> dict[str, object]:
     """The F1/F3/F4/F5 story on one close panel, packaged for rendering.
 
@@ -73,7 +74,12 @@ def factor_lab(
     ``decay_gate``, and ``transient``.
     """
     returns = close.pct_change(fill_method=None)
-    exposures = style_exposures(close, volume=volume)
+    # qs-zadr: `exposures` 可注入,默认仍是 style-only 的那把尺子。加这个参数是为了让 CLI
+    # 能**不降级**地委托过来:它建的是 `market_exposures("us.stock", …)`,带真实市值与行业
+    # (#202 的能力),比 style-only 更全。评审说 CLI「重实现了同一个风险模型」——那不准确,
+    # 它重实现的是一个**更丰富**的模型,所以直接让它去调 style-only 的 factor_lab 反而是倒退。
+    if exposures is None:
+        exposures = style_exposures(close, volume=volume)
     fm = FactorModel.fit(returns, exposures, method=fit)
 
     book = momentum_ls_book(close, lookback=lookback)

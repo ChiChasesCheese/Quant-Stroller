@@ -17,8 +17,7 @@ from datetime import UTC, datetime
 import numpy as np
 import pandas as pd
 
-from quant.core.symbols import Symbol
-from quant.data.storage.csv_store import CsvBarStore
+from quant.data.provision import baseline_close_panel
 from quant.experiment.harness import ConstructFn, ExperimentResult, run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.construction import turnover_blend
@@ -45,16 +44,28 @@ END = datetime(2024, 12, 31, tzinfo=UTC)
 LEDGER = LedgerRoot.canonical()
 
 
+def _baseline_subset(codes: list[str]) -> pd.DataFrame:
+    """基线面板裁到本脚本自己的名单(qs-q3dn)。
+
+    旧代码逐个 ``store.read_bars`` 读退役的 ``market_data`` 根,2026-07-11 之后一律
+    FileNotFoundError。改读单一取数入口,但**保留本脚本原有的宇宙** —— 直接换成整个
+    90 名基线会静默改变这个实验测的是什么,而静默改变宇宙正是这一轮在消灭的错误类型。
+
+    缺名**大声失败**:悄悄少几只等于换了个宇宙还不告诉你。
+    """
+    panel = baseline_close_panel()
+    missing = [c for c in codes if c not in panel.columns]
+    if missing:
+        raise RuntimeError(f"baseline panel missing {missing} — universe would silently shrink")
+    return panel[codes]
+
+
 def load_close_panel(symbols: list[str]) -> pd.DataFrame:
     """(dates x tickers) close panel from the committed CSV baseline — no network."""
-    store = CsvBarStore(root="market_data")
-    series: dict[str, pd.Series] = {}
-    for code in symbols:
-        bars = store.read_bars(Symbol("us", "stock", code), "1d", start=START, end=END)
-        if bars.empty:
-            continue
-        series[code] = bars.set_index("ts")["close"]
-    panel = pd.DataFrame(series).sort_index()
+    # qs-q3dn: 旧代码逐个读退役的 market_data 根,2026-07-11 起一律 FileNotFoundError。
+    panel = _baseline_subset(list(symbols))
+    if START is not None or END is not None:
+        panel = panel.loc[(panel.index >= START) & (panel.index <= END)]
     return panel.dropna(how="any")
 
 

@@ -11,17 +11,16 @@ composed with the signal).
 
 from __future__ import annotations
 
-from pathlib import Path
-
 import pandas as pd
 
 from quant.core.symbols import Symbol
+from quant.data.provision import baseline_close_panel, resolve_baseline_root
 from quant.data.storage.csv_store import CsvBarStore
 from quant.experiment.harness import run_experiment
 from quant.experiment.ledger import LedgerRoot
 from quant.portfolio.construction import vol_target
 
-STORE = CsvBarStore(root="market_data")
+STORE = CsvBarStore(root=resolve_baseline_root())
 
 
 def _close(names: list[str]) -> pd.DataFrame:
@@ -47,7 +46,10 @@ def vt_construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.D
 
 
 def main() -> None:
-    names = sorted(p.name for p in Path("market_data/us/stock").iterdir() if p.is_dir())
+    # qs-q3dn: 手抄的读盘循环换成单一取数入口。旧目录 market_data/us/stock 于
+    # 2026-07-11 退役,列出来的 90 个名字与 config/baseline_universe.yaml 逐字一致,
+    # 所以这次替换是**等价**的,不是换了个宇宙。
+    names = list(baseline_close_panel().columns)
     c = _close(names)
     print(f"close panel: {c.shape}\n")
 

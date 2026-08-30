@@ -17,7 +17,6 @@ from typing import TYPE_CHECKING
 import click
 
 from quant.data.commands import load_us_stock_panels
-from quant.reports import _MOM_SKIP
 
 if TYPE_CHECKING:
     import pandas as pd
@@ -47,29 +46,20 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     ``--ensemble``, additionally blends momentum+reversal into one book (F2, causal
     min-variance) and prints the constrained optimizer's factor/dollar-neutral target weights.
     """
-    import numpy as np
+    from typing import cast
 
-    from quant.data.liquidity import dollar_volume
     from quant.data.reference import us_static_reference
-    from quant.experiment.capacity import annual_turnover, capacity_usd, decay_gate, sharpe_decay
-    from quant.model.ensemble import signal_returns
-    from quant.risk import (
-        FactorModel,
-        attribute_pnl,
-        factor_neutralize,
-        propose_transient_factor,
-    )
+    from quant.reports import factor_lab
     from quant.risk.market import market_exposures
 
     panels = load_us_stock_panels()
     close = panels["close"]
     volume = panels.get("volume")
-    returns = close.pct_change(fill_method=None)
-    skip = min(_MOM_SKIP, max(int(lookback) - 1, 1))
 
-    # Enriched F1 model: the market's configured style windows + market intercept, plus the
-    # real size + industry exposures from the committed US static shares/GICS reference (the
-    # capability shipped in #202 — the report now actually uses the fuller ruler).
+    # qs-zadr: CLI 是**薄渲染壳** —— 数字全部产在 quant.reports(reports/__init__.py 开篇的
+    # 契约)。此前这里内联重写了整条 F1/F3/F4/F5 线约 110 行,与 web 层用的 factor_lab 已经
+    # 分叉。唯一不能丢的是这把**更全的尺子**:真实市值 + 行业(#202),style-only 没有 ——
+    # 所以它作为 exposures 注入过去,而不是把 CLI 降级到 style-only。
     shares, sector_map = us_static_reference(close.columns)
     exposures = market_exposures(
         "us.stock",
@@ -78,53 +68,50 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
         shares_outstanding=shares if not shares.empty else None,
         sector_map=sector_map or None,
     )
-    fm = FactorModel.fit(returns, exposures, method=fit)
-    click.echo(
-        f"universe {close.shape[1]} names, {close.index[0].date()} -> {close.index[-1].date()}"
-    )
-    n_sectors = sum(1 for f in fm.factor_names if f.startswith("sector_"))
-    has_size = "size" in fm.factor_names
-    click.echo(
-        f"risk model ({fit}): {len(fm.factor_names)} factors "
-        f"(size={'yes' if has_size else 'no'}, industries={n_sectors})"
-    )
-    click.echo(f"  factors = {fm.factor_names}\n")
+    lab = factor_lab(close, volume=volume, fit=fit, lookback=int(lookback), exposures=exposures)
 
-    # 12-1 momentum, dollar-neutral top/bottom quintile L/S.
-    mom = close.shift(skip) / close.shift(int(lookback)) - 1.0
-    k = (mom.notna().sum(axis=1) * 0.2).round().clip(lower=1)
-    hi = mom.rank(axis=1, ascending=False).le(k, axis=0).astype(float)
-    lo = mom.rank(axis=1, ascending=True).le(k, axis=0).astype(float)
-    book = (hi - lo) / 2.0
-    book = book.div(book.abs().sum(axis=1).replace(0, np.nan), axis=0).fillna(0.0)
-    neutral = factor_neutralize(exposures)(book, {"close": close})
+    factor_names = cast("list[str]", lab["factor_names"])
+    span_start = cast("pd.Timestamp", lab["start"]).date()
+    span_end = cast("pd.Timestamp", lab["end"]).date()
+    click.echo(f"universe {lab['n_names']} names, {span_start} -> {span_end}")
+    n_sectors = sum(1 for f in factor_names if f.startswith("sector_"))
+    click.echo(
+        f"risk model ({fit}): {len(factor_names)} factors "
+        f"(size={'yes' if 'size' in factor_names else 'no'}, industries={n_sectors})"
+    )
+    click.echo(f"  factors = {factor_names}\n")
 
-    attr = attribute_pnl(neutral, returns, fm).summary()
+    attr = cast("dict[str, float]", lab["summary"])
     click.echo("PnL attribution (factor-neutral momentum book):")
     click.echo(
-        f"  factor {attr['factor']:+.3f} | specific {attr['specific']:+.3f} | total {attr['total']:+.3f}"
+        f"  factor {attr['factor']:+.3f} | specific {attr['specific']:+.3f} "
+        f"| total {attr['total']:+.3f}"
     )
     click.echo(f"  factor share = {attr['factor_share']:.1%} (lower = purer stock-picking)\n")
 
-    r = signal_returns({"b": neutral}, returns)["b"]
-    dk = sharpe_decay(r)
+    dep = cast("dict[str, object]", lab["deployability"])
+    dk = cast("dict[str, float]", dep["decay"])
     click.echo("deployability:")
-    click.echo(f"  annual one-way turnover = {annual_turnover(neutral):.1f}x")
-    if volume is not None:
-        adv = dollar_volume(close, volume).rolling(60).mean()
-        click.echo(f"  capacity @10% ADV       = ${capacity_usd(neutral, adv):,.0f}")
+    click.echo(f"  annual one-way turnover = {float(cast('float', dep['annual_turnover'])):.1f}x")
+    if "capacity_usd" in dep:
+        click.echo(f"  capacity @10% ADV       = ${float(cast('float', dep['capacity_usd'])):,.0f}")
     click.echo(
         f"  Sharpe decay {dk['first_half_sharpe']:+.2f} -> {dk['second_half_sharpe']:+.2f}"
-        f"  gate={decay_gate(r).severity.value}\n"
+        f"  gate={lab['decay_gate']}\n"
     )
 
-    tf = propose_transient_factor(returns, fm, name="regime")
+    # 下面的风险校准段仍需这两个中间量;从 lab 取,而不是再算一遍。
+    neutral = cast("pd.DataFrame", lab["neutral_book"])
+    returns = close.pct_change(fill_method=None)
+
+    tf = cast("dict[str, object] | None", lab["transient"])
     if tf is None:
         click.echo("transient factor: none admitted (no persistent residual driver OOS)")
     else:
         click.echo(
-            f"transient factor 'regime': OOS explained {tf.oos_explained:.1%} "
-            f"vs baseline {tf.baseline:.1%}"
+            f"transient factor 'regime': OOS explained "
+            f"{float(cast('float', tf['oos_explained'])):.1%} "
+            f"vs baseline {float(cast('float', tf['baseline'])):.1%}"
         )
 
     if ensemble:
