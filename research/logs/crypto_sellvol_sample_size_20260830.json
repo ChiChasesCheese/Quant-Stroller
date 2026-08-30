@@ -1,0 +1,210 @@
+{
+  "generated": "2026-08-30T10:03:48.541170+00:00",
+  "confidence": 0.95,
+  "periods_per_year": 365.0,
+  "verdict_span_days": 60,
+  "results": [
+    {
+      "currency": "BTC",
+      "days": 39,
+      "first": "2026-07-23",
+      "last": "2026-08-30",
+      "n_returns": 39,
+      "daily_sd": 0.012467091774943862,
+      "sigma_ann": 0.23818345392486565,
+      "sd_rel_se": 0.11470786693528087,
+      "skew": -5.327750382557888,
+      "kurtosis": 32.97699536768795,
+      "gate_years": [
+        {
+          "sharpe": 0.46,
+          "years_at_1_trials": 24.367123287671234,
+          "years_at_12_trials": 55.134246575342466,
+          "years_at_45_trials": 75.1041095890411
+        },
+        {
+          "sharpe": 0.67,
+          "years_at_1_trials": 11.983561643835616,
+          "years_at_12_trials": 26.736986301369864,
+          "years_at_45_trials": 36.271232876712325
+        },
+        {
+          "sharpe": 0.76,
+          "years_at_1_trials": 9.482191780821918,
+          "years_at_12_trials": 21.03013698630137,
+          "years_at_45_trials": 28.482191780821918
+        },
+        {
+          "sharpe": 1.0,
+          "years_at_1_trials": 5.742465753424658,
+          "years_at_12_trials": 12.53972602739726,
+          "years_at_45_trials": 16.90684931506849
+        },
+        {
+          "sharpe": 1.5,
+          "years_at_1_trials": 2.808219178082192,
+          "years_at_12_trials": 5.947945205479452,
+          "years_at_45_trials": 7.947945205479452
+        },
+        {
+          "sharpe": 2.0,
+          "years_at_1_trials": 1.7315068493150685,
+          "years_at_12_trials": 3.5643835616438357,
+          "years_at_45_trials": 4.723287671232876
+        }
+      ],
+      "years_needed": [
+        {
+          "sharpe": 0.46,
+          "years": 14.488308706925203,
+          "years_iid": 12.79256813375286
+        },
+        {
+          "sharpe": 0.67,
+          "years": 7.215148748433883,
+          "years_iid": 6.033497529566013
+        },
+        {
+          "sharpe": 0.76,
+          "years": 5.738855791646634,
+          "years_iid": 4.690558578218646
+        },
+        {
+          "sharpe": 1.0,
+          "years": 3.5220274610745927,
+          "years_iid": 2.7119894040325283
+        },
+        {
+          "sharpe": 1.5,
+          "years": 1.7674519881697792,
+          "years_iid": 1.2089097073128554
+        },
+        {
+          "sharpe": 2.0,
+          "years": 1.1156262062253228,
+          "years_iid": 0.6828318134609698
+        }
+      ],
+      "diagnostics": {
+        "n_days": 39.0,
+        "exploratory": 1.0,
+        "n_rolls": 6.0,
+        "n_gate_blocked_days": 0.0,
+        "ruined": 0.0,
+        "n_daily_clipped": 0.0,
+        "final_equity_mult": 0.9204160918875112,
+        "mean_margin_util": 0.18969017084734688,
+        "worst_day": -0.07330435233824137,
+        "best_day": 0.002795932869431439,
+        "mean_vrp": -0.05653332036522546,
+        "vrp_positive_frac": 0.3333333333333333,
+        "capacity_cny_p05": NaN,
+        "capacity_cny_median": NaN
+      }
+    },
+    {
+      "currency": "ETH",
+      "days": 39,
+      "first": "2026-07-23",
+      "last": "2026-08-30",
+      "n_returns": 39,
+      "daily_sd": 0.013651341678670697,
+      "sigma_ann": 0.26080851656752174,
+      "sd_rel_se": 0.11470786693528087,
+      "skew": -5.815945117251243,
+      "kurtosis": 38.275827221500506,
+      "gate_years": [
+        {
+          "sharpe": 0.46,
+          "years_at_1_trials": 24.575342465753426,
+          "years_at_12_trials": 55.446575342465756,
+          "years_at_45_trials": 75.46849315068494
+        },
+        {
+          "sharpe": 0.67,
+          "years_at_1_trials": 12.128767123287671,
+          "years_at_12_trials": 26.953424657534246,
+          "years_at_45_trials": 36.52328767123288
+        },
+        {
+          "sharpe": 0.76,
+          "years_at_1_trials": 9.613698630136986,
+          "years_at_12_trials": 21.221917808219178,
+          "years_at_45_trials": 28.706849315068492
+        },
+        {
+          "sharpe": 1.0,
+          "years_at_1_trials": 5.843835616438356,
+          "years_at_12_trials": 12.687671232876712,
+          "years_at_45_trials": 17.07945205479452
+        },
+        {
+          "sharpe": 1.5,
+          "years_at_1_trials": 2.8794520547945206,
+          "years_at_12_trials": 6.049315068493151,
+          "years_at_45_trials": 8.065753424657535
+        },
+        {
+          "sharpe": 2.0,
+          "years_at_1_trials": 1.7863013698630137,
+          "years_at_12_trials": 3.643835616438356,
+          "years_at_45_trials": 4.813698630136987
+        }
+      ],
+      "years_needed": [
+        {
+          "sharpe": 0.46,
+          "years": 14.648422623084718,
+          "years_iid": 12.79256813375286
+        },
+        {
+          "sharpe": 0.67,
+          "years": 7.328155405823355,
+          "years_iid": 6.033497529566013
+        },
+        {
+          "sharpe": 0.76,
+          "years": 5.83964289694914,
+          "years_iid": 4.690558578218646
+        },
+        {
+          "sharpe": 1.0,
+          "years": 3.6009822999817205,
+          "years_iid": 2.7119894040325283
+        },
+        {
+          "sharpe": 1.5,
+          "years": 1.8233616569928945,
+          "years_iid": 1.2089097073128554
+        },
+        {
+          "sharpe": 2.0,
+          "years": 1.1600132900064326,
+          "years_iid": 0.6828318134609698
+        }
+      ],
+      "diagnostics": {
+        "n_days": 39.0,
+        "exploratory": 1.0,
+        "n_rolls": 6.0,
+        "n_gate_blocked_days": 0.0,
+        "ruined": 0.0,
+        "n_daily_clipped": 0.0,
+        "final_equity_mult": 0.9440306479983626,
+        "mean_margin_util": 0.19977420523816658,
+        "worst_day": -0.08254765139178064,
+        "best_day": 0.004793332572883829,
+        "mean_vrp": -0.10973073459589484,
+        "vrp_positive_frac": 0.1794871794871795,
+        "capacity_cny_p05": NaN,
+        "capacity_cny_median": NaN
+      }
+    }
+  ],
+  "breadth": {
+    "rho": 0.9568319517090014,
+    "n_books": 2,
+    "n_effective": 1.0220601714180402,
+    "overlap_days": 39
+  }
+}

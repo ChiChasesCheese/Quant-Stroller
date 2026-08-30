@@ -1,0 +1,83 @@
+
+=== BTC: 68672 observations over 39 days (2026-07-23 -> 2026-08-30) ===
+  exploratory book: n=39 daily returns, rolls=6, ruined=False
+  daily sd=1.2467% -> annualized sigma=23.8% (+-11% rel. SE at n=39)
+  shape: skew=-5.33  kurtosis=32.98 (normal=3.00)  <- short gamma, as expected
+
+  minimum track record (Bailey & Lopez de Prado), in YEARS of chain, for a single
+  pre-registered hypothesis at 95% confidence — measured shape vs the
+  iid-normal textbook figure the shape correction replaces:
+    true Sharpe    years (measured shape)    years (iid-normal)
+           0.46                     14.5                  12.8
+           0.67                      7.2                   6.0
+           0.76                      5.7                   4.7
+           1.00                      3.5                   2.7
+           1.50                      1.8                   1.2
+           2.00                      1.1                   0.7
+
+  and against the gate this project actually runs (deflated Sharpe, charged at
+  n_trials) — years of chain needed to CLEAR it:
+    true Sharpe   n_trials=1      n_trials=12     n_trials=45  
+           0.46       24.4          55.1          75.1   
+           0.67       12.0          26.7          36.3   
+           0.76        9.5          21.0          28.5   
+           1.00        5.7          12.5          16.9   
+           1.50        2.8           5.9           7.9   
+           2.00        1.7           3.6           4.7   
+
+  for scale: the forward archive holds 0.11 years and the
+  60-day simulator floor is 0.16 years.
+
+=== ETH: 58056 observations over 39 days (2026-07-23 -> 2026-08-30) ===
+  exploratory book: n=39 daily returns, rolls=6, ruined=False
+  daily sd=1.3651% -> annualized sigma=26.1% (+-11% rel. SE at n=39)
+  shape: skew=-5.82  kurtosis=38.28 (normal=3.00)  <- short gamma, as expected
+
+  minimum track record (Bailey & Lopez de Prado), in YEARS of chain, for a single
+  pre-registered hypothesis at 95% confidence — measured shape vs the
+  iid-normal textbook figure the shape correction replaces:
+    true Sharpe    years (measured shape)    years (iid-normal)
+           0.46                     14.6                  12.8
+           0.67                      7.3                   6.0
+           0.76                      5.8                   4.7
+           1.00                      3.6                   2.7
+           1.50                      1.8                   1.2
+           2.00                      1.2                   0.7
+
+  and against the gate this project actually runs (deflated Sharpe, charged at
+  n_trials) — years of chain needed to CLEAR it:
+    true Sharpe   n_trials=1      n_trials=12     n_trials=45  
+           0.46       24.6          55.4          75.5   
+           0.67       12.1          27.0          36.5   
+           0.76        9.6          21.2          28.7   
+           1.00        5.8          12.7          17.1   
+           1.50        2.9           6.0           8.1   
+           2.00        1.8           3.6           4.8   
+
+  for scale: the forward archive holds 0.11 years and the
+  60-day simulator floor is 0.16 years.
+
+=== does breadth buy the horizon back? ===
+  overlapping days: 39   books: BTC, ETH
+  mean pairwise correlation of the daily book returns: rho=+0.96
+  effective independent books: 1.02 out of 2  -> horizon shrinks 1.02x, not 2x
+  These are one bet wearing two tickers: the same short-gamma exposure to the same
+  crypto vol surface. Adding coins does not manufacture calendar time.
+
+=== what this settles ===
+  The 60-day floor was never a statistical threshold — it is the point at which the
+  simulator consents to emit a number, and the tables above say what that number would
+  be worth. Waiting for it is not 'nearly there': it reaches a low single-digit percent
+  of the record the gate asks for.
+
+  This is not a claim that the premium is absent. It is a claim about what could be
+  PROVEN with the history that exists — Deribit's liquid options era is roughly seven
+  years old, and the requirement has to fit inside it. Three ways out, all of which are
+  decisions rather than more accumulation:
+    1. a bigger effect — the horizon falls fast in Sharpe (see the grid);
+    2. genuine pre-registration — one hypothesis, search charged honestly, which is the
+       n_trials=1 column and the only column that fits in a seven-year asset class;
+    3. an openly lower evidentiary bar for this pod than the one US equities clear,
+       stated as such rather than reached by letting the trial count go unrecorded.
+
+Wrote research/logs/crypto_sellvol_sample_size_20260830.json
