@@ -172,6 +172,8 @@ research/logs/*
 !research/logs/bond_recon_v3_20260809T124418Z.txt
 !research/logs/bond_term_carry_prep_20260809T162754Z.json
 !research/logs/bond_term_carry_prep_20260809T162754Z.txt
+!research/logs/crypto_sellvol_sample_size_20260830.json
+!research/logs/crypto_sellvol_sample_size_20260830.txt
 !research/logs/qs_e1nu7_fornax_equivalence.json
 !research/logs/charge_sweep_analytic.json
 !research/logs/synthesis_arm_us.json

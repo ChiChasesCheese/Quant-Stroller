@@ -154,7 +154,7 @@
 | `quant.data.openbb.to_macro` | 33 | tool | Map OpenBB economy/FRED frames to ``MACRO_COLS``. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.options` | 53 | tool | CN exchange-traded options — implied-vol / VRP / put-call-skew provider and overlay. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.options.black_scholes` | 206 | wired | Black-Scholes price + greeks + implied-vol inversion — the pricing core for a | src:3 · tests:4 · research:2 · scripts:0 | — |
-| `quant.data.options.deribit_chain` | 247 | wired | Deribit option-chain snapshots — the raw zone for a crypto options book (qs-cob1). | src:1 · tests:4 · research:1 · scripts:1 | runtime caller: papertrack |
+| `quant.data.options.deribit_chain` | 247 | wired | Deribit option-chain snapshots — the raw zone for a crypto options book (qs-cob1). | src:1 · tests:4 · research:2 · scripts:1 | runtime caller: papertrack |
 | `quant.data.options.instrument` | 120 | wired | Crypto option instrument — lossless Deribit-name ↔ structured contract mapping. | src:1 · tests:3 · research:0 · scripts:0 | — |
 | `quant.data.options.provider` | 262 | tool | OptionVolProvider — raw CN option archive -> ATM implied-vol / put-call-skew panels. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.options.reconcile` | 424 | tool | Reconcile OUR option pricing/greeks against Deribit's own published values (qs-cob2). | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -233,11 +233,11 @@
 | `quant.alpha.base` | 20 | tool | Factor ABC. A Factor maps a bars DataFrame into a numeric Series. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.alpha.breadth` | 85 | tool | The Fundamental Law of Active Management (Grinold-Kahn) and its estimators. | src:0 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.catalog` | 664 | wired | Unified factor catalog — every factor source normalized into one tagged schema. | src:1 · tests:4 · research:1 · scripts:0 | — |
-| `quant.alpha.cn_option_variance` | 865 | tool | CN ETF-option **variance harvesting** — the sell-side book pod A said it could not build. | src:0 · tests:2 · research:2 · scripts:0 | — |
+| `quant.alpha.cn_option_variance` | 886 | tool | CN ETF-option **variance harvesting** — the sell-side book pod A said it could not build. | src:0 · tests:2 · research:3 · scripts:0 | — |
 | `quant.alpha.combo` | 149 | wired | Portfolio-combo primitives: blend several sleeve weight books into one book. | src:1 · tests:4 · research:2 · scripts:0 | — |
 | `quant.alpha.cross_section` | 109 | wired | Market-agnostic cross-sectional factors. | src:2 · tests:6 · research:18 · scripts:0 | — |
 | `quant.alpha.decay` | 94 | tool | Alpha decay estimation — how fast a signal loses its predictive edge. | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.alpha.deribit_variance` | 186 | tool | Deribit crypto options -> the existing variance-harvest simulator (qs-cob4). | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.alpha.deribit_variance` | 186 | tool | Deribit crypto options -> the existing variance-harvest simulator (qs-cob4). | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.alpha.features` | 106 | wired | Composable, strictly-causal cross-sectional feature transforms. | src:1 · tests:2 · research:8 · scripts:0 | — |
 | `quant.alpha.field_catalog` | 151 | tool | One owner for every cross-modal panel field name and its LLM semantic card (qs-06b). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.alpha.forecast` | 39 | tool | Turn a raw signal into an expected-return forecast — Grinold's refinement rule. | src:0 · tests:2 · research:1 · scripts:0 | — |
@@ -352,7 +352,7 @@
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
 | `quant.experiment.search` | 355 | tool | Parameter sweep with the multiple-testing haircut baked in. | src:0 · tests:3 · research:6 · scripts:0 | — |
 | `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:15 · scripts:0 | — |
-| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:28 · scripts:0 | — |
+| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:29 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.vault_gate` | 150 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:2 · research:15 · scripts:1 | — |

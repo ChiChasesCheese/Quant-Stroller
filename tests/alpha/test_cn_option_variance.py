@@ -26,6 +26,7 @@ from scipy.optimize import brentq
 from quant.alpha.cn_option_variance import (
     COST_TIERS,
     INDEX_OPTION_MARGIN,
+    VERDICT_SPAN_DAYS,
     HarvestConfig,
     LegSpec,
     atm_implied_vol,
@@ -419,3 +420,55 @@ def test_empty_chain_degrades_instead_of_crashing() -> None:
     )
     assert res.returns.empty
     assert res.diagnostics["error"] == "empty chain"
+
+
+def test_short_span_refuses_by_default_and_reports_how_short() -> None:
+    """The default floor is a refusal, and it says what it saw — 39 days is not a verdict."""
+    daily, info, spot = _synthetic_chain()
+    chain = chain_with_iv(daily, info, spot, r=R)
+    cut = sorted(chain["date"].unique())[38]
+    res = simulate_variance_harvest(
+        chain[chain["date"] <= cut],
+        spot.loc[:cut],
+        _strangle_config(),
+        tier=COST_TIERS["central"],
+    )
+    assert res.returns.empty
+    assert res.diagnostics["error"] == "short span"
+    assert int(res.diagnostics["span_days"]) == 39  # type: ignore[arg-type]
+    assert int(res.diagnostics["min_span_days"]) == VERDICT_SPAN_DAYS  # type: ignore[arg-type]
+
+
+def test_lowering_the_floor_yields_a_book_that_stamps_itself_exploratory() -> None:
+    """A short sample may give diagnostics, but it must never pass itself off as a verdict."""
+    daily, info, spot = _synthetic_chain()
+    chain = chain_with_iv(daily, info, spot, r=R)
+    cut = sorted(chain["date"].unique())[38]
+    res = simulate_variance_harvest(
+        chain[chain["date"] <= cut],
+        spot.loc[:cut],
+        _strangle_config(),
+        tier=COST_TIERS["central"],
+        min_span_days=20,
+    )
+    assert not res.returns.empty
+    assert res.diagnostics["exploratory"] is True
+
+
+def test_a_full_span_book_is_not_flagged_exploratory() -> None:
+    daily, info, spot = _synthetic_chain()
+    chain = chain_with_iv(daily, info, spot, r=R)
+    res = simulate_variance_harvest(chain, spot, _strangle_config(), tier=COST_TIERS["central"])
+    assert res.diagnostics["exploratory"] is False
+
+
+def test_lowering_the_floor_does_not_change_the_book_it_would_have_produced() -> None:
+    """The floor gates whether you get a book, never what the book is."""
+    daily, info, spot = _synthetic_chain()
+    chain = chain_with_iv(daily, info, spot, r=R)
+    cfg = _strangle_config()
+    default = simulate_variance_harvest(chain, spot, cfg, tier=COST_TIERS["central"])
+    lowered = simulate_variance_harvest(
+        chain, spot, cfg, tier=COST_TIERS["central"], min_span_days=5
+    )
+    pd.testing.assert_series_equal(default.returns, lowered.returns)

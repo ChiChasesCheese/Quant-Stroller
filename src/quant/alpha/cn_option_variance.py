@@ -601,6 +601,15 @@ class _Leg:
     moneyness: float
 
 
+#: Dated observations the book needs before its return stream may be read as a *verdict*.
+#: Below this the estimator is not merely noisy, it is uninformative — see
+#: ``research/crypto_sellvol_sample_size.py`` for the standard-error arithmetic. Callers may
+#: lower the floor via ``min_span_days`` to obtain *diagnostic* quantities (dispersion, tail
+#: shape, roll mechanics), and every such run is stamped ``diagnostics["exploratory"] = True``
+#: so a short-sample number can never be quoted as a decision.
+VERDICT_SPAN_DAYS = 60
+
+
 @dataclass(frozen=True)
 class HarvestResult:
     """A simulated book: daily returns on posted capital + the diagnostics that judge it."""
@@ -641,6 +650,7 @@ def simulate_variance_harvest(
     *,
     tier: OptionCostTier,
     periods_per_year: int = 243,
+    min_span_days: int = VERDICT_SPAN_DAYS,
 ) -> HarvestResult:
     """Run the daily variance-harvest book and return its return stream + tail diagnostics.
 
@@ -658,6 +668,12 @@ def simulate_variance_harvest(
 
     Ruin is *reported*, not hidden: if equity falls below ``ruin_floor`` x initial capital the
     book stops trading and ``diagnostics["ruined"]`` is True.
+
+    ``min_span_days`` is the refusal floor: below it no book is produced at all
+    (``diagnostics["error"] == "short span"``). It defaults to :data:`VERDICT_SPAN_DAYS` and may
+    be lowered only to extract *diagnostics* from a short sample — dispersion, tail shape, roll
+    mechanics — never a verdict. Any run below :data:`VERDICT_SPAN_DAYS` carries
+    ``diagnostics["exploratory"] = True`` so the distinction survives into whatever reads it.
     """
     if chain.empty:
         return HarvestResult(
@@ -668,10 +684,14 @@ def simulate_variance_harvest(
     sp.index = pd.to_datetime(sp.index, utc=True)
     sp = sp.sort_index().dropna()
     dates = pd.DatetimeIndex(sorted(set(chain["date"].unique()) & set(sp.index)))
-    if len(dates) < 60:
+    if len(dates) < min_span_days:
         return HarvestResult(
-            pd.Series(dtype=float), pd.Series(dtype=float), pd.DataFrame(), {"error": "short span"}
+            pd.Series(dtype=float),
+            pd.Series(dtype=float),
+            pd.DataFrame(),
+            {"error": "short span", "span_days": len(dates), "min_span_days": min_span_days},
         )
+    exploratory = len(dates) < VERDICT_SPAN_DAYS
 
     by_date: dict[pd.Timestamp, pd.DataFrame] = {
         pd.Timestamp(d): g for d, g in chain.groupby("date", sort=True)
@@ -849,6 +869,7 @@ def simulate_variance_harvest(
 
     diag: dict[str, object] = {
         "n_days": len(ret),
+        "exploratory": exploratory,
         "n_rolls": n_rolls,
         "n_gate_blocked_days": n_gate_blocked,
         "ruined": bool(ruined),
