@@ -1,0 +1,11 @@
+{
+  "idea_id": "7bd48863450e",
+  "decision": "reject",
+  "rationale": "与 708005cfdd24 同一 52 家公司冻结 embedding 数据集,同样缺 OOS 收益证据(只报 fit 优度 penalty ratio,非回测),无增量论据。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "708005cfdd24",
+  "decision": "reject",
+  "rationale": "仅 52 家公司样本内(in-sample)方差分位数验证,无 OOS/backtest 收益证据;组合构造层协方差/风险模型方向已有 3 张开放票排队(qs-i14g RMT去噪/qs-sx7m CD-DFM/qs-4tvv MFCCA),证据强度不足以再开第 4 个候选。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}

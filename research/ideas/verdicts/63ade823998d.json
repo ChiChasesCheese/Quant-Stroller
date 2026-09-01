@@ -1,0 +1,11 @@
+{
+  "idea_id": "63ade823998d",
+  "decision": "reject",
+  "rationale": "发现的是其他 LLM 交易 agent 的负向择时行为模式;本仓无可观测该行为的数据轴(无 order-flow/agent 可识别数据源),不可测。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}

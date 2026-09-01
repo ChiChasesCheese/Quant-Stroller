@@ -1,0 +1,11 @@
+{
+  "idea_id": "de625bbf0386",
+  "decision": "reject",
+  "rationale": "纯理论收敛率证明(Obizhaeva-Wang 执行模型),无实证/数据检验;复现需自建连续随机控制求解器,工程量与小资金 propshop 定位不成比例,不可测。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}

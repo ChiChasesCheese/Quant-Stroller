@@ -1,0 +1,11 @@
+{
+  "idea_id": "403a850f1c18",
+  "decision": "reject",
+  "rationale": "DeFi AMM LP 市场设计/LVR 理论,与本仓资产范围(us.stock/crypto spot+perp via ccxt)及现有数据轴无关,无可测机制落地路径。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}

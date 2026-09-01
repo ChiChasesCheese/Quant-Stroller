@@ -1,0 +1,11 @@
+{
+  "idea_id": "541e78a062f1",
+  "decision": "hold",
+  "rationale": "元方法论发现:刻意前视 oracle(Sharpe 35)可完全绕过 DSR+PBO 双检验,单靠统计去偏不足以拦截结构性前视。建议人工评估本仓 PIT/causal 护栏 + DSR 组合是否需要补一层'注册制、结构上排除前视'的工具层审计——这是政策级判断,非常规 accept/reject。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}

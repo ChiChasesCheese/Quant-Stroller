@@ -1,0 +1,11 @@
+{
+  "idea_id": "53e43cb87416",
+  "decision": "reject",
+  "rationale": "连续时间最优控制/神经 adjoint 方法论文,非可测 alpha 信号;落地需自建专用 continuous-control 求解器,工程量与 propshop 小资金定位不成比例。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-01",
+  "ticket_id": ""
+}
