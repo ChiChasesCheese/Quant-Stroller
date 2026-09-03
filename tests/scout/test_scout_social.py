@@ -113,6 +113,23 @@ def test_fetch_xhs_note_follows_short_link_with_mobile_ua() -> None:
     assert seen[-1].url.host == "www.xiaohongshu.com"
 
 
+@pytest.mark.parametrize("host", ["xhslink.com", "xhslink.cn"])
+def test_fetch_post_accepts_both_xhslink_tlds(host: str) -> None:
+    """iOS 分享发 xhslink.cn,安卓/旧版发 .com — dispatch 必须都收 (否则 ValueError)。"""
+
+    def handler(request: httpx.Request) -> httpx.Response:
+        if request.url.host == host:
+            return httpx.Response(
+                302, headers={"location": "https://www.xiaohongshu.com/discovery/item/abc"}
+            )
+        return httpx.Response(200, text=_XHS_HTML)
+
+    client = httpx.Client(transport=httpx.MockTransport(handler))
+    post = fetch_post(f"https://{host}/o/7aQ3F8KZ1Dt", client=client)
+    assert post.platform == "xhs"
+    assert post.post_id == "6a3cec7f0000000006036a79"
+
+
 def test_parse_fx_payload_maps_fields() -> None:
     post = parse_fx_payload(_FX_PAYLOAD)
     assert post.platform == "x"

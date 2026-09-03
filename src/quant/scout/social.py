@@ -3,7 +3,7 @@
 可行性(2026-07-13 实测,详见 PR 说明):
 
 * **小红书**:桌面端浏览器直开笔记会撞登录墙,但带**移动端 UA** 直拉分享链接
-  (``xhslink.com`` 短链或 ``xiaohongshu.com/discovery/item/...``)时,服务端把完整
+  (``xhslink.com`` / ``xhslink.cn`` 短链或 ``xiaohongshu.com/discovery/item/...``)时,服务端把完整
   笔记 SSR 进 ``window.__INITIAL_STATE__`` —— 标题/正文/全部图片 URL/评论都在,
   无需登录、无需签名。分享短链里的 ``xsec_token`` 是访问凭证,**必须原样保留**。
 * **X**:官方页面需要登录+JS,但 fxtwitter 的公开 JSON API
@@ -38,7 +38,16 @@ _XHS_MOBILE_UA = (
     "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 )
 _FX_API = "https://api.fxtwitter.com/status"
-_XHS_HOSTS = ("xhslink.com", "xiaohongshu.com", "www.xiaohongshu.com")
+# iOS 分享按钮现在发 xhslink.cn 短链(旧版 / 安卓仍是 .com)——两个 TLD 都得认,
+# 否则用户直接从 App 复制的链接会撞 "unsupported social post host"。
+_XHS_HOSTS = (
+    "xhslink.com",
+    "xhslink.cn",
+    "www.xhslink.com",
+    "www.xhslink.cn",
+    "xiaohongshu.com",
+    "www.xiaohongshu.com",
+)
 _X_HOSTS = ("x.com", "twitter.com", "www.x.com", "www.twitter.com", "mobile.twitter.com")
 
 _STATE_RE = re.compile(r"window\.__INITIAL_STATE__\s*=\s*(.*?)</script>", re.S)
@@ -117,7 +126,8 @@ def fetch_xhs_note(url: str, *, client: httpx.Client | None = None) -> SocialPos
         except httpx.HTTPError as exc:
             raise ScoutNetworkError(
                 f"could not reach xiaohongshu: {exc}. If running in a restricted "
-                "sandbox, add 'xhslink.com' and 'www.xiaohongshu.com' to the allowlist."
+                "sandbox, add 'xhslink.com', 'xhslink.cn' and 'www.xiaohongshu.com' "
+                "to the allowlist."
             ) from exc
         if resp.status_code >= 400:
             raise ScoutNetworkError(f"xiaohongshu returned HTTP {resp.status_code}")
