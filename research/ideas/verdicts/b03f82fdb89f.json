@@ -1,0 +1,11 @@
+{
+  "idea_id": "b03f82fdb89f",
+  "decision": "accept",
+  "rationale": "arXiv 2608.29025 用 2020-2024 Deribit BTC 期权真实数据(11,546 test episodes)严谨对比经典对冲 vs 深度对冲:Whalley-Wilmott no-trade band 相比逐时再平衡显著降本($1.79/episode, 95% CI [-2.21,-1.39], p<0.0001, 再平衡频率降约8倍),三种深度对冲模型(LSTM/前馈+CVaR loss)均未能跑赢经典基准。本仓 strategy/sell_vol.py 现有 short-straddle + perp delta-hedge 逻辑是连续满额再对冲(hedge_qty 直接归零),数据面已具备(data/options/deribit_chain.py、broker/paper_options.py、alpha/deribit_variance.py 已有 Deribit 期权链基础设施,无需新开数据源)。可测机制清晰:给 hedge 加 no-trade band 阈值,在既有 book_e2e/VectorEngine 回测里对比 tx cost 与净收益,双闸验证。非新增 alpha,是对现有 book 的 overlay/执行成本改进,契合 propshop 成本约束条款(cost_profile 不因小资金放宽)。bd 搜索 'hedging'/'options'/'straddle' 均无重复票,未饱和。",
+  "priority": 1,
+  "module": "risk",
+  "title": "Whalley-Wilmott no-trade band 替代连续 delta 对冲:sell_vol Deribit BTC 期权 overlay 交易成本回测",
+  "reviewer": "scout-triage:daily",
+  "reviewed_at": "2026-09-03",
+  "ticket_id": "qs-j3e4"
+}
