@@ -511,7 +511,7 @@
 | `quant.scout.insights` | 383 | wired | Scout 洞见层 — 把「edge 在哪找」的方法论编码成分档,按日生成、归档、可检查。 | src:1 · tests:4 · research:0 · scripts:0 | — |
 | `quant.scout.models` | 128 | tool | Typed records returned by the scout sources. | src:0 · tests:8 · research:0 · scripts:0 | — |
 | `quant.scout.rubric` | 207 | tool | Deterministic scout triage rubric — testable judgment core (ADR-0005 / G2.3). | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.scout.social` | 232 | tool | 社媒帖子 scout:小红书笔记 + X(Twitter)推文的免登录抓取。 | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.scout.social` | 242 | tool | 社媒帖子 scout:小红书笔记 + X(Twitter)推文的免登录抓取。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.scout.sources` | 301 | tool | Real-time idea-sourcing fetchers for the strategy scout. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.scout.triage` | 430 | wired | Scout 想法漏斗:raw idea 事件日志 → AI-agent 复审 → 带优先级 ticket / reject 归档。 | src:1 · tests:4 · research:0 · scripts:0 | — |
 | `quant.scout.video` | 285 | tool | YouTube video-content scout: channel listings, search, and transcripts. | src:0 · tests:2 · research:0 · scripts:0 | — |
