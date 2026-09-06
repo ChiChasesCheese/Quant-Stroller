@@ -1,0 +1,25 @@
+{
+  "idea_id": "8915fbc8b6e2",
+  "source": "arxiv",
+  "title": "Bayesian Confidence Recalibration and Research-Equilibrium Criticality: Temporal Support in Robust Portfolios",
+  "url": "http://arxiv.org/abs/2609.03741v1",
+  "summary": "Robust portfolio rules that reconstruct confidence sets after learning need not preserve the evaluator obtained by prior-by-prior Bayesian transport. In the Gaussian model, this discrepancy is summarized by natural-coordinate displacement: inherited transport preserves it whereas fresh reconstruction can replace it. We price evaluator replacement and trace the resulting optimized curvature through endogenous research. Optimized robust value represents protocol regret as a functional Bregman divergence, while a within-vintage rectangular Gaussian benchmark with constant absolute risk aversion (CARA) yields a stopped recalibration tax. In a versioned model-release economy, validated history propagates through a strictly causal network and a same-cycle share of current optimized marginal value feeds back into research supply. The capacity-constrained equilibrium reduces to a scalar equation with protocol-indexed gain \\(\\mathfrak g_I^P=λβ_{R,I}(W_R^P)''\\). Purely causal validation cannot create a same-cycle unit mode; provenance changes criticality through optimized curvature. For a scalar primitive supplier-score shock \\(z\\) in direction \\(h_I\\) and financial outcome \\(\\mathcal O\\), sensitivity factors as \\(ω_{\\mathcal O,h,I}/(1-\\mathfrak g_I^P)\\). Conditional on a smooth equilibrium state and active cell, completion-time information sharply bounds this multiplier when all compatible timing laws are subcritical; no finite uniform bound exists when the timing set reaches the pole.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-06",
+  "raw": {
+    "arxiv_id": "2609.03741v1",
+    "title": "Bayesian Confidence Recalibration and Research-Equilibrium Criticality: Temporal Support in Robust Portfolios",
+    "summary": "Robust portfolio rules that reconstruct confidence sets after learning need not preserve the evaluator obtained by prior-by-prior Bayesian transport. In the Gaussian model, this discrepancy is summarized by natural-coordinate displacement: inherited transport preserves it whereas fresh reconstruction can replace it. We price evaluator replacement and trace the resulting optimized curvature through endogenous research. Optimized robust value represents protocol regret as a functional Bregman divergence, while a within-vintage rectangular Gaussian benchmark with constant absolute risk aversion (CARA) yields a stopped recalibration tax. In a versioned model-release economy, validated history propagates through a strictly causal network and a same-cycle share of current optimized marginal value feeds back into research supply. The capacity-constrained equilibrium reduces to a scalar equation with protocol-indexed gain \\(\\mathfrak g_I^P=λβ_{R,I}(W_R^P)''\\). Purely causal validation cannot create a same-cycle unit mode; provenance changes criticality through optimized curvature. For a scalar primitive supplier-score shock \\(z\\) in direction \\(h_I\\) and financial outcome \\(\\mathcal O\\), sensitivity factors as \\(ω_{\\mathcal O,h,I}/(1-\\mathfrak g_I^P)\\). Conditional on a smooth equilibrium state and active cell, completion-time information sharply bounds this multiplier when all compatible timing laws are subcritical; no finite uniform bound exists when the timing set reaches the pole.",
+    "authors": [
+      "Han Yanç"
+    ],
+    "categories": [
+      "q-fin.MF",
+      "math.OC",
+      "q-fin.PM"
+    ],
+    "published": "2026-09-03T12:11:25Z",
+    "updated": "2026-09-03T12:11:25Z",
+    "url": "http://arxiv.org/abs/2609.03741v1"
+  }
+}

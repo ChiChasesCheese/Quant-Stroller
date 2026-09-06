@@ -1,0 +1,24 @@
+{
+  "idea_id": "c8711f3c1a1e",
+  "source": "arxiv",
+  "title": "Harvesting the Variance Risk Premium in Nuclear and Energy Equities: A Short-Put Portfolio Derisking Strategy",
+  "url": "http://arxiv.org/abs/2609.01183v1",
+  "summary": "We study whether nuclear and energy-adjacent equity options exhibit a harvestable variance risk premium. Using CRSP and OptionMetrics data for 2000-2024, we construct a systematic cash-secured short-put strategy on a curated universe of nuclear-related firms. The strategy compares at-the-money put implied volatility with GARCH-based realized volatility forecasts, then evaluates unconditional and IV/RV-filtered put-writing portfolios. The results show positive average option premia, high win rates, and substantially lower volatility than an equal-weight stock benchmark, though performance is measured before transaction costs and with a fixed universe.",
+  "bucket": "execution",
+  "harvested_at": "2026-09-06",
+  "raw": {
+    "arxiv_id": "2609.01183v1",
+    "title": "Harvesting the Variance Risk Premium in Nuclear and Energy Equities: A Short-Put Portfolio Derisking Strategy",
+    "summary": "We study whether nuclear and energy-adjacent equity options exhibit a harvestable variance risk premium. Using CRSP and OptionMetrics data for 2000-2024, we construct a systematic cash-secured short-put strategy on a curated universe of nuclear-related firms. The strategy compares at-the-money put implied volatility with GARCH-based realized volatility forecasts, then evaluates unconditional and IV/RV-filtered put-writing portfolios. The results show positive average option premia, high win rates, and substantially lower volatility than an equal-weight stock benchmark, though performance is measured before transaction costs and with a fixed universe.",
+    "authors": [
+      "Jilang Miao",
+      "Nonna Sorokina"
+    ],
+    "categories": [
+      "q-fin.PM"
+    ],
+    "published": "2026-09-01T12:57:27Z",
+    "updated": "2026-09-01T12:57:27Z",
+    "url": "http://arxiv.org/abs/2609.01183v1"
+  }
+}

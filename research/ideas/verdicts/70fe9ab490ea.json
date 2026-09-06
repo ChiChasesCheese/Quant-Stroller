@@ -1,0 +1,11 @@
+{
+  "idea_id": "70fe9ab490ea",
+  "decision": "reject",
+  "rationale": "用 LLM persona 模拟 PM 引出 ESG 偏好权重的多目标 RL 框架(高斯过程偏好激发),是偏好校准工具而非预测性交易机制;需三家 ESG 评级商数据源(本仓未接入),MORL+LLM persona 基建重、不满足 rubric(a)可测机制。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

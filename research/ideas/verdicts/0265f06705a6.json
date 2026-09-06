@@ -1,0 +1,11 @@
+{
+  "idea_id": "0265f06705a6",
+  "decision": "reject",
+  "rationale": "熵因子组合复制(EFM vs OLS 五组数值实验),是估计/构建技术而非预测性 alpha 信号;与已拒绝的熵类风险/定价方法同族(7737b9cd811c 熵期权定价、9be275f05c92 熵 VaR 组合优化,均判'风险度量/配置技术非alpha')。无新数据轴,只用价格协动。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

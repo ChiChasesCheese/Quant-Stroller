@@ -1,0 +1,11 @@
+{
+  "idea_id": "8915fbc8b6e2",
+  "decision": "reject",
+  "rationale": "研究供给/模型发布经济学的贝叶斯置信重校准与临界性抽象理论(评估器替换定价、Bregman 散度、供给方程),无数据、无可操作交易机制——同已拒绝的公理化抽象理论族(59f84ad4bca9)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

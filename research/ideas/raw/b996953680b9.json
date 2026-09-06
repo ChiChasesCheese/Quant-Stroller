@@ -1,0 +1,23 @@
+{
+  "idea_id": "b996953680b9",
+  "source": "arxiv",
+  "title": "Uniform Inference and Certified Capacity at a Reflexive Stability Boundary",
+  "url": "http://arxiv.org/abs/2609.02535v1",
+  "summary": "This paper develops uniform inference and certified capacity decisions for an estimated financial stability boundary. Conditional risk, temporary cross-impact, and effective risk-bearing capacity are jointly estimated from dependent observations. Conventional pointwise inference is reliable at a separated simple spectral root but can fail near semisimple or defective collisions. Projecting a valid joint confidence region for the underlying inputs avoids this local approximation and yields a three-way regime decision with abstention and a one-sided capacity bound. A verified two-dimensional implementation keeps numerical error from creating a resolved sign. Structural simulations recover the predicted tradeoff between coverage and resolution, while observed-risk stresses distinguish statistical abstention from an insufficient computational budget. The financial conclusions remain conditional on the identification of cross-impact, the normalization of capacity, and stability of the inputs over the action horizon.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-06",
+  "raw": {
+    "arxiv_id": "2609.02535v1",
+    "title": "Uniform Inference and Certified Capacity at a Reflexive Stability Boundary",
+    "summary": "This paper develops uniform inference and certified capacity decisions for an estimated financial stability boundary. Conditional risk, temporary cross-impact, and effective risk-bearing capacity are jointly estimated from dependent observations. Conventional pointwise inference is reliable at a separated simple spectral root but can fail near semisimple or defective collisions. Projecting a valid joint confidence region for the underlying inputs avoids this local approximation and yields a three-way regime decision with abstention and a one-sided capacity bound. A verified two-dimensional implementation keeps numerical error from creating a resolved sign. Structural simulations recover the predicted tradeoff between coverage and resolution, while observed-risk stresses distinguish statistical abstention from an insufficient computational budget. The financial conclusions remain conditional on the identification of cross-impact, the normalization of capacity, and stability of the inputs over the action horizon.",
+    "authors": [
+      "Alejandro Rodriguez Dominguez"
+    ],
+    "categories": [
+      "q-fin.PM"
+    ],
+    "published": "2026-09-02T12:46:05Z",
+    "updated": "2026-09-02T12:46:05Z",
+    "url": "http://arxiv.org/abs/2609.02535v1"
+  }
+}

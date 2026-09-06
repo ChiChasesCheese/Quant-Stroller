@@ -1,0 +1,11 @@
+{
+  "idea_id": "c4e17fb1a463",
+  "decision": "reject",
+  "rationale": "LLM 在 SEC 文件金融分析中的角色/检索/记忆偏差测量研究(12个LLM×3575份文件),对内部 LLM 分析工具校准有参考价值,但不是预测性市场信号——不满足 rubric(a) 可测机制。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

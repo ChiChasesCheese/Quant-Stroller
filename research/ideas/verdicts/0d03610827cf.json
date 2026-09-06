@@ -1,0 +1,11 @@
+{
+  "idea_id": "0d03610827cf",
+  "decision": "reject",
+  "rationale": "LMF 订单拆分理论能否从匿名公开数据识别恢复的方法论验证研究(JSE 239 只股 2023-2025),非交易信号;本仓无 JSE 数据源/adapter,且与已拒绝的 LMF 微观结构理论同族(c5b607b6162a '过于抽象,非直接可行 alpha')。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

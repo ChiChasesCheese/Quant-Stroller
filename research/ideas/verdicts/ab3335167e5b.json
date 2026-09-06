@@ -1,0 +1,11 @@
+{
+  "idea_id": "ab3335167e5b",
+  "decision": "reject",
+  "rationale": "切换摩擦/异质交易期限与长记忆订单流的结构理论模型,仅用结构化仿真验证(非真实市场实证),无具体可测信号或数据需求——同已拒绝的订单流理论族(c5b607b6162a/cd0b3ed459ed)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

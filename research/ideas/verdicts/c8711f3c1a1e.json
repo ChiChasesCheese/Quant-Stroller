@@ -1,0 +1,11 @@
+{
+  "idea_id": "c8711f3c1a1e",
+  "decision": "hold",
+  "rationale": "机制具体可测(核能/能源股 cash-secured short-put,ATM IV vs GARCH RV 过滤,CRSP+OptionMetrics 2000-2024 实证,正收益/高胜率/低波动但未计入交易成本),但阻塞于同一缺口:本仓无期权链数据基建(OPRA/CBOE 级)——与既有 hold a59b6e5a5607(0DTE SPXW VRP,同一缺口)/93a9ceece92c 是否值得为 <$0.5M propshop 投资期权数据源,需人工一次性决策,建议与既有两个期权 hold 一并复审。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

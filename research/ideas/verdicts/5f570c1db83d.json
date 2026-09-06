@@ -1,0 +1,11 @@
+{
+  "idea_id": "5f570c1db83d",
+  "decision": "reject",
+  "rationale": "同作者(Jihwan Woo)对已接受票 9ba573219fdf(杠杆ETF daily-close rebalancing loop-gain/spectral-radius 估计器,P2 strategy-research,ticket_id=PENDING-BD)的后续/更一般化辨识理论论文,机制同族、非独立新想法;不应为同一机制另开第二张票,待该票落地真实 beads 后可作为辨识方法论补充引用。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

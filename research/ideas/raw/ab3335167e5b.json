@@ -1,0 +1,23 @@
+{
+  "idea_id": "ab3335167e5b",
+  "source": "arxiv",
+  "title": "Switching Frictions, Heterogeneous Trading Horizons, and Long-Memory Order Flow",
+  "url": "http://arxiv.org/abs/2609.02525v1",
+  "summary": "This paper develops a mechanism through which costly changes in the representations used for portfolio choice can contribute to persistent signed order flow. Heterogeneous switching thresholds and opportunity volatility generate heterogeneous residence times, and renewal aggregation maps their execution-weighted tail into the decay of aggregate flow covariance. Under common execution weights, the same tail determines the exponent of representation-spell durations, the order-flow memory exponent, and the horizon at which finite-market scaling must end. First-passage renewal analysis establishes these joint restrictions. Structural simulations recover them from realized paths, quantify the distortion created by mismatched weights, and show how finite cross sections shorten the usable inference horizon. The resulting empirical protocol converts an aggregate persistence fit into cross-dataset restrictions that can determine whether a duration-based kernel is suitable for a separate execution-cost model.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-09-06",
+  "raw": {
+    "arxiv_id": "2609.02525v1",
+    "title": "Switching Frictions, Heterogeneous Trading Horizons, and Long-Memory Order Flow",
+    "summary": "This paper develops a mechanism through which costly changes in the representations used for portfolio choice can contribute to persistent signed order flow. Heterogeneous switching thresholds and opportunity volatility generate heterogeneous residence times, and renewal aggregation maps their execution-weighted tail into the decay of aggregate flow covariance. Under common execution weights, the same tail determines the exponent of representation-spell durations, the order-flow memory exponent, and the horizon at which finite-market scaling must end. First-passage renewal analysis establishes these joint restrictions. Structural simulations recover them from realized paths, quantify the distortion created by mismatched weights, and show how finite cross sections shorten the usable inference horizon. The resulting empirical protocol converts an aggregate persistence fit into cross-dataset restrictions that can determine whether a duration-based kernel is suitable for a separate execution-cost model.",
+    "authors": [
+      "Alejandro Rodriguez Dominguez"
+    ],
+    "categories": [
+      "q-fin.PM"
+    ],
+    "published": "2026-09-02T12:29:47Z",
+    "updated": "2026-09-02T12:29:47Z",
+    "url": "http://arxiv.org/abs/2609.02525v1"
+  }
+}

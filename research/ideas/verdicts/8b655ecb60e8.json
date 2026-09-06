@@ -1,0 +1,11 @@
+{
+  "idea_id": "8b655ecb60e8",
+  "decision": "reject",
+  "rationale": "异质agent市场冲击下 mean-field 均衡的存在唯一性纯理论刻画(Gaussian-Volterra 框架,渐近/标度极限结果),无实证验证、无具体可测信号——同已拒绝的抽象市场冲击理论族(c5b607b6162a)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}

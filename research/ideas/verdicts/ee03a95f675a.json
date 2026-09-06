@@ -1,0 +1,11 @@
+{
+  "idea_id": "ee03a95f675a",
+  "decision": "reject",
+  "rationale": "量化投资系统五公理与'规范形式'(purged block CV + CVaR 聚合 + fractional Kelly)的元理论论证,未提出具体新 alpha,是对既有最佳实践管线架构的公理化辩护(与本仓 VectorEngine 研究闸已实现的方法论高度重合)——同已拒绝的公理化抽象框架族(59f84ad4bca9)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-06",
+  "ticket_id": ""
+}
