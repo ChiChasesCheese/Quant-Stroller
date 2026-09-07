@@ -1,11 +1,11 @@
 {
   "idea_id": "c90e72445a70",
-  "decision": "hold",
-  "rationale": "ACCEPT-equivalent 判断,但本session bd不可用,记为hold待人工补建票。判断依据: (a)可测——凸二次成本模型,cross-impact矩阵(vol/volume/correlation构建)+power-law瞬态衰减核,论文在crude oil calendar-spread上实证验证; (b)数据路径——方法market-agnostic,不需要新数据轴,现有bars的vol/volume/相关性即可构建冲击矩阵(论文demo用的商品期货本仓不支持,但方法可用于cn_stock/crypto_perp/fx等已支持市场的相关多腿仓位); (c)未见重复/已否决同类票(无法用bd list核实,凭raw idea/verdict归档去重); (d)契合propshop诚实成本核算——直接改善相关多腿相对价值交易的TC realism,不放宽cost_profile,priority=3(speculative-park,非ready-path). ticket草案: module=risk, priority=3, title见--title. 阻塞原因: 本cloud session .beads/目录不存在(bd list报'no active beads workspace found'),CLAUDE.md/backlog.py现状bd是唯一建票通道(md fallback已于2026-07-18退役、不得重建research/backlog/*.md),因此无法在此session直接建票——需要下一个bd-equipped session读取本条hold判决(idea_id=c90e72445a70)后手动 bd create 补建。",
+  "decision": "accept",
+  "rationale": "判断依据: (a)可测——凸二次成本模型,cross-impact矩阵(vol/volume/correlation构建)+power-law瞬态衰减核,论文在crude oil calendar-spread上实证验证; (b)数据路径——方法market-agnostic,不需要新数据轴,现有bars的vol/volume/相关性即可构建冲击矩阵(论文demo用的商品期货本仓不支持,但方法可用于cn_stock/crypto_perp/fx等已支持市场的相关多腿仓位); (c)未见重复/已否决同类票(无法用bd list核实,凭raw idea/verdict归档去重); (d)契合propshop诚实成本核算——直接改善相关多腿相对价值交易的TC realism,不放宽cost_profile,priority=3(speculative-park,非ready-path). [bd 数据库在本次云端会话不可用(.beads/ 不存在,bd list 报 'no active beads workspace found'),ticket_id=PENDING-BD——需 bd 就绪会话读此判决落真实 beads 票]",
   "priority": 3,
   "module": "risk",
   "title": "凸型cross-impact执行成本模型(相关多腿+瞬态冲击衰减)",
   "reviewer": "agent",
   "reviewed_at": "2026-09-07",
-  "ticket_id": ""
+  "ticket_id": "PENDING-BD"
 }
