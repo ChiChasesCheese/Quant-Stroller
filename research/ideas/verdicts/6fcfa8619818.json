@@ -1,0 +1,11 @@
+{
+  "idea_id": "6fcfa8619818",
+  "decision": "reject",
+  "rationale": "纯理论结果(majorization order下风险泛函一致性+worst-case组合优化),证明ambiguity下多样化可能次优,但无经验验证、无可测边际收益声明——risk-measure理论,非可测alpha/overlay机制。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-07",
+  "ticket_id": ""
+}

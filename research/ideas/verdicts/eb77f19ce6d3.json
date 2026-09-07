@@ -1,0 +1,11 @@
+{
+  "idea_id": "eb77f19ce6d3",
+  "decision": "reject",
+  "rationale": "HFT tick级别外汇成交久期建模(heaping bias修正),本仓无FX tick/trade-duration数据源(仅bars级)、无cleanly-scoped数据路径;microstructure model-fitting,不是可直接货币化的信号,不适配小资金propshop频率。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-07",
+  "ticket_id": ""
+}

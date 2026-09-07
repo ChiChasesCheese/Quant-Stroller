@@ -1,0 +1,11 @@
+{
+  "idea_id": "6d5705866c4e",
+  "decision": "reject",
+  "rationale": "估计效率论文(class-imbalance下分层抽样最优分配),不是新alpha——PSY bubble-onset是已知价格类信号,本文只优化训练该分类器的子采样方案;无新数据、无新信号声明。reject: estimation-design paper, not a testable alpha itself.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-07",
+  "ticket_id": ""
+}

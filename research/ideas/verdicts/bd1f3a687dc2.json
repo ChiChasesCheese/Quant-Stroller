@@ -1,0 +1,11 @@
+{
+  "idea_id": "bd1f3a687dc2",
+  "decision": "reject",
+  "rationale": "评估框架论文(如何评价LLM-agent自主因子发现系统本身,而非具体因子),提出SEADS等基线的评测标准;本仓无agentic factor-discovery pipeline承接,不映射到具体因子/数据轴。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-07",
+  "ticket_id": ""
+}
