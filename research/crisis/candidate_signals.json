@@ -1,0 +1,281 @@
+{
+  "_meta": {
+    "purpose": "Market-level fragility / crisis-turn state variable candidates. Output drives overall EXPOSURE and CASH ratio. Ranked by (evidence quality x implementability with FREE data), NOT by fame.",
+    "survey_date": "2026-08-02",
+    "companion_doc": "research/crisis/LITERATURE.md",
+    "honesty_rule": "Every number traced to a primary source. Unverifiable numbers are the string 'unverified'. No fabricated citations or effect sizes.",
+    "priority_scale": "1 = build first, 2 = build if 1s leave a gap, 3 = do not build without new evidence",
+    "oos_evidence_scale": "strong = genuine recursive/holdout OOS reported by authors or independent replication; weak = in-sample only, or OOS contested; none = no OOS test exists",
+    "target_markets": ["us.stock", "jp.stock", "eu.stock", "hk.stock", "cn.stock", "crypto"],
+    "existing_repo_seams": {
+      "state_to_exposure": "quant.strategy.top_overlay.TopOverlay - (dates,) [0,1] Series -> ConstructFn; applies its own 1-bar lag; LINEAR de-risk only",
+      "macro_overlay": "quant.macro.overlay.MacroRegimeOverlay",
+      "helpers": "quant.macro.indicators: term_spread, realized_volatility, realized_variance, variance_risk_premium, credit_spread_proxy, vol_term_structure, rolling_z, macro_risk_off_score, macro_risk_state",
+      "gate": "quant.experiment.run_experiment(construct=...) + truncation_invariance causality gate"
+    },
+    "benchmark_to_beat": "NOT the naked book. The repo ledger already shows MA200 (dMaxDD +21.4%) and vol-target (dMaxDD +29.9%) are mechanical drawdown reducers, and the VRP overlay (e2e_vrp_mh_ewma, Sharpe 1.00) is the only fully-PASSing overlay. Any exogenous crisis signal must beat VRP.",
+    "known_trap": "Run-up/issuance-type signals sort the TAIL, not the median (repo measured: Q5 forward-126d 5th pct -34.94% vs Q3 -2.92%, median unchanged). Linear de-risking of a tail-only effect is a structural Sharpe loss. Correct expression is convexity/CVaR, which the current TopOverlay seam does NOT provide."
+  },
+  "signals": [
+    {
+      "id": "vol_below_trend_dvz",
+      "name": "Persistent volatility below its own one-sided HP trend (Danielsson-Valenzuela-Zer low-vol fragility)",
+      "strand": "volatility_regime_complacency",
+      "formula_sketch": "sigma_t = stdev(previous 12 winsorized monthly real returns) * sqrt(12), computed Jul(t-1)..Jun(t). Decompose sigma_t = tau_t + delta_t via ONE-SIDED (recursive, expanding-window, keep last value) Hodrick-Prescott filter with lambda=5000. delta_low_t = |min(sigma_t - tau_t, 0)|, delta_high_t = max(sigma_t - tau_t, 0). Signal = backward moving average of delta_low over t-1..t-L, baseline L=5 years. Panel logit on crisis dummy with decade x region fixed effects, SEs double-clustered on country and year.",
+      "inputs_required": ["monthly equity index total returns", "monthly CPI (to deflate to real returns)", "optional: banking-crisis dummy for fitting"],
+      "data_free_available": {
+        "free": true,
+        "note": "Monthly index returns are already in the repo raw/bars plane for US/FX/crypto/CN, and Jorda-Schularick-Taylor Macrohistory R.6 (macrohistory.net, free, CC BY-NC-SA, 18 advanced economies from 1870, annual) supplies both long-history returns and the systemic-crisis dummy for fitting. NOTE: JST licence is NON-COMMERCIAL - fine for internal research, blocks redistribution."
+      },
+      "frequency": "annual as published; the sigma/HP machinery can be run monthly, but the VALIDATED specification is annual",
+      "reported_lead_time": "Leading. The signal is a 1..L-year backward mean; economic significance is positive out to L=11 years and MAXIMAL at L=5 years.",
+      "reported_effect_size": "A 1% decrease in volatility below trend raises banking-crisis probability by 1.12% (high-vol channel 0.96%). Level of volatility itself is NOT significant once controls are added; only delta_low survives controls. AUROC 77% (95% CI [73%, 80%]) vs 72% for Schularick-Taylor credit booms.",
+      "oos_evidence": "strong",
+      "known_failure_mode": "Annual frequency - can set an exposure MIDPOINT, cannot be a trigger. Target is Reinhart-Rogoff BANKING crises, not equity bear markets; applying it to equity drawdowns is our extrapolation and must be re-gated. 262 crises across 60 countries are heavily clustered (1930s, 1980s LatAm, 1997 Asia, 2008), so effective independent N is far below 262. Debt-to-GDP control enters with a NEGATIVE sign, hinting at sensitivity to the control set. Sign is OPPOSITE to a vol-target overlay (which de-risks on HIGH vol) - the two must be modelled jointly or they cancel.",
+      "n_crisis_events_validated": "262 banking crises, 60 countries, 3700 country-years, 1800-2010 (but effective independent N much smaller due to cross-country clustering)",
+      "implementability": "easy",
+      "priority": 1,
+      "citations": [
+        "Danielsson, Valenzuela & Zer (2018), 'Learning from History: Volatility and Financial Crises', Review of Financial Studies 31(7) 2774-2805, https://academic.oup.com/rfs/article-abstract/31/7/2774/4982249",
+        "Free working-paper version (source of all numbers here): Fed FEDS 2016-093, https://www.federalreserve.gov/econresdata/feds/2016/files/2016093pap.pdf"
+      ]
+    },
+    {
+      "id": "gsy_runup_crash_screen",
+      "name": "Greenwood-Shleifer-You industry run-up screen with crash-discriminating characteristics",
+      "strand": "bubble_detection",
+      "formula_sketch": "Run-up episode: industry portfolio (Fama-French 49, first 48, >=10 firms, value-weighted) whose trailing 24-month return exceeds +100% BOTH raw AND net-of-market. Crash: >=40% absolute drawdown at any point in the following 24 months. Crash-discriminating characteristics measured at identification: Acceleration = R(t-24 -> t) - R(t-24 -> t-12); dVolatility = 1-year change in the value-weighted cross-sectional percentile rank of firm volatility; Age tilt = equal-weighted industry return minus age-weighted industry return; Issuance = share of firms whose split-adjusted share count rose >=5% in the past year; plus B/M, firm age percentile, market CAPE. Market-level aggregation (e.g. share of industries simultaneously in a high-acceleration run-up) is OUR design choice and has NO literature backing.",
+      "inputs_required": ["industry portfolio returns (or stock-level returns + industry classification)", "firm-level volatility, share count, listing age, book equity", "market CAPE"],
+      "data_free_available": {
+        "free": true,
+        "note": "US: Ken French 49-industry portfolios (daily/monthly from 1926-07) free; Shiller CAPE free monthly from 1871 (econ.yale.edu/~shiller/data.htm). Firm-level share count already exists in repo as data/fundamentals_shares/ (733 S&P500 EDGAR companyfacts, ~350k share facts) and src/quant/alpha/net_share_issuance.py. Non-US industry portfolios are NOT free at this quality (GSY used Compustat Xpressfeed; international CAPE from Global Financial Data = paid)."
+      },
+      "frequency": "monthly",
+      "reported_lead_time": "Leads crash PROBABILITY but is systematically EARLY on timing: among the 21 US crash episodes, price peaked on average 6 months after identification with +30% further return; international 4.1 months and +38%.",
+      "reported_effect_size": "US: 40 run-ups since 1928, 21 crash. Unconditional 2-year crash probability 14% (11% post-1970); conditional on +50% net-of-market 20%; on +100% 53%; paper's intro states 80% at +150%. International: 107 run-ups in 31 countries (1987-10..2012-12), 53 crash; unconditional 24%; +50% -> 36%; +100% -> 50%. At a +150% threshold US 12m/24m raw returns were -10%/-13% (excess -17%/-28%). Trading: at 2-year horizon, conditioning on volatility/age/acceleration gives >=10% outperformance vs passive; at 1-year horizon outperformance is 'virtually impossible' (authors' words).",
+      "oos_evidence": "weak",
+      "known_failure_mode": "Only 40 US episodes for 11 characteristics. After Bonferroni (k=11, t>=2.75 for 10%) ONLY Acceleration survives in the US sample; with Benjamini-Hochberg FDR 10% only three survive (Acceleration, Age tilt, dVolatility). Episodes are not independent (four FF industries for one .com bubble; 2007-08 commodities across many countries). Authors admit look-ahead bias: sell thresholds set from full-sample means. Turnover - the folk-famous bubble marker - has NO discriminating power. In the international sample the price-only strategy's 4-year alpha is -30%. Finally this is an INDUSTRY (cross-sectional) signal; the market-level aggregation step is unvalidated.",
+      "n_crisis_events_validated": "40 US run-ups (21 crashes) + 107 international run-ups (53 crashes), but heavily clustered in time and across countries",
+      "implementability": "medium",
+      "priority": 1,
+      "citations": [
+        "Greenwood, Shleifer & You (2019), 'Bubbles for Fama', Journal of Financial Economics 131(1) 20-43, https://www.sciencedirect.com/science/article/abs/pii/S0304405X1830254X",
+        "NBER w23191 (source of all numbers here), https://www.nber.org/papers/w23191"
+      ]
+    },
+    {
+      "id": "ghs_r_zone",
+      "name": "Greenwood-Hanson-Shleifer-Sorensen 'R-zone' (credit growth x asset-price growth interaction)",
+      "strand": "credit_leverage",
+      "formula_sketch": "For each country-year and each sector (business, household): flag R-zone if 3-year credit growth is in the TOP QUINTILE of the panel AND 3-year same-sector asset-price growth is in the TOP TERCILE. Business sector asset price = equity index; household sector asset price = house prices. Optionally add the GLOBAL R-zone share (fraction of countries simultaneously in the R-zone), which materially raises predicted probability. Quintile/tercile cutoffs should use BACKWARD EXPANDING WINDOWS, not full-sample (authors verify robustness to this).",
+      "inputs_required": ["3-year growth in credit to non-financial businesses and to households", "3-year equity index returns", "3-year house price growth"],
+      "data_free_available": {
+        "free": true,
+        "note": "Jorda-Schularick-Taylor Macrohistory R.6 (free, CC BY-NC-SA, 18 countries from 1870, annual) has credit-by-sector, equity returns, and house prices. BIS credit statistics and BIS/OECD house price series extend live coverage to ~44 jurisdictions quarterly, free. This is the only credit-side signal that is genuinely maintainable live for free."
+      },
+      "frequency": "annual (BIS inputs are quarterly, so a quarterly refresh is possible)",
+      "reported_lead_time": "1-3 years, and it STAYS ON: the US was in the household R-zone continuously from 2002 through 2006",
+      "reported_effect_size": "Conditional on business R-zone: 13% 1-year and 45% 3-year crisis probability. Household R-zone: 14% and 37%. Unconditional: 4% (1-year), ~7% (3-year). 64% of crises were preceded by an R-zone event within 3 years. Global conditioning: US 3-year probability 31% (2002) rising to 51% (2006); Germany 37% in 2007 with no domestic R-zone.",
+      "oos_evidence": "weak",
+      "known_failure_mode": "Fires 3-5 years early and stays on. Used as an exposure ratio it would have sat in cash through the entire 2003-2007 bull market. Target is banking crises, not equity drawdowns - 2000-02 and 2022 were large equity drawdowns with no banking crisis; 2023 was a banking event in a +26% S&P year. 42 countries but crises are globally correlated (in 2007, 33%/36% of countries were simultaneously in the business/household R-zone), so effective N is far below the nominal count. Annual data.",
+      "n_crisis_events_validated": "42 countries 1950-2016 on the Baron-Verner-Xiong chronology; the canonical advanced-economy EWS panel has 19-49 crises with single-digit effective independence",
+      "implementability": "medium",
+      "priority": 2,
+      "recommended_use": "NOT an exposure ratio. Use as a slow tilt on a TAIL-HEDGE BUDGET or a leverage cap, where being early for four years costs carry rather than the whole equity risk premium.",
+      "citations": [
+        "Greenwood, Hanson, Shleifer & Sorensen (2022), 'Predictable Financial Crises', Journal of Finance, free WP: https://www.hbs.edu/ris/Publication%20Files/20-130_77e0879b-606a-4bbe-bd5a-1aa9dd77b6fe.pdf"
+      ]
+    },
+    {
+      "id": "yield_curve_x_credit_growth",
+      "name": "Yield-curve slope conditioned on credit growth (the one novel ML-EWS finding that survives recursive OOS)",
+      "strand": "ml_early_warning",
+      "formula_sketch": "Domestic and GLOBAL yield-curve slope (long minus short government yield) interacted with domestic and global credit growth. Flat/inverted slope raises crisis probability even after controlling for recessions, and the effect is worst when nominal rates are LOW and credit growth is HIGH. Global credit growth is benign below roughly 3%/yr and bites sharply above it.",
+      "inputs_required": ["long and short sovereign yields per country", "credit-to-GDP or credit growth per country", "a global aggregate of both"],
+      "data_free_available": {"free": true, "note": "FRED for US yields; JST and BIS for cross-country yields and credit. quant.macro.indicators.term_spread already exists in the repo."},
+      "frequency": "annual as validated; yields are daily so a higher-frequency variant is possible but unvalidated",
+      "reported_lead_time": "1-2 years (the Bluwstein et al. target window)",
+      "reported_effect_size": "Not separable from the full model. Model-level recursive OOS AUC 1946-2016: neural net 0.833, extreme trees 0.813, logit 0.789. Crucially, a DeLong test finds ALL cross-model differences insignificant at 5% in all three sub-periods, and the recursive run has 'substantially more false alarms' than the cross-validated headline.",
+      "oos_evidence": "weak",
+      "known_failure_mode": "Inherits every EWS defect: annual frequency, banking-crisis target, ~49 clustered events. Precision at the paper's own best operating point is ~27% (base rate 7.6%, 80% hit rate, 18% false alarms), falling to ~12% at a realistic 3% base rate. The headline cross-validation admits using future data to predict the past.",
+      "n_crisis_events_validated": "49 distinct crises (95 positive labels in 1,249 observations), 17 countries, 1870-2016",
+      "implementability": "easy",
+      "priority": 2,
+      "citations": [
+        "Bluwstein, Buckmann, Joseph, Kapadia & Simsek (2023), Journal of International Economics 145; free ECB WP 2614: https://www.ecb.europa.eu/pub/pdf/scpwps/ecb.wp2614~6974517ac3.en.pdf",
+        "Code + data: https://github.com/bank-of-england/MachineLearningCrisisPrediction"
+      ]
+    },
+    {
+      "id": "ml_ews_ensemble",
+      "name": "Machine-learning early warning system (random forest / extreme trees / expert aggregation on JST)",
+      "strand": "ml_early_warning",
+      "formula_sketch": "Panel classifier on annual macro-financial variables predicting a banking-crisis dummy 1-2 years ahead. Bluwstein et al. use logit / tree / RF / extreme trees / SVM / NN with Shapley interpretation; Fouliard-Howell-Rey use online aggregation of ~26 experts (EWA, fixed share, OGD, Ridge) targeting the 12 quarters before a crisis.",
+      "inputs_required": ["JST Macrohistory panel (annual macro-financial variables + crisis dummy)"],
+      "data_free_available": {"free": true, "note": "JST R.6 free; the Bank of England repo ships JST v3 plus the full reproduction pipeline. But JST ends in 2016 and is annual, so running it live requires rebuilding inputs from BIS/OECD."},
+      "frequency": "annual",
+      "reported_lead_time": "1-2 years (Bluwstein), 3 years (Fouliard-Howell-Rey)",
+      "reported_effect_size": "Bluwstein cross-validated AUC: extreme trees 0.870 vs logit 0.822. Recursive true-OOS 1946-2016: NN 0.833, extreme trees 0.813, logit 0.789 - and all differences insignificant at 5% by DeLong test, with substantially more false alarms. du Plessis & Fritsche true-OOS: RF AUC 0.765 but F1 only 0.139; per-country modelling collapses to AUC 0.543-0.658. Fouliard et al. report AUROC 0.98 (France), 0.92 (UK), 0.84 (Germany), 0.77 (Italy) - but France's OOS window contains exactly ONE crisis episode.",
+      "oos_evidence": "weak",
+      "known_failure_mode": "The ML-beats-logit result does not survive honest forecasting (DeLong insignificant; Beutel-List-von Schweinitz find logit wins outright in recursive OOS). AUROC masks near-zero precision: AUC 0.78 with F1 0.14. Fouliard et al. report only 4 of 7 countries and EXCLUDE the US because it had no early-sample crisis to train on. No paper has a verified post-publication track record. Nobody predicted 2020 (exogenous, and both papers disclaim it) or 2023.",
+      "n_crisis_events_validated": "49 distinct crises after standard exclusions; effective independent N is single-digit because crises cluster globally",
+      "implementability": "hard",
+      "priority": 3,
+      "citations": [
+        "Bluwstein et al. (2023), JIE 145, https://www.ecb.europa.eu/pub/pdf/scpwps/ecb.wp2614~6974517ac3.en.pdf",
+        "Fouliard, Howell & Rey, 'Answering the Queen', NBER w28302 / BIS WP 926, https://www.bis.org/publ/work926.pdf",
+        "du Plessis & Fritsche (2025), Journal of Forecasting 44(1) 3-40, https://onlinelibrary.wiley.com/doi/10.1002/for.3184",
+        "Beutel, List & von Schweinitz (2019), Journal of Financial Stability 45, 100693"
+      ]
+    },
+    {
+      "id": "bis_credit_to_gdp_gap",
+      "name": "BIS credit-to-GDP gap (Basel III countercyclical capital buffer reference guide)",
+      "strand": "credit_leverage",
+      "formula_sketch": "gap = credit-to-GDP ratio minus its ONE-SIDED (recursive) Hodrick-Prescott trend with lambda = 400,000. Published directly by BIS for ~44 jurisdictions.",
+      "inputs_required": ["total credit to the private non-financial sector", "nominal GDP"],
+      "data_free_available": {"free": true, "note": "BIS publishes the gap itself: https://data.bis.org/topics/CREDIT_GAPS/data , API https://stats.bis.org/api/v2/data/dataflow/BIS/WS_CREDIT_GAP/1.0/Q.<CTY>.P.A.C?format=csv . Quarterly, ~44 jurisdictions, published with a lag."},
+      "frequency": "quarterly",
+      "reported_lead_time": "AUC is flat 0.83-0.85 from 1 to 16 quarters before a crisis and still 0.80 at 16-20 quarters, i.e. it fires up to 5 years early and stays on",
+      "reported_effect_size": "AUC 0.83-0.85 (-1 to -16 quarters), 0.80 (-16 to -20). Debt service ratio dominates at short horizons with AUC ~0.94 in the final 4 quarters. Combining credit and property indicators drives noise-to-signal below 21%, as low as 11.8%.",
+      "oos_evidence": "weak",
+      "known_failure_mode": "DEVASTATING real-time record, verified from the BIS API: the US gap was -7.62 in 2023Q1, the quarter SVB failed - a false all-clear before the largest US bank failures since 2008. Its only positive reading in 2018-2025 was 2020Q2-2021Q3 (+2.88 to +4.58), a mechanical artifact of the pandemic GDP collapse and PPP lending inflating the numerator - a signal CREATED BY the shock, months AFTER it. Near-unit-root persistence (AR coefficient sum 0.95). Hamilton's 'Why you should never use the HP filter' critique applies directly. Post-2000 performance degrades because Ireland/Spain/Portugal produced years of standing 'false' positives. Reported AUCs are pooled IN-SAMPLE; there is no OOS split in Drehmann-Juselius.",
+      "n_crisis_events_validated": "19 systemic crises in the balanced 26-economy 1980-2012Q2 sample (max 31 under the loosest dating)",
+      "implementability": "easy",
+      "priority": 3,
+      "citations": [
+        "Drehmann & Juselius (2014), International Journal of Forecasting 30(3) 759-780; free BIS WP 421: https://www.bis.org/publ/work421.pdf",
+        "Aldasoro, Borio & Drehmann (2018), BIS Quarterly Review March 2018, https://www.bis.org/publ/qtrpdf/r_qt1803e.htm",
+        "Lang et al. (2018) ECB d-SRI, https://ecb.europa.eu/pub/financial-stability/fsr/special/html/ecb.fsrart201805_2.en.html"
+      ]
+    },
+    {
+      "id": "gsadf_psy_explosive",
+      "name": "PSY / GSADF right-tailed explosive-root bubble test with BSADF date-stamping and wild bootstrap",
+      "strand": "bubble_detection",
+      "formula_sketch": "ADF regression with intercept on subsample [tau1,tau2]: d y_t = mu + delta*y_{t-1} + sum_j phi_j d y_{t-j} + eps_t; take the t-ratio of delta as ADF(tau1,tau2). GSADF(tau0) = sup over tau2 in [tau0,1], tau1 in [0, tau2-tau0] of ADF(tau1,tau2). Real-time date-stamping uses BSADF(tau2, tau0) = sup over tau1 in [0, tau2-tau0] of ADF(tau1,tau2); origination tau_e = inf{tau2 : BSADF > scv(tau2)}, collapse tau_c = inf over tau2 >= tau_e + delta*log(T)/T of {tau2 : BSADF < scv(tau2)}. Critical values MUST come from a wild bootstrap (Harvey et al. 2016; Phillips-Shi 2020 composite bootstrap also handles sequential-testing multiplicity).",
+      "inputs_required": ["log price series only (optionally price/dividend or price/earnings ratio for a fundamentals-anchored version)"],
+      "data_free_available": {
+        "free": true,
+        "note": "Needs nothing but a price series, so it runs identically on US/JP/EU/HK/CN/crypto with the repo's existing bars plane. This is the ONLY candidate with zero incremental data cost across all six target markets."
+      },
+      "frequency": "daily or monthly (any)",
+      "reported_lead_time": "Detection of exuberance ORIGINATION is leading; detection of collapse is coincident. No published tradable lead-time estimate. Phillips-Shi (2018) note GSADF also fires on CRISIS periods (explosive downward moves), so the sign must be disambiguated by the direction of the underlying move.",
+      "reported_effect_size": "unverified - this literature reports date-stamping accuracy and Monte Carlo size/power, not return predictability or Sharpe. No paper found giving cost-aware out-of-sample trading performance.",
+      "oos_evidence": "none",
+      "known_failure_mode": "Under time-varying volatility (single/double variance breaks, trending volatility - i.e. exactly what equity markets do) the SADF test is 'badly oversized' and spuriously rejects the no-bubble null (Harvey et al. 2016). Sollis (2016): spurious rejection under a break in the drift. Sequential real-time monitoring does not control size (Astill et al. 2018 and PSY alike). Sensitive to minimum window tau0 and lag length k. Detects that a bubble EXISTS, not when it ends. An implementation without the wild bootstrap should be treated as invalid.",
+      "n_crisis_events_validated": "typically 4-6 in-sample date-stamped episodes per paper (1929, 1987, 1997 Asia, 2000 dotcom, 2008, 2020); no pre-registered real-time track record found",
+      "implementability": "medium",
+      "priority": 2,
+      "citations": [
+        "Phillips, Wu & Yu (2011) and Phillips, Shi & Yu (2015a,b) - SADF / GSADF",
+        "Skrobotov (2022), 'Testing for explosive bubbles: a review', arXiv:2207.08249, https://arxiv.org/abs/2207.08249 (source of the formulas and the oversize critique)",
+        "Sarkar & Wells (2026), 'Is There an AI Bubble? Robust Date-Stamping for Periods of Exuberance', arXiv:2604.12062, https://arxiv.org/abs/2604.12062 (SV-ADF, stochastic-volatility-robust variant claiming fewer transient false positives)"
+      ]
+    },
+    {
+      "id": "vrp_overlay_incumbent",
+      "name": "Variance risk premium (implied minus realized variance) - INCUMBENT BASELINE, not a new candidate",
+      "strand": "options_implied",
+      "formula_sketch": "VRP_t = IV_t^2 - RV_t^2, model-free implied variance minus high-frequency realized variance. De-risk when VRP is LOW (insurance is cheap relative to realized risk); the raw predictive sign is high VRP -> high future returns.",
+      "inputs_required": ["model-free implied variance (VIX-style)", "intraday realized variance"],
+      "data_free_available": {
+        "free": true,
+        "note": "US: VIX free daily from CBOE from 1990; intraday RV needs 1-min bars, which the repo already has. Crypto: Deribit chain already wired (qs-cob4). JP/EU/HK have listed vol indices (free) but the repo has no adapter. Already implemented: quant.macro.indicators.variance_risk_premium."
+      },
+      "frequency": "daily",
+      "reported_lead_time": "quarterly horizon is where predictability is strongest",
+      "reported_effect_size": "Quarterly overlapping-return regression R^2 = 4.27% (post-1990 sample); dominates P/E, default spread and CAY at that horizon. Repo ledger: e2e_vrp_mh_ewma Sharpe 1.00, the only fully-PASSing overlay.",
+      "oos_evidence": "strong",
+      "known_failure_mode": "Requires model-free IV AND intraday RV; the authors explicitly state that Black-Scholes IV or daily-data RV degrades the result. Not a crisis predictor per se - it is a premium-level signal. Because it already PASSES in this repo, it is the BAR any new signal must clear, so listing it as a candidate would be double-counting.",
+      "n_crisis_events_validated": "not a crisis-event study; continuous return-predictability regression post-1990",
+      "implementability": "easy",
+      "priority": 3,
+      "citations": [
+        "Bollerslev, Tauchen & Zhou (2009), 'Expected Stock Returns and Variance Risk Premia', Review of Financial Studies 22(11) 4463-4492, https://academic.oup.com/rfs/article-abstract/22/11/4463/1565787",
+        "Free Fed version: https://www.federalreserve.gov/pubs/feds/2007/200711/200711pap.pdf"
+      ]
+    },
+    {
+      "id": "cboe_skew_index",
+      "name": "CBOE SKEW index / risk-neutral tail probability",
+      "strand": "options_implied",
+      "formula_sketch": "CBOE SKEW = 100 - 10*S, where S is the risk-neutral skewness of the 30-day S&P 500 log return implied by the OTM option strip. Higher SKEW = fatter implied left tail.",
+      "inputs_required": ["CBOE SKEW index, or an S&P 500 OTM option chain to rebuild it"],
+      "data_free_available": {"free": true, "note": "CBOE publishes SKEW free daily from 1990. US only; no equivalent for JP/EU/HK/CN. Crypto skew computable from Deribit."},
+      "frequency": "daily",
+      "reported_lead_time": "contested - some published work claims up to 1 year for downturns/recessions, other work finds short-term-crash predictive power; documented major false signals exist",
+      "reported_effect_size": "unverified - published evidence is mixed and this survey could not pin a replicable effect size. One documented failure: SKEW hit 170 (a record) and no crash followed - volatility stayed low and indices rose, with only a two-day dip weeks later (year not stated in the source, so 'unverified').",
+      "oos_evidence": "weak",
+      "known_failure_mode": "Mechanically fatal for our use: SKEW is a RISK-NEUTRAL measure = physical probability x risk aversion. Rubinstein's post-1987 'crash-o-phobia' means it mostly prices INSURANCE, not EVENT PROBABILITY. Using it as a probability forecast is theoretically unsound. Also US-only, so it cannot be the backbone of a multi-market state variable.",
+      "n_crisis_events_validated": "unverified",
+      "implementability": "easy",
+      "priority": 3,
+      "citations": [
+        "Bevilacqua et al., 'Skew index: descriptive analysis, predictive power and short-term forecast', North American Journal of Economics and Finance, https://www.sciencedirect.com/science/article/abs/pii/S1062940820302370",
+        "Rubinstein (1994), 'Implied Binomial Trees', Journal of Finance - origin of 'crash-o-phobia'"
+      ]
+    },
+    {
+      "id": "vix_term_structure",
+      "name": "VIX term structure slope (VIX3M/VIX) - SIGN IS OPPOSITE TO INTUITION",
+      "strand": "options_implied",
+      "formula_sketch": "slope = VIX3M / VIX (or VIX_far - VIX_near). Contango (steep upward) = complacency; backwardation (inversion) = panic. Published evidence: inversion is associated with HIGHER subsequent S&P 500 returns, i.e. it is a BUY signal, not a warning.",
+      "inputs_required": ["VIX", "VIX3M (or VIX futures curve)"],
+      "data_free_available": {"free": true, "note": "CBOE free daily; VIX from 1990, VIX3M from 2001. US only. Already implemented as quant.macro.indicators.vol_term_structure."},
+      "frequency": "daily",
+      "reported_lead_time": "coincident with panic; the predictive content runs 3-12 months forward and is POSITIVE for returns",
+      "reported_effect_size": "Johnson reports the VIX term structure predicts returns incrementally to three established predictors with p-values 0.1% / 0.0% / 0.6% at 3-, 6- and 12-month horizons. A separate 2010-2017 empirical analysis finds inverted VIX curves have a significant POSITIVE relation with subsequent S&P 500 returns.",
+      "oos_evidence": "weak",
+      "known_failure_mode": "Using inversion as a de-risk trigger inverts the sign and loses money. This is the same death mode the repo already recorded for the crypto funding-saturation state (hot funding -> forward 63d +18.5% vs +6.3%): the signal is trend/crowding confirmation, and shorting it is the carry trade already in the ledger. US-only.",
+      "n_crisis_events_validated": "not an event study",
+      "implementability": "easy",
+      "priority": 3,
+      "citations": [
+        "Johnson, 'Equity Risk Premia and the VIX Term Structure', https://bauer.uh.edu/departments/finance/documents/seminars/Johnson_020712.pdf"
+      ]
+    },
+    {
+      "id": "bollerslev_todorov_fear",
+      "name": "Investor Fears index (left jump-tail risk premium, Bollerslev-Todorov)",
+      "strand": "options_implied",
+      "formula_sketch": "Estimate the physical-measure jump tail from high-frequency intraday returns via extreme-value-theory approximation; estimate the risk-neutral jump tail from short-maturity deep-OTM puts (the decay rate of far-OTM put prices as maturity shrinks gives a left-tail index from options alone). Fear = risk-neutral tail minus physical tail.",
+      "inputs_required": ["intraday index returns", "short-maturity deep-OTM index put chain"],
+      "data_free_available": {"free": false, "note": "US index option chains with deep-OTM short-maturity coverage are a known gap for this repo (no OPRA subscription; EODHD key dead). Crypto is the exception - Deribit chain is already wired (qs-cob4)."},
+      "frequency": "daily",
+      "reported_lead_time": "largely COINCIDENT - it measures currently-priced fear, not future crash probability",
+      "reported_effect_size": "Median equity risk premium attributable to rare events = 5.2%, roughly two-thirds of total expected excess return.",
+      "oos_evidence": "weak",
+      "known_failure_mode": "Coincident, and data-blocked on US. Useful as a PREMIUM-level input (is selling variance well paid?) rather than as a warning. Same family as VRP, which the repo already has passing.",
+      "n_crisis_events_validated": "not an event study",
+      "implementability": "hard",
+      "priority": 3,
+      "citations": [
+        "Bollerslev & Todorov (2011), 'Tails, Fears, and Risk Premia', Journal of Finance 66(6) 2165-2211, https://onlinelibrary.wiley.com/doi/abs/10.1111/j.1540-6261.2011.01695.x",
+        "Free version: https://www2.nber.org/conferences/2010/APf10/Bollerslev_Todorov.pdf"
+      ]
+    },
+    {
+      "id": "lppls_sornette",
+      "name": "LPPLS log-periodic power law singularity (Sornette)",
+      "strand": "bubble_detection",
+      "formula_sketch": "Fit ln p(t) = A + B(tc-t)^m + C(tc-t)^m * cos(omega*ln(tc-t) - phi) by nonlinear least squares (3 linear + 4 nonlinear parameters); the critical time tc is the forecast output.",
+      "inputs_required": ["log price series only"],
+      "data_free_available": {"free": true, "note": "price only; open-source implementations exist (e.g. github.com/sabato96/lppls for R)"},
+      "frequency": "daily",
+      "reported_lead_time": "claims to forecast the END of a bubble; authors explicitly state it does NOT predict the crash itself (a bubble may end in a plateau or slow decay)",
+      "reported_effect_size": "unverified - no pre-registered, cost-aware, real-time track record found despite the Financial Crisis Observatory running since 2008",
+      "oos_evidence": "none",
+      "known_failure_mode": "Feigenbaum critique: LPPL fits are equally good far from any transition, so goodness-of-fit is not evidence of a bubble. The functional family is 'sloppy' - tc has very large uncertainty (arXiv:1006.2010). Concrete false-positive dispute: a claim that 5 LPPL-identified S&P 500 bubbles between 1950-01-03 and 2008-11-21 all preceded well-known crashes was rebutted by noting that under a '>15% drop within 12 weeks' crash definition there were 12 crashes in that period and only 2 of the 5 (1987-08-25, 1998-07-17) were among them; the other three claimed crashes (1994, 1997, 1999) do not meet the crash criterion. FCO scans 25,000+ assets daily = enormous multiple-comparison surface with no published ledger.",
+      "n_crisis_events_validated": "16 historical bubbles in the PLOS ONE early-warning paper (in-sample); disputed 5-episode S&P 500 claim",
+      "implementability": "hard",
+      "priority": 3,
+      "citations": [
+        "Johansen, Ledoit & Sornette (2000)",
+        "Zhang, Sornette et al. (2016), PLOS ONE, https://journals.plos.org/plosone/article?id=10.1371/journal.pone.0165819",
+        "Petrillo, 'Verification and Validation of Log-Periodic Power Law Models', arXiv:2106.05116, https://arxiv.org/abs/2106.05116",
+        "'Prediction accuracy and sloppiness of log-periodic functions', arXiv:1006.2010"
+      ]
+    }
+  ]
+}

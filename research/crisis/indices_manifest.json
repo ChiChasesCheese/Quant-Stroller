@@ -1,0 +1,1399 @@
+{
+  "generated_at": "2026-08-03T06:33:43.062467+00:00",
+  "data_dir": "/Users/chizhang/Code/quant/data/raw/indices",
+  "columns": [
+    "date",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume"
+  ],
+  "corr_warn_threshold": 0.99,
+  "n_specified": 35,
+  "n_fetched": 34,
+  "n_panel": 32,
+  "n_regions": 20,
+  "earliest": "1926-07-01",
+  "source_counts": {
+    "kenfrench": 1,
+    "yfinance": 33
+  },
+  "source_notes": {
+    "stooq": "PoW interstitial solved in code, but the CSV route answers 'Access denied' from this host \u2014 IP/rate scoped, not a code failure. Retry from another host.",
+    "binance": "blocked: 'Service unavailable from a restricted location'.",
+    "coinbase": "works keyless, but BTC-USD only starts 2015-07-20 (Yahoo has 2014-09-17).",
+    "fred": "keyless, close-only; NIKKEI225 reaches 1949 \u2014 deeper than Yahoo's 1965."
+  },
+  "markets": [
+    {
+      "key": "us_spx",
+      "name": "S&P 500",
+      "region": "US",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "deepest free daily equity index: 1927-12-30, covers 1929 and 1937",
+      "source_used": "yfinance",
+      "source_symbol": "^GSPC",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^spx",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^GSPC",
+          "status": "ok",
+          "detail": "24762 rows"
+        }
+      ],
+      "n_rows": 24762,
+      "start": "1927-12-30",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.222,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^spx",
+          "status": "unavailable",
+          "detail": "ConnectTimeout: HTTPSConnectionPool(host='stooq.com', port=443): Max retries exceeded with url: /q/d/?s=%5Espx (Caused by ConnectTimeoutError(<HTTPSConnection(host='stooq.com', port=443) at 0x11030e210>, 'Connection to s"
+        },
+        {
+          "source": "fred",
+          "symbol": "SP500",
+          "status": "unavailable",
+          "detail": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+        },
+        {
+          "source": "kenfrench",
+          "symbol": "F-F_Research_Data_Factors_daily",
+          "status": "ok",
+          "relation": "related_series",
+          "overlap_days": 24718,
+          "return_corr": 0.956542,
+          "warn_below": 0.85,
+          "other_start": "1926-07-01",
+          "other_end": "2026-05-29"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/us_spx.parquet"
+    },
+    {
+      "key": "us_crsp_vw",
+      "name": "CRSP value-weighted US market (Ken French, total return)",
+      "region": "US",
+      "role": "crosscheck",
+      "duplicate_of": "us_spx",
+      "note": "rebuilt from F-F daily Mkt-RF+RF, 1926-07-01 \u2014 an INDEPENDENT construction of 1929/1937. Total return, so its drawdowns are shallower than a price index; do not mix into the price panel without saying so.",
+      "source_used": "kenfrench",
+      "source_symbol": "F-F_Research_Data_Factors_daily",
+      "attempts": [
+        {
+          "source": "kenfrench",
+          "symbol": "F-F_Research_Data_Factors_daily",
+          "status": "ok",
+          "detail": "26253 rows"
+        }
+      ],
+      "n_rows": 26253,
+      "start": "1926-07-01",
+      "end": "2026-05-29",
+      "volume_all_missing": true,
+      "volume_zero_or_nan_frac": 1.0,
+      "has_ohlc": false,
+      "cached": false,
+      "cross_checks": [],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/us_crsp_vw.parquet"
+    },
+    {
+      "key": "us_ndx",
+      "name": "Nasdaq Composite",
+      "region": "US",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^IXIC",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^ndq",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^IXIC",
+          "status": "ok",
+          "detail": "13988 rows"
+        }
+      ],
+      "n_rows": 13988,
+      "start": "1971-02-05",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.2471,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^ndq",
+          "status": "unavailable",
+          "detail": "ConnectTimeout: HTTPSConnectionPool(host='stooq.com', port=443): Max retries exceeded with url: /q/d/?s=%5Espx (Caused by ConnectTimeoutError(<HTTPSConnection(host='stooq.com', port=443) at 0x110794b90>, 'Connection to s"
+        },
+        {
+          "source": "fred",
+          "symbol": "NASDAQCOM",
+          "status": "unavailable",
+          "detail": "ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=45)"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/us_ndx.parquet"
+    },
+    {
+      "key": "us_rut",
+      "name": "Russell 2000",
+      "region": "US",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "small caps \u2014 different drawdown shape from mega-cap SPX",
+      "source_used": "yfinance",
+      "source_symbol": "^RUT",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^rut",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^RUT",
+          "status": "ok",
+          "detail": "9796 rows"
+        }
+      ],
+      "n_rows": 9796,
+      "start": "1987-09-10",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.0003,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^rut",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/us_rut.parquet"
+    },
+    {
+      "key": "us_nya",
+      "name": "NYSE Composite",
+      "region": "US",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "1965 start: an independent US read on 1973-74",
+      "source_used": "yfinance",
+      "source_symbol": "^NYA",
+      "attempts": [
+        {
+          "source": "yfinance",
+          "symbol": "^NYA",
+          "status": "ok",
+          "detail": "15245 rows"
+        }
+      ],
+      "n_rows": 15245,
+      "start": "1965-12-31",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.5791,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/us_nya.parquet"
+    },
+    {
+      "key": "us_dji",
+      "name": "Dow Jones Industrial Average",
+      "region": "US",
+      "role": "crosscheck",
+      "duplicate_of": "us_spx",
+      "note": "Yahoo only serves ^DJI from 1992 \u2014 shallower than ^GSPC and ~0.95 corr",
+      "source_used": "yfinance",
+      "source_symbol": "^DJI",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^dji",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^DJI",
+          "status": "ok",
+          "detail": "8706 rows"
+        }
+      ],
+      "n_rows": 8706,
+      "start": "1992-01-02",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.0,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^dji",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "fred",
+          "symbol": "DJIA",
+          "status": "unavailable",
+          "detail": "ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=45)"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/us_dji.parquet"
+    },
+    {
+      "key": "ca_tsx",
+      "name": "S&P/TSX Composite",
+      "region": "CA",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^GSPTSE",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^tsx",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^GSPTSE",
+          "status": "ok",
+          "detail": "11824 rows"
+        }
+      ],
+      "n_rows": 11824,
+      "start": "1979-06-29",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.1136,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^tsx",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/ca_tsx.parquet"
+    },
+    {
+      "key": "mx_mxx",
+      "name": "IPC Mexico",
+      "region": "MX",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^MXX",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^mexbol",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^MXX",
+          "status": "ok",
+          "detail": "8697 rows"
+        }
+      ],
+      "n_rows": 8697,
+      "start": "1991-11-08",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.2738,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^mexbol",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/mx_mxx.parquet"
+    },
+    {
+      "key": "br_bvsp",
+      "name": "Bovespa",
+      "region": "BR",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^BVSP",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^bvsp",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^BVSP",
+          "status": "ok",
+          "detail": "8239 rows"
+        }
+      ],
+      "n_rows": 8239,
+      "start": "1993-04-27",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.4087,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^bvsp",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/br_bvsp.parquet"
+    },
+    {
+      "key": "ar_merv",
+      "name": "Merval",
+      "region": "AR",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "nominal ARS index \u2014 inflation makes real drawdowns worse than shown",
+      "source_used": "yfinance",
+      "source_symbol": "^MERV",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^mrv",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^MERV",
+          "status": "ok",
+          "detail": "7294 rows"
+        }
+      ],
+      "n_rows": 7294,
+      "start": "1996-10-08",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.9999,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^mrv",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/ar_merv.parquet"
+    },
+    {
+      "key": "uk_ftse",
+      "name": "FTSE 100",
+      "region": "UK",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^FTSE",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^ukx",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^FTSE",
+          "status": "ok",
+          "detail": "10756 rows"
+        }
+      ],
+      "n_rows": 10756,
+      "start": "1984-01-03",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3525,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^ukx",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/uk_ftse.parquet"
+    },
+    {
+      "key": "de_dax",
+      "name": "DAX",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "total-return index by construction \u2014 drawdowns mildly understated",
+      "source_used": "yfinance",
+      "source_symbol": "^GDAXI",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^dax",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^GDAXI",
+          "status": "ok",
+          "detail": "9757 rows"
+        }
+      ],
+      "n_rows": 9757,
+      "start": "1987-12-30",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3052,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^dax",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/de_dax.parquet"
+    },
+    {
+      "key": "fr_cac",
+      "name": "CAC 40",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^FCHI",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^cac",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^FCHI",
+          "status": "ok",
+          "detail": "9249 rows"
+        }
+      ],
+      "n_rows": 9249,
+      "start": "1990-03-01",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.4052,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^cac",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/fr_cac.parquet"
+    },
+    {
+      "key": "eu_sx5e",
+      "name": "EURO STOXX 50",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^STOXX50E",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^stx50",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^STOXX50E",
+          "status": "ok",
+          "detail": "4846 rows"
+        }
+      ],
+      "n_rows": 4846,
+      "start": "2007-03-30",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3302,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^stx50",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/eu_sx5e.parquet"
+    },
+    {
+      "key": "es_ibex",
+      "name": "IBEX 35",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^IBEX",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^ibex",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^IBEX",
+          "status": "ok",
+          "detail": "8376 rows"
+        }
+      ],
+      "n_rows": 8376,
+      "start": "1993-07-12",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.232,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^ibex",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/es_ibex.parquet"
+    },
+    {
+      "key": "ch_smi",
+      "name": "SMI Switzerland",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^SSMI",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^smi",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^SSMI",
+          "status": "ok",
+          "detail": "8969 rows"
+        }
+      ],
+      "n_rows": 8969,
+      "start": "1990-11-09",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3388,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^smi",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/ch_smi.parquet"
+    },
+    {
+      "key": "nl_aex",
+      "name": "AEX Netherlands",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^AEX",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^aex",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^AEX",
+          "status": "ok",
+          "detail": "8625 rows"
+        }
+      ],
+      "n_rows": 8625,
+      "start": "1992-10-12",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3532,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^aex",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/nl_aex.parquet"
+    },
+    {
+      "key": "be_bel20",
+      "name": "BEL 20 Belgium",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^BFX",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^bel20",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^BFX",
+          "status": "ok",
+          "detail": "8967 rows"
+        }
+      ],
+      "n_rows": 8967,
+      "start": "1991-04-09",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.2143,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^bel20",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/be_bel20.parquet"
+    },
+    {
+      "key": "at_atx",
+      "name": "ATX Austria",
+      "region": "EU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^ATX",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^atx",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^ATX",
+          "status": "ok",
+          "detail": "8380 rows"
+        }
+      ],
+      "n_rows": 8380,
+      "start": "1992-11-11",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3542,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^atx",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/at_atx.parquet"
+    },
+    {
+      "key": "il_ta125",
+      "name": "TA-125 Israel",
+      "region": "IL",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^TA125.TA",
+      "attempts": [
+        {
+          "source": "yfinance",
+          "symbol": "^TA125.TA",
+          "status": "ok",
+          "detail": "7925 rows"
+        }
+      ],
+      "n_rows": 7925,
+      "start": "1992-10-08",
+      "end": "2026-07-31",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.6269,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/il_ta125.parquet"
+    },
+    {
+      "key": "jp_nkx",
+      "name": "Nikkei 225",
+      "region": "JP",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "1965 start covers 1973-74, 1987 and the 1990 bubble burst; FRED cross-checks it",
+      "source_used": "yfinance",
+      "source_symbol": "^N225",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^nkx",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^N225",
+          "status": "ok",
+          "detail": "15138 rows"
+        }
+      ],
+      "n_rows": 15138,
+      "start": "1965-01-05",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.6103,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^nkx",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "fred",
+          "symbol": "NIKKEI225",
+          "status": "unavailable",
+          "detail": "ReadTimeout: HTTPSConnectionPool(host='fred.stlouisfed.org', port=443): Read timed out. (read timeout=45)"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/jp_nkx.parquet"
+    },
+    {
+      "key": "jp_nkx_fred",
+      "name": "Nikkei 225 (FRED, close-only)",
+      "region": "JP",
+      "role": "crosscheck",
+      "duplicate_of": "jp_nkx",
+      "note": "1949-05-16 start \u2014 16 extra years incl. the 1953 Stalin shock; close only",
+      "source_used": null,
+      "source_symbol": null,
+      "attempts": [
+        {
+          "source": "fred",
+          "symbol": "NIKKEI225",
+          "status": "fail",
+          "detail": "ConnectionError: ('Connection aborted.', RemoteDisconnected('Remote end closed connection without response'))"
+        }
+      ],
+      "n_rows": 0,
+      "start": null,
+      "end": null,
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": null,
+      "has_ohlc": false,
+      "cached": false,
+      "cross_checks": [],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/jp_nkx_fred.parquet"
+    },
+    {
+      "key": "hk_hsi",
+      "name": "Hang Seng",
+      "region": "HK",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^HSI",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^hsi",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: 'Access denied'"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^HSI",
+          "status": "ok",
+          "detail": "9768 rows"
+        }
+      ],
+      "n_rows": 9768,
+      "start": "1986-12-31",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.3686,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^hsi",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/hk_hsi.parquet"
+    },
+    {
+      "key": "cn_shc",
+      "name": "Shanghai Composite",
+      "region": "CN",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "000001.SS",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^shc",
+          "status": "fail",
+          "detail": "FetchError: non-CSV response: ''"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "000001.SS",
+          "status": "ok",
+          "detail": "7046 rows"
+        }
+      ],
+      "n_rows": 7046,
+      "start": "1997-07-02",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.1932,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^shc",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/cn_shc.parquet"
+    },
+    {
+      "key": "cn_szc",
+      "name": "Shenzhen Component",
+      "region": "CN",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "399001.SZ",
+      "attempts": [
+        {
+          "source": "yfinance",
+          "symbol": "399001.SZ",
+          "status": "ok",
+          "detail": "7013 rows"
+        }
+      ],
+      "n_rows": 7013,
+      "start": "1997-08-22",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.2239,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/cn_szc.parquet"
+    },
+    {
+      "key": "kr_kospi",
+      "name": "KOSPI",
+      "region": "KR",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^KS11",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^kospi",
+          "status": "fail",
+          "detail": "ConnectTimeout: HTTPSConnectionPool(host='stooq.com', port=443): Max retries exceeded with url: /q/d/l/?s=%5Ekospi&i=d (Caused by ConnectTimeoutError(<HTTPSConnection(host='stooq.com', port=443) at 0x1120c1f50>, 'Connect"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^KS11",
+          "status": "ok",
+          "detail": "7296 rows"
+        }
+      ],
+      "n_rows": 7296,
+      "start": "1996-12-11",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.0003,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^kospi",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/kr_kospi.parquet"
+    },
+    {
+      "key": "tw_twii",
+      "name": "TAIEX Taiwan",
+      "region": "TW",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^TWII",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^twse",
+          "status": "fail",
+          "detail": "ConnectTimeout: HTTPSConnectionPool(host='stooq.com', port=443): Max retries exceeded with url: /q/d/l/?s=%5Etwse&i=d (Caused by ConnectTimeoutError(<HTTPSConnection(host='stooq.com', port=443) at 0x112758d10>, 'Connecti"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^TWII",
+          "status": "ok",
+          "detail": "7127 rows"
+        }
+      ],
+      "n_rows": 7127,
+      "start": "1997-07-02",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.1904,
+      "has_ohlc": true,
+      "cached": true,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^twse",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/tw_twii.parquet"
+    },
+    {
+      "key": "in_sensex",
+      "name": "BSE Sensex",
+      "region": "IN",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^BSESN",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^sensex",
+          "status": "fail",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^BSESN",
+          "status": "ok",
+          "detail": "7165 rows"
+        }
+      ],
+      "n_rows": 7165,
+      "start": "1997-07-01",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.2092,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^sensex",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/in_sensex.parquet"
+    },
+    {
+      "key": "sg_sti",
+      "name": "Straits Times Singapore",
+      "region": "SG",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^STI",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^sti",
+          "status": "fail",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^STI",
+          "status": "ok",
+          "detail": "9645 rows"
+        }
+      ],
+      "n_rows": 9645,
+      "start": "1987-12-28",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.345,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^sti",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/sg_sti.parquet"
+    },
+    {
+      "key": "id_jkse",
+      "name": "Jakarta Composite",
+      "region": "ID",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^JKSE",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^jci",
+          "status": "fail",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^JKSE",
+          "status": "ok",
+          "detail": "8840 rows"
+        }
+      ],
+      "n_rows": 8840,
+      "start": "1990-04-06",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.1434,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^jci",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/id_jkse.parquet"
+    },
+    {
+      "key": "th_set",
+      "name": "SET Thailand",
+      "region": "TH",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^SET.BK",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^set",
+          "status": "fail",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^SET.BK",
+          "status": "ok",
+          "detail": "7219 rows"
+        }
+      ],
+      "n_rows": 7219,
+      "start": "1996-12-11",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.0006,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^set",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/th_set.parquet"
+    },
+    {
+      "key": "my_klci",
+      "name": "KLCI Malaysia",
+      "region": "MY",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "^KLSE",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^klci",
+          "status": "fail",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^KLSE",
+          "status": "ok",
+          "detail": "8026 rows"
+        }
+      ],
+      "n_rows": 8026,
+      "start": "1993-12-03",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.1402,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^klci",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/my_klci.parquet"
+    },
+    {
+      "key": "au_aord",
+      "name": "All Ordinaries Australia",
+      "region": "AU",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "1984 start \u2014 ^AXJO only reaches 1992 and would miss 1987",
+      "source_used": "yfinance",
+      "source_symbol": "^AORD",
+      "attempts": [
+        {
+          "source": "stooq",
+          "symbol": "^aord",
+          "status": "fail",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        },
+        {
+          "source": "yfinance",
+          "symbol": "^AORD",
+          "status": "ok",
+          "detail": "10616 rows"
+        }
+      ],
+      "n_rows": 10616,
+      "start": "1984-08-03",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.4448,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "stooq",
+          "symbol": "^aord",
+          "status": "unavailable",
+          "detail": "FetchError: circuit breaker open after 2 failures \u2014 stooq unreachable/blocked"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/au_aord.parquet"
+    },
+    {
+      "key": "crypto_btc",
+      "name": "Bitcoin USD",
+      "region": "CRYPTO",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "BTC-USD",
+      "attempts": [
+        {
+          "source": "yfinance",
+          "symbol": "BTC-USD",
+          "status": "ok",
+          "detail": "4338 rows"
+        }
+      ],
+      "n_rows": 4338,
+      "start": "2014-09-17",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.0,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "coinbase",
+          "symbol": "BTC-USD",
+          "status": "ok",
+          "relation": "same_series",
+          "overlap_days": 4031,
+          "return_corr": 0.989838,
+          "warn_below": 0.99,
+          "other_start": "2015-07-20",
+          "other_end": "2026-08-03",
+          "warning": "!!! LOUD WARNING: crypto_btc yfinance vs coinbase daily-return corr = 0.9898 < 0.99 over 4031 days \u2014 these two feeds are NOT the series we assumed (different index variant, currency, or snapshot clock). Do not treat this market's history as settled."
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/crypto_btc.parquet"
+    },
+    {
+      "key": "crypto_eth",
+      "name": "Ethereum USD",
+      "region": "CRYPTO",
+      "role": "panel",
+      "duplicate_of": null,
+      "note": "",
+      "source_used": "yfinance",
+      "source_symbol": "ETH-USD",
+      "attempts": [
+        {
+          "source": "yfinance",
+          "symbol": "ETH-USD",
+          "status": "ok",
+          "detail": "3189 rows"
+        }
+      ],
+      "n_rows": 3189,
+      "start": "2017-11-09",
+      "end": "2026-08-03",
+      "volume_all_missing": false,
+      "volume_zero_or_nan_frac": 0.0,
+      "has_ohlc": true,
+      "cached": false,
+      "cross_checks": [
+        {
+          "source": "coinbase",
+          "symbol": "ETH-USD",
+          "status": "ok",
+          "relation": "same_series",
+          "overlap_days": 3188,
+          "return_corr": 0.994275,
+          "warn_below": 0.99,
+          "other_start": "2016-05-18",
+          "other_end": "2026-08-03"
+        }
+      ],
+      "path": "/Users/chizhang/Code/quant/data/raw/indices/crypto_eth.parquet"
+    }
+  ]
+}

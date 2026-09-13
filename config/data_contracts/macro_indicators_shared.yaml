@@ -1,0 +1,37 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: macro.indicators_shared
+source: eodhd_shared
+stage: raw
+path: macro/indicators/{country}.parquet
+grain: country x indicator x date
+schema:
+  CountryCode: object
+  CountryName: object
+  Indicator: object
+  Date: object
+  Period: object
+  Value: float
+  indicator: object
+coverage:
+  start: '1960-12-31'
+  end: '2025-12-31'
+cadence: event
+freshness_sla_days: 400
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 100
+provenance: >-
+  EODHD /macro-indicator, 403 on the old $29.99 tier and unlocked by the 2026-08-20
+  All-In-One key; pulled by xch into ~/dataset/eodhd/macro/indicators, 25 countries.
+owner: macro-data
+notes: >-
+  pit=false and it matters more here than the annual cadence suggests — each row carries the
+  CURRENT estimate of a historical figure, and macro aggregates are revised for years (GDP
+  routinely moves a full point between the first print and the final). Backtesting on these
+  means trading on numbers published long after the bar. Use macro.vintage (ALFRED) whenever the
+  question is "what did we know then"; use this for cross-country breadth ALFRED does not cover,
+  and only where a revision cannot flip the conclusion. Coverage ends 2025-12-31, so it is a
+  reference table, not a live feed — the 400-day SLA reflects that rather than excusing staleness.

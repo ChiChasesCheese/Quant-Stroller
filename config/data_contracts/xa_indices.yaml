@@ -1,0 +1,37 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: xa.indices
+source: eodhd_shared
+stage: raw
+path: indices/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '1999-12-28'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: price-only for most members (see notes)
+timezone: naive
+pit: true
+legality:
+  min_rows: 500
+provenance: >-
+  EODHD .INDX universe pulled by xch into ~/dataset/eodhd/indices — 1,667 index series
+  (national benchmarks, sector sub-indices, breadth series like ADVN/DECN), ~316 MB.
+owner: xa-data
+notes: >-
+  most index series are PRICE indices — dividends are not in them, so `adjusted_close`
+  equals `close` and a "total return" computed here understates the real one by the dividend
+  yield (~2%/yr on developed equity, which is most of the equity risk premium a long-horizon
+  study is trying to measure). Check the specific code before using it as a benchmark; where a
+  total-return twin exists it is a separate code. The 1,667 also mix in non-price series
+  (advance/decline counts, breadth) whose "close" is a count, not a level — filter, do not
+  sweep the whole directory into a panel.

@@ -179,3 +179,8 @@ research/logs/*
 !research/logs/synthesis_arm_us.json
 !research/logs/zz1000_tail_width.json
 research/fx_replay/clean_fx.npz
+
+# video_scout transcript cache (research/video_scout/README.md: transcript full text is
+# NOT archived, only distillation products; re-fetchable on demand via `quant scout-video
+# --transcript`). Without this, every scout-video harvest run leaves untracked .txt files.
+research/video_scout/data/transcripts/

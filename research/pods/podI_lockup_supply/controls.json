@@ -1,0 +1,168 @@
+{
+  "pod": "podI_lockup_supply",
+  "script": "controls.py",
+  "question": "does the identity of the avoided names matter, or only the count?",
+  "margin_required": 0.5,
+  "ew_basket": {
+    "n_obs": 1416,
+    "ann_return": 0.004066951835369759,
+    "ann_vol": 0.22583975848456742,
+    "sharpe": 0.017971761056931053,
+    "max_dd": -0.49744332948512027,
+    "hit_rate": 0.5211864406779662
+  },
+  "arms": {
+    "headline_avoid_screen": {
+      "book": {
+        "n_obs": 1416,
+        "ann_return": 0.009949269872441047,
+        "ann_vol": 0.22565105397704585,
+        "sharpe": 0.043874398435324265,
+        "max_dd": -0.4865342146359305,
+        "hit_rate": 0.5254237288135594
+      },
+      "excess": {
+        "n_obs": 1416,
+        "ann_return": 0.005858590375578787,
+        "ann_vol": 0.002920811339670481,
+        "sharpe": 1.999980619617534,
+        "max_dd": -0.0029469097816876566,
+        "hit_rate": 0.5557909604519774
+      },
+      "turnover": 2.0160628402597207,
+      "dsr_on_excess_84": {
+        "severity": "ok",
+        "prob": 0.9903093702536818
+      }
+    },
+    "ctl_random_s20260802": {
+      "book": {
+        "n_obs": 1416,
+        "ann_return": 0.0022590007543916713,
+        "ann_vol": 0.22603901572632343,
+        "sharpe": 0.00998262871066102,
+        "max_dd": -0.4994681949630885,
+        "hit_rate": 0.5225988700564972
+      },
+      "excess": {
+        "n_obs": 1416,
+        "ann_return": -0.001800658185974524,
+        "ann_vol": 0.00229749789589092,
+        "sharpe": -0.7844510376892637,
+        "max_dd": -0.012433838002312791,
+        "hit_rate": 0.4865819209039548
+      },
+      "turnover": 2.6672850119387346,
+      "dsr_on_excess_84": {
+        "severity": "fail",
+        "prob": 6.093370528555576e-06
+      }
+    },
+    "ctl_random_s20260803": {
+      "book": {
+        "n_obs": 1416,
+        "ann_return": 0.0012478199041277005,
+        "ann_vol": 0.22590708903751586,
+        "sharpe": 0.005520168677610101,
+        "max_dd": -0.5024751434061994,
+        "hit_rate": 0.5211864406779662
+      },
+      "excess": {
+        "n_obs": 1416,
+        "ann_return": -0.002807760121378622,
+        "ann_vol": 0.002402909146124301,
+        "sharpe": -1.1701203702269531,
+        "max_dd": -0.021115616728576425,
+        "hit_rate": 0.4957627118644068
+      },
+      "turnover": 2.6626901536958782,
+      "dsr_on_excess_84": {
+        "severity": "fail",
+        "prob": 5.016353569839075e-08
+      }
+    },
+    "ctl_random_s20260804": {
+      "book": {
+        "n_obs": 1416,
+        "ann_return": 0.0016532005593576926,
+        "ann_vol": 0.22607578875446,
+        "sharpe": 0.007306581453034711,
+        "max_dd": -0.4999304328937022,
+        "hit_rate": 0.5240112994350282
+      },
+      "excess": {
+        "n_obs": 1416,
+        "ann_return": -0.002404014698078716,
+        "ann_vol": 0.0024004508932135575,
+        "sharpe": -1.0026853781307639,
+        "max_dd": -0.017689543649700767,
+        "hit_rate": 0.4668079096045198
+      },
+      "turnover": 2.6814092159834853,
+      "dsr_on_excess_84": {
+        "severity": "fail",
+        "prob": 4.2597477149527514e-07
+      }
+    },
+    "ctl_momentum": {
+      "book": {
+        "n_obs": 1416,
+        "ann_return": 0.006463785408614031,
+        "ann_vol": 0.22538478510964058,
+        "sharpe": 0.02858698070507153,
+        "max_dd": -0.4889964877569283,
+        "hit_rate": 0.5247175141242938
+      },
+      "excess": {
+        "n_obs": 1416,
+        "ann_return": 0.002387165333451069,
+        "ann_vol": 0.0072681058069597095,
+        "sharpe": 0.32805415741514704,
+        "max_dd": -0.010932501913446302,
+        "hit_rate": 0.510593220338983
+      },
+      "turnover": 2.652935185764497,
+      "dsr_on_excess_84": {
+        "severity": "fail",
+        "prob": 0.04718873080041572
+      }
+    },
+    "ctl_lowvol": {
+      "book": {
+        "n_obs": 1416,
+        "ann_return": 0.0077628822226551986,
+        "ann_vol": 0.22381769998700587,
+        "sharpe": 0.034550572352707684,
+        "max_dd": -0.48893668643939747,
+        "hit_rate": 0.5225988700564972
+      },
+      "excess": {
+        "n_obs": 1416,
+        "ann_return": 0.003681021948625407,
+        "ann_vol": 0.006192469657750177,
+        "sharpe": 0.5933483187890044,
+        "max_dd": -0.00986715614407574,
+        "hit_rate": 0.5247175141242938
+      },
+      "turnover": 2.14666125159244,
+      "dsr_on_excess_84": {
+        "severity": "fail",
+        "prob": 0.1510855821444697
+      }
+    }
+  },
+  "self_judgement": {
+    "verdict": "PASS",
+    "headline_excess_sharpe": 1.999980619617534,
+    "control_excess_sharpes": {
+      "ctl_random_s20260802": -0.7844510376892637,
+      "ctl_random_s20260803": -1.1701203702269531,
+      "ctl_random_s20260804": -1.0026853781307639,
+      "ctl_momentum": 0.32805415741514704,
+      "ctl_lowvol": 0.5933483187890044
+    },
+    "smallest_margin_over_a_control": 1.4066323008285297,
+    "controls_not_beaten_by_margin": [],
+    "reading": "podI's screen survives its falsification arms \u2014 the identity of the avoided names matters, not just the act of avoiding some."
+  }
+}

@@ -1,0 +1,38 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: fx.ibkr_daily
+source: eodhd_shared
+stage: raw
+path: fx_ibkr/{pair}.parquet
+grain: pair x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '1971-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: none
+timezone: naive (IB's daily boundary)
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  IBKR daily FX bars mapped onto EODHD pair codes by xch (meta/fx_ibkr_map.parquet,
+  with its own audits in meta/ibkr_fx_quality.csv and ibkr_usd_pairs_audit.csv), stored under
+  ~/dataset/eodhd/fx_ibkr. 113 pairs, ~35 MB.
+owner: fx-data
+notes: >-
+  an INDEPENDENT third FX feed, and independence is the whole point — the EODHD FOREX
+  archive splices two vendor snapshot clocks (EURUSD vs USDEUR return correlation 0.17, see
+  quant.data.fx), so it cannot referee itself. Cross-check against HistData (raw/histdata, real
+  bid/ask ticks) and this before trusting any FX result. The deep history is the trap: bars
+  labelled 1971 predate floating rates for most crosses and predate the euro by 28 years — those
+  are administered or backfilled levels, not a market anyone could trade. Clip to each pair's
+  real float date (quant.data.fx holds the rules) before measuring anything.

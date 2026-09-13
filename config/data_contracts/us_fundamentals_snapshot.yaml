@@ -1,0 +1,46 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.fundamentals_snapshot
+source: eodhd_shared
+stage: raw
+path: fundamentals/US/{code}.json.gz
+grain: code (one nested JSON document per ticker)
+schema:
+  General: object
+  Highlights: object
+  Valuation: object
+  SharesStats: object
+  Technicals: object
+  SplitsDividends: object
+  AnalystRatings: object
+  Holders: object
+  InsiderTransactions: object
+  ESGScores: object
+  outstandingShares: object
+  Earnings: object
+  Financials: object
+coverage:
+  start: snapshot (no history axis)
+  end: '2026-08-19'
+cadence: static
+freshness_sla_days: 90
+adjustment: n/a
+timezone: naive
+pit: false
+legality:
+  min_rows: 1
+provenance: >-
+  EODHD /fundamentals/{code}.US, unlocked by the 2026-08-20 All-In-One key; pulled by
+  xch into ~/dataset/eodhd/fundamentals/US as one gzipped JSON per ticker. 14,070 files, ~431 MB.
+  General.UpdatedAt on AAPL = 2026-08-19.
+owner: us-data
+notes: >-
+  pit=false IS THE HEADLINE — this is a CURRENT snapshot, and the single most dangerous
+  dataset here to misuse. Two look-aheads ride in it. (1) RESTATEMENT — the Financials blocks
+  hold today's restated history, not what was filed at the time; a cross-section built from them
+  knows numbers the market did not. (2) SURVIVORSHIP — 14,070 living tickers; the dead ones are
+  simply absent, so any historical universe drawn from here is the winners' list. For
+  point-in-time fundamentals use us.edgar_fundamentals (filed-date anchored) — that is the gold
+  standard and this is not a faster substitute for it. Legitimate uses: today's screening,
+  sector/ISIN/OpenFigi reference mapping, and cross-checking EDGAR's extraction against a
+  second vendor.
