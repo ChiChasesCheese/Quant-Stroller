@@ -60,8 +60,7 @@ bar 才成交。全程只用 t 时刻及以前的数据,严格因果(截断闸�
 **先不进场**;等价格突破 `HH` 才做多。反过来,斜率由正转负记 `LL`,跌破 `LL` 同时平多、反手做空。
 挂单**触发即失效**,只有新的翻转才会重新挂 —— 否则一个陈旧的反向水平会让仓位每根 bar 来回翻。
 
-代码:`quant.alpha.linreg_slope`(斜率 / R² / `slope_breakout_state`)/
-`quant.strategy.linreg_slope`(单标的策略,`confirm="breakout"` 切换)。
+代码:因子 `linreg_slope`(斜率 / R² / `slope_breakout_state`)与单标的策略(`confirm="breakout"` 切换)**未合入 main**,留在 PR #670 的分支 `claude/linear-regression-slope-strategy-a6zivs`(全 REJECT,不值得维护代码)。
 
 ## 有什么坑?
 
@@ -88,7 +87,7 @@ bar 才成交。全程只用 t 时刻及以前的数据,严格因果(截断闸�
 | `sign` | 斜率 > 0 持多、< 0 持空。多数二手转述的版本 |
 | `breakout` | **原帖的版本**:斜率翻转只**挂单**(记下最近两根收盘的高/低 `HH`/`LL`),价格**突破**了才进场;反向突破同时平多、反手空 |
 
-脚本 `research/linreg_slope_e2e.py`(`--variant sign|breakout`),收据
+脚本 linreg_slope_e2e.py(`--variant sign|breakout`,同样留在上述分支),收据
 `research/logs/linreg_slope_matrix_{sign,breakout}_yahoo.json`。窗口固定 20(TA-Lib 默认),
 窗口网格另做 charged sweep。`crypto@1mo` 只有 144 根月线,**跑之前**按样本长度跳过。
 
@@ -164,7 +163,7 @@ PBO 0.30(仍被标 `pbo_interpretable=False`,6 个格点的秩分辨率不够),p
   FX 在两个变体、四个频率上全负,不改变结论。
 - **数据源是 Yahoo v8,不是仓库 SOT。** fornax raw 在云端不可达(容器里没有 `ssh`、没有
   `data_lake`),本容器的 EODHD key 被限流 401。脚本已备好 SOT 通道:
-  `scripts/fornax 'uv run python research/linreg_slope_e2e.py --variant breakout --source raw'`
+  `scripts/fornax 'uv run python linreg_slope_e2e.py --variant breakout --source raw'`(脚本在 PR #670 分支)
   ——raw 是**日频 EOD 区**,所以那条路只有 1d/1w/1mo(1h 行会被显式丢弃并打印出来)。
   两个源的 bar 缓存是**分开**的:共用会让 `--source raw` 把已缓存的 Yahoo bar 当成 raw 用。
 - 窗口端点固定在 `ASOF`(不是墙上时钟),所以重跑是**同一个实验**;缓存热了之后零网络。
