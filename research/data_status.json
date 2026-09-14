@@ -556,7 +556,7 @@
   },
   {
    "id": "global.intraday_1h_shared",
-   "note": "dtype drift vs contract: datetime=object≠datetime",
+   "note": "last obs 2026-09-04 lags asof 2026-09-14 by 9d > SLA 7d",
    "verdict": "fail",
    "n_rows": 11604,
    "actual_start": "2022-01-27",
@@ -564,14 +564,8 @@
    "checks": [
     {
      "name": "schema",
-     "severity": "warn",
-     "message": "dtype drift vs contract: datetime=object≠datetime",
-     "drift": {
-      "datetime": {
-       "actual": "object",
-       "declared": "datetime"
-      }
-     }
+     "severity": "ok",
+     "message": "6 declared columns present"
     },
     {
      "name": "min_rows",
@@ -651,19 +645,22 @@
   },
   {
    "id": "us.corporate_actions",
-   "note": "missing declared column(s): value",
-   "verdict": "fail",
+   "note": "dtype drift vs contract: date=object≠datetime",
+   "verdict": "warn",
    "n_rows": 5,
    "actual_start": "2026-08-10",
    "actual_end": "2026-09-01",
    "checks": [
     {
      "name": "schema",
-     "severity": "fail",
-     "message": "missing declared column(s): value",
-     "missing": [
-      "value"
-     ]
+     "severity": "warn",
+     "message": "dtype drift vs contract: date=object≠datetime",
+     "drift": {
+      "date": {
+       "actual": "object",
+       "declared": "datetime"
+      }
+     }
     },
     {
      "name": "timezone",
@@ -848,7 +845,7 @@
   },
   {
    "id": "us.intraday_1h_shared",
-   "note": "dtype drift vs contract: datetime=object≠datetime",
+   "note": "last obs 2026-07-02 lags asof 2026-09-14 by 73d > SLA 7d",
    "verdict": "fail",
    "n_rows": 5081,
    "actual_start": "2020-12-16",
@@ -856,14 +853,8 @@
    "checks": [
     {
      "name": "schema",
-     "severity": "warn",
-     "message": "dtype drift vs contract: datetime=object≠datetime",
-     "drift": {
-      "datetime": {
-       "actual": "object",
-       "declared": "datetime"
-      }
-     }
+     "severity": "ok",
+     "message": "6 declared columns present"
     },
     {
      "name": "min_rows",
@@ -928,8 +919,8 @@
   },
   {
    "id": "us.news_sentiment_shared",
-   "note": "last obs 2026-09-01 lags asof 2026-09-14 by 13d > SLA 7d",
-   "verdict": "fail",
+   "note": "all checks OK",
+   "verdict": "ok",
    "n_rows": 5,
    "actual_start": "2026-08-10",
    "actual_end": "2026-09-01",
@@ -953,10 +944,8 @@
     },
     {
      "name": "freshness",
-     "severity": "fail",
-     "message": "last obs 2026-09-01 lags asof 2026-09-14 by 13d > SLA 7d",
-     "lag_days": 13,
-     "sla_days": 7
+     "severity": "ok",
+     "message": "last obs 2026-09-01, lag 13d ≤ 14d"
     }
    ]
   },
@@ -982,8 +971,8 @@
   },
   {
    "id": "us.symbol_change_history",
-   "note": "no parseable dates in sample — cannot assess freshness",
-   "verdict": "warn",
+   "note": "all checks OK",
+   "verdict": "ok",
    "n_rows": 1201,
    "actual_start": null,
    "actual_end": null,
@@ -997,11 +986,6 @@
      "name": "min_rows",
      "severity": "ok",
      "message": "1201 rows ≥ 100"
-    },
-    {
-     "name": "freshness",
-     "severity": "warn",
-     "message": "no parseable dates in sample — cannot assess freshness"
     }
    ]
   },

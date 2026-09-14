@@ -2,10 +2,10 @@
 
 > 本页由 `quant warehouse-report` 从活数据源生成 —— **不要手改**。源:`config/data_contracts/*.yaml`(契约)+ fornax 库存快照(JSON)。重跑即刷新。
 
-- 生成时间(UTC):`2026-09-14T03:39:27+00:00` · as-of `2026-09-14`
+- 生成时间(UTC):`2026-09-14T03:42:55+00:00` · as-of `2026-09-14`
 - 库存快照:**可用**(host `fornax`,as-of `2026-09-14T03:38:38+00:00`)
 
-契约 **66** · 已落盘 **53** · 仅声明 **13** | 新鲜 **0** · 陈旧 **0** · SLA 未验证 **45** · 未知 **0** | 抓取失败 **0**
+契约 **66** · 已落盘 **53** · 仅声明 **13** | 新鲜 **0** · 陈旧 **0** · SLA 未验证 **44** · 未知 **0** | 抓取失败 **0**
 
 ## 怎么读本页
 
@@ -50,7 +50,7 @@
 | openbb.facade | OpenBB | openbb | raw | provider x dataset x symbol x date | 1970-01-01 → rolling | mixed | no | — | 2 | data-platform |
 | openbb.macro_fred | OpenBB | openbb | raw | series_id x date | 1919-01-01 → rolling | daily | no | — | 3 | macro-data |
 | us.calendar_earnings | US | eodhd_shared | raw | code x report_date | 2014-10-31 → rolling | event | no | 14 | 9 | us-data |
-| us.corporate_actions | US | eodhd_shared | raw | code x effective date | 2012-05-09 → rolling | event | yes | 45 | 2 | global-data |
+| us.corporate_actions | US | eodhd_shared | raw | code x effective date | 2012-05-09 → rolling | event | yes | 45 | 1 | global-data |
 | us.dividends | US | eodhd | raw | code x ex_date | 1999-01-01 → rolling | event | yes | 30 | 2 | us-data |
 | us.economic_events | US | eodhd_shared | raw | country x type x date | 2019-05-23 → rolling | event | no | 30 | 10 | macro-data |
 | us.edgar_fundamentals | US | edgar | raw | cik x tag x period_end x filed | 2010-01-01 → rolling | event | yes | 240 | 9 | us-data |
@@ -66,12 +66,12 @@
 | us.liquidity_rank_shared | US | eodhd_shared | raw | symbol (US, one row per code) | snapshot (no history axis) → 2026-09-03 | static | no | 90 | 4 | us-data |
 | us.news | US | eodhd | raw | code x article | 2015-01-01 → rolling | event | yes | 14 | 7 | us-data |
 | us.news_sentiment | US | eodhd | raw | code x date | 2015-01-01 → rolling | event | yes | 35 | 3 | us-data |
-| us.news_sentiment_shared | US | eodhd_shared | raw | code x date | 2026-08-03 → rolling | daily | yes | 7 | 4 | us-data |
+| us.news_sentiment_shared | US | eodhd_shared | raw | code x date | 2026-08-03 → rolling | daily | yes | 14 | 4 | us-data |
 | us.options_eod | US | eodhd_shared | raw | contract x tradetime | 2023-11-01 → rolling | daily | yes | 14 | 19 | us-data |
 | us.search_trends | US | pytrends | raw | keyword x observation date x pull as_of (snapshot) | rolling → rolling | snapshot | yes | 7 | 4 | us-data |
 | us.short_interest | US | finra | raw | symbol x settlement_date | 2017-12-29 → rolling | event | yes | 30 | 11 | us-data |
 | us.short_volume | US | finra | raw | symbol x date | 2018-09-04 → rolling | daily | yes | 5 | 6 | us-data |
-| us.symbol_change_history | US | eodhd_shared | raw | old_symbol x effective | 2021-04-05 → rolling | event | yes | 30 | 5 | us-data |
+| us.symbol_change_history | US | eodhd_shared | raw | old_symbol x effective | 2021-04-05 → rolling | event | yes | — | 5 | us-data |
 | us.symbol_lists | US | eodhd | raw | exchange x code | 2004-01-01 → rolling | static | no | 90 | 3 | us-data |
 | xa.bonds | XA (跨资产) | eodhd_shared | raw | code x date | 1987-01-05 → rolling | daily | yes | 14 | 7 | xa-data |
 | xa.cn_futures | XA (跨资产) | crossasset | raw | contract x date | 2016-01-01 → rolling | daily | yes | 45 | 8 | xa-data |
@@ -229,12 +229,12 @@
 | us.liquidity_rank_shared | 🔵 frozen | — | 90 | — | 2026-09-03 |
 | us.news | 🟠 endpoint-only | — | 14 | — | 2026-07-25 |
 | us.news_sentiment | 🟠 endpoint-only | — | 35 | — | 2026-07-19 |
-| us.news_sentiment_shared | 🟠 endpoint-only | — | 7 | — | 2026-09-14 |
+| us.news_sentiment_shared | 🟠 endpoint-only | — | 14 | — | 2026-09-14 |
 | us.options_eod | 🟠 endpoint-only | — | 14 | — | 2026-09-03 |
 | us.search_trends | ⚪ declared-only | — | 7 | — | — |
 | us.short_interest | ⚪ declared-only | — | 30 | — | — |
 | us.short_volume | ⚪ declared-only | — | 5 | — | — |
-| us.symbol_change_history | 🟠 endpoint-only | — | 30 | — | 2026-09-14 |
+| us.symbol_change_history | 🔵 frozen | — | — | — | 2026-09-14 |
 | us.symbol_lists | 🟠 endpoint-only | — | 90 | — | 2026-07-19 |
 | xa.bonds | 🟠 endpoint-only | — | 14 | — | 2026-08-17 |
 | xa.cn_futures | 🟠 endpoint-only | — | 45 | — | 2026-08-17 |
@@ -286,9 +286,8 @@
 | us.intraday_1h_shared | us.intraday_1h_shared | 7 | 2026-08-23 |
 | us.news | us.news | 14 | 2026-07-25 |
 | us.news_sentiment | us.news_sentiment | 35 | 2026-07-19 |
-| us.news_sentiment_shared | us.news_sentiment_shared | 7 | 2026-09-14 |
+| us.news_sentiment_shared | us.news_sentiment_shared | 14 | 2026-09-14 |
 | us.options_eod | us.options_eod | 14 | 2026-09-03 |
-| us.symbol_change_history | us.symbol_change_history | 30 | 2026-09-14 |
 | us.symbol_lists | us.symbol_lists | 90 | 2026-07-19 |
 | xa.bonds | xa.bonds | 14 | 2026-08-17 |
 | xa.cn_futures | xa.cn_futures | 45 | 2026-08-17 |

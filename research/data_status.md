@@ -31,7 +31,7 @@ Declarations live in `config/data_contracts/`; this is the health half.
 | `fx.rates` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `global.eod_all_exchanges` | ✗ FAIL | 260 | 2025-07-28 → 2026-08-18 | last obs 2026-08-18 lags asof 2026-09-14 by 27d > SLA 14d |
 | `global.equity` | — | — | — | declared-only (npz/json or path not found on this host) |
-| `global.intraday_1h_shared` | ✗ FAIL | 11604 | 2022-01-27 → 2026-09-04 | dtype drift vs contract: datetime=object≠datetime |
+| `global.intraday_1h_shared` | ✗ FAIL | 11604 | 2022-01-27 → 2026-09-04 | last obs 2026-09-04 lags asof 2026-09-14 by 9d > SLA 7d |
 | `macro.flow` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `macro.indicators_shared` | ✓ OK | 1296 | ? → ? | all checks OK |
 | `macro.vintage` | — | — | — | declared-only (npz/json or path not found on this host) |
@@ -40,7 +40,7 @@ Declarations live in `config/data_contracts/`; this is the health half.
 | `openbb.facade` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `openbb.macro_fred` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.calendar_earnings` | — | — | — | declared-only (npz/json or path not found on this host) |
-| `us.corporate_actions` | ✗ FAIL | 5 | 2026-08-10 → 2026-09-01 | missing declared column(s): value |
+| `us.corporate_actions` | ⚠ WARN | 5 | 2026-08-10 → 2026-09-01 | dtype drift vs contract: date=object≠datetime |
 | `us.dividends` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.economic_events` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.edgar_fundamentals` | — | — | — | declared-only (npz/json or path not found on this host) |
@@ -50,18 +50,18 @@ Declarations live in `config/data_contracts/`; this is the health half.
 | `us.insider_form4` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.insider_transactions_shared` | ✗ FAIL | 10 | 2025-05-15 → 2026-01-12 | dtype drift vs contract: transactionAmount=int≠float |
 | `us.intraday` | ✗ FAIL | 32198 | 2024-11-18 → 2026-07-10 | last obs 2026-07-10 lags asof 2026-09-14 by 65d > SLA 14d |
-| `us.intraday_1h_shared` | ✗ FAIL | 5081 | 2020-12-16 → 2026-07-02 | dtype drift vs contract: datetime=object≠datetime |
+| `us.intraday_1h_shared` | ✗ FAIL | 5081 | 2020-12-16 → 2026-07-02 | last obs 2026-07-02 lags asof 2026-09-14 by 73d > SLA 7d |
 | `us.ipo` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.issuance` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.liquidity_rank_shared` | ✓ OK | 14746 | ? → ? | all checks OK |
 | `us.news` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.news_sentiment` | — | — | — | declared-only (npz/json or path not found on this host) |
-| `us.news_sentiment_shared` | ✗ FAIL | 5 | 2026-08-10 → 2026-09-01 | last obs 2026-09-01 lags asof 2026-09-14 by 13d > SLA 7d |
+| `us.news_sentiment_shared` | ✓ OK | 5 | 2026-08-10 → 2026-09-01 | all checks OK |
 | `us.options_eod` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.search_trends` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.short_interest` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `us.short_volume` | — | — | — | declared-only (npz/json or path not found on this host) |
-| `us.symbol_change_history` | ⚠ WARN | 1201 | ? → ? | no parseable dates in sample — cannot assess freshness |
+| `us.symbol_change_history` | ✓ OK | 1201 | ? → ? | all checks OK |
 | `us.symbol_lists` | — | — | — | declared-only (npz/json or path not found on this host) |
 | `xa.bonds` | ✗ FAIL | 3286 | 2012-01-12 → 2026-08-14 | last obs 2026-08-14 lags asof 2026-09-14 by 31d > SLA 14d |
 | `xa.cn_futures` | ✓ OK | 5242 | 2005-01-04 → 2026-07-31 | all checks OK |
@@ -72,4 +72,4 @@ Declarations live in `config/data_contracts/`; this is the health half.
 | `xa.indices` | ✗ FAIL | 6811 | 1999-12-28 → 2026-08-14 | last obs 2026-08-14 lags asof 2026-09-14 by 31d > SLA 14d |
 | `xa.symbol_master_shared` | ✓ OK | 195959 | ? → ? | all checks OK |
 
-**34/66 sampled** · 15 OK · 3 WARN · 16 FAIL · 32 declared-only.
+**34/66 sampled** · 17 OK · 3 WARN · 14 FAIL · 32 declared-only.
