@@ -1,0 +1,35 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: xa.index_components_snapshot
+source: eodhd_shared
+stage: raw
+path: index_components/{code}.json.gz
+grain: index (one nested JSON document per index)
+schema:
+  General: object       # Code / Type / Name / Exchange / MarketCap / CurrencyCode
+  Components: object    # {rank: {Code, Exchange, Name, Sector, Industry, Weight}} — CURRENT members
+coverage:
+  start: snapshot (no history axis)
+  end: '2026-09-03'
+cadence: static
+freshness_sla_days: 90
+adjustment: n/a
+timezone: naive
+pit: false
+legality:
+  min_rows: 1
+provenance: >-
+  EODHD /fundamentals/{index}.INDX (General + Components blocks) pulled by xch into
+  ~/dataset/eodhd/index_components as one gzipped JSON per index. Probed 2026-09-14: 1,662
+  files, only 413 carry a non-empty Components block (AEX: 28 members with Sector/Industry;
+  Weight mostly null); directory refreshed 2026-09-03.
+owner: global-data
+notes: >-
+  pit=false IS THE HEADLINE. These are TODAY's constituents with no as-of dates, so building a
+  historical universe from them is the textbook survivorship error (every past member that
+  left is missing, every current member is back-filled). PIT membership lives elsewhere:
+  cn.index_components (jqdata, 2007->) for A-shares and market_data/reference/sp500_constituents.csv
+  (SP500Universe) for the US. Legitimate uses: today's screen, sector/industry mapping of
+  current members, and sanity-checking a PIT list's latest date against the vendor. 1,249 of the
+  1,662 files are empty shells (index exists, components not licensed) — check `Components`
+  before assuming coverage.

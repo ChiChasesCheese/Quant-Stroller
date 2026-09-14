@@ -1,0 +1,39 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: global.intraday_1h_shared
+source: eodhd_shared
+stage: raw
+path: intraday/1h/{exchange}/{code}.parquet
+grain: exchange x code x datetime
+schema:
+  datetime: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: '2020-10-12'
+  end: rolling
+cadence: hourly
+freshness_sla_days: 7
+adjustment: none (raw intraday prints, no split/div correction)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  EODHD /intraday interval=1h pulled by xch into ~/dataset/eodhd/intraday/1h/{exchange}/ for
+  22 exchange groups (US 23,555 = us.intraday_1h_shared; plus AS AU BK CC F INDX KLSE KO KQ LSE
+  MC PA SA SHE SHG ST SW TO TW TWO V XETRA — LSE 6,999, V 1,538, INDX 1,130, ...). 77,729 files
+  in total, directory refreshed 2026-09-10 (probed 2026-09-14; the non-US groups appeared
+  2026-08-22).
+owner: global-data
+notes: >-
+  Same hazards as us.intraday_1h_shared (no split adjustment; back to 2020-10 only; the
+  universe is the vendor's full symbol list, not a tradeable one) plus two of its own.
+  (1) `datetime` is UTC for every exchange, so session boundaries differ per group — never
+  resample "daily" bars from these without an exchange calendar (quant.core.clock). (2) `V`
+  is the vendor's US-OTC/preferred bucket (AAA-P, AAAJ-P) and INDX holds index levels with no
+  volume; neither is an equity universe. Match a file back to its listing via
+  xa.symbol_master_shared (`symbol` == "{code}.{exchange}").

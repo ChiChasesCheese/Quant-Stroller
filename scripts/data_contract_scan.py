@@ -30,6 +30,7 @@ from quant.data.contract import Contract, ContractVerdict, load_catalog, validat
 ROOTS = {
     "jqdata": os.environ.get("CN_DATASET", os.path.expanduser("~/dataset/cn_stock")),
     "eodhd": os.path.expanduser("~/workspace/zc/data_lake/raw/eodhd"),
+    "eodhd_shared": os.path.expanduser("~/dataset/eodhd"),  # xch's mirror, read-only
     "akshare": os.path.expanduser("~/workspace/zc/data_lake/raw"),
     "crossasset": os.path.expanduser("~/dataset"),
 }

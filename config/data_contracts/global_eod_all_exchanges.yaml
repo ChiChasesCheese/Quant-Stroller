@@ -24,8 +24,9 @@ pit: true
 legality:
   min_rows: 200
 provenance: >-
-  EODHD /eod across 65 exchanges (US, LSE, XETRA, TO, AU, SHG/SHE, TW, JSE, ...),
-  pulled by xch into ~/dataset/eodhd/eod. 95,732 files, ~8.9 GB, refreshed to 2026-08-18 —
+  EODHD /eod across 70 exchanges (US, LSE, XETRA, TO, AU, SHG/SHE, TW, JSE, MONEY, ...),
+  pulled by xch into ~/dataset/eodhd/eod. Re-probed 2026-09-14: 195,956 files (51,260 US),
+  directory refreshed 2026-09-02 (AAPL last row 2026-08-14; was 65 exchanges / 95,732 files on 2026-08-23) —
   wider AND fresher than our own raw/eodhd/eod, which stalled on 2026-07-19 when the old key died.
 owner: global-data
 notes: >-

@@ -24,7 +24,9 @@ legality:
   min_rows: 1000
 provenance: >-
   EODHD /intraday interval=1h, pulled by xch into ~/dataset/eodhd/intraday/1h/US —
-  23,555 tickers, ~2.8 GB, fresh to 2026-08-21. Our own raw/eodhd/intraday holds 1m/5m/1h for
+  23,555 tickers, ~2.8 GB, fresh to 2026-09-10 (re-probed 2026-09-14). Since 2026-08-22 the
+  mirror also holds 21 non-US exchange groups under intraday/1h/{exchange}/ (LSE 6,999, V 1,538,
+  INDX 1,130, ...; 77,729 files in total) — those are global.intraday_1h_shared, not this contract. Our own raw/eodhd/intraday holds 1m/5m/1h for
   only ~545 names and stalled on 2026-07-13.
 owner: us-data
 notes: >-

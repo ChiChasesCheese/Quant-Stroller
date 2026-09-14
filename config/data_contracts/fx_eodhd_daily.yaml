@@ -25,7 +25,7 @@ legality:
   min_rows: 500
 provenance: >-
   EODHD .FOREX universe pulled by xch into ~/dataset/eodhd/fx_all/daily — 994 codes,
-  the same universe as our raw/eodhd/eod/FOREX but refreshed to 2026-08-21. A sibling
+  the same universe as our raw/eodhd/eod/FOREX but refreshed to 2026-08-24 (re-probed 2026-09-14). A sibling
   fx_all/1h holds 915 of them hourly from 2020-10.
 owner: fx-data
 notes: >-

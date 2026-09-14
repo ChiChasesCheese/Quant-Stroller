@@ -37,12 +37,13 @@ legality:
   min_rows: 1000
 provenance: >-
   EODHD marketplace /mp/unicornbay/options/eod, pulled by xch's dl_options_us.py into
-  ~/dataset/eodhd/options_us; 43 columns incl. vendor IV + full greeks. 10 underlyings only
-  (AAPL BKNG KLAC MSFT MU NVDA QQQ SIRI SPY TSLA), 280 monthly files, ~1.4 GB.
+  ~/dataset/eodhd/options_us; 43 columns incl. vendor IV + full greeks. Re-probed 2026-09-14:
+  85 underlyings (was 10 on 2026-08-23), 2,574 monthly files, months 2023-11 -> 2026-09,
+  directory refreshed 2026-09-03; the selector is meta/options_coverage.parquet (us.liquidity_rank_shared).
 owner: us-data
 notes: >-
   THE US options axis the sell-vol campaign was blocked on — but read the limits first.
-  (1) BREADTH/DEPTH — 10 names x ~2.8 years. That is sample-starved for a DSR gate; treat it as
+  (1) BREADTH/DEPTH — 85 names x ~2.8 years (10 names until 2026-08-23). That is sample-starved for a DSR gate; treat it as
   an execution/pricing reconcile source, not a standalone backtest universe. (2) `volatility` is
   the VENDOR's IV on the vendor's own conventions — do NOT mix it into the Deribit line, which
   inverts Black-76 ourselves (quant.data.options.black_scholes); pick one basis per study.

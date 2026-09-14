@@ -1,0 +1,42 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: xa.economic_events_consolidated
+source: eodhd_shared
+stage: raw
+path: reference/economic_events.parquet
+grain: country x type x date
+schema:
+  type: object
+  comparison: object
+  period: object
+  country: object
+  date: object            # "YYYY-MM-DD HH:MM:SS" release timestamp (vendor clock, see notes)
+  actual: float
+  previous: float
+  estimate: float
+  change: float
+  change_percentage: float
+coverage:
+  start: '2019-01-01'
+  end: rolling
+cadence: event
+freshness_sla_days: 14
+adjustment: none
+timezone: naive (vendor release clock; treat as UTC-ish, verify per country)
+pit: false
+legality:
+  min_rows: 1000
+provenance: >-
+  xch's consolidation of EODHD /economic-events into ONE parquet (~/dataset/eodhd/reference/
+  economic_events.parquet): 31,041 rows, date 2019-01-01 -> 2026-10-01 as probed 2026-09-14
+  (file refreshed 2026-09-14). The partitioned sibling is us.economic_events
+  (calendar/economic_events/economic_events_{yyyy}_{mmdd}.parquet, 17 files).
+owner: macro-data
+notes: >-
+  pit=false because the table extends INTO THE FUTURE — scheduled releases (estimate filled,
+  actual NaN) sit next to past ones, and `previous`/`change` are recomputed by the vendor after
+  revisions. Filter `date <= asof` on the release timestamp before any join, and never use
+  `estimate` of a not-yet-released row as information. Holidays ride in the same table
+  (type "New Year's Day", all-NaN values) — drop rows with actual/previous/estimate all NaN
+  before counting "events". Prefer this single file over the 17 partitions for anything
+  cross-country; prefer the partitions when you need to know WHEN a row was pulled.

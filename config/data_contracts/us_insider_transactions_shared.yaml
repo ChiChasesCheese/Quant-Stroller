@@ -1,0 +1,47 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.insider_transactions_shared
+source: eodhd_shared
+stage: raw
+path: insiders/{code}.parquet
+grain: code x transaction row
+schema:
+  code: object
+  exchange: object
+  date: object                       # vendor "date" = filing/report day (== reportDate in samples)
+  reportDate: object                 # the PIT timestamp — when the trade became public
+  ownerCik: object
+  ownerName: object
+  ownerRelationship: object
+  ownerTitle: object
+  transactionDate: object            # when the insider traded (predates reportDate by 0-2 days)
+  transactionCode: object            # S / P / A / D / F / M ... (SEC Form 4 codes)
+  transactionAmount: float
+  transactionPrice: float
+  transactionAcquiredDisposed: object
+  postTransactionAmount: object
+  link: object                       # sec.gov Form 4 filing URL
+coverage:
+  start: '2012-08-10'
+  end: rolling
+cadence: event
+freshness_sla_days: 30
+adjustment: none (shares as reported; no split adjustment)
+timezone: naive (US filing date)
+pit: true
+legality:
+  min_rows: 5
+provenance: >-
+  EODHD /insider-transactions per US ticker, pulled by xch into ~/dataset/eodhd/insiders as one
+  parquet per code. Probed 2026-09-14: 3,650 files (3,634 non-empty), 48,996 rows,
+  reportDate 2012-08-10 -> 2026-04-28, directory refreshed 2026-09-14. Rows carry the sec.gov
+  filing link, so every row is traceable to a Form 4.
+owner: us-data
+notes: >-
+  Two things to know before treating this as "the insider axis". (1) PIT anchor is reportDate
+  (or date), NEVER transactionDate — same death line as us.insider_form4. (2) It is SHALLOW and
+  SELECTIVE: ~13 rows per ticker on average and the vendor mixes in U.S. Congress members'
+  disclosures (ownerTitle "U.S. Congress Member ...") alongside corporate insiders — filter on
+  ownerRelationship/ownerTitle before counting "insiders". The SEC structured data sets behind
+  us.insider_form4 remain the canonical, complete PIT source (2006->, every filing); use this
+  mirror as a fresher cross-check and for the politician-trade sub-axis it uniquely carries.
