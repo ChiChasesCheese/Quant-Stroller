@@ -16,7 +16,7 @@ schema:
   ownerTitle: object
   transactionDate: object            # when the insider traded (predates reportDate by 0-2 days)
   transactionCode: object            # S / P / A / D / F / M ... (SEC Form 4 codes)
-  transactionAmount: float
+  transactionAmount: float           # int64 in files with no NaN rows — a per-file dtype, expect drift flags
   transactionPrice: float
   transactionAcquiredDisposed: object
   postTransactionAmount: object

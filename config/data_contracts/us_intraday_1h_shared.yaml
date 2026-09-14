@@ -6,7 +6,7 @@ stage: raw
 path: intraday/1h/US/{code}.parquet
 grain: code x datetime
 schema:
-  datetime: datetime
+  datetime: object     # ISO-8601 string in the file (e.g. "2026-09-04 19:00:00"); pd.to_datetime(utc=True)
   open: float
   high: float
   low: float

@@ -15,7 +15,7 @@ coverage:
   start: '2021-04-05'
   end: rolling
 cadence: event
-freshness_sla_days: 30
+freshness_sla_days: null   # date axis is `effective`, not a scanner-known name — freshness is unassessable
 adjustment: n/a
 timezone: naive
 pit: true

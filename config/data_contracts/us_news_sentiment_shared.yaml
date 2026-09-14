@@ -14,7 +14,7 @@ coverage:
   start: '2026-08-03'
   end: rolling
 cadence: daily
-freshness_sla_days: 7
+freshness_sla_days: 14   # per-name gaps (no news = no row); the directory itself refreshes daily
 adjustment: none
 timezone: naive (exchange-local date)
 pit: true

@@ -1,13 +1,23 @@
 {
- "asof": "2026-07-12",
+ "asof": "2026-09-14",
  "rows": [
+  {
+   "id": "cftc.cot",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "cn.akshare.increment",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
   {
    "id": "cn.billboard",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 104475,
+   "n_rows": 122878,
    "actual_start": "2026-01-05",
-   "actual_end": "2026-07-03",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -17,12 +27,19 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "104475 rows ≥ 5000"
+     "message": "122878 rows ≥ 5000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at event grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-07-03, lag 9d ≤ 60d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 60d"
     }
    ]
   },
@@ -30,9 +47,9 @@
    "id": "cn.call_auction",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 595935,
+   "n_rows": 720613,
    "actual_start": "2026-01-05",
-   "actual_end": "2026-06-29",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -42,12 +59,19 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "595935 rows ≥ 100000"
+     "message": "720613 rows ≥ 100000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-06-29, lag 12d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 44d ≤ 45d"
     }
    ]
   },
@@ -73,9 +97,9 @@
   },
   {
    "id": "cn.finance_extra",
-   "note": "all checks OK",
-   "verdict": "ok",
-   "n_rows": 232746,
+   "note": "no parseable dates in sample — cannot assess freshness",
+   "verdict": "warn",
+   "n_rows": 233993,
    "actual_start": null,
    "actual_end": null,
    "checks": [
@@ -87,7 +111,12 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "232746 rows ≥ 50000"
+     "message": "233993 rows ≥ 50000"
+    },
+    {
+     "name": "freshness",
+     "severity": "warn",
+     "message": "no parseable dates in sample — cannot assess freshness"
     }
    ]
   },
@@ -110,9 +139,16 @@
      "message": "261875 rows ≥ 50000"
     },
     {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at event grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
+    },
+    {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-05-21, lag 52d ≤ 120d"
+     "message": "last obs 2026-05-21, lag 116d ≤ 120d"
     }
    ]
   },
@@ -120,9 +156,9 @@
    "id": "cn.fund_nav",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 223621,
+   "n_rows": 263257,
    "actual_start": "2026-01-05",
-   "actual_end": "2026-07-03",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -132,19 +168,26 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "223621 rows ≥ 500"
+     "message": "263257 rows ≥ 500"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
   {
    "id": "cn.index_components",
-   "note": "all checks OK",
-   "verdict": "ok",
+   "note": "last obs 2026-06-01 lags asof 2026-09-14 by 105d > SLA 90d",
+   "verdict": "fail",
    "n_rows": 116500,
    "actual_start": "2007-02-01",
    "actual_end": "2026-06-01",
@@ -160,9 +203,18 @@
      "message": "116500 rows ≥ 10000"
     },
     {
-     "name": "freshness",
+     "name": "timezone",
      "severity": "ok",
-     "message": "last obs 2026-06-01, lag 41d ≤ 90d"
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-06-01 lags asof 2026-09-14 by 105d > SLA 90d",
+     "lag_days": 105,
+     "sla_days": 90
     }
    ]
   },
@@ -170,9 +222,9 @@
    "id": "cn.index_daily",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 5221,
+   "n_rows": 5240,
    "actual_start": "2005-01-04",
-   "actual_end": "2026-07-06",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -182,19 +234,26 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "5221 rows ≥ 500"
+     "message": "5240 rows ≥ 500"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-07-06, lag 6d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
   {
    "id": "cn.industry_pit",
-   "note": "all checks OK",
-   "verdict": "ok",
+   "note": "last obs 2026-06-01 lags asof 2026-09-14 by 105d > SLA 90d",
+   "verdict": "fail",
    "n_rows": 1421838,
    "actual_start": "2005-01-04",
    "actual_end": "2026-06-01",
@@ -210,14 +269,23 @@
      "message": "1421838 rows ≥ 500000"
     },
     {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
+    },
+    {
      "name": "coverage_start",
      "severity": "ok",
      "message": "reaches 2005-01-04"
     },
     {
      "name": "freshness",
-     "severity": "ok",
-     "message": "last obs 2026-06-01, lag 41d ≤ 90d"
+     "severity": "fail",
+     "message": "last obs 2026-06-01 lags asof 2026-09-14 by 105d > SLA 90d",
+     "lag_days": 105,
+     "sla_days": 90
     }
    ]
   },
@@ -225,9 +293,9 @@
    "id": "cn.mtss",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 414452,
+   "n_rows": 484436,
    "actual_start": "2026-01-05",
-   "actual_end": "2026-07-03",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -237,12 +305,19 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "414452 rows ≥ 5000"
+     "message": "484436 rows ≥ 5000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
@@ -263,6 +338,13 @@
      "name": "min_rows",
      "severity": "ok",
      "message": "728 rows ≥ 50"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at static grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     }
    ]
   },
@@ -270,9 +352,9 @@
    "id": "cn.price",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 5215,
+   "n_rows": 5240,
    "actual_start": "2005-01-04",
-   "actual_end": "2026-06-26",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -282,12 +364,19 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "5215 rows ≥ 200"
+     "message": "5240 rows ≥ 200"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-06-26, lag 16d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
@@ -295,9 +384,9 @@
    "id": "cn.valuation",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 592284,
+   "n_rows": 722346,
    "actual_start": "2026-01-05",
-   "actual_end": "2026-06-26",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -307,17 +396,117 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "592284 rows ≥ 100000"
+     "message": "722346 rows ≥ 100000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-06-26, lag 16d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
   {
+   "id": "crypto.funding",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
    "id": "crypto.prices",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "eodhd.bulk_eod",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "eodhd.exchanges",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "eodhd.global_eod",
+   "note": "last obs 2026-07-03 lags asof 2026-09-14 by 73d > SLA 4d",
+   "verdict": "fail",
+   "n_rows": 3132,
+   "actual_start": "2010-10-26",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "3132 rows ≥ 50"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-07-03 lags asof 2026-09-14 by 73d > SLA 4d",
+     "lag_days": 73,
+     "sla_days": 4
+    }
+   ]
+  },
+  {
+   "id": "fx.eodhd_daily",
+   "note": "last obs 2026-08-21 lags asof 2026-09-14 by 24d > SLA 14d",
+   "verdict": "fail",
+   "n_rows": 3880,
+   "actual_start": "2012-01-03",
+   "actual_end": "2026-08-21",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "3880 rows ≥ 500"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive (vendor snapshot clock — see notes)",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-08-21 lags asof 2026-09-14 by 24d > SLA 14d",
+     "lag_days": 24,
+     "sla_days": 14
+    }
+   ]
+  },
+  {
+   "id": "fx.ibkr_daily",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "fx.ibkr_intraday",
    "note": "declared-only (npz/json or path not found on this host)",
    "verdict": null
   },
@@ -327,9 +516,168 @@
    "verdict": null
   },
   {
+   "id": "global.eod_all_exchanges",
+   "note": "last obs 2026-08-18 lags asof 2026-09-14 by 27d > SLA 14d",
+   "verdict": "fail",
+   "n_rows": 260,
+   "actual_start": "2025-07-28",
+   "actual_end": "2026-08-18",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "260 rows ≥ 200"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive (each exchange's local session date)",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-08-18 lags asof 2026-09-14 by 27d > SLA 14d",
+     "lag_days": 27,
+     "sla_days": 14
+    }
+   ]
+  },
+  {
    "id": "global.equity",
    "note": "declared-only (npz/json or path not found on this host)",
    "verdict": null
+  },
+  {
+   "id": "global.intraday_1h_shared",
+   "note": "dtype drift vs contract: datetime=object≠datetime",
+   "verdict": "fail",
+   "n_rows": 11604,
+   "actual_start": "2022-01-27",
+   "actual_end": "2026-09-04",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "warn",
+     "message": "dtype drift vs contract: datetime=object≠datetime",
+     "drift": {
+      "datetime": {
+       "actual": "object",
+       "declared": "datetime"
+      }
+     }
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "11604 rows ≥ 1000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as UTC calendar dates (unambiguous at hourly grain)",
+     "declared": "UTC",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-09-04 lags asof 2026-09-14 by 9d > SLA 7d",
+     "lag_days": 9,
+     "sla_days": 7
+    }
+   ]
+  },
+  {
+   "id": "macro.flow",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "macro.indicators_shared",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 1296,
+   "actual_start": null,
+   "actual_end": null,
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "1296 rows ≥ 100"
+    }
+   ]
+  },
+  {
+   "id": "macro.vintage",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "openbb.equity_5m",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "openbb.equity_hist",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "openbb.facade",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "openbb.macro_fred",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.calendar_earnings",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.corporate_actions",
+   "note": "missing declared column(s): value",
+   "verdict": "fail",
+   "n_rows": 5,
+   "actual_start": "2026-08-10",
+   "actual_end": "2026-09-01",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "fail",
+     "message": "missing declared column(s): value",
+     "missing": [
+      "value"
+     ]
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "ok",
+     "message": "last obs 2026-09-01, lag 13d ≤ 45d"
+    }
+   ]
   },
   {
    "id": "us.dividends",
@@ -337,9 +685,19 @@
    "verdict": null
   },
   {
+   "id": "us.economic_events",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.edgar_fundamentals",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
    "id": "us.eod",
-   "note": "all checks OK",
-   "verdict": "ok",
+   "note": "last obs 2026-07-03 lags asof 2026-09-14 by 73d > SLA 14d",
+   "verdict": "fail",
    "n_rows": 3132,
    "actual_start": "2010-10-26",
    "actual_end": "2026-07-03",
@@ -355,16 +713,109 @@
      "message": "3132 rows ≥ 200"
     },
     {
-     "name": "freshness",
+     "name": "timezone",
      "severity": "ok",
-     "message": "last obs 2026-07-03, lag 9d ≤ 14d"
+     "message": "naive axis matches declared naive",
+     "declared": "naive (exchange date)",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-07-03 lags asof 2026-09-14 by 73d > SLA 14d",
+     "lag_days": 73,
+     "sla_days": 14
+    }
+   ]
+  },
+  {
+   "id": "us.fund_nav",
+   "note": "last obs 2026-07-03 lags asof 2026-09-14 by 73d > SLA 4d",
+   "verdict": "fail",
+   "n_rows": 3132,
+   "actual_start": "2010-10-26",
+   "actual_end": "2026-07-03",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "3132 rows ≥ 50"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-07-03 lags asof 2026-09-14 by 73d > SLA 4d",
+     "lag_days": 73,
+     "sla_days": 4
+    }
+   ]
+  },
+  {
+   "id": "us.fundamentals_snapshot",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.insider_form4",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.insider_transactions_shared",
+   "note": "dtype drift vs contract: transactionAmount=int≠float",
+   "verdict": "fail",
+   "n_rows": 10,
+   "actual_start": "2025-05-15",
+   "actual_end": "2026-01-12",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "warn",
+     "message": "dtype drift vs contract: transactionAmount=int≠float",
+     "drift": {
+      "transactionAmount": {
+       "actual": "int",
+       "declared": "float"
+      }
+     }
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "10 rows ≥ 5"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive (US filing date)",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-01-12 lags asof 2026-09-14 by 245d > SLA 30d",
+     "lag_days": 245,
+     "sla_days": 30
     }
    ]
   },
   {
    "id": "us.intraday",
-   "note": "all checks OK",
-   "verdict": "ok",
+   "note": "last obs 2026-07-10 lags asof 2026-09-14 by 65d > SLA 14d",
+   "verdict": "fail",
    "n_rows": 32198,
    "actual_start": "2024-11-18",
    "actual_end": "2026-07-10",
@@ -380,9 +831,177 @@
      "message": "32198 rows ≥ 1000"
     },
     {
-     "name": "freshness",
+     "name": "timezone",
      "severity": "ok",
-     "message": "last obs 2026-07-10, lag 1d ≤ 14d"
+     "message": "naive datetime column; UTC carried by `timestamp`",
+     "declared": "UTC (via timestamp)",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-07-10 lags asof 2026-09-14 by 65d > SLA 14d",
+     "lag_days": 65,
+     "sla_days": 14
+    }
+   ]
+  },
+  {
+   "id": "us.intraday_1h_shared",
+   "note": "dtype drift vs contract: datetime=object≠datetime",
+   "verdict": "fail",
+   "n_rows": 5081,
+   "actual_start": "2020-12-16",
+   "actual_end": "2026-07-02",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "warn",
+     "message": "dtype drift vs contract: datetime=object≠datetime",
+     "drift": {
+      "datetime": {
+       "actual": "object",
+       "declared": "datetime"
+      }
+     }
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "5081 rows ≥ 1000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as UTC calendar dates (unambiguous at hourly grain)",
+     "declared": "UTC",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-07-02 lags asof 2026-09-14 by 73d > SLA 7d",
+     "lag_days": 73,
+     "sla_days": 7
+    }
+   ]
+  },
+  {
+   "id": "us.ipo",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.issuance",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.liquidity_rank_shared",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 14746,
+   "actual_start": null,
+   "actual_end": null,
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "4 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "14746 rows ≥ 5000"
+    }
+   ]
+  },
+  {
+   "id": "us.news",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.news_sentiment",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.news_sentiment_shared",
+   "note": "last obs 2026-09-01 lags asof 2026-09-14 by 13d > SLA 7d",
+   "verdict": "fail",
+   "n_rows": 5,
+   "actual_start": "2026-08-10",
+   "actual_end": "2026-09-01",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "4 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "5 rows ≥ 5"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive (exchange-local date)",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-09-01 lags asof 2026-09-14 by 13d > SLA 7d",
+     "lag_days": 13,
+     "sla_days": 7
+    }
+   ]
+  },
+  {
+   "id": "us.options_eod",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.search_trends",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.short_interest",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.short_volume",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "us.symbol_change_history",
+   "note": "no parseable dates in sample — cannot assess freshness",
+   "verdict": "warn",
+   "n_rows": 1201,
+   "actual_start": null,
+   "actual_end": null,
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "5 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "1201 rows ≥ 100"
+    },
+    {
+     "name": "freshness",
+     "severity": "warn",
+     "message": "no parseable dates in sample — cannot assess freshness"
     }
    ]
   },
@@ -392,12 +1011,46 @@
    "verdict": null
   },
   {
+   "id": "xa.bonds",
+   "note": "last obs 2026-08-14 lags asof 2026-09-14 by 31d > SLA 14d",
+   "verdict": "fail",
+   "n_rows": 3286,
+   "actual_start": "2012-01-12",
+   "actual_end": "2026-08-14",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "3286 rows ≥ 500"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-08-14 lags asof 2026-09-14 by 31d > SLA 14d",
+     "lag_days": 31,
+     "sla_days": 14
+    }
+   ]
+  },
+  {
    "id": "xa.cn_futures",
    "note": "all checks OK",
    "verdict": "ok",
-   "n_rows": 5222,
+   "n_rows": 5242,
    "actual_start": "2005-01-04",
-   "actual_end": "2026-07-03",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -407,12 +1060,19 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "5222 rows ≥ 500"
+     "message": "5242 rows ≥ 500"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
@@ -420,9 +1080,9 @@
    "id": "xa.cn_options",
    "note": "dtype drift vs contract: date=object≠datetime",
    "verdict": "warn",
-   "n_rows": 3217784,
+   "n_rows": 3750556,
    "actual_start": "2026-01-05",
-   "actual_end": "2026-07-03",
+   "actual_end": "2026-07-31",
    "checks": [
     {
      "name": "schema",
@@ -438,19 +1098,26 @@
     {
      "name": "min_rows",
      "severity": "ok",
-     "message": "3217784 rows ≥ 100"
+     "message": "3750556 rows ≥ 100"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis read as Asia/Shanghai calendar dates (unambiguous at daily grain)",
+     "declared": "Asia/Shanghai",
+     "actual": "naive"
     },
     {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-07-03, lag 9d ≤ 45d"
+     "message": "last obs 2026-07-31, lag 45d ≤ 45d"
     }
    ]
   },
   {
    "id": "xa.commodities",
-   "note": "all checks OK",
-   "verdict": "ok",
+   "note": "last obs 2026-06-08 lags asof 2026-09-14 by 98d > SLA 60d",
+   "verdict": "fail",
    "n_rows": 1000,
    "actual_start": "2022-06-03",
    "actual_end": "2026-06-08",
@@ -466,9 +1133,114 @@
      "message": "1000 rows ≥ 200"
     },
     {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-06-08 lags asof 2026-09-14 by 98d > SLA 60d",
+     "lag_days": 98,
+     "sla_days": 60
+    }
+   ]
+  },
+  {
+   "id": "xa.economic_events_consolidated",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 31041,
+   "actual_start": "2019-01-01",
+   "actual_end": "2026-10-01",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "10 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "31041 rows ≥ 1000"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive (vendor release clock; treat as UTC-ish, verify per country)",
+     "actual": "naive"
+    },
+    {
+     "name": "coverage_start",
+     "severity": "ok",
+     "message": "reaches 2019-01-01"
+    },
+    {
      "name": "freshness",
      "severity": "ok",
-     "message": "last obs 2026-06-08, lag 34d ≤ 60d"
+     "message": "last obs 2026-10-01, lag -18d ≤ 14d"
+    }
+   ]
+  },
+  {
+   "id": "xa.index_components_snapshot",
+   "note": "declared-only (npz/json or path not found on this host)",
+   "verdict": null
+  },
+  {
+   "id": "xa.indices",
+   "note": "last obs 2026-08-14 lags asof 2026-09-14 by 31d > SLA 14d",
+   "verdict": "fail",
+   "n_rows": 6811,
+   "actual_start": "1999-12-28",
+   "actual_end": "2026-08-14",
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "7 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "6811 rows ≥ 500"
+    },
+    {
+     "name": "timezone",
+     "severity": "ok",
+     "message": "naive axis matches declared naive",
+     "declared": "naive",
+     "actual": "naive"
+    },
+    {
+     "name": "freshness",
+     "severity": "fail",
+     "message": "last obs 2026-08-14 lags asof 2026-09-14 by 31d > SLA 14d",
+     "lag_days": 31,
+     "sla_days": 14
+    }
+   ]
+  },
+  {
+   "id": "xa.symbol_master_shared",
+   "note": "all checks OK",
+   "verdict": "ok",
+   "n_rows": 195959,
+   "actual_start": null,
+   "actual_end": null,
+   "checks": [
+    {
+     "name": "schema",
+     "severity": "ok",
+     "message": "9 declared columns present"
+    },
+    {
+     "name": "min_rows",
+     "severity": "ok",
+     "message": "195959 rows ≥ 10000"
     }
    ]
   }

@@ -5,9 +5,8 @@ source: eodhd_shared
 stage: raw
 path: actions/{action}/{exchange}/{code}.parquet
 grain: code x effective date
-schema:
+schema:                 # only the column common to BOTH shapes — see notes for the rest
   date: datetime
-  value: float
 coverage:
   start: '2012-05-09'
   end: rolling
@@ -23,7 +22,10 @@ provenance: >-
   pulled by xch into ~/dataset/eodhd/actions/{dividends,splits}. 186,422 files, ~973 MB.
 owner: global-data
 notes: >-
-  MOST OF THESE FILES ARE EMPTY, by design — one file is written per ticker whether or not
+  Two shapes under one path: dividends/{exchange}/{code}.parquet carries date, declarationDate,
+  recordDate, paymentDate, period, value, unadjustedValue, currency; splits/{exchange}/{code}.parquet
+  carries date + `split` as a "4/1"-style STRING (parse it, do not cast). Only `date` is declared
+  above because the validator samples one file. MOST OF THESE FILES ARE EMPTY, by design — one file is written per ticker whether or not
   it ever paid a dividend or split, so a nonzero file count means the fetch ran, not that the
   data exists. Any inventory or coverage check that counts files here will read as healthy while
   measuring nothing; count rows. These are the raw inputs behind `adjusted_close`, so the honest
