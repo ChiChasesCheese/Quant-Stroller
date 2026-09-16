@@ -1,0 +1,11 @@
+{
+  "idea_id": "e1eb68b595f5",
+  "decision": "accept",
+  "rationale": "论文用 Auction Market Theory/Market Profile 特征做 RL 交易状态表示;可测试化简版=从既有 intraday OHLCV+volume 构建 POC/Value Area,测简单的回归/突破规则,不采用 RL 黑箱以保持可解释性与过闸能力。数据表示相对既有技术因子正交,未见重复票据,priority=3。",
+  "priority": 3,
+  "module": "strategy-research",
+  "title": "Market Profile(POC/Value Area)均值回归/突破信号测试,不用 RL 黑箱",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": "✓ Created issue: qs-frrp — Market Profile(POC/Value Area)均值回归/突破信号测试,不用 RL 黑箱\n  Priority: P3\n  Status: open"
+}

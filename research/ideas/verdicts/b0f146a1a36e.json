@@ -1,0 +1,11 @@
+{
+  "idea_id": "b0f146a1a36e",
+  "decision": "reject",
+  "rationale": "EVaR risk parity(tempered stable);组合优化器方向已被充分探索并从 src 降级到 research-only(qs-6yyk.15/qs-4m3/qs-s9g 均已 closed),饱和,新增又一个 exotic optimizer 边际价值不明",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

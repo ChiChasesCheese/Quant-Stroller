@@ -1,0 +1,11 @@
+{
+  "idea_id": "619bba9dfa2f",
+  "decision": "reject",
+  "rationale": "用 Kalshi 加密事件合约对冲现货波动;同 4e14d4bcf2a8,无 Kalshi 数据路径,预测市场细数据投入已被 qs-r8d 推迟",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

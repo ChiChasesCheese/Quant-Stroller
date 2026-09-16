@@ -1,0 +1,11 @@
+{
+  "idea_id": "0ed33812445b",
+  "decision": "accept",
+  "rationale": "论文建模 index reconstitution 前的博弈均衡与跨资产冲击;可测试化简版=用既有 PIT SP500Universe 成分变更事件 + us_stock OHLCV 测公告日到生效日的价格漂移/反转,不需要新数据轴。已知异象、大盘股可能已被套利抹平,故 priority=2 而非 0-1;小盘(Russell 级)重构更可能有剩余 edge,值得一测。",
+  "priority": 2,
+  "module": "strategy-research",
+  "title": "Index reconstitution drift: PIT SP500Universe 成分变更公告→生效日价格漂移信号",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": "✓ Created issue: qs-3u5x — Index reconstitution drift: PIT SP500Universe 成分变更公告→生效日价格漂移信号\n  Priority: P2\n  Status: open\n\n💡 Tip: Install the beads plugin for automatic workflow context, or run 'bd setup claude' for CLI-only mode"
+}

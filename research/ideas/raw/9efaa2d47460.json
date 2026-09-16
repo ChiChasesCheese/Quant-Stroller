@@ -1,0 +1,24 @@
+{
+  "idea_id": "9efaa2d47460",
+  "source": "arxiv",
+  "title": "Asymmetric Long-Memory GARCH: Sign-Dependent Kernel Injection in a Two-Dimensional Markov Chain",
+  "url": "http://arxiv.org/abs/2609.06422v1",
+  "summary": "We introduce ALM-GARCH, an asymmetric long-memory GARCH model in which positive and negative innovations enter conditional variance with different injection amplitudes and kernel offsets. These departures define testable level and memory channels relative to a nested symmetric benchmark. Positive Harris recurrence holds for interior configurations under a Foster-Lyapunov condition. Across five equity indices and Bitcoin, joint symmetry is rejected throughout, driven primarily by the level channel. The memory channel is supported for the Nikkei 225, KOSPI, and Bitcoin but is weakly identified when the positive branch is nearly inactive. Out-of-sample performance is broadly comparable to standard benchmarks.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-16",
+  "raw": {
+    "arxiv_id": "2609.06422v1",
+    "title": "Asymmetric Long-Memory GARCH: Sign-Dependent Kernel Injection in a Two-Dimensional Markov Chain",
+    "summary": "We introduce ALM-GARCH, an asymmetric long-memory GARCH model in which positive and negative innovations enter conditional variance with different injection amplitudes and kernel offsets. These departures define testable level and memory channels relative to a nested symmetric benchmark. Positive Harris recurrence holds for interior configurations under a Foster-Lyapunov condition. Across five equity indices and Bitcoin, joint symmetry is rejected throughout, driven primarily by the level channel. The memory channel is supported for the Nikkei 225, KOSPI, and Bitcoin but is weakly identified when the positive branch is nearly inactive. Out-of-sample performance is broadly comparable to standard benchmarks.",
+    "authors": [
+      "Kennedy Titus Kayaki",
+      "Kyungsub Lee"
+    ],
+    "categories": [
+      "q-fin.ST"
+    ],
+    "published": "2026-09-06T06:46:28Z",
+    "updated": "2026-09-06T06:46:28Z",
+    "url": "http://arxiv.org/abs/2609.06422v1"
+  }
+}

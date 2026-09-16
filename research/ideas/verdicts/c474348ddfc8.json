@@ -1,0 +1,11 @@
+{
+  "idea_id": "c474348ddfc8",
+  "decision": "reject",
+  "rationale": "Uniswap 链上事件数据 Python 包;qs-pe4t 已开放票'DEX 钱包知情度持续性作为链上流跟随 alpha 信号'覆盖同一数据轴方向,重复",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

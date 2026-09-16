@@ -1,0 +1,11 @@
+{
+  "idea_id": "3edf37898fcc",
+  "decision": "reject",
+  "rationale": "Polymarket oracle 细粒度裁决状态数据;qs-r8d 已判'Polymarket 细数据 Q2 判决后再议,现在不搞常驻录制/回填',本想法恰好需要那类细数据",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

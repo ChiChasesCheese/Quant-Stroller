@@ -1,0 +1,11 @@
+{
+  "idea_id": "fc4c5645ce3a",
+  "decision": "accept",
+  "rationale": "论文给出大规模信号库(~3000信号)与 PnL 主成分对齐程度的population-level理论,区分crowding与真实共同结构。可对既有 vault/ledger 信号库跑 PCA 诊断,支撑诚实 n_trials/family 记账、识别冗余方向,而非引入新 alpha,priority=3。",
+  "priority": 3,
+  "module": "experiment",
+  "title": "大信号库 crowding/PCA 诊断:equal-weight 极限与信号谱系分叉",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": "✓ Created issue: qs-egh8 — 大信号库 crowding/PCA 诊断:equal-weight 极限与信号谱系分叉\n  Priority: P3\n  Status: open"
+}

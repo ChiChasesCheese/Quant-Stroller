@@ -1,0 +1,11 @@
+{
+  "idea_id": "c2b6b7309e02",
+  "decision": "reject",
+  "rationale": "NASDAQ 逐笔带符号订单流的 BOCPD regime 检测;无 tick 级订单流数据摄入,HFT 规模超出当前日/分钟频 propshop 定位",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

@@ -1,0 +1,24 @@
+{
+  "idea_id": "b0f146a1a36e",
+  "source": "arxiv",
+  "title": "Entropic Value-at-Risk parity for tempered stable returns",
+  "url": "http://arxiv.org/abs/2609.11905v1",
+  "summary": "We develop Entropic Value-at-Risk (EVaR) parity for tempered stable returns. EVaR-based inverse risk parity (IRP) and equal risk contribution (ERC) portfolios are constructed using multivariate normal tempered stable models and independent component analysis with tempered stable components. We derive the corresponding asset-level EVaR and EVaR-deviation contributions and use the latter to separate the fitted location term from EVaR risk contributions. Under Gaussian returns, EVaR-deviation IRP and ERC recover conventional volatility IRP and ERC weights. We evaluate the resulting portfolios in three investment universes. Empirically, EVaR-based ERC portfolios achieve positive Sharpe differences relative to equal weight across the universes.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-16",
+  "raw": {
+    "arxiv_id": "2609.11905v1",
+    "title": "Entropic Value-at-Risk parity for tempered stable returns",
+    "summary": "We develop Entropic Value-at-Risk (EVaR) parity for tempered stable returns. EVaR-based inverse risk parity (IRP) and equal risk contribution (ERC) portfolios are constructed using multivariate normal tempered stable models and independent component analysis with tempered stable components. We derive the corresponding asset-level EVaR and EVaR-deviation contributions and use the latter to separate the fitted location term from EVaR risk contributions. Under Gaussian returns, EVaR-deviation IRP and ERC recover conventional volatility IRP and ERC weights. We evaluate the resulting portfolios in three investment universes. Empirically, EVaR-based ERC portfolios achieve positive Sharpe differences relative to equal weight across the universes.",
+    "authors": [
+      "Jaehyung Choi"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "q-fin.RM"
+    ],
+    "published": "2026-09-10T17:56:21Z",
+    "updated": "2026-09-10T17:56:21Z",
+    "url": "http://arxiv.org/abs/2609.11905v1"
+  }
+}

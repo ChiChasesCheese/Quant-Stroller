@@ -1,0 +1,11 @@
+{
+  "idea_id": "954be87113b8",
+  "decision": "accept",
+  "rationale": "扩散模型生成隐含波动率曲面演化并做数据驱动对冲,经济含义可测(对冲 P&L vs BS delta hedge)。数据路径部分就绪:Deribit 期权链 raw zone(qs-y1na.2 进行中)、vol surface(qs-ho6 开放)、CN ATM-IV(qs-d8im 开放)尚未完工,本想法依赖它们先完成;模型本身偏重 ML 黑箱、实现成本高,speculative-park,priority=4。",
+  "priority": 4,
+  "module": "strategy-research",
+  "title": "Diffusion vol-surface 生成 + data-driven hedging(依赖 Deribit 期权链管线)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": "✓ Created issue: qs-4447 — Diffusion vol-surface 生成 + data-driven hedging(依赖 Deribit 期权链管线)\n  Priority: P4\n  Status: open"
+}

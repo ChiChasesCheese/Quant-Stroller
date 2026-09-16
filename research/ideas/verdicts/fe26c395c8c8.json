@@ -1,0 +1,11 @@
+{
+  "idea_id": "fe26c395c8c8",
+  "decision": "reject",
+  "rationale": "Special Markowitz 热力学联合正则化(收益+协方差);组合优化器方向已饱和并从 src 降级(qs-6yyk.15/qs-4m3/qs-s9g closed),同 b0f146a1a36e 理由",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

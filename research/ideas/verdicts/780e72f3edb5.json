@@ -1,0 +1,11 @@
+{
+  "idea_id": "780e72f3edb5",
+  "decision": "reject",
+  "rationale": "HFT 微观结构理论(sign-memory/impact law 时钟分离);无 tick 级带符号成交流数据摄入,超出当前日/分钟频 cadence 范围",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

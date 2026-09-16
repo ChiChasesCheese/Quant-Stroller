@@ -1,0 +1,11 @@
+{
+  "idea_id": "ddef5aad3415",
+  "decision": "reject",
+  "rationale": "从聚合 L2 快照重建 FIFO 执行队列位置的部分识别问题;无 L2 逐单薄数据摄入,HFT 执行研究超出当前 Nautilus book cadence",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

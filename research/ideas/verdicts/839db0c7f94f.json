@@ -1,0 +1,11 @@
+{
+  "idea_id": "839db0c7f94f",
+  "decision": "reject",
+  "rationale": "regime-switching 做市商深度强化学习;仓库无做市策略/book,且需要 tick 级订单流数据,未摄入",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

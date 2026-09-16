@@ -1,0 +1,11 @@
+{
+  "idea_id": "e980829ce12b",
+  "decision": "reject",
+  "rationale": "通用黑箱深度学习指数预测架构(小波去噪+纵向注意力融合),同 d7c4322c58fc 类,无因果机制、无成本感知回测",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

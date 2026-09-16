@@ -1,0 +1,11 @@
+{
+  "idea_id": "e8a0a43687a3",
+  "decision": "reject",
+  "rationale": "MASTER 模型注意力效率改进(Nyström vs full attention),是架构工程论文非新 alpha,且仓库未实现 MASTER 这个横截面模型,无依附对象",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

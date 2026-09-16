@@ -1,0 +1,24 @@
+{
+  "idea_id": "4d54648dcb06",
+  "source": "arxiv",
+  "title": "Signal Correlation, IC, and PnL Dependence",
+  "url": "http://arxiv.org/abs/2609.09588v1",
+  "summary": "Signal correlation and PnL correlation are correlations over different index sets - across assets at each date versus across dates for scalar payoffs - and practitioners often treat the first as a proxy for the second. We give an exact decomposition that shows what that proxy sees and what it discards. We recall that at each date a normalized signal's projection onto the realized demeaned return direction is its realized cross-sectional Pearson IC, so that fixed-signal PnL is return dispersion times IC (Qian and Hua, 2004), and we identify the normalized similarity of two signals in the orthogonal complement as their partial correlation controlling for realized returns; the residual rotational freedom is an orthogonal gauge whose invariants are the transverse Gram matrix. Signal correlation therefore equals an uncentered IC cross-moment plus transverse similarity, while Pearson PnL correlation centers and dispersion-weights the IC series alone. Our main result is a non-identifiability theorem: absent constraints on transverse geometry, neither correlation bounds or orders the other, which sharpens the simulation finding of Sorensen, Qian, Schoen, and Hua (2004) into an exact statement. For normalized ensembles the transverse Gram matrix re-enters through the normalization denominator; the ex post optimal combination under Euclidean and general covariance-risk metrics is the classical multiple-correlation bound, and we show that the two rules agree for every longitudinal exposure if and only if the risk metric is isotropic on the signal span. The classical exact null law of partial correlation under isotropy, a synthetic mechanism illustration at weak-IC scales, and inference guidance under temporal dependence complete the treatment.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-16",
+  "raw": {
+    "arxiv_id": "2609.09588v1",
+    "title": "Signal Correlation, IC, and PnL Dependence",
+    "summary": "Signal correlation and PnL correlation are correlations over different index sets - across assets at each date versus across dates for scalar payoffs - and practitioners often treat the first as a proxy for the second. We give an exact decomposition that shows what that proxy sees and what it discards. We recall that at each date a normalized signal's projection onto the realized demeaned return direction is its realized cross-sectional Pearson IC, so that fixed-signal PnL is return dispersion times IC (Qian and Hua, 2004), and we identify the normalized similarity of two signals in the orthogonal complement as their partial correlation controlling for realized returns; the residual rotational freedom is an orthogonal gauge whose invariants are the transverse Gram matrix. Signal correlation therefore equals an uncentered IC cross-moment plus transverse similarity, while Pearson PnL correlation centers and dispersion-weights the IC series alone. Our main result is a non-identifiability theorem: absent constraints on transverse geometry, neither correlation bounds or orders the other, which sharpens the simulation finding of Sorensen, Qian, Schoen, and Hua (2004) into an exact statement. For normalized ensembles the transverse Gram matrix re-enters through the normalization denominator; the ex post optimal combination under Euclidean and general covariance-risk metrics is the classical multiple-correlation bound, and we show that the two rules agree for every longitudinal exposure if and only if the risk metric is isotropic on the signal span. The classical exact null law of partial correlation under isotropy, a synthetic mechanism illustration at weak-IC scales, and inference guidance under temporal dependence complete the treatment.",
+    "authors": [
+      "Marc Nunes"
+    ],
+    "categories": [
+      "math.ST",
+      "q-fin.PM"
+    ],
+    "published": "2026-09-09T01:22:50Z",
+    "updated": "2026-09-09T01:22:50Z",
+    "url": "http://arxiv.org/abs/2609.09588v1"
+  }
+}

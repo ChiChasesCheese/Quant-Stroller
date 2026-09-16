@@ -1,0 +1,11 @@
+{
+  "idea_id": "4d54648dcb06",
+  "decision": "accept",
+  "rationale": "论文给出横截面 IC(信号相关)与时序 PnL 相关之间的精确分解,揭示两者何时脱钩。可直接对既有 ledger/vault 信号跑该诊断,支撑 CLAUDE.md 的诚实 n_trials/family/breadth 记账,不是新 alpha 而是研究方法学基础设施,非紧急,priority=3。",
+  "priority": 3,
+  "module": "experiment",
+  "title": "IC↔PnL 相关性精确分解:诊断信号库有效 breadth/多重检验账",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": "✓ Created issue: qs-11fq — IC↔PnL 相关性精确分解:诊断信号库有效 breadth/多重检验账\n  Priority: P3\n  Status: open"
+}

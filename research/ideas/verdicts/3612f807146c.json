@@ -1,0 +1,11 @@
+{
+  "idea_id": "3612f807146c",
+  "decision": "reject",
+  "rationale": "纯随机波动率统计模型(Log S-fBM)论文,无交易规则;仓库无期权/波动率曲面数据路径可消费",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

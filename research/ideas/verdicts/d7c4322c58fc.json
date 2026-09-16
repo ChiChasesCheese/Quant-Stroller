@@ -1,0 +1,11 @@
+{
+  "idea_id": "d7c4322c58fc",
+  "decision": "reject",
+  "rationale": "通用黑箱深度学习点预测架构(LSTM 多流融合),无因果机制、无成本感知/PIT 回测证据,学术基准声明不可复现",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

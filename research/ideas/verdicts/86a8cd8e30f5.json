@@ -1,0 +1,11 @@
+{
+  "idea_id": "86a8cd8e30f5",
+  "decision": "reject",
+  "rationale": "通用统计方法论文(双变量 Wilson score 置信区间),未绑定任何具体金融因子/数据源,非可测试 alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}

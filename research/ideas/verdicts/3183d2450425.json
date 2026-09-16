@@ -1,0 +1,11 @@
+{
+  "idea_id": "3183d2450425",
+  "decision": "reject",
+  "rationale": "商品期货季节性;仓库 config/markets 只有 us_stock/cn_stock/crypto/fx/polymarket,无商品期货市场支持,为单一季节效应新开市场+数据轴不值得",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-16",
+  "ticket_id": ""
+}
