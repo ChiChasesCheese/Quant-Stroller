@@ -1,0 +1,11 @@
+{
+  "idea_id": "2be5ab1472f8",
+  "decision": "reject",
+  "rationale": "SAiFE-gym 是集中流动性 AMM(Uniswap-v3 类)做市模拟环境/工具,非可测信号;本仓 crypto 数据面仅覆盖 ccxt spot/perp,无链上 AMM/LP 数据源,新增需整条数据轴+新市场类型,超出常规缺失数据票范围。REJECT: 工具/环境,无数据路径,超出现有 crypto.spot/perp 范围。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

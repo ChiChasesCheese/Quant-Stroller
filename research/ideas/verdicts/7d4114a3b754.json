@@ -1,0 +1,11 @@
+{
+  "idea_id": "7d4114a3b754",
+  "decision": "reject",
+  "rationale": "Kalshi 组合式事件市场结构普查(市场对象计数/层级),偏市场结构统计而非具体可测 edge;预测市场是全新资产类别,需要全新 DataSource/Broker/Symbol 前缀基础设施,不是一张干净的缺数据票,超出小容量 propshop 现有覆盖范围。REJECT: 新资产类别基建量级 + 非具体信号。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

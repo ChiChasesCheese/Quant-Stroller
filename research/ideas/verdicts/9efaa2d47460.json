@@ -1,0 +1,11 @@
+{
+  "idea_id": "9efaa2d47460",
+  "decision": "reject",
+  "rationale": "ALM-GARCH(非对称长记忆 GARCH,含 BTC)属波动率预测族;vol-timing/VRP 族已被大量既有分支穷举(vrp-timing/vrp-fade/vrp-harvester/vol-managed 等多个日期分支),新变体未展示相对既有 vol-timing 族的正交增量。REJECT: 饱和族,缺乏差异化证据。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "87319e95780b",
+  "decision": "reject",
+  "rationale": "无递归滤波器用于超高频(百万笔/日)tick 数据去噪估计 volatility signature;方法论/工具而非具体信号,且需要本仓尚未落地的 tick 级数据(qs-1yp.11-tick-lob-source 分支仍在制中)。REJECT: 工具方法论,非可测 alpha,数据未就绪。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

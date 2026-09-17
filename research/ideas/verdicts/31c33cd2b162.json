@@ -1,0 +1,11 @@
+{
+  "idea_id": "31c33cd2b162",
+  "decision": "hold",
+  "rationale": "HOLD(accept-worthy,待 bd 会话落票): Shadow-PPOV——被动执行按观测到的订单流速率而非成交量预测来定单量,是对 TWAP/VWAP/POV 族的可测改进(execution cost 机制清晰)。数据路径同样依赖 tick/LOB(qs-1yp.11 分支未合并)。本次 cloud 会话无 beads workspace,md 兜底已退役,故留 hold。建议:module=experiment(先过 NautilusEngine 执行实感闸),priority=3(待 tick-lob 落地后可上调)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

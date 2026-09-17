@@ -1,0 +1,11 @@
+{
+  "idea_id": "784fea59a7ff",
+  "decision": "hold",
+  "rationale": "HOLD(accept-worthy,待 bd 会话落票): 用 DL 做结构发现(非纯预测)拆解 price-trade 联合动态,对比线性 VAR 基准,发现非线性/状态依赖机制,机制可测。数据路径依赖 tick 级 signed volume(本仓 qs-1yp.11-tick-lob-source 分支在制,未合并),故暂不满足'数据路径就绪'。本次 cloud 会话未配置 beads workspace(bd list 报 'no beads database found'),按 CLAUDE.md research/backlog/*.md 已退役,不可用 md 兜底建票,故留 hold 待有 bd 的会话复核建票。建议:module=strategy-research,priority=3(待 tick-lob 落地后转 0-1)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

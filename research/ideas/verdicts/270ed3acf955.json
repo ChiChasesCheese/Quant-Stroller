@@ -1,0 +1,11 @@
+{
+  "idea_id": "270ed3acf955",
+  "decision": "reject",
+  "rationale": "宏观多资产(stock/bond/gold)波动率目标 overlay + 凸优化 TAA;overlay/vol-target 族已被大量既有分支覆盖(vol-managed/vol-regime/vrp-* 系列),边际收益不明确,且属大容量宏观配置,不符合 <$0.5M propshop 小容量/正交诉求。REJECT: 饱和 + 非小容量正交主张。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}

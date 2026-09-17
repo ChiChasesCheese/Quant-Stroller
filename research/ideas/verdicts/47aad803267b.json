@@ -1,0 +1,11 @@
+{
+  "idea_id": "47aad803267b",
+  "decision": "hold",
+  "rationale": "HOLD(accept-worthy,待 bd 会话落票): 研究横截面信号库在两两相关性上限下的'打包'容量与联合谱极限,直接对应本仓自己判断 family 是否饱和(cum-N/相关性上限)的方法论,可用本仓已有的 factor-report/ledger 信号收益数据即测,数据路径就绪、契合小容量正交多 pod 诉求。本次 cloud 会话无 beads workspace('no beads database found'),CLAUDE.md 已退役 md 兜底建票通道,故本条留 hold 待 bd 会话复核建票,而非误落 reject。建议:module=experiment,priority=1(数据就绪+方法论直接可用)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-17",
+  "ticket_id": ""
+}
