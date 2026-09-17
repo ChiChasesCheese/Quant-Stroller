@@ -179,3 +179,9 @@ research/logs/*
 !research/logs/synthesis_arm_us.json
 !research/logs/zz1000_tail_width.json
 research/fx_replay/clean_fx.npz
+
+# video_scout raw transcript cache (research/video_scout/README.md 管线③前置产物):
+# full transcript text is bulky and re-fetchable on demand — only the distilled
+# conclusion (post_insight / backlog ticket / experiment) is archived, never the
+# raw text itself.
+research/video_scout/data/transcripts/
