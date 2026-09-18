@@ -1,0 +1,11 @@
+{
+  "idea_id": "bb88c535d893",
+  "decision": "hold",
+  "rationale": "RUBRIC PASS (recommend accept: priority=1, module=risk) but bd unavailable this session ('no beads database found' — bd CLI crashes on 'bd list --json', not a clean 'bd not installed' skip, and research/backlog/*.md is retired+gitignored per CLAUDE.md so no safe manual-ticket fallback exists). Idea: PCA/eigenvector estimation error in statistical factor models decomposes into an estimable out-of-subspace term (computable from existing cross-sectional return data already ingested, no new DataSource) and a non-estimable in-subspace term; directly actionable as a diagnostic on quant.risk FactorModel / factor-report (--fit gls, --ensemble F2 blend) to bound how much of a PCA-derived factor loading is estimation noise vs signal — serves the propshop research-honesty gate rather than being tradeable alpha itself. Ready data path, credible mechanism (formal derivation + 3-factor US-equity simulation), not saturated (no existing ticket/backlog match for 'principal component error'/'pca error'/'eigenvector error'). NEEDS a later bd-equipped session to re-triage idea_id=bb88c535d893 and file the qs-* ticket (title: 'PCA 估计误差诊断:分解 out-of-subspace/in-subspace 误差,量化统计因子模型的载荷估计误差', arXiv:2609.20550v1).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-18",
+  "ticket_id": ""
+}

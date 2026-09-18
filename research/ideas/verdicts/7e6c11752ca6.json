@@ -1,0 +1,11 @@
+{
+  "idea_id": "7e6c11752ca6",
+  "decision": "reject",
+  "rationale": "diffusion-model vol-surface generation + data-driven hedging on daily SPX options 2000-2023; repo has no options-chain DataSource and no options market support at all; heavy diffusion-model infra is disproportionate build for a <$0.5M book; a hedging-quality technique, not a testable alpha signal — park until an options data plane exists",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-18",
+  "ticket_id": ""
+}

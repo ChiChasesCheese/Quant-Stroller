@@ -1,0 +1,11 @@
+{
+  "idea_id": "57923e01cb0d",
+  "decision": "reject",
+  "rationale": "methodology paper on FIFO-fill sensitivity for L2 order-book passive-execution backtests (TSE 1301.T/7911.T); repo has no L2/order-book DataSource (only OHLCV bars, no TSE market) and this is a backtest-fidelity caveat, not a testable alpha signal — data-path gap too broad to cleanly scope",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-18",
+  "ticket_id": ""
+}
