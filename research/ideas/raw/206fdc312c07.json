@@ -1,0 +1,29 @@
+{
+  "idea_id": "206fdc312c07",
+  "source": "github",
+  "title": "bradleyboyuyang/Statistical-Arbitrage",
+  "url": "https://github.com/bradleyboyuyang/Statistical-Arbitrage",
+  "summary": "High-frequency statistical arbitrage",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-20",
+  "raw": {
+    "full_name": "bradleyboyuyang/Statistical-Arbitrage",
+    "description": "High-frequency statistical arbitrage",
+    "url": "https://github.com/bradleyboyuyang/Statistical-Arbitrage",
+    "stars": 281,
+    "pushed_at": "2026-09-16T14:30:03Z",
+    "language": "Jupyter Notebook",
+    "topics": [
+      "backtesting-frameworks",
+      "black-scholes",
+      "brownian-motion",
+      "high-frequency-trading",
+      "option-greeks",
+      "ornstein-uhlenbeck-process",
+      "pairs-trading",
+      "statistical-arbitrage",
+      "vasicek",
+      "wiener-process"
+    ]
+  }
+}

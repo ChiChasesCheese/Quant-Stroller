@@ -1,0 +1,11 @@
+{
+  "idea_id": "206fdc312c07",
+  "decision": "reject",
+  "rationale": "HFT statistical arbitrage (OU/Vasicek, tick-level) — this repo's execution realism is EOD/bars via NautilusEngine; a ready tick/LOB data path does not exist yet (qs-1yp.11 tick-LOB-source ticket still in progress), so no clean data path today. Also overlaps the already-saturated pairs/OU mean-reversion family. Revisit once qs-1yp.11 lands, scoped as an execution-cost question, not a fresh idea.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-20",
+  "ticket_id": ""
+}

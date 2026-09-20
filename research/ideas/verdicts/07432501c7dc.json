@@ -1,0 +1,11 @@
+{
+  "idea_id": "07432501c7dc",
+  "decision": "reject",
+  "rationale": "DNN residual-based stat-arb on price-only OHLCV; same pairs/cointegration mean-reversion family already run 10+ times in this repo (agent/research-*-{pairs,coint,ou-reversion} branches, May-Jul 2026) with no new orthogonal data source — saturated family, no incremental testable edge over prior attempts.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-20",
+  "ticket_id": ""
+}

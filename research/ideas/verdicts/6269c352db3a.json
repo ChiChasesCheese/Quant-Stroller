@@ -1,0 +1,11 @@
+{
+  "idea_id": "6269c352db3a",
+  "decision": "reject",
+  "rationale": "Deep Learning Statistical Arbitrage (cross-sectional residual reversal via DL forecast) — mechanistically the same family as this repo's cs-reversal/xs-reversal branches, already attempted 8+ times since May 2026, price-only with no orthogonal data axis. Saturated; no new evidence source justifies a re-run.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-20",
+  "ticket_id": ""
+}
