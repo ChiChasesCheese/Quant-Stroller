@@ -1,0 +1,25 @@
+{
+  "idea_id": "7a817990da74",
+  "source": "arxiv",
+  "title": "Nested Clustered Optimization Is One End of a Schur Bridge, and the Interior Is Sometimes Provably Better",
+  "url": "http://arxiv.org/abs/2609.21271v1",
+  "summary": "Nested clustered optimization allocates within each cluster from the cluster's own covariance block and then across the resulting cluster portfolios. Block inversion says the unconstrained minimum-variance portfolio has the same two-tier shape, with each block replaced by its Schur complement against every other asset. Conditioning instead on one knot from each other cluster truncates the conditioning set in the manner of a Vecchia approximation, and we give the rank-one model of cross-cluster dependence under which it is exact. Damping the complement by $γ\\in[0,1]$ then gives a bridge with nested clustered optimization at $γ=0$ and the global optimum at $γ=1$, with no linear solve larger than a cluster or the number of clusters. Under estimation error the optimal $γ$ can be strictly interior and full coupling can remain optimal, and we give the local theorem at the minimum-variance end with exact examples of both, including a symmetric family in which the optimum is a closed form.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-21",
+  "raw": {
+    "arxiv_id": "2609.21271v1",
+    "title": "Nested Clustered Optimization Is One End of a Schur Bridge, and the Interior Is Sometimes Provably Better",
+    "summary": "Nested clustered optimization allocates within each cluster from the cluster's own covariance block and then across the resulting cluster portfolios. Block inversion says the unconstrained minimum-variance portfolio has the same two-tier shape, with each block replaced by its Schur complement against every other asset. Conditioning instead on one knot from each other cluster truncates the conditioning set in the manner of a Vecchia approximation, and we give the rank-one model of cross-cluster dependence under which it is exact. Damping the complement by $γ\\in[0,1]$ then gives a bridge with nested clustered optimization at $γ=0$ and the global optimum at $γ=1$, with no linear solve larger than a cluster or the number of clusters. Under estimation error the optimal $γ$ can be strictly interior and full coupling can remain optimal, and we give the local theorem at the minimum-variance end with exact examples of both, including a symmetric family in which the optimum is a closed form.",
+    "authors": [
+      "Peter Cotton"
+    ],
+    "categories": [
+      "q-fin.MF",
+      "math.OC",
+      "q-fin.PM"
+    ],
+    "published": "2026-09-18T03:36:05Z",
+    "updated": "2026-09-18T03:36:05Z",
+    "url": "http://arxiv.org/abs/2609.21271v1"
+  }
+}

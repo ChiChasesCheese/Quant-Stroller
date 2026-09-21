@@ -1,0 +1,11 @@
+{
+  "idea_id": "e22e22201a35",
+  "decision": "reject",
+  "rationale": "工具/系统工程论文(C++20 actor-model 并发框架 + tick-to-book 延迟研究),不是可测 alpha 信号;本仓不做 co-located HFT market-making 级基础设施,无数据/因子路径可测,也不符小容量正交因子命题(propshop<$0.5M)。reject: tool/infra not testable alpha.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-21",
+  "ticket_id": ""
+}
