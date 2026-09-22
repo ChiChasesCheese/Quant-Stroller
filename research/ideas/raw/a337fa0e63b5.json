@@ -1,0 +1,38 @@
+{
+  "idea_id": "a337fa0e63b5",
+  "source": "github",
+  "title": "yupoet/aurumq-rl",
+  "url": "https://github.com/yupoet/aurumq-rl",
+  "summary": "RL stock selection for China A-share — bundled polars-native factor library (105 Alpha101 + 191 GTJA Alpha191 = 296 factors), board-aware price limits, GPU train + ONNX CPU infer, MIT-licensed.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-22",
+  "raw": {
+    "full_name": "yupoet/aurumq-rl",
+    "description": "RL stock selection for China A-share — bundled polars-native factor library (105 Alpha101 + 191 GTJA Alpha191 = 296 factors), board-aware price limits, GPU train + ONNX CPU infer, MIT-licensed.",
+    "url": "https://github.com/yupoet/aurumq-rl",
+    "stars": 52,
+    "pushed_at": "2026-09-21T12:03:45Z",
+    "language": "Python",
+    "topics": [
+      "a-share",
+      "algorithmic-trading",
+      "alpha101",
+      "alpha191",
+      "china-stock-market",
+      "factor-investing",
+      "factor-library",
+      "gtja191",
+      "guotai-junan",
+      "gymnasium",
+      "onnx",
+      "polars",
+      "ppo",
+      "pytorch",
+      "quantitative-finance",
+      "quantitative-trading",
+      "reinforcement-learning",
+      "stable-baselines3",
+      "stock-selection"
+    ]
+  }
+}

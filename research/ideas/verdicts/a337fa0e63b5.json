@@ -1,0 +1,11 @@
+{
+  "idea_id": "a337fa0e63b5",
+  "decision": "reject",
+  "rationale": "yupoet/aurumq-rl 号称的因子库(105 Alpha101 + 191 GTJA Alpha191 = 296 因子)本仓已在 src/quant/alpha/library.py(经 ta_cn 包)完整实现 load_alpha101()/load_alpha191(),完全重复;剩余卖点(PPO/stable-baselines3 RL 选股训练管线、ONNX/GPU 推理基建)是工具/框架而非具体可测 alpha,A股涨跌停板结构约束本仓已由 MarketStructure 建模——REJECT(tool not testable alpha)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-22",
+  "ticket_id": ""
+}

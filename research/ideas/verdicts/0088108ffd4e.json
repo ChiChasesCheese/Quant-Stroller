@@ -1,0 +1,11 @@
+{
+  "idea_id": "0088108ffd4e",
+  "decision": "reject",
+  "rationale": "MFAST 是新闻LLM交易的评测/部署框架论文而非具体信号,依赖 Refinitiv News Analytics + CRSP 机构级付费数据本仓无法获取(不满足 rubric b);概念上与既有 SentimentSource/news-sentiment 情绪因子族重复(37276659bc81/2818e14fb3d2 同口径:情绪相关新发现并入既有票而非新开)——REJECT。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-22",
+  "ticket_id": ""
+}

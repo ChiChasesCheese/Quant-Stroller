@@ -1,0 +1,11 @@
+{
+  "idea_id": "1fba269516b2",
+  "decision": "accept",
+  "rationale": "latent OU 建模两候选人隐含概率之和的均值回归,state-space likelihood 估计 + Bradley-Terry 候选选择;仓库已有 PolymarketSource(daily bars)+ config/markets/polymarket_binary.yaml 真实 politics 类目费率(politics_fees_v2 100bps taker),数据路径就绪、非equity/crypto pairs饱和族的新域,机制具体可测。作者原文声明为无摩擦描述性回报(非可执行 exchange 利润)——需在本仓用真实 cost_profile 重新验证 net 收益,故 P2 非 P0/1。[bd-fallback: 本次 cron 会话 bd dolt clone 失败(qs-2x3),accept 未能落 bd 票,priority/module/title 已存档于本 verdict,需下一个 bd 可用会话 reconcile 成真票]",
+  "priority": 2,
+  "module": "strategy-research",
+  "title": "Polymarket 二元政治市场:latent-OU pairs-style 隐含概率均值回归信号",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-22",
+  "ticket_id": ""
+}

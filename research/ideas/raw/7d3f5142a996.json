@@ -1,0 +1,27 @@
+{
+  "idea_id": "7d3f5142a996",
+  "source": "arxiv",
+  "title": "Stealing profits: Spread-based temporal hierarchy forecasting for day-ahead electricity markets",
+  "url": "http://arxiv.org/abs/2609.23223v1",
+  "summary": "Day-ahead electricity price forecasts support trading and storage decisions, but for battery arbitrage predicting intraday price spreads is more relevant than predicting individual hourly prices. Here we show that a temporal hierarchy forecasting (THieF) framework that jointly reconciles forecasts of hourly electricity prices and all intraday price spreads consistently improves performance across two major European electricity markets and three different forecasting architectures. Using five years of out-of-sample data from Germany and Spain, we obtain accuracy improvements of up to 19.7% and profit gains of up to 10.4% relative to unreconciled hourly price forecasts. The gains persist even for a highly accurate pretrained TabPFN foundation model. Our results demonstrate that exploiting coherent relationships between economically relevant forecasting targets can improve both predictive accuracy and decision value, and that better statistical forecasts do not necessarily imply better economic decisions.",
+  "bucket": "execution",
+  "harvested_at": "2026-09-22",
+  "raw": {
+    "arxiv_id": "2609.23223v1",
+    "title": "Stealing profits: Spread-based temporal hierarchy forecasting for day-ahead electricity markets",
+    "summary": "Day-ahead electricity price forecasts support trading and storage decisions, but for battery arbitrage predicting intraday price spreads is more relevant than predicting individual hourly prices. Here we show that a temporal hierarchy forecasting (THieF) framework that jointly reconciles forecasts of hourly electricity prices and all intraday price spreads consistently improves performance across two major European electricity markets and three different forecasting architectures. Using five years of out-of-sample data from Germany and Spain, we obtain accuracy improvements of up to 19.7% and profit gains of up to 10.4% relative to unreconciled hourly price forecasts. The gains persist even for a highly accurate pretrained TabPFN foundation model. Our results demonstrate that exploiting coherent relationships between economically relevant forecasting targets can improve both predictive accuracy and decision value, and that better statistical forecasts do not necessarily imply better economic decisions.",
+    "authors": [
+      "Arkadiusz Lipiecki",
+      "Nikolaos Kourentzes",
+      "Rafal Weron"
+    ],
+    "categories": [
+      "q-fin.ST",
+      "cs.LG",
+      "econ.EM"
+    ],
+    "published": "2026-09-19T21:41:59Z",
+    "updated": "2026-09-19T21:41:59Z",
+    "url": "http://arxiv.org/abs/2609.23223v1"
+  }
+}

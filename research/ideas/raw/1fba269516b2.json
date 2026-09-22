@@ -1,0 +1,27 @@
+{
+  "idea_id": "1fba269516b2",
+  "source": "arxiv",
+  "title": "Adapting Pairs Trading to Gambling Markets A Case Study of the U.S. Presidential Election",
+  "url": "http://arxiv.org/abs/2609.22639v1",
+  "summary": "Pairs trading exploits mean reversion in the relationship between related assets. We adapt this idea to political betting markets by modelling the combined implied probability of the two major-party nominees with a latent Ornstein-Uhlenbeck process whose mean-reversion level varies over time and whose observations contain additive noise. Model parameters are estimated from regularly sampled odds data using a state-space likelihood, with consecutive repeated values represented by a single retained observation and the elapsed number of sampling intervals preserved in the continuous-time transition. Parametric-bootstrap upper prediction bounds identify signal times at which the combined implied probability is likely to decline, and a no-intercept Bradley-Terry-type model selects the candidate-specific odds quote. The candidate-selection model is trained on 2020 U.S. presidential-election data and evaluated out of sample on 2024 data. The 2024 analysis produced 130 signals, empirical one-step coverage of 95.1%, a mean synthetic odds-price return of 1.86%, and an unannualized per-trade Sharpe-type ratio of 1.12. These returns are frictionless descriptive quantities rather than executable betting-exchange profits. The results support the integrated framework as a proof of concept for two-candidate electoral markets.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-22",
+  "raw": {
+    "arxiv_id": "2609.22639v1",
+    "title": "Adapting Pairs Trading to Gambling Markets A Case Study of the U.S. Presidential Election",
+    "summary": "Pairs trading exploits mean reversion in the relationship between related assets. We adapt this idea to political betting markets by modelling the combined implied probability of the two major-party nominees with a latent Ornstein-Uhlenbeck process whose mean-reversion level varies over time and whose observations contain additive noise. Model parameters are estimated from regularly sampled odds data using a state-space likelihood, with consecutive repeated values represented by a single retained observation and the elapsed number of sampling intervals preserved in the continuous-time transition. Parametric-bootstrap upper prediction bounds identify signal times at which the combined implied probability is likely to decline, and a no-intercept Bradley-Terry-type model selects the candidate-specific odds quote. The candidate-selection model is trained on 2020 U.S. presidential-election data and evaluated out of sample on 2024 data. The 2024 analysis produced 130 signals, empirical one-step coverage of 95.1%, a mean synthetic odds-price return of 1.86%, and an unannualized per-trade Sharpe-type ratio of 1.12. These returns are frictionless descriptive quantities rather than executable betting-exchange profits. The results support the integrated framework as a proof of concept for two-candidate electoral markets.",
+    "authors": [
+      "Haoyu Liu",
+      "Len Thomas",
+      "Benjamin Baer",
+      "Carl Donovan"
+    ],
+    "categories": [
+      "stat.AP",
+      "q-fin.ST"
+    ],
+    "published": "2026-09-18T23:11:16Z",
+    "updated": "2026-09-18T23:11:16Z",
+    "url": "http://arxiv.org/abs/2609.22639v1"
+  }
+}

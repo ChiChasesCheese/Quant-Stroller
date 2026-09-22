@@ -1,0 +1,11 @@
+{
+  "idea_id": "7a817990da74",
+  "decision": "reject",
+  "rationale": "Nested Clustered Optimization/Schur bridge 是 de Prado HRP 一脉的协方差分块分配算法,组合优化(HRP/BL/risk-parity/frontier)已在 portfolio.construction 实现,同 7869f56a18da 判饱和;论文无真实市场回测数字,纯理论构造,不满足 rubric(a)具体可测——REJECT。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-22",
+  "ticket_id": ""
+}

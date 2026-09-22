@@ -1,0 +1,11 @@
+{
+  "idea_id": "788f7b7df0d0",
+  "decision": "reject",
+  "rationale": "纯公式空间协方差/收益联合正则化(热力学形式化,谱势 Phi_k 缩放偏差),无实证回测数字;组合优化(HRP/BL/risk-parity/frontier)已在 portfolio.construction 实现且此前同判饱和(7869f56a18da),Markowitz 理论簇既有判决(20b57bc47fb5/0593acd5f63d)口径一致——REJECT。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-22",
+  "ticket_id": ""
+}
