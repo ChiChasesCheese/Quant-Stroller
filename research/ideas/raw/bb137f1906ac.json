@@ -1,0 +1,26 @@
+{
+  "idea_id": "bb137f1906ac",
+  "source": "arxiv",
+  "title": "Target alignment, dilution and forecast selection when cross-sectional forecasts share a common target",
+  "url": "http://arxiv.org/abs/2609.26303v1",
+  "summary": "Forecasters often score the same units per date against one standardized realized outcome. We show that every standardized forecast splits exactly into a component aligned with this common target and a component uncorrelated with it. Three consequences follow: forecast-error correlation largely mirrors forecast correlation and is therefore a poor measure of diversity; an equally weighted combination beats a no-information forecast only when average alignment is large relative to the combination's dispersion; and the gain from adding a forecaster separates into genuine improvement and mere dilution, which equal-weight admission can mistakenly reward. We develop a cautious selection rule, study it in simulations, and apply it to language-model forecasts of US equity rankings and mechanical signals ranking exchange-traded funds. Selection removes most dilution losses, but no combination beats the no-information forecast.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-23",
+  "raw": {
+    "arxiv_id": "2609.26303v1",
+    "title": "Target alignment, dilution and forecast selection when cross-sectional forecasts share a common target",
+    "summary": "Forecasters often score the same units per date against one standardized realized outcome. We show that every standardized forecast splits exactly into a component aligned with this common target and a component uncorrelated with it. Three consequences follow: forecast-error correlation largely mirrors forecast correlation and is therefore a poor measure of diversity; an equally weighted combination beats a no-information forecast only when average alignment is large relative to the combination's dispersion; and the gain from adding a forecaster separates into genuine improvement and mere dilution, which equal-weight admission can mistakenly reward. We develop a cautious selection rule, study it in simulations, and apply it to language-model forecasts of US equity rankings and mechanical signals ranking exchange-traded funds. Selection removes most dilution losses, but no combination beats the no-information forecast.",
+    "authors": [
+      "Masoud Soleimani"
+    ],
+    "categories": [
+      "econ.EM",
+      "cs.LG",
+      "q-fin.ST",
+      "stat.ME"
+    ],
+    "published": "2026-09-22T12:12:48Z",
+    "updated": "2026-09-22T12:12:48Z",
+    "url": "http://arxiv.org/abs/2609.26303v1"
+  }
+}

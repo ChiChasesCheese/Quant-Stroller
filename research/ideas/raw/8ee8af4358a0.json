@@ -1,0 +1,28 @@
+{
+  "idea_id": "8ee8af4358a0",
+  "source": "arxiv",
+  "title": "Optimal Investment and Consumption in Financial Markets with Integrated Variance Clocks",
+  "url": "http://arxiv.org/abs/2609.26349v1",
+  "summary": "We study the infinite-horizon optimal investment and consumption problem in a general class of continuous financial markets, where uncertainty is driven by a continuous non-decreasing stochastic clock representing accumulated variance. This framework encompasses classical Markovian and non-Markovian stochastic volatility models as well as singular realized-variance models in which no spot volatility process exists. We characterize the value process and optimal investment and consumption strategies in terms of a non-linear infinite-horizon backward stochastic differential equation driven jointly by calendar time and the stochastic clock. We develop a general well-posedness theory for this new class of IVC-BSDEs based on the method of sub- and supersolutions, establishing existence, uniqueness, and stability under natural conditions that might be of independent interest beyond the financial application at hand. We are moreover able to identify the sign of the $Z$-component of the solution using Malliavin calculus. We then apply our results to Volterra Heston models with locally integrable kernels, covering both rough and hyper-rough regimes. Exploiting the affine structure of the model, we verify the optimality of the candidate strategies in incomplete markets and obtain an explicit representation of the solution in the complete market case. Owing to the generality of the framework and the weak assumptions imposed on the stochastic clock, our results unify and extend several existing results for optimal investment and consumption, including classical Markovian stochastic volatility models.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-23",
+  "raw": {
+    "arxiv_id": "2609.26349v1",
+    "title": "Optimal Investment and Consumption in Financial Markets with Integrated Variance Clocks",
+    "summary": "We study the infinite-horizon optimal investment and consumption problem in a general class of continuous financial markets, where uncertainty is driven by a continuous non-decreasing stochastic clock representing accumulated variance. This framework encompasses classical Markovian and non-Markovian stochastic volatility models as well as singular realized-variance models in which no spot volatility process exists. We characterize the value process and optimal investment and consumption strategies in terms of a non-linear infinite-horizon backward stochastic differential equation driven jointly by calendar time and the stochastic clock. We develop a general well-posedness theory for this new class of IVC-BSDEs based on the method of sub- and supersolutions, establishing existence, uniqueness, and stability under natural conditions that might be of independent interest beyond the financial application at hand. We are moreover able to identify the sign of the $Z$-component of the solution using Malliavin calculus. We then apply our results to Volterra Heston models with locally integrable kernels, covering both rough and hyper-rough regimes. Exploiting the affine structure of the model, we verify the optimality of the candidate strategies in incomplete markets and obtain an explicit representation of the solution in the complete market case. Owing to the generality of the framework and the weak assumptions imposed on the stochastic clock, our results unify and extend several existing results for optimal investment and consumption, including classical Markovian stochastic volatility models.",
+    "authors": [
+      "Eduardo Abi Jaber",
+      "Florian Gutekunst",
+      "Martin Herdegen",
+      "David Hobson"
+    ],
+    "categories": [
+      "q-fin.MF",
+      "math.OC",
+      "q-fin.PM"
+    ],
+    "published": "2026-09-22T12:54:14Z",
+    "updated": "2026-09-22T12:54:14Z",
+    "url": "http://arxiv.org/abs/2609.26349v1"
+  }
+}
