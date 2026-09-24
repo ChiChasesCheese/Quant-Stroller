@@ -1,0 +1,11 @@
+{
+  "idea_id": "b9dcae14df7a",
+  "decision": "reject",
+  "rationale": "arXiv 2609.27614:价格数据(股票收益/宏观时序)去噪的信号处理方法(lagged-covariance 低维动态子空间投影),纯 price-only 预处理技术,不引入新经济信息源。不满足仓库正交铁律(CONTEXT.md/CLAUDE.md:'value = orthogonal evidence beyond price'、'静态单因子是死的')——它只是让已有价格信号更干净,不主张新的可预测机制,且价值需绑定某个下游因子/预测任务的具体提升才可验证,论文本身未给出可直接移植的 trading edge。若日后有具体下游因子因去噪显著提升的量化证据,可重新提交为该因子票的子任务(预处理 utility),而非独立 alpha 选题。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-24",
+  "ticket_id": ""
+}

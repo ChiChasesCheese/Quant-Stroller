@@ -1,0 +1,11 @@
+{
+  "idea_id": "e83eb8e3cee4",
+  "decision": "reject",
+  "rationale": "arXiv 2609.27654 FedIncome:数字信贷收入估计的联邦学习(LendingClub 贷款数据),领域是消费信贷/收入核验,与本仓量化交易研究(股票/加密/外汇 alpha、组合、执行)完全不相关——无可测试的市场信号、无适用 data path(本仓无消费贷款/信用数据轴),不满足小资金量化 propshop 主张。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-24",
+  "ticket_id": ""
+}

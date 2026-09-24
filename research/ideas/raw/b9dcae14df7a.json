@@ -1,0 +1,25 @@
+{
+  "idea_id": "b9dcae14df7a",
+  "source": "arxiv",
+  "title": "Model-agnostic noise reduction for high-dimensional time series data",
+  "url": "http://arxiv.org/abs/2609.27614v1",
+  "summary": "We develop a model-agnostic framework for noise reduction in high-dimensional time series that explicitly targets optimal recovery of a low-dimensional latent dynamic component contaminated by observational white noise. Under the assumption that the latent dynamics live in a low-dimensional linear dynamic subspace, we characterize the optimal linear projection onto the dynamic subspace and provide a geometric description of the residual error in terms of the relative orientation of the signal and noise spaces. We propose estimators for the dynamic subspace and the optimal projection based on lagged covariance matrices, bootstrap dimension selection, and a low-rank representation of the structured noise. Under mild conditions, the resulting denoised series is shown to converge to its population target at the usual parametric rate. Simulations show that the proposed method can substantially improve subspace estimation, reconstruction error, and one-step-ahead forecast accuracy compared with both orthogonal projection-based denoising and the raw data. The approach is illustrated by empirical applications to high-dimensional stock returns and to a 20-variate time series of macroeconomic indicators.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-24",
+  "raw": {
+    "arxiv_id": "2609.27614v1",
+    "title": "Model-agnostic noise reduction for high-dimensional time series data",
+    "summary": "We develop a model-agnostic framework for noise reduction in high-dimensional time series that explicitly targets optimal recovery of a low-dimensional latent dynamic component contaminated by observational white noise. Under the assumption that the latent dynamics live in a low-dimensional linear dynamic subspace, we characterize the optimal linear projection onto the dynamic subspace and provide a geometric description of the residual error in terms of the relative orientation of the signal and noise spaces. We propose estimators for the dynamic subspace and the optimal projection based on lagged covariance matrices, bootstrap dimension selection, and a low-rank representation of the structured noise. Under mild conditions, the resulting denoised series is shown to converge to its population target at the usual parametric rate. Simulations show that the proposed method can substantially improve subspace estimation, reconstruction error, and one-step-ahead forecast accuracy compared with both orthogonal projection-based denoising and the raw data. The approach is illustrated by empirical applications to high-dimensional stock returns and to a 20-variate time series of macroeconomic indicators.",
+    "authors": [
+      "Bram Wouters",
+      "Cees Diks"
+    ],
+    "categories": [
+      "stat.ME",
+      "q-fin.ST"
+    ],
+    "published": "2026-09-23T09:34:36Z",
+    "updated": "2026-09-23T09:34:36Z",
+    "url": "http://arxiv.org/abs/2609.27614v1"
+  }
+}

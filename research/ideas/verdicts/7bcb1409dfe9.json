@@ -1,0 +1,11 @@
+{
+  "idea_id": "7bcb1409dfe9",
+  "decision": "accept",
+  "rationale": "arXiv 2609.27113 (Ceco/Shi/Wong): stochastic diversity-dispersion (SDD) 模型驱动的 equal-weight↔cap-weight 动态配置,linear FBSDE 解出最优交易率(Gârleanu-Pedersen 风格 aiming-in-front-of-moving-target),1995-2024 SPX 样本外经 15bp 成本后跑赢两个基准。testable: 可复现为 overlay-stack 策略(EW/CW 配置权重随 concentration/dispersion 信号漂移),机制与仓内已有的 macro_vol_target overlay(PASS)正交(driver 是横截面集中度而非波动率)。data path: 需要 market-cap 权重面板——src/quant/data/openbb/fundamental_src.py + reference.py 已有 shares_outstanding/market_cap 取数管线,配合现有 SP500Universe PIT 成分即可构造 diversity/dispersion 面板,非从零开新轴。未见于 ledger 现有 family(macro_vol_target*/vrp_timing/capstone 等 REJECT 均是 vol 或复合因子驱动,非集中度驱动),不饱和。cost_profile 与仓库实测成本对齐(15bp 量级落在 us 实测区间),不违反成本铁律。",
+  "priority": 2,
+  "module": "strategy-research",
+  "title": "SPX 集中度/离散度 regime overlay: EW↔CW 动态配置(SDD 随机控制)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-24",
+  "ticket_id": "✓ Created issue: qs-aqi5 — SPX 集中度/离散度 regime overlay: EW↔CW 动态配置(SDD 随机控制)\n  Priority: P2\n  Status: open\n\n💡 Tip: Install the beads plugin for automatic workflow context, or run 'bd setup claude' for CLI-only mode"
+}

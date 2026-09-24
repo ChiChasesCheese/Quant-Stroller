@@ -1,0 +1,11 @@
+{
+  "idea_id": "8ca7b4298bca",
+  "decision": "accept",
+  "rationale": "arXiv 2609.27051 (Qu/Chen/Wang): LLM 提议因子、frozen betting-based anytime-valid referee 仅凭提交后揭示的市场结果判决——false-discovery 保证在任意停止时刻都成立(vs 一次性 DSR 只在固定 N 下有效)。CSI 500 十年 walk-forward 实证:frozen referee 比 leaky referee 少接纳 5-11 倍未达阈值因子。testable mechanism: 可实现为 quant.experiment 门禁的候补统计方法——用 e-value/betting martingale 式 anytime-valid 检验替代/补充现有一次性 gate_deflated_sharpe,尤其适配仓库 24/7 跑的 scout harvest→triage→mine 自动化循环(候选因子持续产出、停止时刻不固定,恰是一次性 DSR 假设违反的场景)。直接服务 CLAUDE.md 研究诚实铁律(诚实 n_trials、REJECT 是交付物、禁 cherry-pick)——不是加一个新 alpha,是加固现有双闸的统计基础。data path: N/A(方法论,不需新数据轴)。不饱和:现有 family/gate 列表未见 anytime-valid/e-process 相关记录。风险:需先验证 betting martingale 假设(独立性/鞅性)在仓库现有跑批节奏下是否成立,建议先起一张 spike/probe 票验证可行性,再决定是否替换或并行于 DSR gate。",
+  "priority": 2,
+  "module": "experiment",
+  "title": "anytime-valid referee 门禁:frozen 统计裁判控制自动挖矿假发现率(超越一次性 DSR)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-24",
+  "ticket_id": "✓ Created issue: qs-9rnx — anytime-valid referee 门禁:frozen 统计裁判控制自动挖矿假发现率(超越一次性 DSR)\n  Priority: P2\n  Status: open"
+}
