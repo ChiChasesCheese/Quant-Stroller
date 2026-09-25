@@ -1,0 +1,11 @@
+{
+  "idea_id": "ff1f2237d5d6",
+  "decision": "reject",
+  "rationale": "欧洲电力交易市场(NEMO/REMIT/MiFID II/MiFIR/EMIR)监管架构设计论文——纯系统/合规治理框架,不含任何可测信号或因子主张,也非价格数据挖掘。repo 无电力现货/期货市场接入(config/markets 仅 us.stock/fx/crypto/cn.stock),无数据路径且超出 <$0.5M propshop 能承接的资产范围。Reject: 无可测机制、无数据路径、市场超范围。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-25",
+  "ticket_id": ""
+}

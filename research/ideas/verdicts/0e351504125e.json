@@ -1,0 +1,11 @@
+{
+  "idea_id": "0e351504125e",
+  "decision": "accept",
+  "rationale": "测试性机制明确:把不同回看窗口的组合当'专家',用 turnover-inclusive online learning(Fixed Share/Hedge)动态聚合权重,附带有限时域 cost-sensitive tracking-regret 界。数据路径零门槛(仅需已有 OHLCV/现有信号净值序列,repo 内任意 pod 都能喂)。未见既有实现(bd search 'window size'/'online learning expert' 均空),不重复。契合 propshop 论点:直接对治 CLAUDE.md 标注的'固定单窗口已死'——避免对单一回看窗口过拟合的构造层技术,turnover-aware 天然兼容 cost_profile 硬约束,不放宽成本假设。定为 portfolio 模块(组合构造/权重聚合,非新 alpha 信号本身),priority=2:数据路径现成但价值是构造层减方差/减选窗过拟合,非直接新增 edge,故不进 0-1。",
+  "priority": 2,
+  "module": "portfolio",
+  "title": "online cost-aware window-size aggregation for portfolio construction (arXiv 2609.29887)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-25",
+  "ticket_id": "✓ Created issue: qs-68yx — online cost-aware window-size aggregation for portfolio construction (arXiv 2609.29887)\n  Priority: P2\n  Status: open"
+}

@@ -1,0 +1,26 @@
+{
+  "idea_id": "0e351504125e",
+  "source": "arxiv",
+  "title": "Cost-Sensitive Online Window Size Selection for Portfolio Management",
+  "url": "http://arxiv.org/abs/2609.29887v1",
+  "summary": "This paper investigates cost-sensitive online window size selection for portfolio management under changing market conditions. Specifically, we propose a two-level framework that constructs portfolios using candidate window sizes and dynamically aggregates them through online learning. By treating candidate window sizes as ``experts,'' we dynamically update their aggregation weights using turnover-inclusive losses. Moreover, we derive finite-horizon cost-sensitive tracking-regret bounds that account for turnover of the aggregated portfolio, with static regret as a special case. Under bounded losses and cost rates, suitably tuned Fixed Share achieves asymptotically no tracking regret for sublinear switching budgets, with Hedge covering the static case.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-25",
+  "raw": {
+    "arxiv_id": "2609.29887v1",
+    "title": "Cost-Sensitive Online Window Size Selection for Portfolio Management",
+    "summary": "This paper investigates cost-sensitive online window size selection for portfolio management under changing market conditions. Specifically, we propose a two-level framework that constructs portfolios using candidate window sizes and dynamically aggregates them through online learning. By treating candidate window sizes as ``experts,'' we dynamically update their aggregation weights using turnover-inclusive losses. Moreover, we derive finite-horizon cost-sensitive tracking-regret bounds that account for turnover of the aggregated portfolio, with static regret as a special case. Under bounded losses and cost rates, suitably tuned Fixed Share achieves asymptotically no tracking regret for sublinear switching budgets, with Hedge covering the static case.",
+    "authors": [
+      "Yi-Chen Liu",
+      "Chung-Han Hsieh"
+    ],
+    "categories": [
+      "math.OC",
+      "cs.LG",
+      "q-fin.PM"
+    ],
+    "published": "2026-09-24T14:35:25Z",
+    "updated": "2026-09-24T14:35:25Z",
+    "url": "http://arxiv.org/abs/2609.29887v1"
+  }
+}
