@@ -1,0 +1,11 @@
+{
+  "idea_id": "1d8dce171ef9",
+  "decision": "reject",
+  "rationale": "maverick-mcp is a personal stock-analysis MCP server (yfinance + technical-analysis wrapper) — a tool/SDK, not a testable alpha or new data source; no specific signal or mechanism implied.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-28",
+  "ticket_id": ""
+}

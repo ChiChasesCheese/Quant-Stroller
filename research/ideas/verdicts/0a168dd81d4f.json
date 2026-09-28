@@ -1,0 +1,11 @@
+{
+  "idea_id": "0a168dd81d4f",
+  "decision": "reject",
+  "rationale": "Protocol-level MEV/mempool-leakage game theory for Uniswap v2 sandwich auctions; no testable market signal or data path for this repo (crypto scope is OKX spot, not on-chain AMM order flow). Consistent with prior reject af69efa8a3e3 (MEV/censorship game theory, out of scope).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-28",
+  "ticket_id": ""
+}

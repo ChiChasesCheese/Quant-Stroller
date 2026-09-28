@@ -1,0 +1,25 @@
+{
+  "idea_id": "cf3c8e6005b8",
+  "source": "arxiv",
+  "title": "Agentic Limit Order Books: Phase Transitions and Market Impact",
+  "url": "http://arxiv.org/abs/2609.31260v1",
+  "summary": "We investigate the systemic macroscopic dynamics emerging from Limit Order Books (LOBs) populated exclusively by autonomous reinforcement-learning agentic traders. By formalizing agent interactions within a microscopic order-matching engine, we examine two fundamental quantitative phenomena: equilibrium phase transitions in order flow regime shifts, and the structural dynamics of market impact. We show that agentic LOBs exhibit distinct phase boundaries separating orderly price discovery from hyper-volatile cascade states, governed by critical thresholds in the number of agents and observable market depth. Furthermore, we demonstrate that market impact under agentic liquidity provision deviates from classical square-root dynamics, exhibiting distinct dissipative, balanced, and non-dissipative regimes under non-linear feedback loops.",
+  "bucket": "data_axis",
+  "harvested_at": "2026-09-28",
+  "raw": {
+    "arxiv_id": "2609.31260v1",
+    "title": "Agentic Limit Order Books: Phase Transitions and Market Impact",
+    "summary": "We investigate the systemic macroscopic dynamics emerging from Limit Order Books (LOBs) populated exclusively by autonomous reinforcement-learning agentic traders. By formalizing agent interactions within a microscopic order-matching engine, we examine two fundamental quantitative phenomena: equilibrium phase transitions in order flow regime shifts, and the structural dynamics of market impact. We show that agentic LOBs exhibit distinct phase boundaries separating orderly price discovery from hyper-volatile cascade states, governed by critical thresholds in the number of agents and observable market depth. Furthermore, we demonstrate that market impact under agentic liquidity provision deviates from classical square-root dynamics, exhibiting distinct dissipative, balanced, and non-dissipative regimes under non-linear feedback loops.",
+    "authors": [
+      "Jan Rosenzweig"
+    ],
+    "categories": [
+      "q-fin.TR",
+      "cs.AI",
+      "q-fin.CP"
+    ],
+    "published": "2026-09-25T13:38:26Z",
+    "updated": "2026-09-25T13:38:26Z",
+    "url": "http://arxiv.org/abs/2609.31260v1"
+  }
+}

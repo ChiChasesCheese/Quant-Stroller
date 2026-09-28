@@ -1,0 +1,11 @@
+{
+  "idea_id": "cf3c8e6005b8",
+  "decision": "reject",
+  "rationale": "Pure theoretical/simulation study of RL-agent-populated synthetic LOBs (phase transitions, non-square-root market impact); no empirical real-market signal, no data path — repo has no multi-agent LOB simulation infra and this doesn't imply a testable strategy on real bars/panel data.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-28",
+  "ticket_id": ""
+}

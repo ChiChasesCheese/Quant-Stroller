@@ -1,0 +1,39 @@
+{
+  "idea_id": "1d8dce171ef9",
+  "source": "github",
+  "title": "wshobson/maverick-mcp",
+  "url": "https://github.com/wshobson/maverick-mcp",
+  "summary": "MaverickMCP - Personal Stock Analysis MCP Server",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-28",
+  "raw": {
+    "full_name": "wshobson/maverick-mcp",
+    "description": "MaverickMCP - Personal Stock Analysis MCP Server",
+    "url": "https://github.com/wshobson/maverick-mcp",
+    "stars": 678,
+    "pushed_at": "2026-09-27T16:04:06Z",
+    "language": "Python",
+    "topics": [
+      "ai-agents",
+      "algorithmic-trading",
+      "anthropic",
+      "backtesting",
+      "claude",
+      "fastmcp",
+      "finance",
+      "financial-analysis",
+      "llm",
+      "mcp",
+      "mcp-server",
+      "model-context-protocol",
+      "python",
+      "quantitative-finance",
+      "stock-analysis",
+      "stock-market",
+      "stocks",
+      "technical-analysis",
+      "trading",
+      "yfinance"
+    ]
+  }
+}
