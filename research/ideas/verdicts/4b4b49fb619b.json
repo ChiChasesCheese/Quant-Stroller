@@ -1,0 +1,11 @@
+{
+  "idea_id": "4b4b49fb619b",
+  "decision": "reject",
+  "rationale": "EverMine 是 AI agent 长周期 alpha 研究自我进化能力的元研究评估框架论文,不主张任何具体可测交易信号/因子,不产出可回测机制;对我们自身 scout/triage pipeline 设计或有参考价值,但非本漏斗选题范围(不是市场 alpha 主张)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-29",
+  "ticket_id": ""
+}

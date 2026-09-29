@@ -1,0 +1,27 @@
+{
+  "idea_id": "07788b49cfab",
+  "source": "arxiv",
+  "title": "Optimal Reinsurance-Dividend Strategy with Fixed Transaction Costs in a Regime-Switching Brownian Risk Model: A Viscosity Solution to the Impulse Control Problem",
+  "url": "http://arxiv.org/abs/2609.32686v1",
+  "summary": "We consider a problem of optimal proportional reinsurance-dividend distribution under a Brownian risk model, where both the drift and volatility coefficients are subject to endogenous regime-switching. Dividend payments are subject to fixed transaction costs. The problem is formulated as a two-dimensional stochastic control problem, and we prove that the value function is the unique viscosity solution of the associated Hamilton-Jacobi-Bellman equation with nonlocal operator. For almost all parameter configurations, we explicitly characterize the optimal strategy that maximizes the expected total discounted dividends net of transaction costs until ruin. The optimal dividend policy is a two-barrier impulsive strategy, while the optimal reinsurance proportion is given in feedback form. Numerical examples are provided to illustrate the optimality results.",
+  "bucket": "execution",
+  "harvested_at": "2026-09-29",
+  "raw": {
+    "arxiv_id": "2609.32686v1",
+    "title": "Optimal Reinsurance-Dividend Strategy with Fixed Transaction Costs in a Regime-Switching Brownian Risk Model: A Viscosity Solution to the Impulse Control Problem",
+    "summary": "We consider a problem of optimal proportional reinsurance-dividend distribution under a Brownian risk model, where both the drift and volatility coefficients are subject to endogenous regime-switching. Dividend payments are subject to fixed transaction costs. The problem is formulated as a two-dimensional stochastic control problem, and we prove that the value function is the unique viscosity solution of the associated Hamilton-Jacobi-Bellman equation with nonlocal operator. For almost all parameter configurations, we explicitly characterize the optimal strategy that maximizes the expected total discounted dividends net of transaction costs until ruin. The optimal dividend policy is a two-barrier impulsive strategy, while the optimal reinsurance proportion is given in feedback form. Numerical examples are provided to illustrate the optimality results.",
+    "authors": [
+      "Wenyuan Wang",
+      "Zuo Quan Xu",
+      "Kaixin Yan"
+    ],
+    "categories": [
+      "math.OC",
+      "q-fin.MF",
+      "q-fin.PM"
+    ],
+    "published": "2026-09-26T14:48:30Z",
+    "updated": "2026-09-26T14:48:30Z",
+    "url": "http://arxiv.org/abs/2609.32686v1"
+  }
+}

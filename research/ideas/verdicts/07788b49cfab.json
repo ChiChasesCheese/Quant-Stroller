@@ -1,0 +1,11 @@
+{
+  "idea_id": "07788b49cfab",
+  "decision": "reject",
+  "rationale": "保险精算最优再保险-分红脉冲控制理论(viscosity solution/HJB),与本仓交易信号/因子/组合构造无关,不产出可回测机制,off-thesis(非选股/择时/风险覆盖)。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-29",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "9c1a05455e65",
+  "decision": "reject",
+  "rationale": "CME 撮合引擎/网络包测量研究,是交易所侧colo HFT系统工程(线程模型/延迟),本仓是<$0.5M retail经纪/ccxt路径,无colo基建,不可测,off-thesis。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-29",
+  "ticket_id": ""
+}

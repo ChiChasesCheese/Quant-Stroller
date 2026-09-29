@@ -1,0 +1,11 @@
+{
+  "idea_id": "f4efc78dd1d5",
+  "decision": "reject",
+  "rationale": "DL Greek-neutral期权组合构造与现有活跃 qs-y1na(crypto期权卖方book/VRP诊断,priority-1,子票 in_progress/blocked)同一资产类/同一构造层高度重叠——该领域已饱和且有专属主线在跑;若要引入可微风险敏感惩罚的组合构造技法,应作为 qs-y1na 内部子任务提出,不另开顶层平行 idea 分叉同一研究线。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-29",
+  "ticket_id": ""
+}

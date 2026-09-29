@@ -1,0 +1,28 @@
+{
+  "idea_id": "f4efc78dd1d5",
+  "source": "arxiv",
+  "title": "Taming the Greeks: Option Portfolios with Inductive Biases",
+  "url": "http://arxiv.org/abs/2609.33767v1",
+  "summary": "We present an end-to-end deep learning framework for systematic options trading that directly embeds hedging behavior through explicit control of portfolio-level risk exposures. While neural networks trained to optimize risk-adjusted performance have been shown to outperform traditional rules-based strategies, such approaches remain agnostic to the sensitivities of the resulting portfolios with respect to specific underlying risk factors. We propose a general training objective that combines a performance-driven loss with a differentiable risk-sensitivity penalty, enforcing neutrality to selected risk dimensions. Unlike reinforcement learning methods that approximate optimal hedging policies via simulated market dynamics, our framework operates entirely on historical data and jointly optimizes risk-adjusted returns and targeted risk constraints in a single learning problem. We instantiate the framework on static delta-neutral straddle portfolios with the penalty directed at first-order directional exposure, and evaluate two penalty variants -- an exposure-normalized penalty and a Greek-ratio drift penalty. Empirical results on Nasdaq 100 equity options demonstrate that appropriately calibrated regularization simultaneously improves out-of-sample risk-adjusted performance relative to an unregularized baseline while reducing realized directional exposure.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-09-29",
+  "raw": {
+    "arxiv_id": "2609.33767v1",
+    "title": "Taming the Greeks: Option Portfolios with Inductive Biases",
+    "summary": "We present an end-to-end deep learning framework for systematic options trading that directly embeds hedging behavior through explicit control of portfolio-level risk exposures. While neural networks trained to optimize risk-adjusted performance have been shown to outperform traditional rules-based strategies, such approaches remain agnostic to the sensitivities of the resulting portfolios with respect to specific underlying risk factors. We propose a general training objective that combines a performance-driven loss with a differentiable risk-sensitivity penalty, enforcing neutrality to selected risk dimensions. Unlike reinforcement learning methods that approximate optimal hedging policies via simulated market dynamics, our framework operates entirely on historical data and jointly optimizes risk-adjusted returns and targeted risk constraints in a single learning problem. We instantiate the framework on static delta-neutral straddle portfolios with the penalty directed at first-order directional exposure, and evaluate two penalty variants -- an exposure-normalized penalty and a Greek-ratio drift penalty. Empirical results on Nasdaq 100 equity options demonstrate that appropriately calibrated regularization simultaneously improves out-of-sample risk-adjusted performance relative to an unregularized baseline while reducing realized directional exposure.",
+    "authors": [
+      "Wee Ling Tan",
+      "Stephen Roberts",
+      "Stefan Zohren"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "cs.LG",
+      "q-fin.CP",
+      "q-fin.TR"
+    ],
+    "published": "2026-09-27T17:05:50Z",
+    "updated": "2026-09-27T17:05:50Z",
+    "url": "http://arxiv.org/abs/2609.33767v1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "98ac13c65cb4",
+  "decision": "reject",
+  "rationale": "Oracle-parametrized CFMM 定价理论(DeFi AMM LVR 分解),本仓无 AMM 做市/LP 数据源与执行路径(DataSource/Strategy/Broker 四缝均未覆盖 on-chain AMM),无数据路径可测,off-thesis。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-09-29",
+  "ticket_id": ""
+}
