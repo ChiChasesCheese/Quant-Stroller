@@ -1,0 +1,11 @@
+{
+  "idea_id": "ade06cac4948",
+  "decision": "reject",
+  "rationale": "Uniswap AMM LP 主动/被动收益分解:需全新链上 DEX LP 数据与执行基建,超出现有 CEX broker/四 ABC 范围,基建成本不成比例。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

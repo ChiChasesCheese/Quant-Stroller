@@ -1,0 +1,11 @@
+{
+  "idea_id": "68b4b492b2c1",
+  "decision": "reject",
+  "rationale": "多 LLM agent 合成市场中的模型多样性/订单流研究:合成市场实验,非真实市场可测信号,与本仓标的无关。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

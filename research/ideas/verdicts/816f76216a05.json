@@ -1,0 +1,11 @@
+{
+  "idea_id": "816f76216a05",
+  "decision": "reject",
+  "rationale": "PPO-HRAP regime-aware RL 交易:通用 RL 策略论文,无具体可测因子主张,全新 RL 训练管线建设成本与 propshop 规模不成比例。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

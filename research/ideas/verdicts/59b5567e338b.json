@@ -1,0 +1,11 @@
+{
+  "idea_id": "59b5567e338b",
+  "decision": "reject",
+  "rationale": "DFL 中 Jacobian 秩塌缩(以指数跟踪为例):训练方法论批判论文,非可测试 alpha 信号。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

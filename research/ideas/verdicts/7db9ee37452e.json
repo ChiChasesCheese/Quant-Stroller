@@ -1,0 +1,11 @@
+{
+  "idea_id": "7db9ee37452e",
+  "decision": "reject",
+  "rationale": "解析解 broker-trader 博弈下诊断 PPO:RL 训练诊断方法论论文,非可部署信号。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

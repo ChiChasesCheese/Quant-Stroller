@@ -1,0 +1,11 @@
+{
+  "idea_id": "9bdf7855bc77",
+  "decision": "hold",
+  "rationale": "广义 Langevin 隐藏流动性/凹价格冲击模型:理论扎实,对 cost_profile/capacity(F4)建模可能有参考价值,但需要高频 LOB 数据校准隐藏流动性池参数且实现成本高,数据可得性与投入产出需要人读判断是否立项。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "fd087119da73",
+  "decision": "hold",
+  "rationale": "支撑/阻力位下 multi-skew Brownian motion 最优清仓:机制可测(用经验支撑阻力位择时平仓/出场 overlay)、数据路径干净(仅需现有 OHLCV,无需新数据轴)、方向不饱和、契合小资金策略 —— 按 rubric 本应 accept(建议 priority=2, module=strategy-research:作为 exit-overlay 研究,校准经验支撑/阻力位驱动的清仓时点)。但本次 cloud session 无可用 beads workspace(bd 已装但 `bd list` 报 'no beads database found',且 triage.py 的 md-fallback 通道已退役、CLAUDE.md 明确禁止重建 research/backlog/*.md),无法落真实 bd ticket,故降级为 hold 留痕,待下一个 bd-equipped session 读取本判决并按建议 priority/module 转为正式 accept+建票。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

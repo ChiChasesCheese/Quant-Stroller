@@ -1,0 +1,25 @@
+{
+  "idea_id": "fd087119da73",
+  "source": "arxiv",
+  "title": "Optimal Liquidation with Support and Resistance Levels under Multi-Skew Brownian Motion",
+  "url": "http://arxiv.org/abs/2609.35063v1",
+  "summary": "We solve the perpetual liquidation problem for a geometric multi-skew Brownian motion carrying local-time pushes upward at a support level and downward at a resistance level, a model of technical analysis that is Markov in the price alone. Three geometries arise, separated by a closed-form criterion: the continuation band lies below resistance, straddles it, or pins its upper edge there. Selling into resistance is a conclusion rather than an assumption. Identification is asymmetric: exercise behaviour determines the support parameters exactly, while the strength of resistance is recoverable only on an interval with a closed-form endpoint.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-05",
+  "raw": {
+    "arxiv_id": "2609.35063v1",
+    "title": "Optimal Liquidation with Support and Resistance Levels under Multi-Skew Brownian Motion",
+    "summary": "We solve the perpetual liquidation problem for a geometric multi-skew Brownian motion carrying local-time pushes upward at a support level and downward at a resistance level, a model of technical analysis that is Markov in the price alone. Three geometries arise, separated by a closed-form criterion: the continuation band lies below resistance, straddles it, or pins its upper edge there. Selling into resistance is a conclusion rather than an assumption. Identification is asymmetric: exercise behaviour determines the support parameters exactly, while the strength of resistance is recoverable only on an interval with a closed-form endpoint.",
+    "authors": [
+      "Jun Maeda"
+    ],
+    "categories": [
+      "q-fin.MF",
+      "math.PR",
+      "q-fin.TR"
+    ],
+    "published": "2026-09-28T12:54:40Z",
+    "updated": "2026-09-28T12:54:40Z",
+    "url": "http://arxiv.org/abs/2609.35063v1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "42c44ecad42c",
+  "decision": "reject",
+  "rationale": "RAG+diffusion 建模 SDF portfolio:高度抽象的资产定价方法论,无清晰数据路径(需多模态新闻语料+diffusion 训练基建),与 <$0.5M propshop 规模不成比例。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

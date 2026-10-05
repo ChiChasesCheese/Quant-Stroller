@@ -1,0 +1,11 @@
+{
+  "idea_id": "ea8723a6892d",
+  "decision": "reject",
+  "rationale": "价格冲击下期权对冲/复制理论:本仓当前市场无期权 broker/数据支持,理论衍生品定价论文超出现有市场范围。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

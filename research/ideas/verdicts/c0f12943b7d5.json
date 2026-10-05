@@ -1,0 +1,11 @@
+{
+  "idea_id": "c0f12943b7d5",
+  "decision": "reject",
+  "rationale": "银行国库多期债券组合优化(MDP):固定收益/银行 ALM 场景,本仓不支持债券市场,与小资金股票/加密 propshop 场景不符。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

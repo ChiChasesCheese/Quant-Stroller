@@ -1,0 +1,11 @@
+{
+  "idea_id": "44694008a862",
+  "decision": "reject",
+  "rationale": "Say/Echo/Do 叙事-持仓背离博弈模型:机制有趣但需机构声明文本+持仓数据(13F/COT)新数据轴,本仓无现成摄取管线,非 cleanly-scoped missing-data ticket。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

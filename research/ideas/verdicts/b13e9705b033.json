@@ -1,0 +1,11 @@
+{
+  "idea_id": "b13e9705b033",
+  "decision": "reject",
+  "rationale": "加密订单执行 MoE 训练稳定性研究:需要 LOB tick 级深度数据,本仓 DataSource 只提供 OHLCV bars,无 LOB 摄取路径;论文结论是训练不稳定性而非可部署执行规则。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

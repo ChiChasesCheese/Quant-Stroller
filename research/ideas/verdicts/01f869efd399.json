@@ -1,0 +1,11 @@
+{
+  "idea_id": "01f869efd399",
+  "decision": "reject",
+  "rationale": "Axient 协议图合成(链上杠杆事件市场形式化验证):纯链上协议工程/证据架构论文,不含可测 alpha 机制,非本仓适用范围。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "a1b6e1cda1f0",
+  "decision": "reject",
+  "rationale": "RL 最优执行博弈中的合谋行为(Almgren-Chriss 双智能体):理论发现,非面向本仓的可部署执行规则。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

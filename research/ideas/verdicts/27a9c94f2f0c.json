@@ -1,0 +1,11 @@
+{
+  "idea_id": "27a9c94f2f0c",
+  "decision": "reject",
+  "rationale": "MintEval:LLM 代码生成行为等价性 benchmark,是工具/评测基准而非可测试 alpha 信号。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

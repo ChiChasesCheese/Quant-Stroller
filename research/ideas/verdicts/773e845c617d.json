@@ -1,0 +1,11 @@
+{
+  "idea_id": "773e845c617d",
+  "decision": "reject",
+  "rationale": "新闻主题模型(LDA vs sentence-transformer)做资产定价因子:需大规模新闻语料新数据轴,本仓无新闻文本摄取管线;核心是方法论对比而非具体信号主张。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

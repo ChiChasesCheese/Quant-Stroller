@@ -1,0 +1,11 @@
+{
+  "idea_id": "5c6221064025",
+  "decision": "reject",
+  "rationale": "PEP-KO cointegration pairs-trading OOS 失败案例研究:pairs/cointegration family 本仓已高度饱和(20+ 历史 research/strategy 分支 + 既有 reject 判决涉及 pairs/cointegration),论文结论本身即 OOS 失效,不构成新证据,saturated。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

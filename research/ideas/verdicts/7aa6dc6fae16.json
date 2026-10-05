@@ -1,0 +1,11 @@
+{
+  "idea_id": "7aa6dc6fae16",
+  "decision": "reject",
+  "rationale": "QuantCode:为可执行交易代码微调专用 LLM,是工具/模型训练论文,非可测试 alpha。",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "rubric",
+  "reviewed_at": "2026-10-05",
+  "ticket_id": ""
+}

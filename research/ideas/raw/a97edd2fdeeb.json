@@ -1,0 +1,23 @@
+{
+  "idea_id": "a97edd2fdeeb",
+  "source": "arxiv",
+  "title": "Social welfare and price discovery in double auction markets",
+  "url": "http://arxiv.org/abs/2610.01562v2",
+  "summary": "The tendency of the double auction mechanism to drive prices to competitive equilibrium has been well documented in laboratory experiments, but the phenomenon has lacked a theoretical explanation. This paper studies dynamic double auctions in a pure exchange economy where agents bid their indifference prices implied by their current holdings and preferences. We show that Walras equilibria coincide with the fixed points of the double auction and that repeated double auctions generate bounded sequences of allocations and prices whose cluster points are Walras equilibria with transfers.",
+  "bucket": "who_knows_what",
+  "harvested_at": "2026-10-05",
+  "raw": {
+    "arxiv_id": "2610.01562v2",
+    "title": "Social welfare and price discovery in double auction markets",
+    "summary": "The tendency of the double auction mechanism to drive prices to competitive equilibrium has been well documented in laboratory experiments, but the phenomenon has lacked a theoretical explanation. This paper studies dynamic double auctions in a pure exchange economy where agents bid their indifference prices implied by their current holdings and preferences. We show that Walras equilibria coincide with the fixed points of the double auction and that repeated double auctions generate bounded sequences of allocations and prices whose cluster points are Walras equilibria with transfers.",
+    "authors": [
+      "Teemu Pennanen"
+    ],
+    "categories": [
+      "q-fin.TR"
+    ],
+    "published": "2026-10-01T12:28:15Z",
+    "updated": "2026-10-02T11:50:27Z",
+    "url": "http://arxiv.org/abs/2610.01562v2"
+  }
+}
