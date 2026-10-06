@@ -1,0 +1,11 @@
+{
+  "idea_id": "65c896b65784",
+  "decision": "reject",
+  "rationale": "链上 MEV/searcher 优先 gas 拍卖节奏实证研究,与本仓现跑的 spot/perp(okx 等)策略机制不相关,不产出可迁移信号",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-06",
+  "ticket_id": ""
+}

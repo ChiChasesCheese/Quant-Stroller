@@ -1,0 +1,28 @@
+{
+  "idea_id": "4f5ed2f6149a",
+  "source": "github",
+  "title": "heranliu/AlphaResearchOS",
+  "url": "https://github.com/heranliu/AlphaResearchOS",
+  "summary": "Agentic quant research workbench with CSV data inspection, local Codex and compatible APIs, predictive models, independent reviews, and reproducible backtests.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-06",
+  "raw": {
+    "full_name": "heranliu/AlphaResearchOS",
+    "description": "Agentic quant research workbench with CSV data inspection, local Codex and compatible APIs, predictive models, independent reviews, and reproducible backtests.",
+    "url": "https://github.com/heranliu/AlphaResearchOS",
+    "stars": 88,
+    "pushed_at": "2026-10-06T00:17:17Z",
+    "language": "Python",
+    "topics": [
+      "agentic-research",
+      "backtesting",
+      "codex",
+      "factor-investing",
+      "llm",
+      "python",
+      "quantitative-finance",
+      "reproducible-research",
+      "research-agents"
+    ]
+  }
+}

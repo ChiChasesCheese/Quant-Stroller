@@ -1,0 +1,11 @@
+{
+  "idea_id": "52253aa34e79",
+  "decision": "reject",
+  "rationale": "需 EURO STOXX 50 期货深度 LOB tick 数据(30-60s 聚合),不在本仓 config/markets 覆盖范围(us/cn/crypto/fx),新增此数据源基建超出小资金 propshop 范围",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-06",
+  "ticket_id": ""
+}

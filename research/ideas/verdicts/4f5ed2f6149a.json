@@ -1,0 +1,11 @@
+{
+  "idea_id": "4f5ed2f6149a",
+  "decision": "reject",
+  "rationale": "agentic 研究工作台框架(CSV/Codex/评审/回测壳),非具体可测信号或新数据源 — tool not testable alpha",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-06",
+  "ticket_id": ""
+}

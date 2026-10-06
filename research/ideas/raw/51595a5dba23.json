@@ -1,0 +1,25 @@
+{
+  "idea_id": "51595a5dba23",
+  "source": "arxiv",
+  "title": "Buying at Support: The Entry Problem under Multi-Skew Brownian Motion",
+  "url": "http://arxiv.org/abs/2610.04990v1",
+  "summary": "We study when to buy a share that will later be sold optimally, when the price follows a geometric multi-skew Brownian motion whose skew levels model support and resistance. The reward for buying is the exit premium of the liquidation problem solved in a companion paper. This premium is strictly $r$-subharmonic inside the exit continuation region, so buying is optimal only at levels where the price is pushed upward, and the entry problem reduces to a finite one whose value is an upper concave hull of finitely many points. With one support and one resistance, the optimal rule is to buy exactly at the support, in every exit regime, with an explicit value.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-06",
+  "raw": {
+    "arxiv_id": "2610.04990v1",
+    "title": "Buying at Support: The Entry Problem under Multi-Skew Brownian Motion",
+    "summary": "We study when to buy a share that will later be sold optimally, when the price follows a geometric multi-skew Brownian motion whose skew levels model support and resistance. The reward for buying is the exit premium of the liquidation problem solved in a companion paper. This premium is strictly $r$-subharmonic inside the exit continuation region, so buying is optimal only at levels where the price is pushed upward, and the entry problem reduces to a finite one whose value is an upper concave hull of finitely many points. With one support and one resistance, the optimal rule is to buy exactly at the support, in every exit regime, with an explicit value.",
+    "authors": [
+      "Jun Maeda"
+    ],
+    "categories": [
+      "q-fin.MF",
+      "math.PR",
+      "q-fin.TR"
+    ],
+    "published": "2026-10-04T06:20:15Z",
+    "updated": "2026-10-04T06:20:15Z",
+    "url": "http://arxiv.org/abs/2610.04990v1"
+  }
+}

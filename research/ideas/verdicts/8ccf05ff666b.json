@@ -1,0 +1,11 @@
+{
+  "idea_id": "8ccf05ff666b",
+  "decision": "accept",
+  "rationale": "cities-of-signals 的 city-angle 几何界给出比朴素 Pearson 相关更保守/有理论保证的信号正交性判据;数据路径现成(vault 内已有 alpha zoo 信号时序,无需新数据源);直接服务于本仓'3-5 个低相关 pod'的组合目标,非单一价格因子挖矿,优先级高因数据路径就绪",
+  "priority": 1,
+  "module": "experiment",
+  "title": "signal-geometry 正交性诊断:city-angle bound 筛选真正低相关 pod(非朴素相关系数)",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-06",
+  "ticket_id": "✓ Created issue: qs-owgg — signal-geometry 正交性诊断:city-angle bound 筛选真正低相关 pod(非朴素相关系数)\n  Priority: P1\n  Status: open"
+}
