@@ -1,0 +1,11 @@
+{
+  "idea_id": "106ee8ca0e1a",
+  "decision": "reject",
+  "rationale": "无可行数据路径:EURO STOXX 50 futures 全深度 LOB(30/45/60s聚合)在 EUREX,仓内 vendor(yfinance/ccxt/alpaca/jqdata)均不覆盖;亦无该市场 config/markets yaml,超出小资金propshop范围",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-07",
+  "ticket_id": ""
+}

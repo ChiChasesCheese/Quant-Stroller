@@ -1,0 +1,11 @@
+{
+  "idea_id": "1232d963576b",
+  "decision": "reject",
+  "rationale": "Uniswap v2/v3/v4 LP 主动/被动收益分解属链上 DeFi LP 仓位管理,非 CEX spot/perp 交易;BaseBroker/DataSource 均无 AMM pool 持仓建模路径,超出本仓经纪商/市场范围",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-07",
+  "ticket_id": ""
+}

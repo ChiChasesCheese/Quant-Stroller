@@ -1,0 +1,25 @@
+{
+  "idea_id": "c0e6e6ea0b4d",
+  "source": "arxiv",
+  "title": "Exponential investors with weakly mean-reverting prices",
+  "url": "http://arxiv.org/abs/2610.08631v1",
+  "summary": "We investigate a continuous-time financial market where the asset price exhibits weak (sublinear) mean reversion and has a nonzero drift. Complementing earlier work on strong (superlinear) mean reversion, we show that, for an investor maximizing expected exponential utility, the certainty equivalent grows as $O(T^{2β+1})$ where $0<β<1$ is the strength of mean reversion. An explicit asymptotically optimal strategy is also given.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-07",
+  "raw": {
+    "arxiv_id": "2610.08631v1",
+    "title": "Exponential investors with weakly mean-reverting prices",
+    "summary": "We investigate a continuous-time financial market where the asset price exhibits weak (sublinear) mean reversion and has a nonzero drift. Complementing earlier work on strong (superlinear) mean reversion, we show that, for an investor maximizing expected exponential utility, the certainty equivalent grows as $O(T^{2β+1})$ where $0<β<1$ is the strength of mean reversion. An explicit asymptotically optimal strategy is also given.",
+    "authors": [
+      "Balazs Hoffmann",
+      "Miklos Rasonyi"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "math.PR"
+    ],
+    "published": "2026-10-06T16:28:09Z",
+    "updated": "2026-10-06T16:28:09Z",
+    "url": "http://arxiv.org/abs/2610.08631v1"
+  }
+}

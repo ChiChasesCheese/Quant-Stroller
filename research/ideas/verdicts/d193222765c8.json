@@ -1,0 +1,11 @@
+{
+  "idea_id": "d193222765c8",
+  "decision": "reject",
+  "rationale": "荷兰 EPEX SPOT 日内电力市场(XBID)超出已配置市场(us.stock/crypto/cn.stock);无该市场 vendor/broker 接入,为单篇未验证 edge 新开一个市场不成比例",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-07",
+  "ticket_id": ""
+}

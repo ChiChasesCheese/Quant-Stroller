@@ -1,0 +1,11 @@
+{
+  "idea_id": "82f6dee91bc5",
+  "decision": "reject",
+  "rationale": "Polymarket 精细逐笔+链上结算数据的常驻录制/回填已由用户在 qs-r8d 裁定'现在不搞,Q2 后再议';本仓亦无 prediction-market Strategy/Broker 接入路径,数据路径不可得",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-07",
+  "ticket_id": ""
+}

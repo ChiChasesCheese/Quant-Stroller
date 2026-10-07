@@ -1,0 +1,11 @@
+{
+  "idea_id": "c0e6e6ea0b4d",
+  "decision": "hold",
+  "rationale": "本应 ACCEPT priority=3 module=portfolio:连续时间弱(sublinear)均值回归+非零drift下指数效用最优仓位有显式渐近解(certainty equivalent~T^(2β+1));零新数据需求(用已有bars估β),为overlay/仓位规则而非新因子,与现有pairs/OU均值回归信号挖掘正交。HOLD原因:本 session bd 无可用 workspace(bd list 报 'no beads database found'),而 CLAUDE.md 明令 research/backlog/*.md 已退役+gitignored、禁止重建 checkbox 票据,故不可用 md 回落建票;需下一个 bd-equipped session 读本判决并补建真 bd 票(priority=3, module=portfolio)",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-07",
+  "ticket_id": ""
+}

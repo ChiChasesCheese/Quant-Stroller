@@ -1,0 +1,26 @@
+{
+  "idea_id": "ba2adf40aeca",
+  "source": "arxiv",
+  "title": "A Finite Bid--Ask Spread from Replenishment Displaced from the Quote",
+  "url": "http://arxiv.org/abs/2610.07985v1",
+  "summary": "We give a unified analytic account of a finite bid--ask spread in a two-field reaction--diffusion order book. The model retains separate bid and ask densities in operational time, with diffusion, cancellation, reaction and external order creation. On the symmetric equal-coefficient branch, the imbalance field determines the reaction price, while the total standing density carries the spread geometry. A market-making source is introduced by withholding order placement over a finite interval around the reaction boundary, representing round-trip replenishment displaced from the quote. Under a separated, quasistationary and weak-overlap approximation, transport penetrates inward from the placement edges over the cancellation length, giving the quoted spread as the sub-threshold core of the placement-source-free interval. Market orders remove standing density at the observed quote, whereas replenishment is delivered outside it and must diffuse back across the penetration depth. We derive the resulting delayed and attenuated quote-level response in operational time. On that branch, finite spread and price impact arise from distinct response sectors, while their calendar-time appearance requires a separate observation clock.",
+  "bucket": "execution",
+  "harvested_at": "2026-10-07",
+  "raw": {
+    "arxiv_id": "2610.07985v1",
+    "title": "A Finite Bid--Ask Spread from Replenishment Displaced from the Quote",
+    "summary": "We give a unified analytic account of a finite bid--ask spread in a two-field reaction--diffusion order book. The model retains separate bid and ask densities in operational time, with diffusion, cancellation, reaction and external order creation. On the symmetric equal-coefficient branch, the imbalance field determines the reaction price, while the total standing density carries the spread geometry. A market-making source is introduced by withholding order placement over a finite interval around the reaction boundary, representing round-trip replenishment displaced from the quote. Under a separated, quasistationary and weak-overlap approximation, transport penetrates inward from the placement edges over the cancellation length, giving the quoted spread as the sub-threshold core of the placement-source-free interval. Market orders remove standing density at the observed quote, whereas replenishment is delivered outside it and must diffuse back across the penetration depth. We derive the resulting delayed and attenuated quote-level response in operational time. On that branch, finite spread and price impact arise from distinct response sectors, while their calendar-time appearance requires a separate observation clock.",
+    "authors": [
+      "Christopher Angstmann",
+      "Derick Diana",
+      "Tim Gebbie"
+    ],
+    "categories": [
+      "q-fin.TR",
+      "physics.soc-ph"
+    ],
+    "published": "2026-10-06T08:47:57Z",
+    "updated": "2026-10-06T08:47:57Z",
+    "url": "http://arxiv.org/abs/2610.07985v1"
+  }
+}

@@ -1,0 +1,11 @@
+{
+  "idea_id": "7b2d4986f8fd",
+  "decision": "reject",
+  "rationale": "FactorBench 是对9种自动化因子挖矿范式的 benchmark/综述论文(结论:无范式稳定占优),未给出具体可测因子或数据源;类同 GitHub 'framework/benchmark not testable alpha' 判例,不可操作",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-07",
+  "ticket_id": ""
+}
