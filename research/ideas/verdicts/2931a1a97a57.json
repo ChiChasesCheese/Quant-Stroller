@@ -1,0 +1,11 @@
+{
+  "idea_id": "2931a1a97a57",
+  "decision": "reject",
+  "rationale": "GitHub repo is a full trading engine/MCP server for prediction-market arb (Kalshi/Polymarket/Solana), not a specific testable factor; also requires a new asset-class data path (prediction markets) we have no adapter for — tool not testable alpha.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

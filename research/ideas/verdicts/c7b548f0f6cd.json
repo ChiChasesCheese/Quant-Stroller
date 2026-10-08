@@ -1,0 +1,11 @@
+{
+  "idea_id": "c7b548f0f6cd",
+  "decision": "reject",
+  "rationale": "Pure stochastic-process theory (Hawkes microfoundation for multitype inverse-Gaussian subordinators); no trading signal, strategy, or data application proposed.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

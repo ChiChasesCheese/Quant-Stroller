@@ -1,0 +1,11 @@
+{
+  "idea_id": "218955306e2b",
+  "decision": "reject",
+  "rationale": "Own paper's downstream allocation diagnostic finds NO equity-timing advantage on any of 7 indices tested; authors' own negative result despite beating MAE/MAPE baselines — not actionable alpha.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

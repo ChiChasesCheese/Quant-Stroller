@@ -1,0 +1,26 @@
+{
+  "idea_id": "bf0306f9561a",
+  "source": "arxiv",
+  "title": "Conditional value-at-risk under reward-penalty mechanism with applications to robust portfolio management",
+  "url": "http://arxiv.org/abs/2610.09246v1",
+  "summary": "In this paper, we present robust portfolio selection models by incorporating a reward and penalty mechanism into portfolio management. We assume that the joint distribution of the losses of the underlying risky assets in a portfolio is uncertain but lies within a multivariate distribution set. Our goal is to identify optimal portfolio allocations by minimizing the worst-case conditional value-at-risk (CVaR) of portfolio loss under the reward and penalty mechanism and distribution uncertainty. Our models can also be used to investigate the problem of how to balance portfolio losses with their associated downside risk in portfolio management. We first derive an explicit closed-form expression for the worst-case CVaR under the reward-penalty mechanism, which generalizes several existing models and results regarding the worst-case CVaR, such as those studied in Jagannathan (1977), Chen et al. (2011), and Cai et al. (2024). We then apply this expression to obtain optimal portfolio allocations that minimize the worst-case CVaR under both a classical mean-covariance-based multivariate distribution set and a generalized mean-covariance-based multivariate distribution set introduced in Kang et al. (2019). Additionally, we utilize real market data to illustrate the application of the proposed models and the corresponding optimal portfolio allocations in portfolio management. Our empirical experiments show that portfolios based on the proposed models have the potential to outperform those based on several existing related models. Furthermore, the results demonstrate that incorporating downside risk into portfolio loss helps better manage risk and can achieve higher investment returns than considering either downside risk or portfolio loss alone. Moreover, our experiments reveal the trade-off between improving expected portfolio return and controlling the worst-case portfolio CVaR.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-08",
+  "raw": {
+    "arxiv_id": "2610.09246v1",
+    "title": "Conditional value-at-risk under reward-penalty mechanism with applications to robust portfolio management",
+    "summary": "In this paper, we present robust portfolio selection models by incorporating a reward and penalty mechanism into portfolio management. We assume that the joint distribution of the losses of the underlying risky assets in a portfolio is uncertain but lies within a multivariate distribution set. Our goal is to identify optimal portfolio allocations by minimizing the worst-case conditional value-at-risk (CVaR) of portfolio loss under the reward and penalty mechanism and distribution uncertainty. Our models can also be used to investigate the problem of how to balance portfolio losses with their associated downside risk in portfolio management. We first derive an explicit closed-form expression for the worst-case CVaR under the reward-penalty mechanism, which generalizes several existing models and results regarding the worst-case CVaR, such as those studied in Jagannathan (1977), Chen et al. (2011), and Cai et al. (2024). We then apply this expression to obtain optimal portfolio allocations that minimize the worst-case CVaR under both a classical mean-covariance-based multivariate distribution set and a generalized mean-covariance-based multivariate distribution set introduced in Kang et al. (2019). Additionally, we utilize real market data to illustrate the application of the proposed models and the corresponding optimal portfolio allocations in portfolio management. Our empirical experiments show that portfolios based on the proposed models have the potential to outperform those based on several existing related models. Furthermore, the results demonstrate that incorporating downside risk into portfolio loss helps better manage risk and can achieve higher investment returns than considering either downside risk or portfolio loss alone. Moreover, our experiments reveal the trade-off between improving expected portfolio return and controlling the worst-case portfolio CVaR.",
+    "authors": [
+      "Jun Cai",
+      "Tiantian Mao",
+      "Zhiqiao Song"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "q-fin.RM"
+    ],
+    "published": "2026-10-07T00:18:21Z",
+    "updated": "2026-10-07T00:18:21Z",
+    "url": "http://arxiv.org/abs/2610.09246v1"
+  }
+}

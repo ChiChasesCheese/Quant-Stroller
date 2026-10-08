@@ -1,0 +1,11 @@
+{
+  "idea_id": "bf0306f9561a",
+  "decision": "hold",
+  "rationale": "Closed-form worst-case CVaR portfolio optimizer under reward-penalty mechanism — plausible book-construction overlay, no new data needed. Likely overlaps existing robust-portfolio-optimization work visible in branches (agent/qs-4m3-michaud-frontier, agent/qs-rgq-factor-budget-qp); needs a human read with bd/ledger access to confirm non-duplication before filing a ticket.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

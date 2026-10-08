@@ -1,0 +1,25 @@
+{
+  "idea_id": "e56ed77b5cba",
+  "source": "arxiv",
+  "title": "Residual Learning in Empirical Asset Pricing",
+  "url": "http://arxiv.org/abs/2610.09613v1",
+  "summary": "Shallow models are special cases of deep models, and deep models theoretically have the potential to outperform the shallow ones. However, the existing empirical asset pricing literature provides strong benchmarks for shallow models. Residual learning allows neural network models in asset pricing to go deeper by preserving and refining their shallow counterparts. The out-of-sample Sharpe ratio for value-weighted long-short portfolios of deep residual models (2.07) is higher than that for the corresponding shallow ones (1.92) and more than twice that of the deep feedforward models (0.89). We show that model depth is a source of additional economic value in asset pricing. Residual learning can be used to deepen other neural-network-based asset pricing models if they contain intermediate layers. Our design also provides one way to scale asset pricing models, making native \"large asset pricing models\" more feasible.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-08",
+  "raw": {
+    "arxiv_id": "2610.09613v1",
+    "title": "Residual Learning in Empirical Asset Pricing",
+    "summary": "Shallow models are special cases of deep models, and deep models theoretically have the potential to outperform the shallow ones. However, the existing empirical asset pricing literature provides strong benchmarks for shallow models. Residual learning allows neural network models in asset pricing to go deeper by preserving and refining their shallow counterparts. The out-of-sample Sharpe ratio for value-weighted long-short portfolios of deep residual models (2.07) is higher than that for the corresponding shallow ones (1.92) and more than twice that of the deep feedforward models (0.89). We show that model depth is a source of additional economic value in asset pricing. Residual learning can be used to deepen other neural-network-based asset pricing models if they contain intermediate layers. Our design also provides one way to scale asset pricing models, making native \"large asset pricing models\" more feasible.",
+    "authors": [
+      "Dexin Peng",
+      "Xiaoyu Wang"
+    ],
+    "categories": [
+      "q-fin.ST",
+      "cs.LG"
+    ],
+    "published": "2026-10-07T07:55:38Z",
+    "updated": "2026-10-07T07:55:38Z",
+    "url": "http://arxiv.org/abs/2610.09613v1"
+  }
+}

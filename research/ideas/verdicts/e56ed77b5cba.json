@@ -1,0 +1,11 @@
+{
+  "idea_id": "e56ed77b5cba",
+  "decision": "reject",
+  "rationale": "Generic 'deeper NN architecture wins on asset-pricing benchmark' paper (residual connections), no new economic mechanism; requires a full Gu-Kelly-Xiu-style characteristics panel we don't have; ML-factor-mining direction already saturated (vault_qlib_expr: 31/31 REJECT).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

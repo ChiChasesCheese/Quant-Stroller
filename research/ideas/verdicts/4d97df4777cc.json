@@ -1,0 +1,11 @@
+{
+  "idea_id": "4d97df4777cc",
+  "decision": "reject",
+  "rationale": "Black-box JEPA representation-learning architecture for equity cross-sectional ranking; no causal/economic mechanism beyond 'wins on benchmark', heavy GPU training infra; generic ML-factor-mining direction already saturated (vault_qlib_expr family: 31/31 REJECT in ledger).",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

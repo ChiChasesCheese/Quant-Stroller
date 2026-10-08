@@ -1,0 +1,11 @@
+{
+  "idea_id": "84f98572eee3",
+  "decision": "reject",
+  "rationale": "Pure mathematical-statistics paper deriving stationary-distribution hierarchies from SDEs; no trading mechanism, signal, or data path proposed.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}

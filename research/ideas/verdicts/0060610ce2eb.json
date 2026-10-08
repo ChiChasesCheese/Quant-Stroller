@@ -1,0 +1,11 @@
+{
+  "idea_id": "0060610ce2eb",
+  "decision": "reject",
+  "rationale": "LLM-RL agentic framework (SFT+RL on Qwen3.8-27B) for option-strategy selection, not a reproducible single-asset signal; heavy proprietary-infra mismatch with <$0.5M propshop ABCs; tool/system not testable alpha.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-08",
+  "ticket_id": ""
+}
