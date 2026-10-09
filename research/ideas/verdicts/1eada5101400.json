@@ -1,0 +1,11 @@
+{
+  "idea_id": "1eada5101400",
+  "decision": "reject",
+  "rationale": "纯数学投资组合分离定理(elliptical distributions, q+2 fund separation, FSD) — 无可测试交易信号、无具体数据路径;理论扩展 Simaan(1993),不产出 propshop 可执行的 alpha/overlay 假设。reject: theoretical portfolio-separation result, no testable mechanism or data path.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-09",
+  "ticket_id": ""
+}

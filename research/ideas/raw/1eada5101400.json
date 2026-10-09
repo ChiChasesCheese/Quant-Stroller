@@ -1,0 +1,24 @@
+{
+  "idea_id": "1eada5101400",
+  "source": "arxiv",
+  "title": "Weighted selection from elliptical distributions: a stochastic representation and an application to portfolio separation",
+  "url": "http://arxiv.org/abs/2610.11822v1",
+  "summary": "We represent (weighted-)selection-elliptical distributions as an affine combination of the $q$ selection variables plus an elliptical term whose direction alone is independent. This form suffices for $q+2$ fund separation via first-order stochastic dominance, inter alia relaxing Simaan's (1993) three-fund assumptions.",
+  "bucket": "formula_space",
+  "harvested_at": "2026-10-09",
+  "raw": {
+    "arxiv_id": "2610.11822v1",
+    "title": "Weighted selection from elliptical distributions: a stochastic representation and an application to portfolio separation",
+    "summary": "We represent (weighted-)selection-elliptical distributions as an affine combination of the $q$ selection variables plus an elliptical term whose direction alone is independent. This form suffices for $q+2$ fund separation via first-order stochastic dominance, inter alia relaxing Simaan's (1993) three-fund assumptions.",
+    "authors": [
+      "Nils Chr Framstad"
+    ],
+    "categories": [
+      "q-fin.PM",
+      "math.PR"
+    ],
+    "published": "2026-10-08T12:24:02Z",
+    "updated": "2026-10-08T12:24:02Z",
+    "url": "http://arxiv.org/abs/2610.11822v1"
+  }
+}

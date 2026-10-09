@@ -1,0 +1,11 @@
+{
+  "idea_id": "ea903e39994b",
+  "decision": "reject",
+  "rationale": "理论性 market-impact 微观基础(biexponential impact law, 50-60% decay band)——无具体标定配方/数据集,纯推导型;本仓已有 cost_model/optimal_execution/cost_drift 覆盖实务成本建模,且 <$0.5M 资金下 capacity/impact 只是上界报告非杀闸,此论文优先级低、不构成可测试机制。reject: theoretical market-impact microfoundation, no calibration recipe/dataset, low priority at small-capital scale.",
+  "priority": null,
+  "module": null,
+  "title": "",
+  "reviewer": "agent",
+  "reviewed_at": "2026-10-09",
+  "ticket_id": ""
+}
