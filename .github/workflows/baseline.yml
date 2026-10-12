@@ -40,7 +40,7 @@ jobs:
   # retired) — see docs/superpowers/specs/2026-07-11-remote-baseline-provisioning-design.md.
   baseline-remote:
     name: baseline e2e on the remote source (needs EODHD_API_KEY secret)
-    runs-on: [self-hosted, linux, X64, fornax]
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
