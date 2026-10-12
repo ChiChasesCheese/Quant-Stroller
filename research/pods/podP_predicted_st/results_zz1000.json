@@ -1,0 +1,730 @@
+{
+  "pod": "podP_predicted_st",
+  "ticket": "qs-2ytu.3",
+  "family": "cn_zz1000_futures_hedge",
+  "market": "cn.stock",
+  "label": "zz1000",
+  "universe": "zz1000",
+  "span": [
+    "2017-12-05",
+    "2026-07-31"
+  ],
+  "oos_span": [
+    "2022-04-01",
+    "2026-07-31"
+  ],
+  "oos_n_obs": 1050,
+  "n_names": 2781,
+  "windows": [
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024,
+    2025,
+    2026
+  ],
+  "n_trials": 11,
+  "n_trials_inherited": 10,
+  "n_trials_new": 1,
+  "trial_accounting": "family 'cn_zz1000_futures_hedge' max n_trials_effective 10 (ledger snapshot) + 1 new arm (predST_filter) = 11; unfiltered reproduction, overlay rerun and 2x-cost reruns are re-evaluations of counted configs (no new trials)",
+  "central_cost_bps": 21.1,
+  "capital_cny": 3600000.0,
+  "lot": 100,
+  "audit_bars_sample": {
+    "000006.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 970,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000010.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 138,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000011.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1476,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000012.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 624,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000016.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1707,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000018.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 370,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000019.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 1720,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "000022.XSHE": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 109,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    }
+  },
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "40 symbols"
+    },
+    {
+      "name": "survivorship",
+      "severity": "ok",
+      "message": "22 series terminate early (delistings present)"
+    }
+  ],
+  "sleeve_unfiltered": {
+    "sharpe_5f_oos": 0.2719619254133247,
+    "verdict_gates": "REJECT",
+    "gates": {
+      "data_quality": {
+        "severity": "ok",
+        "message": "no impossible returns"
+      },
+      "truncation_invariance": {
+        "severity": "ok",
+        "message": "no lookahead (swept truncate 20..40)"
+      },
+      "trade_mode": {
+        "severity": "ok",
+        "message": "long_only, supported"
+      },
+      "deflated_sharpe": {
+        "severity": "fail",
+        "message": "Sharpe 0.27, P(real|11 trials)=0.15 (need 0.95)"
+      },
+      "crowding": {
+        "severity": "ok",
+        "message": "0 prior 'cn_zz1000_futures_hedge'"
+      },
+      "scoring_coverage": {
+        "severity": "ok",
+        "message": "no target event declared; scored 2022-04-01..2026-07-31"
+      },
+      "realized_beta": {
+        "severity": "ok",
+        "message": "not a cross-sectional long/short book; realized beta skipped"
+      },
+      "report_beta_dominated": {
+        "severity": "ok",
+        "message": "alpha Sharpe +0.34 (alpha survives the benchmark)"
+      },
+      "financing_disclosure": {
+        "severity": "ok",
+        "message": "net exposure +0.90 financed at 4.00%/yr (3.62%/yr charged into the ratios)"
+      }
+    },
+    "max_dd": -0.39140976256132076,
+    "sharpe_2x_cost": 0.1030603431279493,
+    "mean_gross": 0.9233808277216611
+  },
+  "predST_filter": {
+    "sharpe_5f_oos": 0.2717918692751206,
+    "verdict_gates": "REJECT",
+    "gates": {
+      "data_quality": {
+        "severity": "ok",
+        "message": "no impossible returns"
+      },
+      "truncation_invariance": {
+        "severity": "ok",
+        "message": "no lookahead (swept truncate 20..40)"
+      },
+      "trade_mode": {
+        "severity": "ok",
+        "message": "long_only, supported"
+      },
+      "deflated_sharpe": {
+        "severity": "fail",
+        "message": "Sharpe 0.27, P(real|11 trials)=0.15 (need 0.95)"
+      },
+      "crowding": {
+        "severity": "ok",
+        "message": "1 prior 'cn_zz1000_futures_hedge'"
+      },
+      "scoring_coverage": {
+        "severity": "ok",
+        "message": "no target event declared; scored 2022-04-01..2026-07-31"
+      },
+      "realized_beta": {
+        "severity": "ok",
+        "message": "not a cross-sectional long/short book; realized beta skipped"
+      },
+      "report_beta_dominated": {
+        "severity": "ok",
+        "message": "alpha Sharpe +0.34 (alpha survives the benchmark)"
+      },
+      "financing_disclosure": {
+        "severity": "ok",
+        "message": "net exposure +0.90 financed at 4.00%/yr (3.62%/yr charged into the ratios)"
+      }
+    },
+    "max_dd": -0.3920796525297432,
+    "sharpe_2x_cost": 0.10266845270885193,
+    "mean_gross": 0.923295994735717
+  },
+  "overlay_net_gain": {
+    "verdict_gates": "REJECT",
+    "severity": "fail",
+    "message": "ΔSharpe -0.00 (strat +0.27 vs bench +0.27); ΔMaxDD -0.1% (need ΔSharpe≥0); P(excess real|11 trials)=0.04 (need 0.95)",
+    "detail": {
+      "sharpe": 0.2715827847923418,
+      "benchmark_sharpe": 0.2716663827851693,
+      "delta_sharpe": -8.359799282747771e-05,
+      "max_dd": -0.3920796525297432,
+      "benchmark_max_dd": -0.39140976256132076,
+      "delta_max_dd": -0.0006698899684224324,
+      "min_delta_sharpe": 0.0,
+      "n_obs": 1050,
+      "prob": 0.04123045008843952,
+      "n_trials": 11,
+      "benchmark_sr": 0.7803923040418551,
+      "trials_sr_std": 0.4810702354423639,
+      "trials_sr_std_source": "analytic-null"
+    }
+  },
+  "delta": {
+    "delta_sharpe": -8.359799282781077e-05,
+    "bootstrap_95ci": [
+      -0.0063559733514763714,
+      0.0047807524711485395
+    ],
+    "bootstrap": {
+      "delta": -8.359799282781077e-05,
+      "ci_lo": -0.0063559733514763714,
+      "ci_hi": 0.0047807524711485395,
+      "boot_se": 0.002826771455385613,
+      "p_le_0": 0.5048,
+      "n_obs": 1050.0
+    },
+    "delta_sharpe_2x_cost": -0.0003093739818585406,
+    "bootstrap_2x_cost_95ci": [
+      -0.006765230202125184,
+      0.00471686463294544
+    ],
+    "per_fold": [
+      {
+        "fold": 0,
+        "span": [
+          "2022-04-01",
+          "2023-02-14"
+        ],
+        "sharpe_unfiltered": 0.6208752880337922,
+        "sharpe_filtered": 0.621326107453489,
+        "delta_sharpe": 0.00045081941969682404
+      },
+      {
+        "fold": 1,
+        "span": [
+          "2023-02-15",
+          "2023-12-21"
+        ],
+        "sharpe_unfiltered": -1.6735238849711411,
+        "sharpe_filtered": -1.6808314238880788,
+        "delta_sharpe": -0.007307538916937695
+      },
+      {
+        "fold": 2,
+        "span": [
+          "2023-12-22",
+          "2024-11-07"
+        ],
+        "sharpe_unfiltered": 0.16754585451316129,
+        "sharpe_filtered": 0.16734420008926904,
+        "delta_sharpe": -0.0002016544238922502
+      },
+      {
+        "fold": 3,
+        "span": [
+          "2024-11-08",
+          "2025-09-15"
+        ],
+        "sharpe_unfiltered": 1.6219465376353006,
+        "sharpe_filtered": 1.6238556161485782,
+        "delta_sharpe": 0.0019090785132775956
+      },
+      {
+        "fold": 4,
+        "span": [
+          "2025-09-16",
+          "2026-07-31"
+        ],
+        "sharpe_unfiltered": 0.14739104666743996,
+        "sharpe_filtered": 0.15128886950115744,
+        "delta_sharpe": 0.003897822833717479
+      }
+    ],
+    "per_fold_delta_sharpe": [
+      0.00045081941969682404,
+      -0.007307538916937695,
+      -0.0002016544238922502,
+      0.0019090785132775956,
+      0.003897822833717479
+    ],
+    "folds_delta_nonneg": 3,
+    "worst_fold": {
+      "fold": 1,
+      "span": [
+        "2023-02-15",
+        "2023-12-21"
+      ],
+      "sharpe_unfiltered": -1.6735238849711411,
+      "sharpe_filtered": -1.6808314238880788,
+      "delta_sharpe": -0.007307538916937695
+    },
+    "regime_split": {
+      "old_rule_pre2021": {
+        "sharpe_unfiltered": NaN,
+        "sharpe_filtered": NaN,
+        "delta_sharpe": NaN
+      },
+      "new_rule_2021plus": {
+        "sharpe_unfiltered": 0.2716663827851694,
+        "sharpe_filtered": 0.2715827847923416,
+        "delta_sharpe": -8.359799282781077e-05
+      }
+    },
+    "per_window": [
+      {
+        "year": 2022,
+        "ret_unfiltered": -0.00291013005581342,
+        "ret_filtered": -0.002829140850731271,
+        "delta_ret": 8.098920508214924e-05
+      },
+      {
+        "year": 2023,
+        "ret_unfiltered": -0.009765614921629973,
+        "ret_filtered": -0.010930389065279322,
+        "delta_ret": -0.0011647741436493497
+      },
+      {
+        "year": 2024,
+        "ret_unfiltered": -0.012127256572243117,
+        "ret_filtered": -0.012052547839051964,
+        "delta_ret": 7.470873319115334e-05
+      },
+      {
+        "year": 2025,
+        "ret_unfiltered": 0.1877517145248948,
+        "ret_filtered": 0.1881981490096878,
+        "delta_ret": 0.0004464344847929791
+      },
+      {
+        "year": 2026,
+        "ret_unfiltered": -0.05410594858564044,
+        "ret_filtered": -0.053629416500111105,
+        "delta_ret": 0.00047653208552933535
+      }
+    ],
+    "diff_series_ann_mean": -8.263691373239198e-05,
+    "diff_series_ann_te": 0.0015820489905053858,
+    "frac_days_nonzero_diff": 0.16476190476190475
+  },
+  "predictor": {
+    "per_year": [
+      {
+        "year": 2018,
+        "window": [
+          "2018-02-01",
+          "2018-04-27"
+        ],
+        "n_predicted_all": 45,
+        "n_predicted_already_st": 14,
+        "n_new_st_all": 37,
+        "precision_all": 0.7096774193548387,
+        "recall_all": 0.5945945945945946,
+        "n_predicted_zz1000": 7,
+        "n_new_st_zz1000": 9,
+        "precision_zz1000": 0.42857142857142855,
+        "recall_zz1000": 0.3333333333333333,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 44,
+          "low_revenue": 9,
+          "prior_loss": 56,
+          "predicted": 7
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "300056.XSHE",
+          "600193.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": -0.0006200913428465722,
+        "event_mean_rel_ret_to_jun30": 0.025264306546695817
+      },
+      {
+        "year": 2019,
+        "window": [
+          "2019-02-01",
+          "2019-04-30"
+        ],
+        "n_predicted_all": 77,
+        "n_predicted_already_st": 24,
+        "n_new_st_all": 69,
+        "precision_all": 0.6792452830188679,
+        "recall_all": 0.5217391304347826,
+        "n_predicted_zz1000": 7,
+        "n_new_st_zz1000": 21,
+        "precision_zz1000": 0.7142857142857143,
+        "recall_zz1000": 0.23809523809523808,
+        "rule_components_zz1000": {
+          "neg_equity": 1,
+          "forecast_loss": 103,
+          "low_revenue": 2,
+          "prior_loss": 35,
+          "predicted": 7
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "002005.XSHE",
+          "300005.XSHE",
+          "600526.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "002005.XSHE",
+          "600526.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.04996074481216466,
+        "event_mean_rel_ret_to_jun30": -0.148134127463113
+      },
+      {
+        "year": 2020,
+        "window": [
+          "2020-02-03",
+          "2020-04-30"
+        ],
+        "n_predicted_all": 162,
+        "n_predicted_already_st": 58,
+        "n_new_st_all": 69,
+        "precision_all": 0.5673076923076923,
+        "recall_all": 0.855072463768116,
+        "n_predicted_zz1000": 21,
+        "n_new_st_zz1000": 11,
+        "precision_zz1000": 0.47619047619047616,
+        "recall_zz1000": 0.9090909090909091,
+        "rule_components_zz1000": {
+          "neg_equity": 1,
+          "forecast_loss": 104,
+          "low_revenue": 3,
+          "prior_loss": 86,
+          "predicted": 21
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "000687.XSHE",
+          "000837.XSHE",
+          "002121.XSHE",
+          "300317.XSHE",
+          "600169.XSHG",
+          "600255.XSHG",
+          "600568.XSHG",
+          "603603.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "000837.XSHE"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.2815345674426293,
+        "event_mean_rel_ret_to_jun30": -0.3898557601823479
+      },
+      {
+        "year": 2021,
+        "window": [
+          "2021-02-01",
+          "2021-04-30"
+        ],
+        "n_predicted_all": 91,
+        "n_predicted_already_st": 56,
+        "n_new_st_all": 65,
+        "precision_all": 0.42857142857142855,
+        "recall_all": 0.23076923076923078,
+        "n_predicted_zz1000": 3,
+        "n_new_st_zz1000": 12,
+        "precision_zz1000": 0.6666666666666666,
+        "recall_zz1000": 0.16666666666666666,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 108,
+          "low_revenue": 4,
+          "prior_loss": 70,
+          "predicted": 3
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": 0.0028336472125952694,
+        "event_mean_rel_ret_to_jun30": -0.22503722714698896
+      },
+      {
+        "year": 2022,
+        "window": [
+          "2022-02-07",
+          "2022-04-29"
+        ],
+        "n_predicted_all": 76,
+        "n_predicted_already_st": 60,
+        "n_new_st_all": 48,
+        "precision_all": 0.5625,
+        "recall_all": 0.1875,
+        "n_predicted_zz1000": 3,
+        "n_new_st_zz1000": 6,
+        "precision_zz1000": 0.3333333333333333,
+        "recall_zz1000": 0.16666666666666666,
+        "rule_components_zz1000": {
+          "neg_equity": 1,
+          "forecast_loss": 99,
+          "low_revenue": 2,
+          "prior_loss": 90,
+          "predicted": 3
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "688027.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "688027.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.2269862155717641,
+        "event_mean_rel_ret_to_jun30": -0.23927179330039505
+      },
+      {
+        "year": 2023,
+        "window": [
+          "2023-02-01",
+          "2023-04-28"
+        ],
+        "n_predicted_all": 68,
+        "n_predicted_already_st": 38,
+        "n_new_st_all": 59,
+        "precision_all": 0.43333333333333335,
+        "recall_all": 0.22033898305084745,
+        "n_predicted_zz1000": 3,
+        "n_new_st_zz1000": 4,
+        "precision_zz1000": 0.3333333333333333,
+        "recall_zz1000": 0.25,
+        "rule_components_zz1000": {
+          "neg_equity": 1,
+          "forecast_loss": 128,
+          "low_revenue": 3,
+          "prior_loss": 80,
+          "predicted": 3
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "300799.XSHE",
+          "688520.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": 0.3987751882190071,
+        "event_mean_rel_ret_to_jun30": 0.6714905430943388
+      },
+      {
+        "year": 2024,
+        "window": [
+          "2024-02-01",
+          "2024-04-30"
+        ],
+        "n_predicted_all": 62,
+        "n_predicted_already_st": 35,
+        "n_new_st_all": 73,
+        "precision_all": 0.4444444444444444,
+        "recall_all": 0.1643835616438356,
+        "n_predicted_zz1000": 1,
+        "n_new_st_zz1000": 11,
+        "precision_zz1000": 0.0,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 146,
+          "low_revenue": 2,
+          "prior_loss": 106,
+          "predicted": 1
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "688027.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "688027.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": 1.3138120477594808,
+        "event_mean_rel_ret_to_jun30": 0.7474465113662307
+      },
+      {
+        "year": 2025,
+        "window": [
+          "2025-02-05",
+          "2025-04-30"
+        ],
+        "n_predicted_all": 63,
+        "n_predicted_already_st": 33,
+        "n_new_st_all": 96,
+        "precision_all": 0.4,
+        "recall_all": 0.125,
+        "n_predicted_zz1000": 1,
+        "n_new_st_zz1000": 6,
+        "precision_zz1000": 0.0,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 151,
+          "low_revenue": 3,
+          "prior_loss": 118,
+          "predicted": 1
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": 0.134843974568222,
+        "event_mean_rel_ret_to_jun30": 0.041944354220934496
+      },
+      {
+        "year": 2026,
+        "window": [
+          "2026-02-02",
+          "2026-04-30"
+        ],
+        "n_predicted_all": 126,
+        "n_predicted_already_st": 61,
+        "n_new_st_all": 102,
+        "precision_all": 0.4461538461538462,
+        "recall_all": 0.28431372549019607,
+        "n_predicted_zz1000": 3,
+        "n_new_st_zz1000": 6,
+        "precision_zz1000": 0.0,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 148,
+          "low_revenue": 5,
+          "prior_loss": 125,
+          "predicted": 3
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": 0.0922991665904992,
+        "event_mean_rel_ret_to_jun30": -0.1926658298534234
+      }
+    ],
+    "precision_all": 0.5294117647058824,
+    "recall_all": 0.33495145631067963,
+    "precision_zz1000": 0.4489795918367347,
+    "recall_zz1000": 0.2558139534883721,
+    "n_predicted_zz1000_total": 49,
+    "event_n_zz1000": 49,
+    "event_mean_rel_ret_to_apr30": -0.08197694668778731,
+    "event_t_rel_ret_to_apr30": -1.736260637067057,
+    "event_mean_rel_ret_to_jun30": -0.16763513808727487,
+    "n_book_names_removed_total": 17
+  },
+  "predicted_counts": {
+    "2018": 45,
+    "2019": 77,
+    "2020": 162,
+    "2021": 91,
+    "2022": 76,
+    "2023": 68,
+    "2024": 62,
+    "2025": 63,
+    "2026": 126
+  },
+  "self_judgement": {
+    "verdict": "REJECT",
+    "checks": {
+      "P1_beats_noise": false,
+      "P2_overlay_gate_ok": false,
+      "P3_folds_nonneg": false,
+      "P4_2x_cost": false,
+      "P5_mechanism": false
+    },
+    "death_cause": "priced in / weak predictor: predicted names do not underperform after 2/1 or precision below the pre-registered floor"
+  },
+  "verdict": "REJECT",
+  "death_cause": "priced in / weak predictor: predicted names do not underperform after 2/1 or precision below the pre-registered floor"
+}
