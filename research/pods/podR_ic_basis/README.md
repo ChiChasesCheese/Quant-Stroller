@@ -123,7 +123,8 @@ FORNAX_DIR=workspace/zc/pods-run-podR_ic_basis scripts/pod_fleet.sh run podR_ic_
 
 ## 结果(run 2,@0da9a4be,`results_cn_index_futures.json`)
 
-**判决:research PASS(P1–P6 全过)· NOT confirmed(执行闸未跑,见下)。** family `cn_index_futures_basis`,n_trials = 2。
+**判决:research gate PASS — NOT confirmed; execution gate blocked: no cn.futures/CFFEX market yaml + instrument_spec。**
+(研究闸 P1–P6 全过;执行闸未跑,见下。)family `cn_index_futures_basis`,n_trials = 2。
 
 | 臂 | 5 折 OOS 超额 Sharpe | 年化超额 | TE | 2× 成本 | 最差折 | DSR p | 2023+ Sharpe | corr(TR) | OOS 区间 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
@@ -147,7 +148,7 @@ harness 的锚定前推只给后半段打分(2020-12 起),所以 2015–2020 只
 
 **执行闸**:`book_e2e` / `BookNautilusEngine` 需要 market yaml + `instrument_spec(market)`,仓内没有 `cn.futures`
 市场(用 `cn.stock` 会把股票的 100 股手数、涨跌停、印花税套到期货上,是错的)。补一个 CFFEX 市场配置超出本票范围
-→ **research PASS, NOT confirmed**。
+→ **research gate PASS — NOT confirmed; execution gate blocked: no cn.futures/CFFEX market yaml + instrument_spec**。
 
 **已知局限**:收盘价而非结算价(2016 前期指 15:15 收盘、现货 15:00,只添噪声不添偏差);股息由 PIT 权重 × `xr_xd`
 税前派息重建(中证500 逐年 0.5%–2.1%,早年可能略低估 → 超额略高估,量级 <0.5%/年);保证金表是近似分段;

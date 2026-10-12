@@ -1,7 +1,8 @@
 # CN 股指期货基差 roll-down:用 IC/IM 替代中证500/1000
 
-> 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决 **research PASS / NOT confirmed**
-> (2026-10-12):研究闸六条全过,执行闸因仓内没有 `cn.futures` 市场配置未跑。
+> 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(2026-10-12):
+> **research gate PASS — NOT confirmed; execution gate blocked: no cn.futures/CFFEX market yaml + instrument_spec**。
+> 研究闸六条全过;执行闸(`book_e2e` / Nautilus)未跑。
 > 收据 `research/pods/podR_ic_basis/`(README = 预注册 + 结果,`results_cn_index_futures.json`)。
 
 ## 一句话
