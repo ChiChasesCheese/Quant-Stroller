@@ -73,9 +73,9 @@
 | `quant.data.cn_ashare` | 767 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:5 · research:54 · scripts:1 | — |
 | `quant.data.cn_splice` | 167 | tool | cn_splice — chain the frozen jqdata skeleton with the AkShare free increment, seam-clean. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.data.commands` | 423 | entry | ``quant.data``'s CLI surface — ingest / inspect / audit the data plane (qs-e1nu.11). | src:3 · tests:3 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`); runtime caller: papertrack |
-| `quant.data.contract` | 464 | wired | Declarative data contracts — the catalog layer over :mod:`quant.data.quality`. | src:1 · tests:11 · research:1 · scripts:1 | — |
+| `quant.data.contract` | 464 | wired | Declarative data contracts — the catalog layer over :mod:`quant.data.quality`. | src:1 · tests:12 · research:1 · scripts:1 | — |
 | `quant.data.cot` | 194 | tool | CFTC Commitments of Traders (COT) — Socrata fetch, normalization, PIT features. | src:0 · tests:1 · research:1 · scripts:1 | — |
-| `quant.data.crossasset` | 349 | tool | fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成 | src:0 · tests:3 · research:5 · scripts:0 | — |
+| `quant.data.crossasset` | 489 | tool | fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成 | src:0 · tests:4 · research:5 · scripts:0 | — |
 | `quant.data.crypto_universe` | 140 | tool | ccxt crypto universe — liquidity-ranked top-N spot pairs. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.factors` | 49 | tool | Factor-return data family: source-agnostic acquisition of factor return series. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.factors.base` | 48 | tool | FactorReturnSource abstract base + the long-format record contract. | src:0 · tests:3 · research:1 · scripts:0 | — |
