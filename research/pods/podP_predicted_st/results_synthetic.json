@@ -1,0 +1,751 @@
+{
+  "pod": "podP_predicted_st",
+  "ticket": "qs-2ytu.3",
+  "family": "cn_zz1000_futures_hedge",
+  "market": "cn.stock",
+  "label": "synthetic",
+  "universe": "zz1000",
+  "span": [
+    "2016-12-19",
+    "2024-12-31"
+  ],
+  "oos_span": [
+    "2020-12-24",
+    "2024-12-31"
+  ],
+  "oos_n_obs": 1049,
+  "n_names": 300,
+  "windows": [
+    2017,
+    2018,
+    2019,
+    2020,
+    2021,
+    2022,
+    2023,
+    2024
+  ],
+  "n_trials": 11,
+  "n_trials_inherited": 10,
+  "n_trials_new": 1,
+  "trial_accounting": "family 'cn_zz1000_futures_hedge' max n_trials_effective 10 (ledger snapshot) + 1 new arm (predST_filter) = 11; unfiltered reproduction, overlay rerun and 2x-cost reruns are re-evaluations of counted configs (no new trials)",
+  "central_cost_bps": 21.1,
+  "capital_cny": 3600000.0,
+  "lot": 100,
+  "audit_bars_sample": {
+    "600000.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600001.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600002.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600003.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600004.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600005.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600006.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    },
+    "600007.XSHG": {
+      "symbol": null,
+      "timeframe": "1d",
+      "n_bars": 2097,
+      "span_years": 0.0,
+      "worst": "fail",
+      "ok": false,
+      "checks": [
+        {
+          "name": "schema",
+          "severity": "fail",
+          "message": "ts is not tz-aware datetime"
+        }
+      ]
+    }
+  },
+  "universe_checks": [
+    {
+      "name": "universe_size",
+      "severity": "ok",
+      "message": "40 symbols"
+    },
+    {
+      "name": "survivorship",
+      "severity": "warn",
+      "message": "no series ends early → universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+    }
+  ],
+  "sleeve_unfiltered": {
+    "sharpe_5f_oos": -0.3544543764093206,
+    "verdict_gates": "REJECT",
+    "gates": {
+      "data_quality": {
+        "severity": "ok",
+        "message": "no impossible returns"
+      },
+      "truncation_invariance": {
+        "severity": "ok",
+        "message": "no lookahead (swept truncate 20..40)"
+      },
+      "trade_mode": {
+        "severity": "ok",
+        "message": "long_only, supported"
+      },
+      "deflated_sharpe": {
+        "severity": "fail",
+        "message": "Sharpe -0.36, P(real|11 trials)=0.01 (need 0.95)"
+      },
+      "crowding": {
+        "severity": "warn",
+        "message": "5 prior 'cn_zz1000_futures_hedge' experiments — apply multiple-testing haircut"
+      },
+      "scoring_coverage": {
+        "severity": "ok",
+        "message": "no target event declared; scored 2020-12-24..2024-12-31"
+      },
+      "realized_beta": {
+        "severity": "ok",
+        "message": "not a cross-sectional long/short book; realized beta skipped"
+      },
+      "report_beta_dominated": {
+        "severity": "ok",
+        "message": "alpha Sharpe -3.40 (alpha survives the benchmark)"
+      },
+      "financing_disclosure": {
+        "severity": "ok",
+        "message": "net exposure +0.95 financed at 4.00%/yr (3.78%/yr charged into the ratios)"
+      }
+    },
+    "max_dd": -0.3422140477493135,
+    "sharpe_2x_cost": -0.5897659484937486,
+    "mean_gross": 0.9466338865266937
+  },
+  "predST_filter": {
+    "sharpe_5f_oos": -0.013913303472663991,
+    "verdict_gates": "REJECT",
+    "gates": {
+      "data_quality": {
+        "severity": "ok",
+        "message": "no impossible returns"
+      },
+      "truncation_invariance": {
+        "severity": "ok",
+        "message": "no lookahead (swept truncate 20..40)"
+      },
+      "trade_mode": {
+        "severity": "ok",
+        "message": "long_only, supported"
+      },
+      "deflated_sharpe": {
+        "severity": "fail",
+        "message": "Sharpe -0.02, P(real|11 trials)=0.05 (need 0.95)"
+      },
+      "crowding": {
+        "severity": "warn",
+        "message": "5 prior 'cn_zz1000_futures_hedge' experiments — apply multiple-testing haircut"
+      },
+      "scoring_coverage": {
+        "severity": "ok",
+        "message": "no target event declared; scored 2020-12-24..2024-12-31"
+      },
+      "realized_beta": {
+        "severity": "ok",
+        "message": "not a cross-sectional long/short book; realized beta skipped"
+      },
+      "report_beta_dominated": {
+        "severity": "ok",
+        "message": "alpha Sharpe -2.08 (alpha survives the benchmark)"
+      },
+      "financing_disclosure": {
+        "severity": "ok",
+        "message": "net exposure +0.93 financed at 4.00%/yr (3.72%/yr charged into the ratios)"
+      }
+    },
+    "max_dd": -0.2389670895936319,
+    "sharpe_2x_cost": -0.2820162734449395,
+    "mean_gross": 0.9382384820542629
+  },
+  "overlay_net_gain": {
+    "verdict_gates": "PASS",
+    "severity": "ok",
+    "message": "ΔSharpe +0.34 (strat -0.02 vs bench -0.36); ΔMaxDD +10.3% (need ΔSharpe≥0); P(excess real|11 trials)=1.00 (need 0.95)",
+    "detail": {
+      "sharpe": -0.018776597658285946,
+      "benchmark_sharpe": -0.3590816677896008,
+      "delta_sharpe": 0.3403050701313149,
+      "max_dd": -0.2389670895936319,
+      "benchmark_max_dd": -0.3422140477493135,
+      "delta_max_dd": 0.10324695815568163,
+      "min_delta_sharpe": 0.0,
+      "n_obs": 1049,
+      "prob": 0.9999450521951997,
+      "n_trials": 11,
+      "benchmark_sr": 0.7807641850751333,
+      "trials_sr_std": 0.48129948026616487,
+      "trials_sr_std_source": "analytic-null"
+    }
+  },
+  "delta": {
+    "delta_sharpe": 0.3403050701313149,
+    "bootstrap_95ci": [
+      0.1232655551933042,
+      0.585357491922011
+    ],
+    "bootstrap": {
+      "delta": 0.3403050701313149,
+      "ci_lo": 0.1232655551933042,
+      "ci_hi": 0.585357491922011,
+      "boot_se": 0.11963045421929919,
+      "p_le_0": 0.0004,
+      "n_obs": 1049.0
+    },
+    "delta_sharpe_2x_cost": 0.3074890783846201,
+    "bootstrap_2x_cost_95ci": [
+      0.10493172956210885,
+      0.5345919227506063
+    ],
+    "per_fold": [
+      {
+        "fold": 0,
+        "span": [
+          "2020-12-24",
+          "2021-10-12"
+        ],
+        "sharpe_unfiltered": -0.990452482935714,
+        "sharpe_filtered": -0.5337894041912948,
+        "delta_sharpe": 0.45666307874441914
+      },
+      {
+        "fold": 1,
+        "span": [
+          "2021-10-13",
+          "2022-08-02"
+        ],
+        "sharpe_unfiltered": -0.5048411081916605,
+        "sharpe_filtered": -0.09231991522842786,
+        "delta_sharpe": 0.41252119296323264
+      },
+      {
+        "fold": 2,
+        "span": [
+          "2022-08-03",
+          "2023-05-23"
+        ],
+        "sharpe_unfiltered": 1.3261277601487067,
+        "sharpe_filtered": 1.7251483625978066,
+        "delta_sharpe": 0.39902060244909987
+      },
+      {
+        "fold": 3,
+        "span": [
+          "2023-05-24",
+          "2024-03-12"
+        ],
+        "sharpe_unfiltered": -0.8726630222816054,
+        "sharpe_filtered": -0.6120613094276964,
+        "delta_sharpe": 0.260601712853909
+      },
+      {
+        "fold": 4,
+        "span": [
+          "2024-03-13",
+          "2024-12-31"
+        ],
+        "sharpe_unfiltered": -0.6981841100092082,
+        "sharpe_filtered": -0.5271944071720978,
+        "delta_sharpe": 0.17098970283711046
+      }
+    ],
+    "per_fold_delta_sharpe": [
+      0.45666307874441914,
+      0.41252119296323264,
+      0.39902060244909987,
+      0.260601712853909,
+      0.17098970283711046
+    ],
+    "folds_delta_nonneg": 5,
+    "worst_fold": {
+      "fold": 4,
+      "span": [
+        "2024-03-13",
+        "2024-12-31"
+      ],
+      "sharpe_unfiltered": -0.6981841100092082,
+      "sharpe_filtered": -0.5271944071720978,
+      "delta_sharpe": 0.17098970283711046
+    },
+    "regime_split": {
+      "old_rule_pre2021": {
+        "sharpe_unfiltered": -1.9770963255257106,
+        "sharpe_filtered": -1.9770963255257106,
+        "delta_sharpe": 0.0
+      },
+      "new_rule_2021plus": {
+        "sharpe_unfiltered": -0.35533774953239367,
+        "sharpe_filtered": -0.01384031844548003,
+        "delta_sharpe": 0.34149743108691366
+      }
+    },
+    "per_window": [
+      {
+        "year": 2021,
+        "ret_unfiltered": -0.10597125142290198,
+        "ret_filtered": -0.04161693036351144,
+        "delta_ret": 0.06435432105939054
+      },
+      {
+        "year": 2022,
+        "ret_unfiltered": -0.23084166492674596,
+        "ret_filtered": -0.18798555681644002,
+        "delta_ret": 0.042856108110305935
+      },
+      {
+        "year": 2023,
+        "ret_unfiltered": 0.0768104978231483,
+        "ret_filtered": 0.1346639940361687,
+        "delta_ret": 0.05785349621302038
+      },
+      {
+        "year": 2024,
+        "ret_unfiltered": -0.09144953211713602,
+        "ret_filtered": -0.04013165982152489,
+        "delta_ret": 0.05131787229561113
+      }
+    ],
+    "diff_series_ann_mean": 0.05320660049894906,
+    "diff_series_ann_te": 0.02048435609935652,
+    "frac_days_nonzero_diff": 0.2974261201143947
+  },
+  "predictor": {
+    "per_year": [
+      {
+        "year": 2017,
+        "window": [
+          "2017-02-01",
+          "2017-04-28"
+        ],
+        "n_predicted_all": 0,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 9,
+        "precision_all": null,
+        "recall_all": 0.0,
+        "n_predicted_zz1000": 0,
+        "n_new_st_zz1000": 9,
+        "precision_zz1000": null,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 0,
+          "predicted": 0
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": null,
+        "event_mean_rel_ret_to_jun30": null
+      },
+      {
+        "year": 2018,
+        "window": [
+          "2018-02-01",
+          "2018-04-30"
+        ],
+        "n_predicted_all": 0,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 7,
+        "precision_all": null,
+        "recall_all": 0.0,
+        "n_predicted_zz1000": 0,
+        "n_new_st_zz1000": 7,
+        "precision_zz1000": null,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 0
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": null,
+        "event_mean_rel_ret_to_jun30": null
+      },
+      {
+        "year": 2019,
+        "window": [
+          "2019-02-01",
+          "2019-04-30"
+        ],
+        "n_predicted_all": 0,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 6,
+        "precision_all": null,
+        "recall_all": 0.0,
+        "n_predicted_zz1000": 0,
+        "n_new_st_zz1000": 6,
+        "precision_zz1000": null,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 0
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": null,
+        "event_mean_rel_ret_to_jun30": null
+      },
+      {
+        "year": 2020,
+        "window": [
+          "2020-02-03",
+          "2020-04-30"
+        ],
+        "n_predicted_all": 0,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 7,
+        "precision_all": null,
+        "recall_all": 0.0,
+        "n_predicted_zz1000": 0,
+        "n_new_st_zz1000": 7,
+        "precision_zz1000": null,
+        "recall_zz1000": 0.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 0
+        },
+        "unfiltered_book_held_predicted_in_window": [],
+        "unfiltered_book_held_predicted_at_window_open": [],
+        "event_mean_rel_ret_to_apr30": null,
+        "event_mean_rel_ret_to_jun30": null
+      },
+      {
+        "year": 2021,
+        "window": [
+          "2021-02-01",
+          "2021-04-30"
+        ],
+        "n_predicted_all": 10,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 8,
+        "precision_all": 0.8,
+        "recall_all": 1.0,
+        "n_predicted_zz1000": 10,
+        "n_new_st_zz1000": 8,
+        "precision_zz1000": 0.8,
+        "recall_zz1000": 1.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 10
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "600016.XSHG",
+          "600020.XSHG",
+          "600028.XSHG",
+          "600046.XSHG",
+          "600077.XSHG",
+          "600091.XSHG",
+          "600108.XSHG",
+          "600132.XSHG",
+          "600145.XSHG",
+          "600231.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "600016.XSHG",
+          "600020.XSHG",
+          "600028.XSHG",
+          "600046.XSHG",
+          "600077.XSHG",
+          "600091.XSHG",
+          "600108.XSHG",
+          "600132.XSHG",
+          "600145.XSHG",
+          "600231.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.20100228355965433,
+        "event_mean_rel_ret_to_jun30": -0.3083706420547075
+      },
+      {
+        "year": 2022,
+        "window": [
+          "2022-02-01",
+          "2022-04-29"
+        ],
+        "n_predicted_all": 10,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 9,
+        "precision_all": 0.9,
+        "recall_all": 1.0,
+        "n_predicted_zz1000": 10,
+        "n_new_st_zz1000": 9,
+        "precision_zz1000": 0.9,
+        "recall_zz1000": 1.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 10
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "600014.XSHG",
+          "600035.XSHG",
+          "600037.XSHG",
+          "600044.XSHG",
+          "600080.XSHG",
+          "600098.XSHG",
+          "600135.XSHG",
+          "600138.XSHG",
+          "600222.XSHG",
+          "600268.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "600014.XSHG",
+          "600035.XSHG",
+          "600037.XSHG",
+          "600044.XSHG",
+          "600080.XSHG",
+          "600098.XSHG",
+          "600135.XSHG",
+          "600138.XSHG",
+          "600222.XSHG",
+          "600268.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.16061831529136483,
+        "event_mean_rel_ret_to_jun30": -0.23137030737269654
+      },
+      {
+        "year": 2023,
+        "window": [
+          "2023-02-01",
+          "2023-04-28"
+        ],
+        "n_predicted_all": 10,
+        "n_predicted_already_st": 1,
+        "n_new_st_all": 8,
+        "precision_all": 0.8888888888888888,
+        "recall_all": 1.0,
+        "n_predicted_zz1000": 10,
+        "n_new_st_zz1000": 8,
+        "precision_zz1000": 0.8888888888888888,
+        "recall_zz1000": 1.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 10
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "600047.XSHG",
+          "600053.XSHG",
+          "600086.XSHG",
+          "600126.XSHG",
+          "600128.XSHG",
+          "600180.XSHG",
+          "600210.XSHG",
+          "600251.XSHG",
+          "600261.XSHG",
+          "600268.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "600047.XSHG",
+          "600053.XSHG",
+          "600086.XSHG",
+          "600126.XSHG",
+          "600128.XSHG",
+          "600180.XSHG",
+          "600210.XSHG",
+          "600251.XSHG",
+          "600261.XSHG",
+          "600268.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.1799597969981742,
+        "event_mean_rel_ret_to_jun30": -0.2965629070099012
+      },
+      {
+        "year": 2024,
+        "window": [
+          "2024-02-01",
+          "2024-04-30"
+        ],
+        "n_predicted_all": 10,
+        "n_predicted_already_st": 0,
+        "n_new_st_all": 9,
+        "precision_all": 0.9,
+        "recall_all": 1.0,
+        "n_predicted_zz1000": 10,
+        "n_new_st_zz1000": 9,
+        "precision_zz1000": 0.9,
+        "recall_zz1000": 1.0,
+        "rule_components_zz1000": {
+          "neg_equity": 0,
+          "forecast_loss": 10,
+          "low_revenue": 10,
+          "prior_loss": 10,
+          "predicted": 10
+        },
+        "unfiltered_book_held_predicted_in_window": [
+          "600010.XSHG",
+          "600036.XSHG",
+          "600057.XSHG",
+          "600067.XSHG",
+          "600075.XSHG",
+          "600124.XSHG",
+          "600141.XSHG",
+          "600142.XSHG",
+          "600171.XSHG",
+          "600284.XSHG"
+        ],
+        "unfiltered_book_held_predicted_at_window_open": [
+          "600010.XSHG",
+          "600036.XSHG",
+          "600057.XSHG",
+          "600067.XSHG",
+          "600075.XSHG",
+          "600124.XSHG",
+          "600141.XSHG",
+          "600142.XSHG",
+          "600171.XSHG",
+          "600284.XSHG"
+        ],
+        "event_mean_rel_ret_to_apr30": -0.1428420383105506,
+        "event_mean_rel_ret_to_jun30": -0.21989834930841554
+      }
+    ],
+    "precision_all": 0.8717948717948718,
+    "recall_all": 0.5396825396825397,
+    "precision_zz1000": 0.8717948717948718,
+    "recall_zz1000": 0.5396825396825397,
+    "n_predicted_zz1000_total": 39,
+    "event_n_zz1000": 40,
+    "event_mean_rel_ret_to_apr30": -0.17110560853993598,
+    "event_t_rel_ret_to_apr30": -12.646647995411232,
+    "event_mean_rel_ret_to_jun30": -0.26405055143643014,
+    "n_book_names_removed_total": 40
+  },
+  "predicted_counts": {
+    "2017": 0,
+    "2018": 0,
+    "2019": 0,
+    "2020": 0,
+    "2021": 10,
+    "2022": 10,
+    "2023": 10,
+    "2024": 10
+  },
+  "self_judgement": {
+    "verdict": "PASS",
+    "checks": {
+      "P1_beats_noise": true,
+      "P2_overlay_gate_ok": true,
+      "P3_folds_nonneg": true,
+      "P4_2x_cost": true,
+      "P5_mechanism": true
+    },
+    "death_cause": null
+  },
+  "verdict": "PASS",
+  "death_cause": null
+}
