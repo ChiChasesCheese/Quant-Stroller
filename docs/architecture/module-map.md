@@ -54,7 +54,7 @@
 | `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:2 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:1 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
-| `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:29 · scripts:0 | — |
+| `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:9 · tests:8 · research:29 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:2 · scripts:0 | — |
 | `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:56 · tests:85 · research:89 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
@@ -188,7 +188,7 @@
 | `quant.data.sources` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.sources.akshare_cn_src` | 281 | tool | AksharedCNSource — free East-money A-share increment to thaw the frozen jqdata skeleton. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.data.sources.ccxt_src` | 111 | tool | ccxt-based crypto data source (150+ exchanges, unified API). | src:0 · tests:7 · research:3 · scripts:0 | — |
-| `quant.data.sources.cn_futures_src` | 93 | tool | CNFuturesSource — CFFEX/SHFE/... single-contract daily bars from the fornax jqdata archive. | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.data.sources.cn_futures_src` | 111 | tool | CNFuturesSource — CFFEX/SHFE/... single-contract daily bars from the fornax jqdata archive. | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.data.sources.cn_stock_src` | 140 | tool | CNStockSource — A-share daily bars from the fornax jqdata parquet (``~/dataset/cn_stock``). | src:0 · tests:5 · research:2 · scripts:0 | — |
 | `quant.data.sources.eodhd_eod_src` | 131 | tool | EODHD daily EOD source — ``/api/eod``, including delisted tickers. | src:0 · tests:5 · research:5 · scripts:0 | — |
 | `quant.data.sources.eodhd_intraday_src` | 161 | tool | EODHD intraday source — 1m/5m/1h bars off the ``/api/intraday`` endpoint. | src:0 · tests:4 · research:7 · scripts:0 | — |

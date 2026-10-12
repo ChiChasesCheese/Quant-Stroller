@@ -172,6 +172,9 @@
       "E2_gap_ok_oos": true,
       "E3_deployable_at_headline": true
     },
-    "implied_oos_ann_excess_after_execution": null
+    "promote_book_rule_satisfied": true,
+    "implied_oos_ann_excess_after_execution": null,
+    "oos_gap_granularity_bps": -31.014058697265146,
+    "oos_gap_execution_bps": -3.8793248884050335
   }
 }

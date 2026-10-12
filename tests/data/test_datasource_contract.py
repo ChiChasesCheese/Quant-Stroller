@@ -230,6 +230,30 @@ def _cn_stock(dates: Sequence[str], tmp: Path) -> pd.DataFrame:
     return CNStockSource(root=root).fetch_bars(Symbol.parse("cn.stock.000001"), _START, _END)
 
 
+def _cn_futures(dates: Sequence[str], tmp: Path) -> pd.DataFrame:
+    from quant.data.sources.cn_futures_src import CNFuturesSource
+
+    root = tmp / "fut"
+    ddir = root / "cn_futures" / "daily"
+    ddir.mkdir(parents=True, exist_ok=True)
+    if dates:  # dates=() writes nothing: the honest "no such contract file" empty case
+        n = len(dates)
+        pd.DataFrame(
+            {
+                "date": pd.to_datetime(list(dates)),
+                "open": [1.0] * n,
+                "close": [1.5] * n,
+                "high": [2.0] * n,
+                "low": [0.5] * n,
+                "volume": [_VOL] * n,
+                "open_interest": [_VOL] * n,
+            }
+        ).to_parquet(ddir / "IC2401.CCFX.parquet")
+    return CNFuturesSource(root=root).fetch_bars(
+        Symbol.parse("cn.futures.IC2401.CCFX"), _START, _END
+    )
+
+
 def _akshare_cn(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
     from quant.data.sources.akshare_cn_src import AksharedCNSource
 
@@ -471,6 +495,14 @@ SOURCES: list[Adapter] = [
         bars=_cn_stock,
         symbol="cn.stock.000001",
         off_market="us.stock.AAPL",
+    ),
+    Adapter(
+        id="cn_futures",
+        cls_path="quant.data.sources.cn_futures_src.CNFuturesSource",
+        make=lambda t: _cls("quant.data.sources.cn_futures_src.CNFuturesSource")(root=t / "fut"),
+        bars=_cn_futures,
+        symbol="cn.futures.IC2401.CCFX",
+        off_market="cn.stock.000001",
     ),
     Adapter(
         id="akshare_cn",
@@ -756,7 +788,7 @@ def test_every_datasource_subclass_is_in_the_contract_registry() -> None:
     assert not stale, f"SOURCES names classes that no longer exist: {stale}"
     # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 15th
     # adapter is a real event someone should notice, not a number that drifts quietly.
-    assert len(SOURCES) == len(discovered) == 15, (
+    assert len(SOURCES) == len(discovered) == 16, (
         f"the adapter fleet changed size: {len(SOURCES)} registry cases vs {len(discovered)} "
         "discovered subclasses. If the two lists above already agree, nothing is broken — a "
         "vendor was legitimately added or removed, and this literal just needs bumping."

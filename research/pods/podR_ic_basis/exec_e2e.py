@@ -214,11 +214,18 @@ def judge(e2e: dict[str, Any], research_ann_excess: float | None) -> dict[str, A
     }
     implied = None if research_ann_excess is None else research_ann_excess + oos["gap_bps"] / 1e4
     ok = all(checks.values())
+    diag = e2e["oos"]["diag_cny_100m"]
     return {
         "execution_verdict": "PASS" if ok else "FAIL",
         "confirmed": ok,  # research gate PASSED in #734; confirmed = research AND execution
         "checks": checks,
+        # report-only: promote()'s own BookCandidate execution rule (book verdict ok AND e2e
+        # Sharpe >= 0); promote's honesty pre-gate needs the research OOS stream -- not re-run here
+        "promote_book_rule_satisfied": head["verdict"] == "ok" and head["e2e_sharpe"] >= 0.0,
         "implied_oos_ann_excess_after_execution": implied,
+        # the headline gap split: granularity (integer contracts) vs pure execution fidelity
+        "oos_gap_granularity_bps": oos["gap_bps"] - diag["gap_bps"],
+        "oos_gap_execution_bps": diag["gap_bps"],
     }
 
 
