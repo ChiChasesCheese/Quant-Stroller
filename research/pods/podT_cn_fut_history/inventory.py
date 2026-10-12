@@ -270,6 +270,18 @@ def _audit_sample(meta: pd.DataFrame, n: int, seed: int) -> dict[str, Any]:
             }
         )
     reports, basket = audit_universe(frames)
+    # Zero-volume rows are NOT trades: jqdata stamps open=high=low=pre_close (the previous
+    # settle) and close = the exchange-set settle of an untraded month. That is where every
+    # ohlc_sanity violation lives; measure it, then re-audit on traded rows only.
+    zero_vol_viol = total_viol = 0
+    for df in frames.values():
+        hi = df[["open", "close", "low"]].max(axis=1)
+        lo = df[["open", "close", "high"]].min(axis=1)
+        viol = (df["high"] < hi - 1e-9) | (df["low"] > lo + 1e-9)
+        total_viol += int(viol.sum())
+        zero_vol_viol += int((viol & df["volume"].eq(0)).sum())
+    traded = {s: df[df["volume"] > 0].reset_index(drop=True) for s, df in frames.items()}
+    traded = {s: df for s, df in traded.items() if len(df) >= 30}
 
     def _tally(reps: list[Any]) -> dict[str, Any]:
         worst = [r.worst for r in reps]
@@ -294,9 +306,13 @@ def _audit_sample(meta: pd.DataFrame, n: int, seed: int) -> dict[str, Any]:
         audit_bars(df, timeframe="1d", min_years_warn=0.5, min_years_fail=0.1)
         for df in frames.values()
     ]
-    fails_tuned = [
+    tuned_traded = [
+        audit_bars(df, timeframe="1d", min_years_warn=0.5, min_years_fail=0.1)
+        for df in traded.values()
+    ]
+    fails_traded = [
         {"symbol": s, "checks": [c.message for c in r.checks if c.severity is Severity.FAIL]}
-        for s, r in zip(frames, tuned, strict=True)
+        for s, r in zip(traded, tuned_traded, strict=True)
         if r.worst is Severity.FAIL
     ]
     return {
@@ -305,7 +321,10 @@ def _audit_sample(meta: pd.DataFrame, n: int, seed: int) -> dict[str, Any]:
         "n_audited": len(frames),
         "default_thresholds": _tally(reports),
         "contract_lifetime_thresholds": _tally(tuned),
-        "contract_lifetime_fail_detail": fails_tuned[:25],
+        "ohlc_violations_total": total_viol,
+        "ohlc_violations_on_zero_volume_rows": zero_vol_viol,
+        "traded_rows_contract_lifetime_thresholds": _tally(tuned_traded),
+        "traded_rows_fail_detail": fails_traded[:25],
         "basket": [
             {"name": c.name, "severity": c.severity.value, "message": c.message} for c in basket
         ],
@@ -352,6 +371,19 @@ def main() -> int:
         print(f"{exch} {var}: first={row.get('first')}", file=sys.stderr, flush=True)
 
     lineages = _lineage_rollup(rows)
+    # Sustained, not "first ever": share of the last-15y sessions on which the lineage has a
+    # live curve (>= 2 traded contracts with OI) AND clears each turnover floor. A variety that
+    # was liquid in 2005 and then dead for a decade (FU, WH, WR...) must not count.
+    window = calendar[calendar >= FIFTEEN_Y_START]
+    for r in lineages:
+        dd = daily.get(r["lineage"])
+        for crit in ("curve", "liq_1e8", "liq_1e9"):
+            share = (
+                float((dd["curve"] & dd[crit]).reindex(window).fillna(False).mean())
+                if dd is not None
+                else 0.0
+            )
+            r[f"share15y_{crit}"] = round(share, 3)
     width = {}
     for crit in ("curve", "liq_1e8", "liq_1e9"):
         # a lineage counts on a session when its curve exists AND (for liq_*) it clears the floor
@@ -376,10 +408,24 @@ def main() -> int:
             ("liquid_1e9", "liquid_1e9_from"),
         )
     }
-    breakeven = {
-        f"T={y}y": round(breakeven_sharpe(K_INHERITED, int(y * PPY)), 3)
-        for y in (10.5, 10.8, 15.0, 18.0, 20.0, 21.0, 21.5)
+    for crit in ("curve", "liq_1e8", "liq_1e9"):
+        decision_counts[f"sustained90_{crit}_since_{FIFTEEN_Y_START.date()}"] = sum(
+            1 for r in lineages if r[f"share15y_{crit}"] >= 0.9
+        )
+    # Effective history for a cross-sectional book = from the first year whose median width
+    # (curve AND liquid) reaches N, to the archive end.
+    eff_start = {
+        f"{crit}_width>={n}": next((int(y) for y, w in sorted(width[crit].items()) if w >= n), None)
+        for crit in ("liq_1e8", "liq_1e9")
+        for n in (10, 15, 20)
     }
+    eff_years = {
+        k: round((ARCHIVE_END - pd.Timestamp(year=y, month=1, day=1)).days / 365.25, 2)
+        for k, y in eff_start.items()
+        if y is not None
+    }
+    horizons = sorted({10.5, 10.8, 15.0, 20.0, 21.0, 21.5, *eff_years.values()})
+    breakeven = {f"T={y}y": round(breakeven_sharpe(K_INHERITED, int(y * PPY)), 3) for y in horizons}
     out = {
         "ticket": "qs-2ytu.6",
         "archive": "jqdata cn_futures (fornax), read via quant.data.cn_ashare.cn_archive_root()",
@@ -390,6 +436,8 @@ def main() -> int:
         "yearly_cross_section_width_median": {
             k: {str(y): n for y, n in v.items()} for k, v in width.items()
         },
+        "effective_start_year": eff_start,
+        "effective_years": eff_years,
         "breakeven_sharpe_k14": breakeven,
         "lineages": lineages,
         "varieties": rows,
@@ -398,7 +446,14 @@ def main() -> int:
     args.out.write_text(json.dumps(out, indent=1, ensure_ascii=False, default=str) + "\n")
     print(
         json.dumps(
-            {k: out[k] for k in ("decision_counts_alive_lineages", "breakeven_sharpe_k14")},
+            {
+                k: out[k]
+                for k in (
+                    "decision_counts_alive_lineages",
+                    "effective_years",
+                    "breakeven_sharpe_k14",
+                )
+            },
             indent=1,
         )
     )
