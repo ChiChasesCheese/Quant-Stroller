@@ -39,7 +39,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:39 · tests:30 · research:13 · scripts:8 | runtime caller: papertrack |
+| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:39 · tests:31 · research:13 · scripts:8 | runtime caller: papertrack |
 
 **`quant.core`** —— Symbol / 交易日历 / MarketStructure / audit(GateResult+Severity)
 
@@ -56,7 +56,7 @@
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 262 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:28 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:1 · scripts:0 | — |
-| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:82 · research:87 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
+| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:83 · research:87 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
 
 ### 数据 tier(raw/bars/panel 的唯一看门人)
@@ -167,7 +167,7 @@
 | `quant.data.polymarket.panel` | 42 | tool | L2 事件面板 — (close, members) 宽表,横截面单位是事件不是资产。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.polymarket.raw` | 32 | tool | Polymarket raw zone 的唯一 reader(层纪律:L0 路径只在 quant.data 层触碰)。 | src:0 · tests:0 · research:4 · scripts:0 | — |
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:37 · scripts:0 | — |
+| `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 988 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:35 · research:27 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:9 · research:16 · scripts:3 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
@@ -198,7 +198,7 @@
 | `quant.data.sources.yahoo_chart_src` | 180 | tool | Yahoo Finance v8 chart endpoint data source for US equities. | src:0 · tests:4 · research:26 · scripts:1 | — |
 | `quant.data.storage` | 3 | test-only | — | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.storage.base` | 43 | wired | Structural interface shared by bar stores that back incremental ingest. | src:1 · tests:0 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.data.storage.csv_store` | 141 | wired | CSV bar archive: one append-only file per symbol+timeframe. | src:5 · tests:15 · research:56 · scripts:0 | runtime caller: papertrack |
+| `quant.data.storage.csv_store` | 141 | wired | CSV bar archive: one append-only file per symbol+timeframe. | src:5 · tests:16 · research:56 · scripts:0 | runtime caller: papertrack |
 | `quant.data.storage.duckdb_store` | 140 | wired | DuckDB-backed bar storage. One table: bars(symbol, timeframe, ts, ohlcv). | src:2 · tests:5 · research:0 · scripts:1 | runtime caller: scheduler |
 | `quant.data.storage.intraday_store` | 127 | tool | Local intraday bar store: one partitioned parquet file per symbol+timeframe. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.data.storage.r2_artifacts` | 82 | tool | Cloudflare R2 (S3-compatible) artifact store. | src:0 · tests:1 · research:0 · scripts:0 | — |
