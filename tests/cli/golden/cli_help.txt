@@ -699,9 +699,9 @@ Usage: quant triage-queue [OPTIONS]
   (定时)agent 读这个队列,逐条按 rubric 判决,再调 `quant triage-apply` 落判决。
 
 Options:
-  --json       Emit JSON(默认,给 agent 消费)
-  --root PATH  想法漏斗根目录
-  --help       Show this message and exit.
+  --json / --text  --json 输出 JSON(默认,给 agent 消费);--text 输出人类可读文本
+  --root PATH      想法漏斗根目录
+  --help           Show this message and exit.
 
 ===============================
 $ quant triage-reconcile --help
