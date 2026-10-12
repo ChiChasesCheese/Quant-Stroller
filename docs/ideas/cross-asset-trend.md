@@ -131,6 +131,12 @@ ledger 行实测:融资 1.42%/yr、信用 0.67%/yr、净拖累 0.74%/yr;`ts_alph
 1980s 1.02 / 1990s 0.90 / 2000s 0.57 / **2010s −0.01** / 2020s 0.35 只是把它更坐实了。
 数字:`research/deep_macro_trend_carry_results.json`。
 
+**canonical ledger 行暂不改动(PM 决定)。** 主账里 `deep_macro_trend_mop2012` 仍是原来的毛口径行
+(Sharpe 0.606、PASS、`n_trials_effective` 3)。按腿口径的更正行只留在 fornax scratch ledger
+(`~/workspace/zc/pods-run-podQ_carry_convention/research/carry_scratch_ledger/`)。判决是 UNDECIDED,
+在已知不完整的数据上把语料里唯一一条可复审的 PASS 翻成 REJECT 为时过早。等 1990 前 DTB3 和各腿
+股息率到位(后续票)后重跑,再一次性覆盖该行。在那之前,读主账这一行时请以本节为准。
+
 **它同时解释了此前那次 REJECT。** `multiasset_tsmom` 在 ledger 里原有一行 Sharpe 0.139 的
 REJECT ——那次用的是 12 只 Yahoo ETF、2007–2025 共 19 年。而 19 年的窗口在 12 次搜索下要求
 Sharpe 0.76,一个真实效应量只有 0.3–0.6 的溢价**在那个样本上根本不可能被证实**。那个 REJECT
