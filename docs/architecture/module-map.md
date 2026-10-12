@@ -51,7 +51,7 @@
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:19 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:13 · research:20 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
-| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:3 · scripts:0 | — |
+| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:4 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:1 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:9 · tests:8 · research:29 · scripts:0 | — |
@@ -75,7 +75,7 @@
 | `quant.data.commands` | 423 | entry | ``quant.data``'s CLI surface — ingest / inspect / audit the data plane (qs-e1nu.11). | src:3 · tests:3 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`); runtime caller: papertrack |
 | `quant.data.contract` | 464 | wired | Declarative data contracts — the catalog layer over :mod:`quant.data.quality`. | src:1 · tests:12 · research:1 · scripts:1 | — |
 | `quant.data.cot` | 194 | tool | CFTC Commitments of Traders (COT) — Socrata fetch, normalization, PIT features. | src:0 · tests:1 · research:1 · scripts:1 | — |
-| `quant.data.crossasset` | 489 | tool | fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成 | src:0 · tests:4 · research:5 · scripts:0 | — |
+| `quant.data.crossasset` | 489 | tool | fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成 | src:0 · tests:4 · research:6 · scripts:0 | — |
 | `quant.data.crypto_universe` | 140 | tool | ccxt crypto universe — liquidity-ranked top-N spot pairs. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.factors` | 49 | tool | Factor-return data family: source-agnostic acquisition of factor return series. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.factors.base` | 48 | tool | FactorReturnSource abstract base + the long-format record contract. | src:0 · tests:3 · research:1 · scripts:0 | — |
@@ -169,7 +169,7 @@
 | `quant.data.polymarket.raw` | 32 | tool | Polymarket raw zone 的唯一 reader(层纪律:L0 路径只在 quant.data 层触碰)。 | src:0 · tests:0 · research:4 · scripts:0 | — |
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
-| `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:32 · scripts:0 | runtime caller: scheduler |
+| `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:33 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:17 · scripts:3 | — |
 | `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
@@ -310,9 +310,9 @@
 | `quant.backtest.book_engine` | 569 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:4 · research:0 · scripts:0 | — |
 | `quant.backtest.commands` | 68 | entry | ``quant.backtest``'s CLI surface (qs-e1nu.11). Registered by ``quant.cli``. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.backtest.costs` | 201 | wired | Realistic, per-asset transaction-cost models — reusable across backtests. | src:1 · tests:5 · research:9 · scripts:0 | — |
-| `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:20 · scripts:0 | — |
+| `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:21 · scripts:0 | — |
 | `quant.backtest.execution` | 139 | wired | execution — generalized maker/taker execution cost model. | src:1 · tests:6 · research:2 · scripts:0 | — |
-| `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:61 · scripts:0 | runtime caller: papertrack |
+| `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:62 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.nautilus_engine` | 536 | wired | NautilusEngine — event-driven, execution-realistic backtest via NautilusTrader. | src:2 · tests:8 · research:2 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.regime` | 181 | wired | Per-regime decomposition of a daily-return series. | src:1 · tests:3 · research:18 · scripts:0 | — |
 | `quant.backtest.report` | 207 | wired | A freqtrade-style tabular summary of an ``ExperimentResult``. | src:1 · tests:1 · research:29 · scripts:0 | — |
@@ -338,7 +338,7 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:19 · scripts:0 | — |
-| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:127 · scripts:1 | — |
+| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:128 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
@@ -355,8 +355,8 @@
 | `quant.experiment.research_loop` | 269 | tool | Research OS state machine — durable checkpoint / HITL / replay wrapping CLI. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
 | `quant.experiment.search` | 355 | tool | Parameter sweep with the multiple-testing haircut baked in. | src:0 · tests:3 · research:6 · scripts:0 | — |
-| `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:17 · scripts:0 | — |
-| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:32 · scripts:0 | — |
+| `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:18 · scripts:0 | — |
+| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:33 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.vault_gate` | 150 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:2 · research:15 · scripts:1 | — |
