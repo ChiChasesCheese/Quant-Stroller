@@ -51,7 +51,7 @@
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:19 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:13 · research:20 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
-| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:2 · scripts:0 | — |
+| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:3 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:1 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:9 · tests:8 · research:29 · scripts:0 | — |
@@ -338,7 +338,7 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:19 · scripts:0 | — |
-| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:126 · scripts:1 | — |
+| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:127 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
@@ -356,7 +356,7 @@
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
 | `quant.experiment.search` | 355 | tool | Parameter sweep with the multiple-testing haircut baked in. | src:0 · tests:3 · research:6 · scripts:0 | — |
 | `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:17 · scripts:0 | — |
-| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:31 · scripts:0 | — |
+| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:32 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.vault_gate` | 150 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:2 · research:15 · scripts:1 | — |
