@@ -47,6 +47,32 @@
     "sharpe_5f_oos": 1.3666596287316408,
     "ann_excess_oos": 0.08091796355243304
   },
+  "honesty": {
+    "series": "ic_rolldown OOS excess (long rolled IC - CSI500 TR, net of fees + financing), rebuilt via precompute_experiment with #734's kwargs",
+    "sharpe_rebuilt": 1.3666596287316408,
+    "sharpe_research_734": 1.3666596287316408,
+    "rebuild_matches_734": true,
+    "span": [
+      "2020-12-02",
+      "2026-07-31"
+    ],
+    "nonzero_span": [
+      "2020-12-02",
+      "2026-07-31"
+    ],
+    "prob": 0.95,
+    "n_trials": 2,
+    "periods_per_year": 243,
+    "n_obs": 1373,
+    "observed_years": 5.650205761316872,
+    "naive_sharpe": 1.3598482126271092,
+    "lo_sharpe": 2.675611827962988,
+    "psr": 0.9993702996298195,
+    "min_trl_years": 1.472780954268957,
+    "haircut_ratio": 0.06298149061795744,
+    "haircut_sharpe": 1.2742029451816888,
+    "significant": true
+  },
   "full": {
     "headline_cny_3.5m": {
       "capital_cny": 3500000.0,
@@ -211,7 +237,9 @@
   },
   "judgement": {
     "execution_verdict": "PASS",
+    "honesty_pre_gate": "PASS",
     "confirmed": true,
+    "verdict_wording": "research PASS + execution PASS, honesty pre-gate PASS => confirmed",
     "checks": {
       "E1_gap_ok_full": true,
       "E2_gap_ok_oos": true,

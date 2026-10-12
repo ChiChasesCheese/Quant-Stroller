@@ -1,7 +1,7 @@
 # CN 股指期货基差 roll-down:用 IC/IM 替代中证500/1000
 
 > 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(2026-10-12):
-> **research gate PASS(#734)AND execution gate PASS(#736)⇒ confirmed**(两闸意义上;`promote()` 的 honesty 前置闸未重跑)。
+> **research PASS(#734)+ execution PASS(#736),honesty pre-gate PASS ⇒ confirmed**(`promote()` 的 honesty 前置闸:PSR 0.9994,MinTRL 1.47 年 < 实有 5.65 年,Harvey-Liu 存活 Sharpe 1.27)。
 > 执行闸:`book_e2e` 在新增的 `cn.futures` 市场上跑整手 IC 换月书,CNY 3.5M(≈$0.49M)OOS gap −107 bps/年(判定 ok)。
 > 收据 `research/pods/podR_ic_basis/`(README = 预注册 + 结果,`results_cn_index_futures.json` / `results_exec_e2e.json`)。
 

@@ -175,7 +175,8 @@ $0.5M 约 2.4 手 IC,手数取整只缩放敞口。尾部风险真实存在:基�
 
 ## 执行闸结果(2026-10-12,输入 dump @569d71f4,`results_exec_e2e.json`)
 
-**判决:execution gate PASS(E1–E3 全过)→ 研究 PASS(#734)AND 执行 PASS ⇒ confirmed(两闸意义上)。**
+**判决:research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed。**
+(执行闸 E1–E3 全过;`promote()` 的 honesty 前置闸见下节,是 PM 在预注册之后追加的检查,通过。)
 计费仍为 2(同一权重、同一批合约、同一换月规则;无新臂)。引擎 = 仓内锁定的 nautilus-trader 1.221.0(本地跑;
 fornax 只负责 dump 输入,它的 zc 环境是 1.230.0)。
 
@@ -198,7 +199,7 @@ fornax 只负责 dump 输入,它的 zc 环境是 1.230.0)。
 - **颗粒度结论(容量的反面)**:$0.5M 以下这条腿**只能用 2–3 手表达**,部署比例在 60–100% 之间随 NAV 和点位跳动;
   CNY 500k(≈$70k)以下**完全不可部署**。不缩乘数、不放宽整手。
 - 报告项:`promote()` 的 BookCandidate 执行规则(book 判定 ok 且 e2e Sharpe ≥ 0;headline e2e Sharpe 0.51)满足。
-  `promote()` 的 honesty 前置闸需要研究闸的 OOS 收益流,本票未重跑 —— 由 PM 在正典晋级时决定。
+  `promote()` 的 honesty 前置闸见下节「honesty 前置闸」。
 
 ### 执行闸里发现并修掉的缺陷(新代码,不是既有 bug)
 
@@ -207,3 +208,23 @@ fornax 只负责 dump 输入,它的 zc 环境是 1.230.0)。
 `CNFuturesSource` 改为输出指数单位成交量(合约数 × `contract_size`,与其他市场一样 close × volume = 成交额),
 重 dump 后 0 笔拆单、诊断 gap −1.6 bps。这是本 PR 新增 adapter 的单位约定缺陷,修复与回归测试同在本 PR
 (`test_volume_is_in_index_units_so_close_x_volume_is_turnover`),不立 bug 票。
+
+## honesty 前置闸(`promote()` 的研究幸存者前置闸,PM 追加,2026-10-12)
+
+被检序列 = #734 headline 的 **OOS 超额收益流**(多滚动 IC − 中证500 TR,扣费、扣融资后),经 harness 的 stage A
+(`precompute_experiment`,与 `evaluate_arm` 同一组参数)在 fornax 重建 —— **不写 ledger、不计新 trial**;重建 Sharpe
+1.3666596 与 #734 逐位一致。`honesty_report(prob=0.95, n_trials=2, periods_per_year=243)`(同研究闸):
+
+| 项 | 值 |
+| --- | --- |
+| OOS 区间 / 样本 | 2020-12-02 → 2026-07-31,1373 日 = 5.65 年 |
+| naive Sharpe | 1.360 |
+| Lo 自相关修正 Sharpe | 2.676 |
+| PSR(P[真 Sharpe > 0]) | 0.9994(≥ 0.95) |
+| MinTRL | 1.47 年(实有 5.65 年) |
+| Harvey-Liu haircut(k=2) | 比例 6.3% → 存活 Sharpe **1.274** |
+| **significant** | **是** |
+
+⇒ **honesty pre-gate PASS**;连同研究 PASS(#734)与执行 PASS:**research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed**。
+注意 Lo 修正把 Sharpe 抬高而不是压低:日度超额呈**负自相关**(基差噪声逐日回吐),所以 naive 年化反而低估了它;
+判决不依赖这一项 —— PSR 与 haircut 都用 naive Sharpe,单独也过。
