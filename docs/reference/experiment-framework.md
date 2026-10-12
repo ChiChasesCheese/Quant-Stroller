@@ -225,6 +225,14 @@ long-only fixture,融资吃掉 **0.229 Sharpe**。那笔钱一直在花,只是�
   这是全部区别。合法用途:受控对照(见 `tests/experiment/test_minute_cadence_gate_demo.py`)。
 * **新 ledger 列**:`financing_rate` / `financing_drag_ann` / `financing_source`;
   `res.detail["financing"]` 同步带这四项。纯多头账本因此不再稳定 WARN —— 它现在**付钱**。
+* **按腿记 carry(qs-kuuy.9)**:「单一利率 × 净敞口」把每条腿都当成按短端利率融资的**价格**序列,
+  混合宇宙里必然错。`run_experiment(..., carry=CarryConvention(legs, credit, sources))` 让每条腿按
+  自己的类别记:`equity_price`(付融资、收股息)/ `total_return`(付融资)/ `commodity_spot`
+  (付融资、收 `TR − spot`)/ `excess_return`(都不记)/ `fx_spot`(不付融资、记利差)/ `price`
+  (旧口径,未声明的腿默认如此)。按日历时间(ACT/365.25)计息;缺测的信用记零并报覆盖率,不插补。
+  INDX 各腿的现成构造:`quant.data.index_carry.indx_carry_convention`。新 ledger 列
+  `carry_convention`(`net_exposure` | `per_leg`)/ `carry_credit_ann` / `carry_legs`(每腿 JSON),
+  `financing_drag_ann` 是**扣掉信用后的净值**。`carry=None` 与旧收费逐字节一致。
 
 `ExperimentResult(exp_id, verdict, sharpe, gates, detail)`:`verdict` 是 `"PASS"`/`"REJECT"`(任何 blocking 闸门 FAIL → REJECT);`gates` 是 `list[GateResult]`。
 
