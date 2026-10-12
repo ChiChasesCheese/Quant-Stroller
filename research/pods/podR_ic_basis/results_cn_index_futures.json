@@ -1,0 +1,1524 @@
+{
+  "pod": "podR_ic_basis",
+  "ticket": "qs-2ytu.4",
+  "family": "cn_index_futures_basis",
+  "label": "cn_index_futures",
+  "market": "cn.futures (no market yaml -- costs passed explicitly, market=None)",
+  "n_trials": 2,
+  "trial_accounting": "new family cn_index_futures_basis: 2 pre-registered arms (IC headline + IM report-only), both charged n_trials=2; 2x cost, regime split, hedge-cost and controls are re-evaluations of the same configs (no new trial)",
+  "verdict": "PASS",
+  "death_cause": null,
+  "self_judgement": {
+    "verdict": "PASS",
+    "confirmed": false,
+    "confirmed_note": "research gate only; execution gate (Nautilus / book_e2e) not run for CN index futures",
+    "checks": {
+      "P1_harness_pass": true,
+      "P2_sharpe_ge_breakeven": true,
+      "P3_worst_fold_ge_0": true,
+      "P4_2x_cost_ge_floor": true,
+      "P5_post_2023_positive": true,
+      "P6_not_disguised_beta": true
+    },
+    "death_cause": null
+  },
+  "headline": {
+    "arm": "ic_rolldown",
+    "headline": true,
+    "family": "cn_index_futures_basis",
+    "variety": "IC",
+    "benchmark": "000905.XSHG total return (price + reconstructed ex-date dividends)",
+    "span": [
+      "2015-04-16",
+      "2026-07-31"
+    ],
+    "years": 11.3,
+    "n_contracts": 139,
+    "n_trials_charged": 2,
+    "sharpe_5f_oos": 1.3666596287316408,
+    "verdict_gates": "PASS",
+    "gates": {
+      "data_quality": {
+        "severity": "ok",
+        "message": "no impossible returns"
+      },
+      "truncation_invariance": {
+        "severity": "ok",
+        "message": "no lookahead (swept truncate 20..40)"
+      },
+      "deflated_sharpe": {
+        "severity": "ok",
+        "message": "Sharpe 1.36, P(real|2 trials)=1.00 (need 0.95)"
+      },
+      "crowding": {
+        "severity": "ok",
+        "message": "0 prior 'cn_index_futures_basis'"
+      },
+      "scoring_coverage": {
+        "severity": "ok",
+        "message": "no target event declared; scored 2020-12-02..2026-07-31"
+      },
+      "realized_beta": {
+        "severity": "ok",
+        "message": "not a cross-sectional long/short book; realized beta skipped"
+      },
+      "report_beta_dominated": {
+        "severity": "ok",
+        "message": "alpha Sharpe +1.03 (alpha survives the benchmark)"
+      },
+      "financing_disclosure": {
+        "severity": "ok",
+        "message": "net exposure +1.00 financed at 3.31%/yr (3.31%/yr charged into the ratios)"
+      }
+    },
+    "dsr_prob": 0.9966412703143683,
+    "max_dd": -0.05556405650348395,
+    "per_fold": [
+      {
+        "start": "2020-12-02",
+        "end": "2022-01-14",
+        "sharpe": 2.6024889234445197,
+        "ann_excess": 0.133544763805718
+      },
+      {
+        "start": "2022-01-17",
+        "end": "2023-03-08",
+        "sharpe": 1.3194530375937377,
+        "ann_excess": 0.06566677029429652
+      },
+      {
+        "start": "2023-03-09",
+        "end": "2024-04-24",
+        "sharpe": 0.7973406078038373,
+        "ann_excess": 0.05275081423993776
+      },
+      {
+        "start": "2024-04-25",
+        "end": "2025-06-16",
+        "sharpe": 0.8242173961802558,
+        "ann_excess": 0.05736624024108123
+      },
+      {
+        "start": "2025-06-17",
+        "end": "2026-07-31",
+        "sharpe": 1.6181621004058495,
+        "ann_excess": 0.09535017336637092
+      }
+    ],
+    "per_fold_oos_sharpe": [
+      2.6024889234445197,
+      1.3194530375937377,
+      0.7973406078038373,
+      0.8242173961802558,
+      1.6181621004058495
+    ],
+    "worst_fold": 0.7973406078038373,
+    "sharpe_2x_cost": 1.3546130033953652,
+    "sharpe_gross_no_cost": 1.3786505625923895,
+    "ann_excess_oos": 0.08091796355243304,
+    "ann_te_oos": 0.059505143883747585,
+    "turnover_ann": 6.017479970866715,
+    "n_rolls_full_path": 56,
+    "oos_span": [
+      "2020-12-02",
+      "2026-07-31"
+    ],
+    "regime_split": {
+      "listing_2015": {
+        "sharpe": NaN,
+        "ann_excess": NaN,
+        "n_obs": 0
+      },
+      "restricted_2015_2019": {
+        "sharpe": NaN,
+        "ann_excess": NaN,
+        "n_obs": 0
+      },
+      "normalised_2019_2022": {
+        "sharpe": 2.070574736466234,
+        "ann_excess": 0.10757918800342219,
+        "n_obs": 507
+      },
+      "post_2023": {
+        "sharpe": 1.0429876205623718,
+        "ann_excess": 0.06530914046161146,
+        "n_obs": 866
+      }
+    },
+    "regime_split_full_path_report_only": {
+      "listing_2015": {
+        "sharpe": 0.07840572915082603,
+        "ann_excess": 0.026365457722368958,
+        "n_obs": 97
+      },
+      "restricted_2015_2019": {
+        "sharpe": 2.2416199407996467,
+        "ann_excess": 0.21918788571798598,
+        "n_obs": 882
+      },
+      "normalised_2019_2022": {
+        "sharpe": 2.099485626941915,
+        "ann_excess": 0.11918538273519047,
+        "n_obs": 900
+      },
+      "post_2023": {
+        "sharpe": 1.0429876205623718,
+        "ann_excess": 0.06530914046161146,
+        "n_obs": 866
+      }
+    },
+    "sharpe_full_path_report_only": 1.2442410975164386,
+    "ann_excess_full_path_report_only": 0.1310403368684009,
+    "sharpe_pre_2023": 2.070574736466234,
+    "sharpe_post_2023": 1.0429876205623718,
+    "ann_excess_post_2023": 0.06530914046161146,
+    "corr_vs_index_tr": 0.08795848729185009,
+    "beta_vs_index_tr": 0.024559440675518997,
+    "decomposition_full_path": {
+      "futures_minus_spot_price_ann": 0.12526115615736325,
+      "dividends_paid_by_benchmark_ann": -0.013300308916335943,
+      "cash_credit_gross_ann": 0.027350859330788235,
+      "margin_drag_ann": -0.006440266542914889,
+      "roll_and_trade_cost_ann": 0.0018311031604996769,
+      "net_excess_ann": 0.1310403368684009
+    },
+    "yearly": {
+      "2015": {
+        "excess_ann": 0.37088,
+        "excess_sharpe": 1.07966,
+        "held_adj_basis_ann_mean": 0.56785,
+        "front_raw_basis_ann_mean": 0.62534,
+        "dividend_yield_sum": 0.00467,
+        "rf_mean": 0.03382
+      },
+      "2016": {
+        "excess_ann": 0.30301,
+        "excess_sharpe": 3.61325,
+        "held_adj_basis_ann_mean": 0.3211,
+        "front_raw_basis_ann_mean": 0.33372,
+        "dividend_yield_sum": 0.00713,
+        "rf_mean": 0.02981
+      },
+      "2017": {
+        "excess_ann": 0.13495,
+        "excess_sharpe": 3.57905,
+        "held_adj_basis_ann_mean": 0.11555,
+        "front_raw_basis_ann_mean": 0.12833,
+        "dividend_yield_sum": 0.00815,
+        "rf_mean": 0.04347
+      },
+      "2018": {
+        "excess_ann": 0.07455,
+        "excess_sharpe": 1.32853,
+        "held_adj_basis_ann_mean": 0.08271,
+        "front_raw_basis_ann_mean": 0.10676,
+        "dividend_yield_sum": 0.01178,
+        "rf_mean": 0.03905
+      },
+      "2019": {
+        "excess_ann": 0.11137,
+        "excess_sharpe": 1.74603,
+        "held_adj_basis_ann_mean": 0.09052,
+        "front_raw_basis_ann_mean": 0.11991,
+        "dividend_yield_sum": 0.01337,
+        "rf_mean": 0.02897
+      },
+      "2020": {
+        "excess_ann": 0.13964,
+        "excess_sharpe": 2.08938,
+        "held_adj_basis_ann_mean": 0.13755,
+        "front_raw_basis_ann_mean": 0.15992,
+        "dividend_yield_sum": 0.01123,
+        "rf_mean": 0.02513
+      },
+      "2021": {
+        "excess_ann": 0.12663,
+        "excess_sharpe": 2.56315,
+        "held_adj_basis_ann_mean": 0.08653,
+        "front_raw_basis_ann_mean": 0.09808,
+        "dividend_yield_sum": 0.01384,
+        "rf_mean": 0.0264
+      },
+      "2022": {
+        "excess_ann": 0.08532,
+        "excess_sharpe": 1.58248,
+        "held_adj_basis_ann_mean": 0.04342,
+        "front_raw_basis_ann_mean": 0.05472,
+        "dividend_yield_sum": 0.01762,
+        "rf_mean": 0.02183
+      },
+      "2023": {
+        "excess_ann": 0.03597,
+        "excess_sharpe": 1.32315,
+        "held_adj_basis_ann_mean": 0.00909,
+        "front_raw_basis_ann_mean": 0.02001,
+        "dividend_yield_sum": 0.01647,
+        "rf_mean": 0.024
+      },
+      "2024": {
+        "excess_ann": 0.04394,
+        "excess_sharpe": 0.4876,
+        "held_adj_basis_ann_mean": 0.04556,
+        "front_raw_basis_ann_mean": 0.0625,
+        "dividend_yield_sum": 0.02101,
+        "rf_mean": 0.02028
+      },
+      "2025": {
+        "excess_ann": 0.10748,
+        "excess_sharpe": 2.30251,
+        "held_adj_basis_ann_mean": 0.09882,
+        "front_raw_basis_ann_mean": 0.1313,
+        "dividend_yield_sum": 0.01553,
+        "rf_mean": 0.01691
+      },
+      "2026": {
+        "excess_ann": 0.07987,
+        "excess_sharpe": 1.04391,
+        "held_adj_basis_ann_mean": 0.05757,
+        "front_raw_basis_ann_mean": 0.08207,
+        "dividend_yield_sum": 0.00948,
+        "rf_mean": 0.01505
+      }
+    },
+    "hedge_cost_short": {
+      "front_month": {
+        "ann_cost_full": 0.13522781843882067,
+        "ann_cost_post_2023": 0.06538791354298548,
+        "ann_cost_pre_2023": 0.16741587466010496,
+        "roll_cost_ann": 0.0038581377686369074
+      },
+      "this_rule": {
+        "ann_cost_full": 0.1347025431894002,
+        "ann_cost_post_2023": 0.06675924956569021,
+        "ann_cost_pre_2023": 0.16601648266685248,
+        "roll_cost_ann": 0.0018311031604996769
+      }
+    },
+    "truncation_selfcheck": {
+      "n_cuts": 6,
+      "n_mismatch": 0,
+      "ok": true
+    },
+    "lots_at_usd_500k": {
+      "index_last": 7493.985,
+      "cny_per_lot": 1498797.0,
+      "lots": 2.368566256804624
+    },
+    "audit_bars_sample": {
+      "IC2607.CCFX": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 44,
+        "span_years": 0.16,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "fail",
+            "message": "only 0.2y — need Sharpe>4.8 just to clear noise; too short to claim alpha",
+            "n_bars": 44,
+            "span_years": 0.16,
+            "min_detectable_sharpe": 4.84
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high≥{open,close,low}, low≤all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "too few bars to assess",
+            "n": 44
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "too few bars to judge basis drift",
+            "n": 44
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-07-17, stress covered: none",
+            "start": "2026-05-18",
+            "end": "2026-07-17",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "IC2609.CCFX": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 129,
+        "span_years": 0.53,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "fail",
+            "message": "only 0.5y — need Sharpe>2.7 just to clear noise; too short to claim alpha",
+            "n_bars": 129,
+            "span_years": 0.53,
+            "min_detectable_sharpe": 2.7
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high≥{open,close,low}, low≤all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 2,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "warn",
+            "message": "lag-1 return autocorrelation -0.162 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+            "lag1_autocorr": -0.1617,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close→open return -0.001%/day",
+            "median_overnight_return": -1e-05,
+            "n": 128
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-07-31, stress covered: none",
+            "start": "2026-01-19",
+            "end": "2026-07-31",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "IC2612.CCFX": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 71,
+        "span_years": 0.28,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "fail",
+            "message": "only 0.3y — need Sharpe>3.7 just to clear noise; too short to claim alpha",
+            "n_bars": 71,
+            "span_years": 0.28,
+            "min_detectable_sharpe": 3.71
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high≥{open,close,low}, low≤all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "warn",
+            "message": "lag-1 return autocorrelation -0.133 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+            "lag1_autocorr": -0.1334,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close→open return -0.088%/day",
+            "median_overnight_return": -0.00088,
+            "n": 70
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-07-31, stress covered: none",
+            "start": "2026-04-20",
+            "end": "2026-07-31",
+            "stress_regimes_covered": []
+          }
+        ]
+      }
+    },
+    "receipts": {
+      "dividends": {
+        "n_price_files_read": 3186,
+        "zz500_dividend_yield_by_year": {
+          "2010": 0.00525,
+          "2011": 0.00592,
+          "2012": 0.00903,
+          "2013": 0.01021,
+          "2014": 0.01,
+          "2015": 0.00491,
+          "2016": 0.00713,
+          "2017": 0.00815,
+          "2018": 0.01178,
+          "2019": 0.01337,
+          "2020": 0.01123,
+          "2021": 0.01384,
+          "2022": 0.01762,
+          "2023": 0.01647,
+          "2024": 0.02101,
+          "2025": 0.01553,
+          "2026": 0.01008
+        },
+        "zz500_n_events": 7185
+      },
+      "rf_source": "MAC_LEND_RATE market 5 term 6 (SHIBOR 3M), /100",
+      "rf_mean": 0.02743012763675367,
+      "first_contract": "IC1505.CCFX",
+      "last_contract": "IC2703.CCFX"
+    }
+  },
+  "arms": {
+    "ic_rolldown": {
+      "arm": "ic_rolldown",
+      "headline": true,
+      "family": "cn_index_futures_basis",
+      "variety": "IC",
+      "benchmark": "000905.XSHG total return (price + reconstructed ex-date dividends)",
+      "span": [
+        "2015-04-16",
+        "2026-07-31"
+      ],
+      "years": 11.3,
+      "n_contracts": 139,
+      "n_trials_charged": 2,
+      "sharpe_5f_oos": 1.3666596287316408,
+      "verdict_gates": "PASS",
+      "gates": {
+        "data_quality": {
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        "truncation_invariance": {
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..40)"
+        },
+        "deflated_sharpe": {
+          "severity": "ok",
+          "message": "Sharpe 1.36, P(real|2 trials)=1.00 (need 0.95)"
+        },
+        "crowding": {
+          "severity": "ok",
+          "message": "0 prior 'cn_index_futures_basis'"
+        },
+        "scoring_coverage": {
+          "severity": "ok",
+          "message": "no target event declared; scored 2020-12-02..2026-07-31"
+        },
+        "realized_beta": {
+          "severity": "ok",
+          "message": "not a cross-sectional long/short book; realized beta skipped"
+        },
+        "report_beta_dominated": {
+          "severity": "ok",
+          "message": "alpha Sharpe +1.03 (alpha survives the benchmark)"
+        },
+        "financing_disclosure": {
+          "severity": "ok",
+          "message": "net exposure +1.00 financed at 3.31%/yr (3.31%/yr charged into the ratios)"
+        }
+      },
+      "dsr_prob": 0.9966412703143683,
+      "max_dd": -0.05556405650348395,
+      "per_fold": [
+        {
+          "start": "2020-12-02",
+          "end": "2022-01-14",
+          "sharpe": 2.6024889234445197,
+          "ann_excess": 0.133544763805718
+        },
+        {
+          "start": "2022-01-17",
+          "end": "2023-03-08",
+          "sharpe": 1.3194530375937377,
+          "ann_excess": 0.06566677029429652
+        },
+        {
+          "start": "2023-03-09",
+          "end": "2024-04-24",
+          "sharpe": 0.7973406078038373,
+          "ann_excess": 0.05275081423993776
+        },
+        {
+          "start": "2024-04-25",
+          "end": "2025-06-16",
+          "sharpe": 0.8242173961802558,
+          "ann_excess": 0.05736624024108123
+        },
+        {
+          "start": "2025-06-17",
+          "end": "2026-07-31",
+          "sharpe": 1.6181621004058495,
+          "ann_excess": 0.09535017336637092
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        2.6024889234445197,
+        1.3194530375937377,
+        0.7973406078038373,
+        0.8242173961802558,
+        1.6181621004058495
+      ],
+      "worst_fold": 0.7973406078038373,
+      "sharpe_2x_cost": 1.3546130033953652,
+      "sharpe_gross_no_cost": 1.3786505625923895,
+      "ann_excess_oos": 0.08091796355243304,
+      "ann_te_oos": 0.059505143883747585,
+      "turnover_ann": 6.017479970866715,
+      "n_rolls_full_path": 56,
+      "oos_span": [
+        "2020-12-02",
+        "2026-07-31"
+      ],
+      "regime_split": {
+        "listing_2015": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "restricted_2015_2019": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "normalised_2019_2022": {
+          "sharpe": 2.070574736466234,
+          "ann_excess": 0.10757918800342219,
+          "n_obs": 507
+        },
+        "post_2023": {
+          "sharpe": 1.0429876205623718,
+          "ann_excess": 0.06530914046161146,
+          "n_obs": 866
+        }
+      },
+      "regime_split_full_path_report_only": {
+        "listing_2015": {
+          "sharpe": 0.07840572915082603,
+          "ann_excess": 0.026365457722368958,
+          "n_obs": 97
+        },
+        "restricted_2015_2019": {
+          "sharpe": 2.2416199407996467,
+          "ann_excess": 0.21918788571798598,
+          "n_obs": 882
+        },
+        "normalised_2019_2022": {
+          "sharpe": 2.099485626941915,
+          "ann_excess": 0.11918538273519047,
+          "n_obs": 900
+        },
+        "post_2023": {
+          "sharpe": 1.0429876205623718,
+          "ann_excess": 0.06530914046161146,
+          "n_obs": 866
+        }
+      },
+      "sharpe_full_path_report_only": 1.2442410975164386,
+      "ann_excess_full_path_report_only": 0.1310403368684009,
+      "sharpe_pre_2023": 2.070574736466234,
+      "sharpe_post_2023": 1.0429876205623718,
+      "ann_excess_post_2023": 0.06530914046161146,
+      "corr_vs_index_tr": 0.08795848729185009,
+      "beta_vs_index_tr": 0.024559440675518997,
+      "decomposition_full_path": {
+        "futures_minus_spot_price_ann": 0.12526115615736325,
+        "dividends_paid_by_benchmark_ann": -0.013300308916335943,
+        "cash_credit_gross_ann": 0.027350859330788235,
+        "margin_drag_ann": -0.006440266542914889,
+        "roll_and_trade_cost_ann": 0.0018311031604996769,
+        "net_excess_ann": 0.1310403368684009
+      },
+      "yearly": {
+        "2015": {
+          "excess_ann": 0.37088,
+          "excess_sharpe": 1.07966,
+          "held_adj_basis_ann_mean": 0.56785,
+          "front_raw_basis_ann_mean": 0.62534,
+          "dividend_yield_sum": 0.00467,
+          "rf_mean": 0.03382
+        },
+        "2016": {
+          "excess_ann": 0.30301,
+          "excess_sharpe": 3.61325,
+          "held_adj_basis_ann_mean": 0.3211,
+          "front_raw_basis_ann_mean": 0.33372,
+          "dividend_yield_sum": 0.00713,
+          "rf_mean": 0.02981
+        },
+        "2017": {
+          "excess_ann": 0.13495,
+          "excess_sharpe": 3.57905,
+          "held_adj_basis_ann_mean": 0.11555,
+          "front_raw_basis_ann_mean": 0.12833,
+          "dividend_yield_sum": 0.00815,
+          "rf_mean": 0.04347
+        },
+        "2018": {
+          "excess_ann": 0.07455,
+          "excess_sharpe": 1.32853,
+          "held_adj_basis_ann_mean": 0.08271,
+          "front_raw_basis_ann_mean": 0.10676,
+          "dividend_yield_sum": 0.01178,
+          "rf_mean": 0.03905
+        },
+        "2019": {
+          "excess_ann": 0.11137,
+          "excess_sharpe": 1.74603,
+          "held_adj_basis_ann_mean": 0.09052,
+          "front_raw_basis_ann_mean": 0.11991,
+          "dividend_yield_sum": 0.01337,
+          "rf_mean": 0.02897
+        },
+        "2020": {
+          "excess_ann": 0.13964,
+          "excess_sharpe": 2.08938,
+          "held_adj_basis_ann_mean": 0.13755,
+          "front_raw_basis_ann_mean": 0.15992,
+          "dividend_yield_sum": 0.01123,
+          "rf_mean": 0.02513
+        },
+        "2021": {
+          "excess_ann": 0.12663,
+          "excess_sharpe": 2.56315,
+          "held_adj_basis_ann_mean": 0.08653,
+          "front_raw_basis_ann_mean": 0.09808,
+          "dividend_yield_sum": 0.01384,
+          "rf_mean": 0.0264
+        },
+        "2022": {
+          "excess_ann": 0.08532,
+          "excess_sharpe": 1.58248,
+          "held_adj_basis_ann_mean": 0.04342,
+          "front_raw_basis_ann_mean": 0.05472,
+          "dividend_yield_sum": 0.01762,
+          "rf_mean": 0.02183
+        },
+        "2023": {
+          "excess_ann": 0.03597,
+          "excess_sharpe": 1.32315,
+          "held_adj_basis_ann_mean": 0.00909,
+          "front_raw_basis_ann_mean": 0.02001,
+          "dividend_yield_sum": 0.01647,
+          "rf_mean": 0.024
+        },
+        "2024": {
+          "excess_ann": 0.04394,
+          "excess_sharpe": 0.4876,
+          "held_adj_basis_ann_mean": 0.04556,
+          "front_raw_basis_ann_mean": 0.0625,
+          "dividend_yield_sum": 0.02101,
+          "rf_mean": 0.02028
+        },
+        "2025": {
+          "excess_ann": 0.10748,
+          "excess_sharpe": 2.30251,
+          "held_adj_basis_ann_mean": 0.09882,
+          "front_raw_basis_ann_mean": 0.1313,
+          "dividend_yield_sum": 0.01553,
+          "rf_mean": 0.01691
+        },
+        "2026": {
+          "excess_ann": 0.07987,
+          "excess_sharpe": 1.04391,
+          "held_adj_basis_ann_mean": 0.05757,
+          "front_raw_basis_ann_mean": 0.08207,
+          "dividend_yield_sum": 0.00948,
+          "rf_mean": 0.01505
+        }
+      },
+      "hedge_cost_short": {
+        "front_month": {
+          "ann_cost_full": 0.13522781843882067,
+          "ann_cost_post_2023": 0.06538791354298548,
+          "ann_cost_pre_2023": 0.16741587466010496,
+          "roll_cost_ann": 0.0038581377686369074
+        },
+        "this_rule": {
+          "ann_cost_full": 0.1347025431894002,
+          "ann_cost_post_2023": 0.06675924956569021,
+          "ann_cost_pre_2023": 0.16601648266685248,
+          "roll_cost_ann": 0.0018311031604996769
+        }
+      },
+      "truncation_selfcheck": {
+        "n_cuts": 6,
+        "n_mismatch": 0,
+        "ok": true
+      },
+      "lots_at_usd_500k": {
+        "index_last": 7493.985,
+        "cny_per_lot": 1498797.0,
+        "lots": 2.368566256804624
+      },
+      "audit_bars_sample": {
+        "IC2607.CCFX": {
+          "symbol": null,
+          "timeframe": "1d",
+          "n_bars": 44,
+          "span_years": 0.16,
+          "worst": "fail",
+          "ok": false,
+          "checks": [
+            {
+              "name": "schema",
+              "severity": "ok",
+              "message": "columns/UTC/sorted/unique ok"
+            },
+            {
+              "name": "sample_size",
+              "severity": "fail",
+              "message": "only 0.2y — need Sharpe>4.8 just to clear noise; too short to claim alpha",
+              "n_bars": 44,
+              "span_years": 0.16,
+              "min_detectable_sharpe": 4.84
+            },
+            {
+              "name": "ohlc_sanity",
+              "severity": "ok",
+              "message": "high≥{open,close,low}, low≤all, prices>0"
+            },
+            {
+              "name": "constant_series",
+              "severity": "ok",
+              "message": "close has variance"
+            },
+            {
+              "name": "staleness",
+              "severity": "ok",
+              "message": "no long flat runs / excess zero-volume",
+              "longest_flat_close_run": 1,
+              "zero_volume_bars": 0
+            },
+            {
+              "name": "quote_bounce",
+              "severity": "ok",
+              "message": "too few bars to assess",
+              "n": 44
+            },
+            {
+              "name": "outliers",
+              "severity": "ok",
+              "message": "no |log-return|>50% jumps",
+              "threshold_abs_logret": 0.5,
+              "n_outliers": 0
+            },
+            {
+              "name": "ohlc_basis_consistency",
+              "severity": "ok",
+              "message": "too few bars to judge basis drift",
+              "n": 44
+            },
+            {
+              "name": "freshness_regimes",
+              "severity": "ok",
+              "message": "ends 2026-07-17, stress covered: none",
+              "start": "2026-05-18",
+              "end": "2026-07-17",
+              "stress_regimes_covered": []
+            }
+          ]
+        },
+        "IC2609.CCFX": {
+          "symbol": null,
+          "timeframe": "1d",
+          "n_bars": 129,
+          "span_years": 0.53,
+          "worst": "fail",
+          "ok": false,
+          "checks": [
+            {
+              "name": "schema",
+              "severity": "ok",
+              "message": "columns/UTC/sorted/unique ok"
+            },
+            {
+              "name": "sample_size",
+              "severity": "fail",
+              "message": "only 0.5y — need Sharpe>2.7 just to clear noise; too short to claim alpha",
+              "n_bars": 129,
+              "span_years": 0.53,
+              "min_detectable_sharpe": 2.7
+            },
+            {
+              "name": "ohlc_sanity",
+              "severity": "ok",
+              "message": "high≥{open,close,low}, low≤all, prices>0"
+            },
+            {
+              "name": "constant_series",
+              "severity": "ok",
+              "message": "close has variance"
+            },
+            {
+              "name": "staleness",
+              "severity": "ok",
+              "message": "no long flat runs / excess zero-volume",
+              "longest_flat_close_run": 2,
+              "zero_volume_bars": 0
+            },
+            {
+              "name": "quote_bounce",
+              "severity": "warn",
+              "message": "lag-1 return autocorrelation -0.162 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+              "lag1_autocorr": -0.1617,
+              "weekend_row_share": 0.0
+            },
+            {
+              "name": "outliers",
+              "severity": "ok",
+              "message": "no |log-return|>50% jumps",
+              "threshold_abs_logret": 0.5,
+              "n_outliers": 0
+            },
+            {
+              "name": "ohlc_basis_consistency",
+              "severity": "ok",
+              "message": "median close→open return -0.001%/day",
+              "median_overnight_return": -1e-05,
+              "n": 128
+            },
+            {
+              "name": "freshness_regimes",
+              "severity": "ok",
+              "message": "ends 2026-07-31, stress covered: none",
+              "start": "2026-01-19",
+              "end": "2026-07-31",
+              "stress_regimes_covered": []
+            }
+          ]
+        },
+        "IC2612.CCFX": {
+          "symbol": null,
+          "timeframe": "1d",
+          "n_bars": 71,
+          "span_years": 0.28,
+          "worst": "fail",
+          "ok": false,
+          "checks": [
+            {
+              "name": "schema",
+              "severity": "ok",
+              "message": "columns/UTC/sorted/unique ok"
+            },
+            {
+              "name": "sample_size",
+              "severity": "fail",
+              "message": "only 0.3y — need Sharpe>3.7 just to clear noise; too short to claim alpha",
+              "n_bars": 71,
+              "span_years": 0.28,
+              "min_detectable_sharpe": 3.71
+            },
+            {
+              "name": "ohlc_sanity",
+              "severity": "ok",
+              "message": "high≥{open,close,low}, low≤all, prices>0"
+            },
+            {
+              "name": "constant_series",
+              "severity": "ok",
+              "message": "close has variance"
+            },
+            {
+              "name": "staleness",
+              "severity": "ok",
+              "message": "no long flat runs / excess zero-volume",
+              "longest_flat_close_run": 1,
+              "zero_volume_bars": 0
+            },
+            {
+              "name": "quote_bounce",
+              "severity": "warn",
+              "message": "lag-1 return autocorrelation -0.133 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+              "lag1_autocorr": -0.1334,
+              "weekend_row_share": 0.0
+            },
+            {
+              "name": "outliers",
+              "severity": "ok",
+              "message": "no |log-return|>50% jumps",
+              "threshold_abs_logret": 0.5,
+              "n_outliers": 0
+            },
+            {
+              "name": "ohlc_basis_consistency",
+              "severity": "ok",
+              "message": "median close→open return -0.088%/day",
+              "median_overnight_return": -0.00088,
+              "n": 70
+            },
+            {
+              "name": "freshness_regimes",
+              "severity": "ok",
+              "message": "ends 2026-07-31, stress covered: none",
+              "start": "2026-04-20",
+              "end": "2026-07-31",
+              "stress_regimes_covered": []
+            }
+          ]
+        }
+      },
+      "receipts": {
+        "dividends": {
+          "n_price_files_read": 3186,
+          "zz500_dividend_yield_by_year": {
+            "2010": 0.00525,
+            "2011": 0.00592,
+            "2012": 0.00903,
+            "2013": 0.01021,
+            "2014": 0.01,
+            "2015": 0.00491,
+            "2016": 0.00713,
+            "2017": 0.00815,
+            "2018": 0.01178,
+            "2019": 0.01337,
+            "2020": 0.01123,
+            "2021": 0.01384,
+            "2022": 0.01762,
+            "2023": 0.01647,
+            "2024": 0.02101,
+            "2025": 0.01553,
+            "2026": 0.01008
+          },
+          "zz500_n_events": 7185
+        },
+        "rf_source": "MAC_LEND_RATE market 5 term 6 (SHIBOR 3M), /100",
+        "rf_mean": 0.02743012763675367,
+        "first_contract": "IC1505.CCFX",
+        "last_contract": "IC2703.CCFX"
+      }
+    },
+    "im_rolldown": {
+      "arm": "im_rolldown",
+      "headline": false,
+      "family": "cn_index_futures_basis",
+      "variety": "IM",
+      "benchmark": "000852.XSHG total return (price + reconstructed ex-date dividends)",
+      "span": [
+        "2022-07-22",
+        "2026-07-31"
+      ],
+      "years": 4.02,
+      "n_contracts": 52,
+      "n_trials_charged": 2,
+      "sharpe_5f_oos": 1.9344275858237432,
+      "verdict_gates": "PASS",
+      "gates": {
+        "data_quality": {
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        "truncation_invariance": {
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..40)"
+        },
+        "deflated_sharpe": {
+          "severity": "ok",
+          "message": "Sharpe 1.96, P(real|2 trials)=0.99 (need 0.95)"
+        },
+        "crowding": {
+          "severity": "ok",
+          "message": "1 prior 'cn_index_futures_basis'"
+        },
+        "scoring_coverage": {
+          "severity": "ok",
+          "message": "no target event declared; scored 2024-07-26..2026-07-31"
+        },
+        "realized_beta": {
+          "severity": "ok",
+          "message": "not a cross-sectional long/short book; realized beta skipped"
+        },
+        "report_beta_dominated": {
+          "severity": "ok",
+          "message": "alpha Sharpe +1.60 (alpha survives the benchmark)"
+        },
+        "financing_disclosure": {
+          "severity": "ok",
+          "message": "net exposure +1.00 financed at 4.15%/yr (4.15%/yr charged into the ratios)"
+        }
+      },
+      "dsr_prob": 0.9873634236971812,
+      "max_dd": -0.05002450955651072,
+      "per_fold": [
+        {
+          "start": "2024-07-26",
+          "end": "2024-12-18",
+          "sharpe": 1.2993559037119824,
+          "ann_excess": 0.1259199382538054
+        },
+        {
+          "start": "2024-12-19",
+          "end": "2025-05-20",
+          "sharpe": 1.4187849369654326,
+          "ann_excess": 0.10128584769357274
+        },
+        {
+          "start": "2025-05-21",
+          "end": "2025-10-13",
+          "sharpe": 2.9067615452147555,
+          "ann_excess": 0.1549249011114268
+        },
+        {
+          "start": "2025-10-14",
+          "end": "2026-03-10",
+          "sharpe": 2.784323626598004,
+          "ann_excess": 0.15899174608397873
+        },
+        {
+          "start": "2026-03-11",
+          "end": "2026-07-31",
+          "sharpe": 2.0219536602020005,
+          "ann_excess": 0.11150223490190204
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        1.2993559037119824,
+        1.4187849369654326,
+        2.9067615452147555,
+        2.784323626598004,
+        2.0219536602020005
+      ],
+      "worst_fold": 1.2993559037119824,
+      "sharpe_2x_cost": 1.9179731654262646,
+      "sharpe_gross_no_cost": 1.9508103671937782,
+      "ann_excess_oos": 0.13048437014142206,
+      "ann_te_oos": 0.06656728154054652,
+      "turnover_ann": 8.96311475409836,
+      "n_rolls_full_path": 17,
+      "oos_span": [
+        "2024-07-26",
+        "2026-07-31"
+      ],
+      "regime_split": {
+        "listing_2015": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "restricted_2015_2019": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "normalised_2019_2022": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "post_2023": {
+          "sharpe": 1.9344275858237432,
+          "ann_excess": 0.13048437014142206,
+          "n_obs": 488
+        }
+      },
+      "regime_split_full_path_report_only": {
+        "listing_2015": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "restricted_2015_2019": {
+          "sharpe": NaN,
+          "ann_excess": NaN,
+          "n_obs": 0
+        },
+        "normalised_2019_2022": {
+          "sharpe": 2.755237404411351,
+          "ann_excess": 0.12547419640096436,
+          "n_obs": 109
+        },
+        "post_2023": {
+          "sharpe": 1.4848388833489572,
+          "ann_excess": 0.10499329806707006,
+          "n_obs": 866
+        }
+      },
+      "sharpe_full_path_report_only": 1.553933271883402,
+      "ann_excess_full_path_report_only": 0.10728295747055155,
+      "sharpe_pre_2023": NaN,
+      "sharpe_post_2023": 1.9344275858237432,
+      "ann_excess_post_2023": 0.13048437014142206,
+      "corr_vs_index_tr": -0.06301684204905608,
+      "beta_vs_index_tr": -0.015173815940927381,
+      "decomposition_full_path": {
+        "futures_minus_spot_price_ann": 0.10329042510750892,
+        "dividends_paid_by_benchmark_ann": -0.011725999438143321,
+        "cash_credit_gross_ann": 0.019656608168598527,
+        "margin_drag_ann": -0.0029484912252897787,
+        "roll_and_trade_cost_ann": 0.0009895851421229571,
+        "net_excess_ann": 0.10728295747055155
+      },
+      "yearly": {
+        "2022": {
+          "excess_ann": 0.12433,
+          "excess_sharpe": 2.79141,
+          "held_adj_basis_ann_mean": 0.06988,
+          "front_raw_basis_ann_mean": 0.06571,
+          "dividend_yield_sum": 0.00137,
+          "rf_mean": 0.0199
+        },
+        "2023": {
+          "excess_ann": 0.05862,
+          "excess_sharpe": 1.82407,
+          "held_adj_basis_ann_mean": 0.03523,
+          "front_raw_basis_ann_mean": 0.0397,
+          "dividend_yield_sum": 0.01075,
+          "rf_mean": 0.024
+        },
+        "2024": {
+          "excess_ann": 0.1075,
+          "excess_sharpe": 1.05205,
+          "held_adj_basis_ann_mean": 0.0988,
+          "front_raw_basis_ann_mean": 0.11059,
+          "dividend_yield_sum": 0.01547,
+          "rf_mean": 0.02028
+        },
+        "2025": {
+          "excess_ann": 0.1425,
+          "excess_sharpe": 2.49856,
+          "held_adj_basis_ann_mean": 0.13756,
+          "front_raw_basis_ann_mean": 0.16092,
+          "dividend_yield_sum": 0.01218,
+          "rf_mean": 0.01691
+        },
+        "2026": {
+          "excess_ann": 0.1158,
+          "excess_sharpe": 1.61362,
+          "held_adj_basis_ann_mean": 0.07832,
+          "front_raw_basis_ann_mean": 0.09205,
+          "dividend_yield_sum": 0.00732,
+          "rf_mean": 0.01505
+        }
+      },
+      "hedge_cost_short": {
+        "front_month": {
+          "ann_cost_full": 0.0971417510003153,
+          "ann_cost_post_2023": 0.09534640541187657,
+          "ann_cost_pre_2023": 0.11140568934515878,
+          "roll_cost_ann": 0.002721781223128729
+        },
+        "this_rule": {
+          "ann_cost_full": 0.10926212775479748,
+          "ann_cost_post_2023": 0.106919877893047,
+          "ann_cost_pre_2023": 0.12787119546375084,
+          "roll_cost_ann": 0.0009895851421229571
+        }
+      },
+      "truncation_selfcheck": {
+        "n_cuts": 6,
+        "n_mismatch": 0,
+        "ok": true
+      },
+      "lots_at_usd_500k": {
+        "index_last": 7075.5065,
+        "cny_per_lot": 1415101.3,
+        "lots": 2.508654327432248
+      },
+      "audit_bars_sample": {
+        "IM2607.CCFX": {
+          "symbol": null,
+          "timeframe": "1d",
+          "n_bars": 44,
+          "span_years": 0.16,
+          "worst": "fail",
+          "ok": false,
+          "checks": [
+            {
+              "name": "schema",
+              "severity": "ok",
+              "message": "columns/UTC/sorted/unique ok"
+            },
+            {
+              "name": "sample_size",
+              "severity": "fail",
+              "message": "only 0.2y — need Sharpe>4.8 just to clear noise; too short to claim alpha",
+              "n_bars": 44,
+              "span_years": 0.16,
+              "min_detectable_sharpe": 4.84
+            },
+            {
+              "name": "ohlc_sanity",
+              "severity": "ok",
+              "message": "high≥{open,close,low}, low≤all, prices>0"
+            },
+            {
+              "name": "constant_series",
+              "severity": "ok",
+              "message": "close has variance"
+            },
+            {
+              "name": "staleness",
+              "severity": "ok",
+              "message": "no long flat runs / excess zero-volume",
+              "longest_flat_close_run": 1,
+              "zero_volume_bars": 0
+            },
+            {
+              "name": "quote_bounce",
+              "severity": "ok",
+              "message": "too few bars to assess",
+              "n": 44
+            },
+            {
+              "name": "outliers",
+              "severity": "ok",
+              "message": "no |log-return|>50% jumps",
+              "threshold_abs_logret": 0.5,
+              "n_outliers": 0
+            },
+            {
+              "name": "ohlc_basis_consistency",
+              "severity": "ok",
+              "message": "too few bars to judge basis drift",
+              "n": 44
+            },
+            {
+              "name": "freshness_regimes",
+              "severity": "ok",
+              "message": "ends 2026-07-17, stress covered: none",
+              "start": "2026-05-18",
+              "end": "2026-07-17",
+              "stress_regimes_covered": []
+            }
+          ]
+        },
+        "IM2609.CCFX": {
+          "symbol": null,
+          "timeframe": "1d",
+          "n_bars": 129,
+          "span_years": 0.53,
+          "worst": "fail",
+          "ok": false,
+          "checks": [
+            {
+              "name": "schema",
+              "severity": "ok",
+              "message": "columns/UTC/sorted/unique ok"
+            },
+            {
+              "name": "sample_size",
+              "severity": "fail",
+              "message": "only 0.5y — need Sharpe>2.7 just to clear noise; too short to claim alpha",
+              "n_bars": 129,
+              "span_years": 0.53,
+              "min_detectable_sharpe": 2.7
+            },
+            {
+              "name": "ohlc_sanity",
+              "severity": "ok",
+              "message": "high≥{open,close,low}, low≤all, prices>0"
+            },
+            {
+              "name": "constant_series",
+              "severity": "ok",
+              "message": "close has variance"
+            },
+            {
+              "name": "staleness",
+              "severity": "ok",
+              "message": "no long flat runs / excess zero-volume",
+              "longest_flat_close_run": 1,
+              "zero_volume_bars": 0
+            },
+            {
+              "name": "quote_bounce",
+              "severity": "warn",
+              "message": "lag-1 return autocorrelation -0.150 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+              "lag1_autocorr": -0.1497,
+              "weekend_row_share": 0.0
+            },
+            {
+              "name": "outliers",
+              "severity": "ok",
+              "message": "no |log-return|>50% jumps",
+              "threshold_abs_logret": 0.5,
+              "n_outliers": 0
+            },
+            {
+              "name": "ohlc_basis_consistency",
+              "severity": "ok",
+              "message": "median close→open return +0.051%/day",
+              "median_overnight_return": 0.00051,
+              "n": 128
+            },
+            {
+              "name": "freshness_regimes",
+              "severity": "ok",
+              "message": "ends 2026-07-31, stress covered: none",
+              "start": "2026-01-19",
+              "end": "2026-07-31",
+              "stress_regimes_covered": []
+            }
+          ]
+        },
+        "IM2612.CCFX": {
+          "symbol": null,
+          "timeframe": "1d",
+          "n_bars": 71,
+          "span_years": 0.28,
+          "worst": "fail",
+          "ok": false,
+          "checks": [
+            {
+              "name": "schema",
+              "severity": "ok",
+              "message": "columns/UTC/sorted/unique ok"
+            },
+            {
+              "name": "sample_size",
+              "severity": "fail",
+              "message": "only 0.3y — need Sharpe>3.7 just to clear noise; too short to claim alpha",
+              "n_bars": 71,
+              "span_years": 0.28,
+              "min_detectable_sharpe": 3.71
+            },
+            {
+              "name": "ohlc_sanity",
+              "severity": "ok",
+              "message": "high≥{open,close,low}, low≤all, prices>0"
+            },
+            {
+              "name": "constant_series",
+              "severity": "ok",
+              "message": "close has variance"
+            },
+            {
+              "name": "staleness",
+              "severity": "ok",
+              "message": "no long flat runs / excess zero-volume",
+              "longest_flat_close_run": 1,
+              "zero_volume_bars": 0
+            },
+            {
+              "name": "quote_bounce",
+              "severity": "warn",
+              "message": "lag-1 return autocorrelation -0.137 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded",
+              "lag1_autocorr": -0.1374,
+              "weekend_row_share": 0.0
+            },
+            {
+              "name": "outliers",
+              "severity": "ok",
+              "message": "no |log-return|>50% jumps",
+              "threshold_abs_logret": 0.5,
+              "n_outliers": 0
+            },
+            {
+              "name": "ohlc_basis_consistency",
+              "severity": "ok",
+              "message": "median close→open return +0.072%/day",
+              "median_overnight_return": 0.00072,
+              "n": 70
+            },
+            {
+              "name": "freshness_regimes",
+              "severity": "ok",
+              "message": "ends 2026-07-31, stress covered: none",
+              "start": "2026-04-20",
+              "end": "2026-07-31",
+              "stress_regimes_covered": []
+            }
+          ]
+        }
+      },
+      "receipts": {
+        "dividends": {
+          "n_price_files_read": 3186,
+          "zz1000_dividend_yield_by_year": {
+            "2014": 4e-05,
+            "2015": 0.00279,
+            "2016": 0.00399,
+            "2017": 0.00542,
+            "2018": 0.00906,
+            "2019": 0.01027,
+            "2020": 0.0088,
+            "2021": 0.00922,
+            "2022": 0.01029,
+            "2023": 0.01075,
+            "2024": 0.01547,
+            "2025": 0.01218,
+            "2026": 0.00751
+          },
+          "zz1000_n_events": 9747
+        },
+        "rf_source": "MAC_LEND_RATE market 5 term 6 (SHIBOR 3M), /100",
+        "rf_mean": 0.019686148524923702,
+        "first_contract": "IM2208.CCFX",
+        "last_contract": "IM2703.CCFX"
+      }
+    }
+  }
+}
