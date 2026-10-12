@@ -58,6 +58,7 @@ _FALLBACK_DATA_SOURCES = frozenset(
         "ccxt",
         "eodhd",
         "jqdata",
+        "jqdata_futures",
         "polymarket",
         "raw",
         "yahoo",

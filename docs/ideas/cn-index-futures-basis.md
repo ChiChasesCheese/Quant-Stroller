@@ -1,9 +1,9 @@
 # CN 股指期货基差 roll-down:用 IC/IM 替代中证500/1000
 
 > 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(2026-10-12):
-> **research gate PASS — NOT confirmed; execution gate blocked: no cn.futures/CFFEX market yaml + instrument_spec**。
-> 研究闸六条全过;执行闸(`book_e2e` / Nautilus)未跑。
-> 收据 `research/pods/podR_ic_basis/`(README = 预注册 + 结果,`results_cn_index_futures.json`)。
+> **research PASS(#734)+ execution PASS(#736),honesty pre-gate PASS ⇒ confirmed**(`promote()` 的 honesty 前置闸:PSR 0.9994,MinTRL 1.47 年 < 实有 5.65 年,Harvey-Liu 存活 Sharpe 1.27)。
+> 执行闸:`book_e2e` 在新增的 `cn.futures` 市场上跑整手 IC 换月书,CNY 3.5M(≈$0.49M)OOS gap −107 bps/年(判定 ok)。
+> 收据 `research/pods/podR_ic_basis/`(README = 预注册 + 结果,`results_cn_index_futures.json` / `results_exec_e2e.json`)。
 
 ## 一句话
 
@@ -57,8 +57,18 @@ A 股个股几乎没法融券,所以所有要对冲 beta 的人 —— 量化中
 - 选合约的规则和老实滚近月收到的基差几乎相同(13.5%/年),好处只是换月少、成本低;超额来自贴水本身。
 - **反面的定价:zz1000 sleeve 做空 IM 对冲每年约付 9.7%,做空 IC 约 13.5%(2023+ 6.5%)**。这解释了
   [zz1000 期指对冲](zz1000-index-futures-hedge.md)中性版为什么站不住:sleeve 的选股 alpha 先要跑赢这堵基差墙。
-- **为什么还不是 confirmed**:执行闸(`book_e2e` / Nautilus)需要一个 CFFEX 的 market yaml(乘数 200、最小变动 0.2、
-  保证金、手续费、日历);仓内没有,补它是下一张票。
+- **执行闸**(#736):仓内新增 `cn.futures` 市场(`config/markets/cn_futures.yaml`:乘数 200、跳 0.2、±10% 涨跌停,
+  均用归档数据核实;0.5 bps/边),同一套换月权重整手过 `BookNautilusEngine`:
+
+  | 资金 | 窗口 | 向量 CAGR | e2e CAGR | gap | 持仓手数 |
+  | --- | --- | --- | --- | --- | --- |
+  | CNY 3.5M(≈$0.49M) | OOS 2020-12→ | +5.33% | +4.26% | −107 bps(ok) | 2–3 |
+  | CNY 3.5M | 全样本 | +11.43% | +10.20% | −123 bps(ok) | 2–7 |
+  | CNY 100M(诊断) | OOS | +5.33% | +5.30% | −2.6 bps | 78–121 |
+
+  (CAGR 是全额资金多头滚动 IC 的价格收益,含 beta。)撮合本身几乎无损(−2.6 bps);**缺口几乎全是整手颗粒度**:
+  一手 IC ≈ CNY 1.0–1.3M,$0.5M 只能买 2–3 手,平均部署 82%。CNY 500k(≈$70k)以下一手都买不起。
+  执行后隐含 OOS 年化超额 ≈ +7.0%(研究 +8.1% 减 gap;闲置现金放货基即可收回大半)。
 
 ## 延伸
 

@@ -1,0 +1,180 @@
+{
+  "pod": "podR_ic_basis",
+  "family": "cn_index_futures_basis",
+  "label": "exec_synthetic",
+  "full": {
+    "headline_cny_3.5m": {
+      "capital_cny": 3500000.0,
+      "capital_usd_approx": 492958,
+      "vector_cagr": 0.09905301797288635,
+      "e2e_cagr": 0.10302014946297322,
+      "gap_bps": 39.67131490086872,
+      "verdict": "ok",
+      "n_fills": 153,
+      "contracts_traded": 824.0,
+      "contracts_held_min": 3.0,
+      "contracts_held_max": 8.0,
+      "deployed_frac_mean": 0.9080704222715472,
+      "deployed_frac_min": 0.7142614152689676,
+      "non_lot_multiple_positions": 0,
+      "fee_bps": 0.5,
+      "commission_cny": 34685.874,
+      "commission_bps_per_yr_of_capital": 8.138040145426341,
+      "skipped": {},
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 30249824.872000035
+      },
+      "e2e_sharpe": 0.547168957207884,
+      "e2e_max_dd": -0.4681386160031715,
+      "periods_per_year": 242
+    },
+    "engine_default_500k": {
+      "capital_cny": 500000.0,
+      "capital_usd_approx": 70423,
+      "vector_cagr": 0.09905301797288635,
+      "e2e_cagr": 0.1160766166449827,
+      "gap_bps": 170.23598672096352,
+      "verdict": "ok",
+      "n_fills": 111,
+      "contracts_traded": 111.0,
+      "contracts_held_min": 1.0,
+      "contracts_held_max": 1.0,
+      "deployed_frac_mean": 0.8260746393311998,
+      "deployed_frac_min": 0.6961435977499496,
+      "non_lot_multiple_positions": 0,
+      "fee_bps": 0.5,
+      "commission_cny": 4616.43,
+      "commission_bps_per_yr_of_capital": 7.581785273159144,
+      "skipped": {
+        "lot": 21
+      },
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 22081447.388000004
+      },
+      "e2e_sharpe": 0.7070631610193061,
+      "e2e_max_dd": -0.26825457595059443,
+      "periods_per_year": 242
+    },
+    "diag_cny_100m": {
+      "capital_cny": 100000000.0,
+      "capital_usd_approx": 14084507,
+      "vector_cagr": 0.09905301797288635,
+      "e2e_cagr": 0.09869900553196453,
+      "gap_bps": -3.540124409218137,
+      "verdict": "ok",
+      "n_fills": 262,
+      "contracts_traded": 23542.0,
+      "contracts_held_min": 103.0,
+      "contracts_held_max": 224.0,
+      "deployed_frac_mean": 0.9972770432885133,
+      "deployed_frac_min": 0.9900206469785913,
+      "non_lot_multiple_positions": 0,
+      "fee_bps": 0.5,
+      "commission_cny": 999767.902,
+      "commission_bps_per_yr_of_capital": 8.209834824703087,
+      "skipped": {},
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 27855377.104002364
+      },
+      "e2e_sharpe": 0.5040389801067424,
+      "e2e_max_dd": -0.5175968177691489,
+      "periods_per_year": 242
+    }
+  },
+  "oos": {
+    "headline_cny_3.5m": {
+      "capital_cny": 3500000.0,
+      "capital_usd_approx": 492958,
+      "vector_cagr": 0.11766861952156704,
+      "e2e_cagr": 0.11417928116300002,
+      "gap_bps": -34.89338358567018,
+      "verdict": "ok",
+      "n_fills": 81,
+      "contracts_traded": 583.0,
+      "contracts_held_min": 6.0,
+      "contracts_held_max": 9.0,
+      "deployed_frac_mean": 0.9372181507829211,
+      "deployed_frac_min": 0.8508511846192807,
+      "non_lot_multiple_positions": 0,
+      "fee_bps": 0.5,
+      "commission_cny": 28613.0,
+      "commission_bps_per_yr_of_capital": 6.713215376411847,
+      "skipped": {},
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 18507159.300000083
+      },
+      "e2e_sharpe": 0.7467400210976888,
+      "e2e_max_dd": -0.2657671919712439,
+      "periods_per_year": 242
+    },
+    "diag_cny_100m": {
+      "capital_cny": 100000000.0,
+      "capital_usd_approx": 14084507,
+      "vector_cagr": 0.11766861952156704,
+      "e2e_cagr": 0.11728068703272654,
+      "gap_bps": -3.8793248884050335,
+      "verdict": "ok",
+      "n_fills": 162,
+      "contracts_traded": 18085.0,
+      "contracts_held_min": 185.0,
+      "contracts_held_max": 275.0,
+      "deployed_frac_mean": 0.9974450450842349,
+      "deployed_frac_min": 0.9952051059936252,
+      "non_lot_multiple_positions": 0,
+      "fee_bps": 0.5,
+      "commission_cny": 888311.042,
+      "commission_bps_per_yr_of_capital": 7.294579985205293,
+      "skipped": {},
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 23409197.780003123
+      },
+      "e2e_sharpe": 0.7280508934204575,
+      "e2e_max_dd": -0.27562198599225696,
+      "periods_per_year": 242
+    }
+  },
+  "full_fee_plus_slippage": {
+    "capital_cny": 3500000.0,
+    "capital_usd_approx": 492958,
+    "vector_cagr": 0.09768199117491272,
+    "e2e_cagr": 0.10295654502858631,
+    "gap_bps": 52.745538536735914,
+    "verdict": "ok",
+    "n_fills": 153,
+    "contracts_traded": 822.0,
+    "contracts_held_min": 3.0,
+    "contracts_held_max": 8.0,
+    "deployed_frac_mean": 0.9065415095190978,
+    "deployed_frac_min": 0.7152155465487792,
+    "non_lot_multiple_positions": 0,
+    "fee_bps": 1.5,
+    "commission_cny": 103912.254,
+    "commission_bps_per_yr_of_capital": 24.380014026855395,
+    "skipped": {},
+    "constraints": {
+      "constrained_cells": 0.0,
+      "lot_truncated_notional": 31219543.967999913
+    },
+    "e2e_sharpe": 0.5474446421433363,
+    "e2e_max_dd": -0.46983710288223923,
+    "periods_per_year": 242
+  },
+  "judgement": {
+    "execution_verdict": "PASS",
+    "confirmed": true,
+    "checks": {
+      "E1_gap_ok_full": true,
+      "E2_gap_ok_oos": true,
+      "E3_deployable_at_headline": true
+    },
+    "promote_book_rule_satisfied": true,
+    "implied_oos_ann_excess_after_execution": null,
+    "oos_gap_granularity_bps": -31.014058697265146,
+    "oos_gap_execution_bps": -3.8793248884050335
+  }
+}

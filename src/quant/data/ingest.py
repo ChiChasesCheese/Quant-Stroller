@@ -16,6 +16,7 @@ from quant.data import registry
 from quant.data.base import DataSource
 from quant.data.polymarket.source import PolymarketSource
 from quant.data.sources.ccxt_src import CCXTSource
+from quant.data.sources.cn_futures_src import CNFuturesSource
 from quant.data.sources.cn_stock_src import CNStockSource
 from quant.data.sources.eodhd_eod_src import EODHDEODSource
 from quant.data.sources.raw_src import RawSource
@@ -37,6 +38,7 @@ _SOURCE_BUILDERS: dict[str, Callable[[dict[str, Any]], DataSource]] = {
     "yahoo": lambda c: YahooChartSource(adjusted=bool(c.get("adjusted", True))),
     "ccxt": lambda c: CCXTSource(exchange=str(c.get("exchange", DEFAULT_CRYPTO_EXCHANGE))),
     "jqdata": lambda c: CNStockSource(),
+    "jqdata_futures": lambda c: CNFuturesSource(),
     "polymarket": lambda c: PolymarketSource(),
 }
 

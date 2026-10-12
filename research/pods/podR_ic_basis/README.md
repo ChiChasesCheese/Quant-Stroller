@@ -153,3 +153,78 @@ harness 的锚定前推只给后半段打分(2020-12 起),所以 2015–2020 只
 **已知局限**:收盘价而非结算价(2016 前期指 15:15 收盘、现货 15:00,只添噪声不添偏差);股息由 PIT 权重 × `xr_xd`
 税前派息重建(中证500 逐年 0.5%–2.1%,早年可能略低估 → 超额略高估,量级 <0.5%/年);保证金表是近似分段;
 $0.5M 约 2.4 手 IC,手数取整只缩放敞口。尾部风险真实存在:基差在股灾/限仓期间可以一天扩大几个点(2015 上市期 Sharpe 仅 0.08)。
+
+## 执行闸预注册(qs-2ytu.4 续,2026-10-12,在真实数据跑之前提交)
+
+研究闸已过(#734)。本节只做**执行测量**,不新增任何 alpha trial(计费仍为 2):权重面板就是上面预注册的
+`ic_rolldown` 换月规则(`exec_e2e.py` 直接 import `eval.make_signal` / `eval.build_bundle`,不重写),
+合约就是同一批 CFFEX 单合约,只是现在经由仓内新增的 `cn.futures` 市场读入
+(`config/markets/cn_futures.yaml` + `CNFuturesSource`:乘数 200、跳 0.2、±10% 涨跌停 —— 三者已用 fornax
+归档数据核实;费 0.5 bps/边 = 中金所 0.23‱ + 期货公司)。
+
+- **引擎**:`book_e2e_check(market="cn.futures")` → `BookNautilusEngine`。一手 = 200 指数单位(`lot_size`),
+  **整数手**,不因小资金放宽、不缩乘数。期货按**全额资金**持有(向量与事件两条路径一致),所以 gap 只量执行。
+- **资金**(三档,全部预注册):**headline CNY 3.5M(≈ $0.49M)**;CNY 500k(引擎默认单位,< 1 手 → 预期不可部署,
+  如实报告为颗粒度结论);CNY 100M(去掉颗粒度的纯执行诊断,不是部署主张)。
+- **窗口**:全样本 2015-04 → 2026-07 与 OOS 2020-12-02 → 2026-07(研究闸的打分区间)。
+- **执行闸通过标准**(全部满足 ⇒ 执行 PASS ⇒ 与研究 PASS 合并为 **confirmed**):
+  E1 headline 全样本 `|gap| ≤ 200 bps/年`(`book_e2e_check` 默认阈值,不改);E2 headline OOS 同上;
+  E3 headline 资金下始终 ≥ 1 手可部署(无 `lot` 跳过)。
+- 报告项(不进判决):成交笔数、成交手数、持仓手数区间、佣金(CNY 与 bps/年)、取整残差名义额、
+  `fee + slippage = 1.5 bps` 的同面板成本敏感性、执行后隐含 OOS 年化超额 = 研究 OOS 年化超额 + OOS gap。
+
+## 执行闸结果(2026-10-12,输入 dump @569d71f4,`results_exec_e2e.json`)
+
+**判决:research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed。**
+(执行闸 E1–E3 全过;`promote()` 的 honesty 前置闸见下节,是 PM 在预注册之后追加的检查,通过。)
+计费仍为 2(同一权重、同一批合约、同一换月规则;无新臂)。引擎 = 仓内锁定的 nautilus-trader 1.221.0(本地跑;
+fornax 只负责 dump 输入,它的 zc 环境是 1.230.0)。
+
+| 资金 | 窗口 | 向量 CAGR | e2e CAGR | gap bps/年 | 判定 | 成交笔数 | 持仓手数 | 平均/最低部署比例 |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| **CNY 3.5M(≈$0.49M,headline)** | 全样本 2015-04→2026-07 | +11.43% | +10.20% | **−123** | ok | 113 | 2–7 | 89% / 65% |
+| **CNY 3.5M(headline)** | OOS 2020-12→2026-07 | +5.33% | +4.26% | **−107** | ok | 35 | 2–3 | 82% / 60% |
+| CNY 500k(引擎默认单位) | 全样本 | +11.43% | 0 | −1143 | warn | **0** | 0 | 一手都买不起(57 次 `lot` 跳过) |
+| CNY 100M(纯执行诊断) | 全样本 | +11.43% | +11.42% | −1.6 | ok | 113 | 64–230 | 99.6% |
+| CNY 100M(纯执行诊断) | OOS | +5.33% | +5.30% | −2.6 | ok | 35 | 78–121 | 99.6% |
+
+(CAGR 是被交易的那条腿 —— 全额资金多头滚动 IC 的**价格收益**,含 beta;不是研究闸的超额序列。)
+
+- **gap 拆解(OOS)**:−107 bps = **整手颗粒度 −104** + 纯执行保真 −2.6。撮合本身几乎无损;缺口来自 CNY 3.5M 只能买
+  2–3 手(一手 IC ≈ CNY 1.0–1.3M),平均只部署 82% 名义,剩下现金在引擎里不计息。
+- **成本**:headline 全样本佣金 CNY 26k(0.5 bps/边,约 6.6 bps/年·初始资金);同面板 `fee+slippage = 1.5 bps` 敏感性
+  gap −119 bps、e2e CAGR +10.13%,仍 ok。换月 ≈ 5 次/年,成本不咬肉。
+- **执行后隐含 OOS 年化超额**(预注册口径 = 研究 +8.09% + OOS gap)= **+7.02%/年**。这是保守口径:真实账户里
+  没买成期货的那 18% 现金会放货币基金/ETF,颗粒度缺口的大部分可以收回。
+- **颗粒度结论(容量的反面)**:$0.5M 以下这条腿**只能用 2–3 手表达**,部署比例在 60–100% 之间随 NAV 和点位跳动;
+  CNY 500k(≈$70k)以下**完全不可部署**。不缩乘数、不放宽整手。
+- 报告项:`promote()` 的 BookCandidate 执行规则(book 判定 ok 且 e2e Sharpe ≥ 0;headline e2e Sharpe 0.51)满足。
+  `promote()` 的 honesty 前置闸见下节「honesty 前置闸」。
+
+### 执行闸里发现并修掉的缺陷(新代码,不是既有 bug)
+
+第一次 dump 的 bars 成交量是**合约数**,而引擎按**指数单位**(一手 = 200 单位)下单:Nautilus 的盘口按 bar 成交量
+铺深度,于是把每张换月单拆成两笔、后一笔差一跳(40/133 笔成交),100M 诊断的纯执行 gap 被抬到 −6.6 bps。
+`CNFuturesSource` 改为输出指数单位成交量(合约数 × `contract_size`,与其他市场一样 close × volume = 成交额),
+重 dump 后 0 笔拆单、诊断 gap −1.6 bps。这是本 PR 新增 adapter 的单位约定缺陷,修复与回归测试同在本 PR
+(`test_volume_is_in_index_units_so_close_x_volume_is_turnover`),不立 bug 票。
+
+## honesty 前置闸(`promote()` 的研究幸存者前置闸,PM 追加,2026-10-12)
+
+被检序列 = #734 headline 的 **OOS 超额收益流**(多滚动 IC − 中证500 TR,扣费、扣融资后),经 harness 的 stage A
+(`precompute_experiment`,与 `evaluate_arm` 同一组参数)在 fornax 重建 —— **不写 ledger、不计新 trial**;重建 Sharpe
+1.3666596 与 #734 逐位一致。`honesty_report(prob=0.95, n_trials=2, periods_per_year=243)`(同研究闸):
+
+| 项 | 值 |
+| --- | --- |
+| OOS 区间 / 样本 | 2020-12-02 → 2026-07-31,1373 日 = 5.65 年 |
+| naive Sharpe | 1.360 |
+| Lo 自相关修正 Sharpe | 2.676 |
+| PSR(P[真 Sharpe > 0]) | 0.9994(≥ 0.95) |
+| MinTRL | 1.47 年(实有 5.65 年) |
+| Harvey-Liu haircut(k=2) | 比例 6.3% → 存活 Sharpe **1.274** |
+| **significant** | **是** |
+
+⇒ **honesty pre-gate PASS**;连同研究 PASS(#734)与执行 PASS:**research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed**。
+注意 Lo 修正把 Sharpe 抬高而不是压低:日度超额呈**负自相关**(基差噪声逐日回吐),所以 naive 年化反而低估了它;
+判决不依赖这一项 —— PSR 与 haircut 都用 naive Sharpe,单独也过。
