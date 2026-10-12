@@ -1,0 +1,41 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: xa.symbol_master_shared
+source: eodhd_shared
+stage: raw
+path: meta/universe.parquet
+grain: symbol (one row per exchange-listed code)
+schema:
+  Code: object
+  Name: object
+  Country: object
+  Exchange: object
+  Currency: object
+  Type: object            # Common Stock / ETF / INDEX / FUND / Preferred Stock / ...
+  Isin: object
+  Exchange_Req: object    # the exchange code used in the EODHD request path
+  symbol: object          # "{Code}.{Exchange_Req}" — the key that joins to global.eod_all_exchanges
+coverage:
+  start: snapshot (no history axis)
+  end: '2026-09-03'
+cadence: static
+freshness_sla_days: 90
+adjustment: n/a
+timezone: naive
+pit: false
+legality:
+  min_rows: 10000
+provenance: >-
+  xch's concatenation of EODHD /exchange-symbol-list across the 70 exchanges in
+  ~/dataset/eodhd/meta/exchanges.parquet -> ~/dataset/eodhd/meta/universe.parquet:
+  195,959 rows (probed 2026-09-14; file dated 2026-09-03). Per-exchange originals sit in
+  meta/symbols/{exchange}.parquet; the exchange master (Code / OperatingMIC / Country /
+  Currency) is meta/exchanges.parquet (70 rows).
+owner: global-data
+notes: >-
+  A CURRENT listing, not a listing history: delisted names are absent, so it cannot referee
+  survivorship — pair it with us.symbol_change_history and the EDGAR/CIK path for that. Its job
+  is reference mapping (ISIN / currency / type / exchange) and as the join key into
+  global.eod_all_exchanges (`symbol` == the eod file stem + exchange). `Type` is vendor-assigned
+  and inconsistent across exchanges (ETFs on non-US venues often appear as "Common Stock") —
+  filter by Type only on US.

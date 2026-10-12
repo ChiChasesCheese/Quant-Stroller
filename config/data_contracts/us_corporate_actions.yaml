@@ -1,0 +1,34 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.corporate_actions
+source: eodhd_shared
+stage: raw
+path: actions/{action}/{exchange}/{code}.parquet
+grain: code x effective date
+schema:                 # only the column common to BOTH shapes — see notes for the rest
+  date: datetime
+coverage:
+  start: '2012-05-09'
+  end: rolling
+cadence: event
+freshness_sla_days: 45
+adjustment: n/a (these ARE the adjustment inputs)
+timezone: naive
+pit: true
+legality:
+  min_rows: 0
+provenance: >-
+  EODHD /div and /splits across the same 65 exchanges as global.eod_all_exchanges,
+  pulled by xch into ~/dataset/eodhd/actions/{dividends,splits}. 186,422 files, ~973 MB.
+owner: global-data
+notes: >-
+  Two shapes under one path: dividends/{exchange}/{code}.parquet carries date, declarationDate,
+  recordDate, paymentDate, period, value, unadjustedValue, currency; splits/{exchange}/{code}.parquet
+  carries date + `split` as a "4/1"-style STRING (parse it, do not cast). Only `date` is declared
+  above because the validator samples one file. MOST OF THESE FILES ARE EMPTY, by design — one file is written per ticker whether or not
+  it ever paid a dividend or split, so a nonzero file count means the fetch ran, not that the
+  data exists. Any inventory or coverage check that counts files here will read as healthy while
+  measuring nothing; count rows. These are the raw inputs behind `adjusted_close`, so the honest
+  use is verification: recompute the adjustment and reconcile it against the vendor's own
+  adjusted series (the MO spinoff and WMT split cases are the ones that catch a broken
+  adjustment). min_rows is 0 precisely because emptiness is legitimate here.

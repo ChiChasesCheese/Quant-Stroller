@@ -1,0 +1,40 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: fx.eodhd_daily
+source: eodhd_shared
+stage: raw
+path: fx_all/daily/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '2001-01-02'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: none
+timezone: naive (vendor snapshot clock — see notes)
+pit: true
+legality:
+  min_rows: 500
+provenance: >-
+  EODHD .FOREX universe pulled by xch into ~/dataset/eodhd/fx_all/daily — 994 codes,
+  the same universe as our raw/eodhd/eod/FOREX but refreshed to 2026-08-24 (re-probed 2026-09-14). A sibling
+  fx_all/1h holds 915 of them hourly from 2020-10.
+owner: fx-data
+notes: >-
+  994 codes is NOT 994 markets, and this is the single most common way to fake an FX
+  result. Roughly two thirds are SYNTHETIC CROSSES (AEDPKR, INRTHB — quotients of two USD legs
+  that nobody quotes, inheriting both legs' stale-quote bounce; median lag-1 autocorrelation
+  -0.061), and the archive also stores both directions of the same pair (USDEUR beside EURUSD)
+  with different start dates and quantization — JPYUSD leaves 63% of closes unchanged from pure
+  rounding. A mean-reversion model trained on that learns to fade a bounce it cannot capture and
+  reports a spectacular Sharpe. Always filter through quant.data.fx's tradeable universe first.
+  The snapshot clock is spliced from at least two vendor feeds (EURUSD/USDEUR return correlation
+  0.17), so this cannot referee itself — cross-check against fx.ibkr_daily or raw/histdata.

@@ -1,0 +1,36 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.liquidity_rank_shared
+source: eodhd_shared
+stage: raw
+path: meta/us_liquidity_rank.parquet
+grain: symbol (US, one row per code)
+schema:
+  symbol: object
+  type: object          # ETF / Common Stock / ...
+  dollar_vol: float     # recent average dollar volume (xch's window; see notes)
+  last: float           # last close at snapshot time
+coverage:
+  start: snapshot (no history axis)
+  end: '2026-09-03'
+cadence: static
+freshness_sla_days: 90
+adjustment: n/a
+timezone: naive
+pit: false
+legality:
+  min_rows: 5000
+provenance: >-
+  xch's derived ranking table (~/dataset/eodhd/meta/us_liquidity_rank.parquet, 14,746 US
+  symbols, SPY 46.1e9 $/day at the top) built from eod/US; the sibling
+  meta/options_coverage.parquet (same 14,746 rows + `has_options`) is the selector behind
+  which 85 underlyings got pulled into us.options_eod. Probed 2026-09-14.
+owner: us-data
+notes: >-
+  This is xch's pipeline artefact, not vendor data: the dollar_vol window and the snapshot date
+  are theirs and undocumented here, so read it as "roughly the current liquidity order", never
+  as a PIT liquidity filter (a backtest that selects on today's dollar volume selects on
+  survivors and on post-run-up volume — both are look-ahead). For a PIT liquidity screen
+  compute rolling dollar volume from global.eod_all_exchanges / us.eod at each rebalance. Useful
+  for: sizing today's paper book, choosing which names to request from a quota-limited endpoint,
+  and understanding why an underlying is or isn't in the options mirror.

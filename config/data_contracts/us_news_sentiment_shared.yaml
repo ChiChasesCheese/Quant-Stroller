@@ -1,0 +1,35 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.news_sentiment_shared
+source: eodhd_shared
+stage: raw
+path: sentiment/{code}.parquet
+grain: code x date
+schema:
+  symbol: object      # "AAPL.US" — vendor symbol with exchange suffix
+  date: object        # calendar day the aggregate covers (exchange-local date)
+  count: int          # number of news items that day (attention proxy)
+  normalized: float   # aggregate polarity in ~[-1, 1] (EODHD-normalized tone)
+coverage:
+  start: '2026-08-03'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14   # per-name gaps (no news = no row); the directory itself refreshes daily
+adjustment: none
+timezone: naive (exchange-local date)
+pit: true
+legality:
+  min_rows: 5
+provenance: >-
+  EODHD /sentiments per US ticker, pulled DAILY by xch into ~/dataset/eodhd/sentiment as one
+  parquet per code. Probed 2026-09-14: 7,099 codes, 42,113 rows, date 2026-08-03 -> 2026-09-13
+  (directory refreshed 2026-09-14). Same fields as our own raw us.news_sentiment JSON
+  (quant.data.raw.raw_sentiments), but parquet and wider (7,099 vs the names we archived).
+owner: us-data
+notes: >-
+  Six weeks of history is not a backtest axis — the 2026-08-03 start is when xch's daily pull
+  began, not when the vendor's history starts. Use this mirror only for the forward-only /
+  paper-track leg of a sentiment study (it accrues one day per day and is the fresher feed), and
+  keep the historical leg on us.news_sentiment (our raw JSON, deeper). Do not concatenate the two
+  without de-duplicating on (symbol, date): they are the same vendor series pulled at different
+  times, and the vendor revises `count` as late articles arrive.

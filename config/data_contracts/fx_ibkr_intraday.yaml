@@ -1,0 +1,35 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: fx.ibkr_intraday
+source: eodhd_shared
+stage: raw
+path: fx_intraday/1h/{pair}.parquet
+grain: pair x datetime
+schema:
+  datetime: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: '2020-10-11'
+  end: rolling
+cadence: hourly
+freshness_sla_days: 14
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 5000
+provenance: >-
+  hourly FX bars for the same 113 IBKR-mapped pairs as fx.ibkr_daily, under
+  ~/dataset/eodhd/fx_intraday/1h. ~103 MB, ~38k bars per pair.
+owner: fx-data
+notes: >-
+  `volume` on FX is not traded size — FX is OTC with no consolidated tape, so treat it as a
+  tick-count proxy at best and never volume-clock a bar with it. For anything where the spread
+  matters (which is most FX intraday work, since the edge and the cost are the same order of
+  magnitude) use raw/histdata instead: it carries both sides of the book, so the spread is
+  measured rather than assumed. This axis is for shape and session structure — where the
+  liquidity hours actually are — not for cost-sensitive backtests.

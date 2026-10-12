@@ -1,0 +1,33 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: us.symbol_change_history
+source: eodhd_shared
+stage: raw
+path: reference/symbol_change_history.parquet
+grain: old_symbol x effective
+schema:
+  exchange: object
+  old_symbol: object
+  new_symbol: object
+  company_name: object
+  effective: object       # ISO date the rename took effect
+coverage:
+  start: '2021-04-05'
+  end: rolling
+cadence: event
+freshness_sla_days: null   # date axis is `effective`, not a scanner-known name — freshness is unassessable
+adjustment: n/a
+timezone: naive
+pit: true
+legality:
+  min_rows: 100
+provenance: >-
+  EODHD /symbol-change-history (US exchange) pulled by xch into ~/dataset/eodhd/reference;
+  1,201 rows, effective 2021-04-05 -> rolling, file refreshed 2026-09-14 (probed 2026-09-14).
+owner: us-data
+notes: >-
+  This is the rename map that makes a ticker-keyed panel survive corporate renames (NSCO->CTOS,
+  APXT->AVPT): apply it when stitching us.eod / global.eod_all_exchanges histories, or a renamed
+  name silently becomes a "delisting" plus an "IPO". It starts in 2021 — earlier renames are NOT
+  here, so a 2010-> universe still needs the EDGAR/CIK path for the pre-2021 half. It is a
+  rename map, not a delisting list: absence from it says nothing about survivorship.

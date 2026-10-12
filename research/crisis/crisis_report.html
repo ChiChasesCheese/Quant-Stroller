@@ -1,0 +1,86 @@
+<style>
+.viz-root{color-scheme:light;--surface-1:#fcfcfb;--surface-2:#f4f4f1;--text-primary:#0b0b0b;
+--text-secondary:#52514e;--text-muted:#78766f;--series-1:#2a78d6;--accent:#eb6834;--line:#dededa;
+background:var(--surface-1);color:var(--text-primary);
+font:15px/1.6 ui-sans-serif,-apple-system,"Segoe UI",system-ui,sans-serif;padding:32px 24px;max-width:960px;margin:0 auto}
+@media (prefers-color-scheme:dark){:root:where(:not([data-theme="light"])) .viz-root{color-scheme:dark;
+--surface-1:#1a1a19;--surface-2:#242423;--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;
+--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}}
+:root[data-theme="dark"] .viz-root{color-scheme:dark;--surface-1:#1a1a19;--surface-2:#242423;
+--text-primary:#fff;--text-secondary:#c3c2b7;--text-muted:#94938a;--series-1:#3987e5;--accent:#d95926;--line:#3a3a38}
+.viz-root h1{font-size:26px;line-height:1.25;margin:0 0 6px;letter-spacing:-.02em}
+.viz-root h2{font-size:17px;margin:36px 0 4px;letter-spacing:-.01em}
+.sub{color:var(--text-secondary);margin:0 0 6px;font-size:14px}
+.note{color:var(--text-muted);font-size:13px;margin:8px 0 14px}
+.tiles{display:flex;flex-wrap:wrap;gap:10px;margin:22px 0 4px}
+.tile{flex:1 1 160px;background:var(--surface-2);border-radius:10px;padding:14px 16px}
+.tile .big{font-size:24px;font-weight:600;letter-spacing:-.02em}
+.tile .cap{color:var(--text-secondary);font-size:12.5px;margin-top:2px}
+.row{display:flex;align-items:center;gap:12px;margin:7px 0}
+.lab{width:150px;text-align:right;color:var(--text-secondary);font-size:13.5px;flex:none}
+.track{flex:1;display:flex;align-items:center;gap:9px;min-width:0}
+.bar{height:17px;border-radius:0 4px 4px 0}
+.val{font-variant-numeric:tabular-nums;font-size:13px;white-space:nowrap}
+table{border-collapse:collapse;width:100%;font-size:13.5px;margin-top:8px}
+th,td{padding:6px 10px;border-bottom:1px solid var(--line);text-align:left}
+th{color:var(--text-secondary);font-weight:500;font-size:12.5px}
+td.n,th.n{font-variant-numeric:tabular-nums;text-align:right}
+td.hl{color:var(--accent)}
+.verdict{background:var(--surface-2);border-left:3px solid var(--accent);border-radius:0 8px 8px 0;padding:14px 18px;margin:26px 0 0}
+.legend{display:flex;gap:16px;font-size:12.5px;color:var(--text-secondary);margin:4px 0 10px}
+.key{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:-1px}
+.wrap{overflow-x:auto}
+</style>
+<div class="viz-root">
+<h1>危机拐点因子:解释力是真的,但不可交易</h1>
+<p class="sub">Ken Fisher 逃顶/抄底方法论 → 13 条参数事前冻结的市场级状态 →
+34 市场 / 238 次 ≥20% 回撤 / 双闸 + 上界实验。</p>
+
+<div class="tiles">
+<div class="tile"><div class="big">200–260</div><div class="cap">中位领先顶部(交易日)</div></div>
+<div class="tile"><div class="big">13/13</div><div class="cap">信用利差顶前触发</div></div>
+<div class="tile"><div class="big" style="color:var(--accent)">7/34</div><div class="cap">Sortino 跑赢 MA200 的市场</div></div>
+<div class="tile"><div class="big" style="color:var(--accent)">3.5%</div><div class="cap">用尽后见之明可达比例</div></div>
+</div>
+
+<h2>一、单资产(指数 + 现金):Sortino 输给什么都不做</h2>
+<div class="legend"><span><span class="key" style="background:var(--series-1)"></span>基准</span>
+<span><span class="key" style="background:var(--accent)"></span>危机因子</span></div>
+<div class="row"><div class="lab">买入持有</div><div class="track"><div class="bar" style="width:90.7%;background:var(--series-1)"></div><span class="val">0.679</span></div></div><div class="row"><div class="lab">MA200</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">0.748</span></div></div><div class="row"><div class="lab">波动率目标</div><div class="track"><div class="bar" style="width:90.9%;background:var(--series-1)"></div><span class="val">0.681</span></div></div><div class="row"><div class="lab">危机 overlay</div><div class="track"><div class="bar" style="width:88.0%;background:var(--accent)"></div><span class="val">0.659</span></div></div>
+<p class="note">34 市场池化 Sortino。危机 overlay(0.659)不但输给 MA200(0.748),还输给买入持有(0.679)——
+它只在最大回撤一项赢。</p>
+
+<h2>二、多资产(股 + 债 + 现金):赢的是完全不预测的东西</h2>
+<div class="row"><div class="lab">只持股</div><div class="track"><div class="bar" style="width:59.2%;background:var(--series-1)"></div><span class="val">0.736</span></div></div><div class="row"><div class="lab">静态 60/40</div><div class="track"><div class="bar" style="width:82.6%;background:var(--series-1)"></div><span class="val">1.027</span></div></div><div class="row"><div class="lab">MA200 股/现金</div><div class="track"><div class="bar" style="width:84.8%;background:var(--series-1)"></div><span class="val">1.054</span></div></div><div class="row"><div class="lab">逆波动风险平价</div><div class="track"><div class="bar" style="width:100.0%;background:var(--series-1)"></div><span class="val">1.243</span></div></div><div class="row"><div class="lab">危机倾斜 60/40</div><div class="track"><div class="bar" style="width:70.3%;background:var(--accent)"></div><span class="val">0.874</span></div></div><div class="row"><div class="lab">危机倾斜 风险平价</div><div class="track"><div class="bar" style="width:87.7%;background:var(--accent)"></div><span class="val">1.091</span></div></div>
+<p class="note">1962–2026,含 5bps 换手成本。<b>逆波动风险平价 1.243 全场最优,它一个字都不预测</b>——
+只做「波动上升就降杠杆」。危机倾斜让每个基准都变差。</p>
+
+<h2>三、上界实验:不是模型太简单,是危机次数太少</h2>
+<div class="row"><div class="lab">价格轴(后见之明)</div><div class="track"><div class="bar" style="width:34.8%;background:var(--series-1)"></div><span class="val">+4.1%</span></div></div><div class="row"><div class="lab">共振轴(后见之明)</div><div class="track"><div class="bar" style="width:67.6%;background:var(--series-1)"></div><span class="val">+7.9%</span></div></div><div class="row"><div class="lab">全部轴(后见之明)</div><div class="track"><div class="bar" style="width:73.0%;background:var(--series-1)"></div><span class="val">+8.5%</span></div></div><div class="row"><div class="lab">实测样本外</div><div class="track"><div class="bar" style="opacity:.55" style="width:100.0%;background:var(--series-1)"></div><span class="val">-11.7%</span></div></div>
+<p class="note">纵轴 = 占「完美先知可得(+0.777 Sortino)」的比例。
+用尽<b>后见之明</b>拟合权重,价格轴只够 4.1%;加入正交的共振轴抬到 8.5%——
+<b>共线性诊断被证实</b>(共振轴单独 7.9%,是五条价格轴合计的 1.9 倍)。
+但实测样本外是<b>负的</b>:估计权重的代价(+0.126)是整个天花板的 1.9 倍。
+独立全球危机周期只有约 10–15 个,特征工程增加不了它。</p>
+
+<h2>四、中美共振:几乎不存在</h2>
+<div class="wrap"><table><tr><th>配对</th><th class="n">全样本</th><th class="n">平静期</th><th class="n">危机期</th><th class="n">共振增幅</th></tr>
+<tr><td>美 / A股</td><td class="n">+0.067</td><td class="n">+0.06</td><td class="n">+0.11</td><td class="n hl">+0.05</td></tr>
+<tr><td>美 / 港股</td><td class="n">+0.152</td><td class="n">+0.14</td><td class="n">+0.20</td><td class="n hl">+0.05</td></tr>
+<tr><td>A股 / 港股</td><td class="n">+0.426</td><td class="n">+0.38</td><td class="n">+0.62</td><td class="n hl"><b>+0.24</b></td></tr></table></div>
+<p class="note">126 天收益相关性。美股与 A 股<b>基本不相关</b>(均值 +0.067),危机共振增幅仅 +0.05,
+<b>2008 年甚至是负的</b>(A 股那轮是自己 2007 泡沫破的,不是传染)。
+对照 A股/港股增幅 +0.24 是中美的 5 倍——证明这把尺子有效,只是中美之间没有。
+⇒ A 股是主要市场里对美股<b>最正交的分散资产</b>,但不是危机信号。</p>
+
+<div class="verdict">
+<b>机理:能预测 ≠ 能保护。</b> 这些轴由「平静」构成(压缩的波动率、浅回撤、不间断上涨),
+波动一起来就<b>自动关闭</b>,于是保护不到崩盘本身。MA200 根本不预测,只是反应快且不回头——
+而回撤有持续性,反应就够了。<br>
+<span style="color:var(--text-secondary);font-size:13px">文献独立佐证:GSY (JFE 2019) 原文数据显示,
+这类信号发出后价格平均还要再涨 6 个月、再涨 30%。为躲一次不确定的崩盘先付掉一年上涨,
+Sortino 就是这么被吃掉的。<br>
+另:费雪最看重的「利率倒挂」对<b>衰退</b>是好指标(8/8 NBER 峰值前倒挂),
+但只覆盖 13 次<b>股市顶部</b>中的 23%——1966 假阳性、1962 漏报,两个反例从两个方向夹住了它的边界。</span>
+</div>
+</div>

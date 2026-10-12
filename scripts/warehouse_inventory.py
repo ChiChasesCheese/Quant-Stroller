@@ -32,6 +32,10 @@ import yaml
 # source on fornax (e.g. openbb facade / live API) → left un-materialized honestly.
 SOURCE_ROOTS: dict[str, str] = {
     "eodhd": "~/workspace/zc/data_lake/raw/eodhd",
+    # xch's EODHD mirror on the shared fornax box. Read-only for us and NOT our source of
+    # truth (that stays `eodhd` above) — but it is wider and fresher on several axes, so the
+    # contracts pointing here are scanned like any other rather than silently un-materialized.
+    "eodhd_shared": "~/dataset/eodhd",
     "jqdata": "~/dataset/cn_stock",
     "akshare": "~/dataset/cn_stock",
     "crossasset": "~/dataset",

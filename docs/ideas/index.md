@@ -83,6 +83,7 @@
 | 下游 | [研究总账](../research-log.md) · [多资产 book](multi-asset-book.md) |
 | 同域 | [策略家族图谱](../reference/strategy-families.md) · [深入理解](../deep/index.md) |
 | ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
+| [线性回归斜率](linear-regression-slope.md) | 用直线拟合最近 N 根收盘价定方向;原帖那版还要**价格突破**斜率翻转点才进场 | **两个变体都 REJECT**(累计 n_trials=188):各 32 格 0 格过闸。对齐到同一 OOS 窗口后,31 格里跑赢自己篮子买入持有的 sign **0 格**、breakout **1 格**——而那 1 格正是唯一 `data_quality` FAIL 的格子。价格确认真实有效但不够:换手 −30%、月线**回撤减半**(债券 −7.4% vs 买入持有 −20.5%),Sharpe 仍一格没赢。小时线**零成本就是负的**(sign −0.87 / breakout −1.23)= 该尺度上反预测。窗口 sweep 反转:breakout 最优是最长的 120(+0.43),流行的 20 是六个里最差 |
 
 ## 深入阅读 / 学习 / 拓展
 

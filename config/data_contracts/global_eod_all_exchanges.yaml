@@ -1,0 +1,42 @@
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax.
+# We READ it; we never write it. See docs/deep/data-governance.md
+id: global.eod_all_exchanges
+source: eodhd_shared
+stage: raw
+path: eod/{exchange}/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '2000-01-03'
+  end: rolling
+cadence: daily
+freshness_sla_days: 14
+adjustment: adjusted_close is split+div corrected; close is the raw as-traded print
+timezone: naive (each exchange's local session date)
+pit: true
+legality:
+  min_rows: 200
+provenance: >-
+  EODHD /eod across 70 exchanges (US, LSE, XETRA, TO, AU, SHG/SHE, TW, JSE, MONEY, ...),
+  pulled by xch into ~/dataset/eodhd/eod. Re-probed 2026-09-14: 195,956 files (51,260 US),
+  directory refreshed 2026-09-02 (AAPL last row 2026-08-14; was 65 exchanges / 95,732 files on 2026-08-23) —
+  wider AND fresher than our own raw/eodhd/eod, which stalled on 2026-07-19 when the old key died.
+owner: global-data
+notes: >-
+  use `adjusted_close` for anything return-shaped — `close` is the raw as-traded print, the
+  WMT 2024-02-26 3:1 split shows up in it as a -66% crash that never happened. Three
+  cross-market traps beyond that. (1) CURRENCY — each exchange quotes in its own, so a
+  cross-country panel must convert before it ranks anything; the numbers are otherwise
+  incomparable by a factor of the FX rate. (2) CALENDARS — holidays differ per exchange, so
+  align on a union index and carry NaNs rather than forward-filling a closed market into a
+  trading one. (3) OWNERSHIP — this root belongs to xch's pipeline, not ours. It is a
+  read-only convenience, NOT our source of truth: our SoT stays raw/eodhd under
+  ~/workspace/zc/data_lake, and nothing here should be written to or depended on for
+  reproducibility without copying what you used.
