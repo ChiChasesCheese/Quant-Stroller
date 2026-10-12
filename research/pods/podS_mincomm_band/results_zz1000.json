@@ -1,0 +1,1257 @@
+{
+  "pod": "podS_mincomm_band",
+  "ticket": "qs-2ytu.9",
+  "family": "cn_zz1000_futures_hedge",
+  "market": "cn.stock",
+  "label": "zz1000",
+  "verdict": "REJECT",
+  "adopted_band": null,
+  "death_cause": "B25 D1_drag_cut",
+  "n_trials": 14,
+  "n_trials_inherited": 11,
+  "n_trials_new": 3,
+  "trial_accounting": "family cn_zz1000_futures_hedge: inherited k=11 (podP) + 3 band widths (B10/B25/B50) = 14, use_ledger_trials=False; B0 is the family's existing long_only sleeve (re-evaluation); cheap500 is execution-side only (no ledger rows)",
+  "capital_cny": 3600000.0,
+  "cost": {
+    "scenario": "central",
+    "proportional_one_way_bps": 21.1,
+    "fee_bps": 5.0,
+    "min_fee_cny": 5.0,
+    "floor_binds_below_cny": 10000.0
+  },
+  "step1_engine_min_fee_parity": "identical: neither VectorEngine nor BookNautilusEngine charges the per-order min_fee; VectorEngine is capital-agnostic (only a caller-supplied resolve_fee_bps(notional=) scalar floors it), BookNautilusEngine charges commission_bps per fill only \u2014 probe tests/probes/test_qs_qhxw.py, bug qs-qhxw",
+  "books": {
+    "sleeve": {
+      "n_instruments_e2e": 1285,
+      "arms": {
+        "B0": {
+          "band": 0.0,
+          "vector": {
+            "n_tickets": 8748,
+            "tickets_per_year": 2019.7262958280655,
+            "median_ticket_cny": 34088.86588345395,
+            "share_below_floor": 0.11031092821216278,
+            "min_fee_drag_bps_yr": 2.6878837412364813,
+            "prop_cost_drag_bps_yr": 349.4831709223802
+          },
+          "drift_aware": {
+            "n_tickets": 13145,
+            "tickets_per_year": 3034.8996523388114,
+            "median_ticket_cny": 30012.407041720002,
+            "share_below_floor": 0.40585774058577406,
+            "min_fee_drag_bps_yr": 14.553276870411148,
+            "prop_cost_drag_bps_yr": 355.3731343703293
+          },
+          "vector_cagr_prop_cost": 0.07390743786959386,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.08178141563307073,
+            "vector_cagr": 0.07203124567602748,
+            "gap_bps": 97.50169957043254,
+            "e2e_cagr_net_min_fee": 0.08117081616545918,
+            "e2e_sharpe_net": 0.48276815255224603,
+            "fills": 8887,
+            "n_tickets": 8887,
+            "tickets_per_year": 2051.8184260429834,
+            "median_ticket_cny": 32984.0,
+            "share_below_floor": 0.22549791830764038,
+            "min_fee_drag_bps_yr": 4.739148356544026,
+            "prop_cost_drag_bps_yr": 307.27720560869886,
+            "skipped_by_reason": {
+              "denied": 3733,
+              "price_limit": 1355,
+              "lot": 16
+            },
+            "lot_truncated_notional": 8296528.67972988,
+            "seconds": 225.1,
+            "te_vs_B0": 0.0,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 9.478296713088053,
+              "e2e_cagr_net": 0.04996918076893489,
+              "net_cagr_vs_B0": 0.0,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": 0.2719619254133247,
+            "oos_ann_return": 0.05897229022310113,
+            "turnover_ann": 16.845476014285715,
+            "failed_gates": [
+              "deflated_sharpe"
+            ],
+            "per_fold_sharpe": [
+              0.6231960637360192,
+              -1.724532695273845,
+              0.189568783036925,
+              1.638478215478069,
+              0.11075900742091858
+            ],
+            "fold_spans": [
+              [
+                "2022-04-01",
+                "2023-02-14"
+              ],
+              [
+                "2023-02-15",
+                "2023-12-21"
+              ],
+              [
+                "2023-12-22",
+                "2024-11-07"
+              ],
+              [
+                "2024-11-08",
+                "2025-09-15"
+              ],
+              [
+                "2025-09-16",
+                "2026-07-31"
+              ]
+            ],
+            "worst_fold": {
+              "fold": 1,
+              "sharpe": -1.724532695273845
+            },
+            "cost_2x": {
+              "fee_bps_one_way": 42.2,
+              "verdict": "REJECT",
+              "oos_sharpe": 0.1030603431279493,
+              "per_fold_sharpe": [
+                0.45193127825321877,
+                -1.9822053416107464,
+                0.07666922767128276,
+                1.4294916832446576,
+                -0.10724252116383817
+              ],
+              "worst_fold": {
+                "fold": 1,
+                "sharpe": -1.9822053416107464
+              },
+              "failed_gates": [
+                "deflated_sharpe"
+              ],
+              "exp_id": "podS_sleeve_B0_2x_zz1000"
+            }
+          }
+        },
+        "B10": {
+          "band": 0.1,
+          "vector": {
+            "n_tickets": 13122,
+            "tickets_per_year": 3029.5894437420984,
+            "median_ticket_cny": 30368.64445888785,
+            "share_below_floor": 0.40687395214144184,
+            "min_fee_drag_bps_yr": 14.7864988453002,
+            "prop_cost_drag_bps_yr": 352.96588583438086
+          },
+          "drift_aware": {
+            "n_tickets": 8061,
+            "tickets_per_year": 1861.112673830594,
+            "median_ticket_cny": 34327.519576042905,
+            "share_below_floor": 0.0306413596327999,
+            "min_fee_drag_bps_yr": 0.3520087276373451,
+            "prop_cost_drag_bps_yr": 351.2358857740738
+          },
+          "vector_cagr_prop_cost": 0.07356064271829088,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.08571093331724189,
+            "vector_cagr": 0.07164908188909003,
+            "gap_bps": 140.61851428151863,
+            "e2e_cagr_net_min_fee": 0.08515657597953918,
+            "e2e_sharpe_net": 0.5063574108544281,
+            "fills": 8699,
+            "n_tickets": 8699,
+            "tickets_per_year": 2008.4132427307204,
+            "median_ticket_cny": 33516.0,
+            "share_below_floor": 0.19140131049545925,
+            "min_fee_drag_bps_yr": 4.003039732325127,
+            "prop_cost_drag_bps_yr": 312.2414808733248,
+            "skipped_by_reason": {
+              "denied": 3312,
+              "price_limit": 1543,
+              "lot": 20
+            },
+            "lot_truncated_notional": 9683846.522172023,
+            "seconds": 233.4,
+            "te_vs_B0": 0.01314572086266531,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 8.006079464650254,
+              "e2e_cagr_net": 0.05353212391897419,
+              "net_cagr_vs_B0": 0.0035629431500392994,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": 0.2707084931529964,
+            "oos_ann_return": 0.05856821932330125,
+            "turnover_ann": 17.005269783202934,
+            "failed_gates": [
+              "deflated_sharpe"
+            ],
+            "per_fold_sharpe": [
+              0.6252999464724983,
+              -1.7335174956147075,
+              0.18800739795245214,
+              1.6311375250047098,
+              0.12107400704636082
+            ],
+            "fold_spans": [
+              [
+                "2022-04-01",
+                "2023-02-14"
+              ],
+              [
+                "2023-02-15",
+                "2023-12-21"
+              ],
+              [
+                "2023-12-22",
+                "2024-11-07"
+              ],
+              [
+                "2024-11-08",
+                "2025-09-15"
+              ],
+              [
+                "2025-09-16",
+                "2026-07-31"
+              ]
+            ],
+            "worst_fold": {
+              "fold": 1,
+              "sharpe": -1.7335174956147075
+            },
+            "cost_2x": {
+              "fee_bps_one_way": 42.2,
+              "verdict": "REJECT",
+              "oos_sharpe": 0.09986622401682219,
+              "per_fold_sharpe": [
+                0.4519050364089852,
+                -1.993053171116424,
+                0.07387864039677075,
+                1.4195171258696024,
+                -0.10008314267284334
+              ],
+              "worst_fold": {
+                "fold": 1,
+                "sharpe": -1.993053171116424
+              },
+              "failed_gates": [
+                "deflated_sharpe"
+              ],
+              "exp_id": "podS_sleeve_B10_2x_zz1000"
+            }
+          }
+        },
+        "B25": {
+          "band": 0.25,
+          "vector": {
+            "n_tickets": 13137,
+            "tickets_per_year": 3033.052623261694,
+            "median_ticket_cny": 30344.77539348179,
+            "share_below_floor": 0.4070944660120271,
+            "min_fee_drag_bps_yr": 14.597605617902444,
+            "prop_cost_drag_bps_yr": 353.46353690544464
+          },
+          "drift_aware": {
+            "n_tickets": 7833,
+            "tickets_per_year": 1808.4723451327432,
+            "median_ticket_cny": 34485.0,
+            "share_below_floor": 0.002297970126388357,
+            "min_fee_drag_bps_yr": 0.006473937896357612,
+            "prop_cost_drag_bps_yr": 349.52220231364134
+          },
+          "vector_cagr_prop_cost": 0.07441674254204722,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.08673760117713081,
+            "vector_cagr": 0.07249838212757487,
+            "gap_bps": 142.3921904955594,
+            "e2e_cagr_net_min_fee": 0.08612148765005156,
+            "e2e_sharpe_net": 0.5124609914222554,
+            "fills": 8943,
+            "n_tickets": 8943,
+            "tickets_per_year": 2064.7476295828064,
+            "median_ticket_cny": 33345.0,
+            "share_below_floor": 0.2097730068209773,
+            "min_fee_drag_bps_yr": 4.697653111740668,
+            "prop_cost_drag_bps_yr": 312.7488555503759,
+            "skipped_by_reason": {
+              "denied": 3214,
+              "price_limit": 1618,
+              "lot": 21
+            },
+            "lot_truncated_notional": 10271740.233365348,
+            "seconds": 227.7,
+            "te_vs_B0": 0.014119753474246483,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 9.395306223481336,
+              "e2e_cagr_net": 0.05437683678383991,
+              "net_cagr_vs_B0": 0.004407656014905018,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": 0.27512815171642596,
+            "oos_ann_return": 0.059225436277082766,
+            "turnover_ann": 17.028847858250717,
+            "failed_gates": [
+              "deflated_sharpe"
+            ],
+            "per_fold_sharpe": [
+              0.6304761742312708,
+              -1.7259728874903413,
+              0.19901666521592412,
+              1.6274698180590967,
+              0.12194466656978994
+            ],
+            "fold_spans": [
+              [
+                "2022-04-01",
+                "2023-02-14"
+              ],
+              [
+                "2023-02-15",
+                "2023-12-21"
+              ],
+              [
+                "2023-12-22",
+                "2024-11-07"
+              ],
+              [
+                "2024-11-08",
+                "2025-09-15"
+              ],
+              [
+                "2025-09-16",
+                "2026-07-31"
+              ]
+            ],
+            "worst_fold": {
+              "fold": 1,
+              "sharpe": -1.7259728874903413
+            },
+            "cost_2x": {
+              "fee_bps_one_way": 42.2,
+              "verdict": "REJECT",
+              "oos_sharpe": 0.10312487409730528,
+              "per_fold_sharpe": [
+                0.45525376352970265,
+                -1.985846099867461,
+                0.0841342493930392,
+                1.414870499386314,
+                -0.10033866190562037
+              ],
+              "worst_fold": {
+                "fold": 1,
+                "sharpe": -1.985846099867461
+              },
+              "failed_gates": [
+                "deflated_sharpe"
+              ],
+              "exp_id": "podS_sleeve_B25_2x_zz1000"
+            }
+          }
+        },
+        "B50": {
+          "band": 0.5,
+          "vector": {
+            "n_tickets": 13147,
+            "tickets_per_year": 3035.3614096080905,
+            "median_ticket_cny": 30233.703793895656,
+            "share_below_floor": 0.40693694378945766,
+            "min_fee_drag_bps_yr": 14.661207646003419,
+            "prop_cost_drag_bps_yr": 353.44378429626636
+          },
+          "drift_aware": {
+            "n_tickets": 7792,
+            "tickets_per_year": 1799.0063211125157,
+            "median_ticket_cny": 34406.403299749974,
+            "share_below_floor": 0.0,
+            "min_fee_drag_bps_yr": 0.0,
+            "prop_cost_drag_bps_yr": 348.8285586218259
+          },
+          "vector_cagr_prop_cost": 0.07310496779897901,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.08557659298704623,
+            "vector_cagr": 0.07129279740260652,
+            "gap_bps": 142.83795584439707,
+            "e2e_cagr_net_min_fee": 0.08493404235522384,
+            "e2e_sharpe_net": 0.506256671447896,
+            "fills": 9053,
+            "n_tickets": 9053,
+            "tickets_per_year": 2090.144279393173,
+            "median_ticket_cny": 33239.0,
+            "share_below_floor": 0.22025847785264555,
+            "min_fee_drag_bps_yr": 5.032277627036757,
+            "prop_cost_drag_bps_yr": 312.7564913776569,
+            "skipped_by_reason": {
+              "denied": 3175,
+              "price_limit": 1642,
+              "lot": 22
+            },
+            "lot_truncated_notional": 10395600.274194017,
+            "seconds": 227.1,
+            "te_vs_B0": 0.013910014081092274,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 10.064555254073515,
+              "e2e_cagr_net": 0.05315516545475447,
+              "net_cagr_vs_B0": 0.0031859846858195776,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": 0.26996917467247133,
+            "oos_ann_return": 0.057966485268277745,
+            "turnover_ann": 17.025653914756596,
+            "failed_gates": [
+              "deflated_sharpe"
+            ],
+            "per_fold_sharpe": [
+              0.6233952115694262,
+              -1.7377796296467831,
+              0.19503869513883576,
+              1.6215205311643237,
+              0.12250612373463923
+            ],
+            "fold_spans": [
+              [
+                "2022-04-01",
+                "2023-02-14"
+              ],
+              [
+                "2023-02-15",
+                "2023-12-21"
+              ],
+              [
+                "2023-12-22",
+                "2024-11-07"
+              ],
+              [
+                "2024-11-08",
+                "2025-09-15"
+              ],
+              [
+                "2025-09-16",
+                "2026-07-31"
+              ]
+            ],
+            "worst_fold": {
+              "fold": 1,
+              "sharpe": -1.7377796296467831
+            },
+            "cost_2x": {
+              "fee_bps_one_way": 42.2,
+              "verdict": "REJECT",
+              "oos_sharpe": 0.09764914952135939,
+              "per_fold_sharpe": [
+                0.44778865875122953,
+                -1.997145142228975,
+                0.07979978539025012,
+                1.4088749032756345,
+                -0.09980661078721291
+              ],
+              "worst_fold": {
+                "fold": 1,
+                "sharpe": -1.997145142228975
+              },
+              "failed_gates": [
+                "deflated_sharpe"
+              ],
+              "exp_id": "podS_sleeve_B50_2x_zz1000"
+            }
+          }
+        }
+      },
+      "judgement": {
+        "verdict": "REJECT",
+        "adopted_band": null,
+        "criteria": {
+          "B10": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": 0.15532508561426395
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.003985759814080003
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.01314572086266531
+            },
+            "pass": false
+          },
+          "B25": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": 0.008755844232236298
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.004950671484592384
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.014119753474246483
+            },
+            "pass": false
+          },
+          "B50": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": -0.06185273142757075
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.003763226189764657
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.013910014081092274
+            },
+            "pass": false
+          }
+        },
+        "death_cause": "B25 D1_drag_cut"
+      }
+    },
+    "cheap500": {
+      "n_instruments_e2e": 1100,
+      "arms": {
+        "B0": {
+          "band": 0.0,
+          "vector": {
+            "n_tickets": 74631,
+            "tickets_per_year": 17230.703381795196,
+            "median_ticket_cny": 15.465773060157105,
+            "share_below_floor": 0.9994104326620306,
+            "min_fee_drag_bps_yr": 219.49805453190487,
+            "prop_cost_drag_bps_yr": 31.149896873107412
+          },
+          "drift_aware": {
+            "n_tickets": 200715,
+            "tickets_per_year": 46340.8051517067,
+            "median_ticket_cny": 90.52436491017126,
+            "share_below_floor": 0.9996113892833122,
+            "min_fee_drag_bps_yr": 593.664951578726,
+            "prop_cost_drag_bps_yr": 69.74849024398777
+          },
+          "vector_cagr_prop_cost": 0.04733842788234255,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.042597497350727265,
+            "vector_cagr": 0.048912861145361086,
+            "gap_bps": -63.153637946338215,
+            "e2e_cagr_net_min_fee": 0.032818888988091155,
+            "e2e_sharpe_net": 0.2590313621126856,
+            "fills": 38755,
+            "n_tickets": 38755,
+            "tickets_per_year": 8947.70148546144,
+            "median_ticket_cny": 688.0,
+            "share_below_floor": 0.9987614501354664,
+            "min_fee_drag_bps_yr": 103.95026379288882,
+            "prop_cost_drag_bps_yr": 59.30111211729815,
+            "skipped_by_reason": {
+              "denied": 29502,
+              "price_limit": 5658
+            },
+            "lot_truncated_notional": 79128924.21775079,
+            "seconds": 243.1,
+            "te_vs_B0": 0.0,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 207.90052758577764,
+              "e2e_cagr_net": 0.01649375139707246,
+              "net_cagr_vs_B0": 0.0,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          }
+        },
+        "B10": {
+          "band": 0.1,
+          "vector": {
+            "n_tickets": 200132,
+            "tickets_per_year": 46206.202907711755,
+            "median_ticket_cny": 87.60841007356164,
+            "share_below_floor": 0.9998051286151141,
+            "min_fee_drag_bps_yr": 597.8622268671911,
+            "prop_cost_drag_bps_yr": 66.86844610084842
+          },
+          "drift_aware": {
+            "n_tickets": 14705,
+            "tickets_per_year": 3395.070322376738,
+            "median_ticket_cny": 1003.9018387030977,
+            "share_below_floor": 0.9946956817409045,
+            "min_fee_drag_bps_yr": 34.35514515065849,
+            "prop_cost_drag_bps_yr": 45.41165990733286
+          },
+          "vector_cagr_prop_cost": 0.043315450864762406,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.04762731464757386,
+            "vector_cagr": 0.04456373989947138,
+            "gap_bps": 30.635747481024822,
+            "e2e_cagr_net_min_fee": 0.03767968806320332,
+            "e2e_sharpe_net": 0.2809319913431744,
+            "fills": 40220,
+            "n_tickets": 40220,
+            "tickets_per_year": 9285.938685208595,
+            "median_ticket_cny": 732.0,
+            "share_below_floor": 0.9987817006464446,
+            "min_fee_drag_bps_yr": 106.3390100705617,
+            "prop_cost_drag_bps_yr": 63.287547847737294,
+            "skipped_by_reason": {
+              "denied": 12203,
+              "price_limit": 7038
+            },
+            "lot_truncated_notional": 104447859.92906451,
+            "seconds": 255.0,
+            "te_vs_B0": 0.010528845041382585,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 212.6780201411234,
+              "e2e_cagr_net": 0.02071703227137342,
+              "net_cagr_vs_B0": 0.004223280874300961,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          }
+        },
+        "B25": {
+          "band": 0.25,
+          "vector": {
+            "n_tickets": 200457,
+            "tickets_per_year": 46281.238463969654,
+            "median_ticket_cny": 82.19078758886998,
+            "share_below_floor": 0.9997904787560424,
+            "min_fee_drag_bps_yr": 605.5848879015027,
+            "prop_cost_drag_bps_yr": 69.5061238208929
+          },
+          "drift_aware": {
+            "n_tickets": 5495,
+            "tickets_per_year": 1268.6780973451325,
+            "median_ticket_cny": 5936.658616964231,
+            "share_below_floor": 0.9859872611464968,
+            "min_fee_drag_bps_yr": 8.403540240998025,
+            "prop_cost_drag_bps_yr": 36.62206744408191
+          },
+          "vector_cagr_prop_cost": 0.03802425253903219,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.045693164498993744,
+            "vector_cagr": 0.03931087531524091,
+            "gap_bps": 63.82289183752832,
+            "e2e_cagr_net_min_fee": 0.037206656452666076,
+            "e2e_sharpe_net": 0.282244013976987,
+            "fills": 34421,
+            "n_tickets": 34421,
+            "tickets_per_year": 7947.073482932996,
+            "median_ticket_cny": 680.0,
+            "share_below_floor": 0.9982859301008106,
+            "min_fee_drag_bps_yr": 90.93570450595523,
+            "prop_cost_drag_bps_yr": 57.72617583967596,
+            "skipped_by_reason": {
+              "price_limit": 7589,
+              "denied": 5586
+            },
+            "lot_truncated_notional": 107014347.3917598,
+            "seconds": 244.5,
+            "te_vs_B0": 0.014502145938447956,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 181.87140901191046,
+              "e2e_cagr_net": 0.022340468418102957,
+              "net_cagr_vs_B0": 0.005846717021030498,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          }
+        },
+        "B50": {
+          "band": 0.5,
+          "vector": {
+            "n_tickets": 200252,
+            "tickets_per_year": 46233.90834386852,
+            "median_ticket_cny": 71.9690147483673,
+            "share_below_floor": 0.9996054970736872,
+            "min_fee_drag_bps_yr": 613.2598406192092,
+            "prop_cost_drag_bps_yr": 64.8114116905456
+          },
+          "drift_aware": {
+            "n_tickets": 3502,
+            "tickets_per_year": 808.5369785082173,
+            "median_ticket_cny": 6993.7415765863625,
+            "share_below_floor": 0.9680182752712736,
+            "min_fee_drag_bps_yr": 3.621830606739482,
+            "prop_cost_drag_bps_yr": 31.27426619272668
+          },
+          "vector_cagr_prop_cost": 0.03270563509533653,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.03947862684624881,
+            "vector_cagr": 0.03340481125693029,
+            "gap_bps": 60.73815589318521,
+            "e2e_cagr_net_min_fee": 0.03257085982867136,
+            "e2e_sharpe_net": 0.26820135572392256,
+            "fills": 27672,
+            "n_tickets": 27672,
+            "tickets_per_year": 6388.873577749683,
+            "median_ticket_cny": 653.0,
+            "share_below_floor": 0.9973258167100318,
+            "min_fee_drag_bps_yr": 73.68108495920492,
+            "prop_cost_drag_bps_yr": 48.618074427980545,
+            "skipped_by_reason": {
+              "price_limit": 7589,
+              "denied": 3085
+            },
+            "lot_truncated_notional": 107002159.14147921,
+            "seconds": 236.6,
+            "te_vs_B0": 0.03298634591473574,
+            "cost_2x_first_order": {
+              "min_fee_drag_bps_yr": 147.36216991840985,
+              "e2e_cagr_net": 0.020340943889952813,
+              "net_cagr_vs_B0": 0.003847192492880354,
+              "method": "every cost doubled (proportional 42.2 bps, floor CNY 10): net CAGR minus one more prop + min-fee drag; fills held fixed (no Nautilus rerun)"
+            }
+          }
+        }
+      },
+      "judgement": {
+        "verdict": "REJECT",
+        "adopted_band": null,
+        "criteria": {
+          "B10": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": -0.02297970385560766
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.0048607990751121655
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.010528845041382585
+            },
+            "pass": false
+          },
+          "B25": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": 0.12519986782201808
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.004387767464574921
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.014502145938447956
+            },
+            "pass": false
+          },
+          "B50": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": 0.29118905262224637
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": false,
+              "value": -0.00024802915941979364
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.03298634591473574
+            },
+            "pass": false
+          }
+        },
+        "death_cause": "B25 D1_drag_cut"
+      }
+    }
+  },
+  "diagnostics": {
+    "panel_shape": [
+      2100,
+      2781
+    ],
+    "span": [
+      "2017-12-05",
+      "2026-07-31"
+    ],
+    "oos_window": [
+      "2022-04-01",
+      "2026-07-31"
+    ],
+    "audit_bars_sample": {
+      "000006.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 970,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "000010.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 138,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "000011.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1476,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "000012.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 624,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "000016.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1707,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      }
+    },
+    "universe_checks": [
+      {
+        "name": "universe_size",
+        "severity": "ok",
+        "message": "40 symbols"
+      },
+      {
+        "name": "survivorship",
+        "severity": "ok",
+        "message": "22 series terminate early (delistings present)"
+      }
+    ],
+    "audit_bars_sample_note": "the original run's audit sample failed only on 'ts is not tz-aware' - a pod-side _bars_frame bug (naive index), not the data; the supplement re-audited with UTC ts (audit_bars_sample_utc). Remaining warn/fail are per-name sample_size on PIT-membership spans, expected for single names",
+    "audit_bars_sample_utc": {
+      "000006.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 970,
+        "span_years": 3.99,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "4.0y is thin (min detectable Sharpe \u2248 1.0); widen history",
+            "n_bars": 970,
+            "span_years": 3.99,
+            "min_detectable_sharpe": 0.98
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 3,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.11,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return +0.000%/day",
+            "median_overnight_return": 0.0,
+            "n": 969
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2024-06-28, stress covered: ['Hike-2022']",
+            "start": "2020-07-01",
+            "end": "2024-06-28",
+            "stress_regimes_covered": [
+              "Hike-2022"
+            ]
+          }
+        ]
+      },
+      "000010.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 138,
+        "span_years": 0.56,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "fail",
+            "message": "only 0.6y \u2014 need Sharpe>2.6 just to clear noise; too short to claim alpha",
+            "n_bars": 138,
+            "span_years": 0.56,
+            "min_detectable_sharpe": 2.61
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 3,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.119,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return +0.000%/day",
+            "median_overnight_return": 0.0,
+            "n": 137
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2018-06-29, stress covered: none",
+            "start": "2017-12-05",
+            "end": "2018-06-29",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "000011.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1476,
+        "span_years": 6.06,
+        "worst": "ok",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "6.1y, min detectable Sharpe \u2248 0.8",
+            "n_bars": 1476,
+            "span_years": 6.06,
+            "min_detectable_sharpe": 0.8
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 2,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.0364,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return +0.000%/day",
+            "median_overnight_return": 0.0,
+            "n": 1475
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2023-12-29, stress covered: ['COVID-2020', 'Hike-2022']",
+            "start": "2017-12-05",
+            "end": "2023-12-29",
+            "stress_regimes_covered": [
+              "COVID-2020",
+              "Hike-2022"
+            ]
+          }
+        ]
+      },
+      "000012.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 624,
+        "span_years": 2.58,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "2.6y is thin (min detectable Sharpe \u2248 1.2); widen history",
+            "n_bars": 624,
+            "span_years": 2.58,
+            "min_detectable_sharpe": 1.22
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 3,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.0323,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return +0.000%/day",
+            "median_overnight_return": 0.0,
+            "n": 623
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2026-07-31, stress covered: none",
+            "start": "2024-01-02",
+            "end": "2026-07-31",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "000016.XSHE": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1707,
+        "span_years": 7.06,
+        "worst": "ok",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "ok",
+            "message": "7.1y, min detectable Sharpe \u2248 0.7",
+            "n_bars": 1707,
+            "span_years": 7.06,
+            "min_detectable_sharpe": 0.74
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 3,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.1248,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return +0.000%/day",
+            "median_overnight_return": 0.0,
+            "n": 1706
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2024-12-27, stress covered: ['COVID-2020', 'Hike-2022']",
+            "start": "2017-12-05",
+            "end": "2024-12-27",
+            "stress_regimes_covered": [
+              "COVID-2020",
+              "Hike-2022"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "fill_anatomy": {
+    "sleeve/B25": {
+      "fills": 8943,
+      "share_1_lot": 0.17913451861791346,
+      "share_le_2_lots": 0.21212121212121213,
+      "median_lots": 22.0,
+      "share_on_band_kept_names": 0.33758246673375825,
+      "median_lots_on_kept_names": 1.0,
+      "median_raw_px_cny": 10.8
+    },
+    "cheap500/B0": {
+      "fills": 38755,
+      "share_1_lot": 0.8456973293768546,
+      "share_le_2_lots": 0.9049412978970456,
+      "median_lots": 1.0,
+      "share_on_band_kept_names": 0.0,
+      "median_lots_on_kept_names": null,
+      "median_raw_px_cny": 6.28
+    },
+    "cheap500/B25": {
+      "fills": 34421,
+      "share_1_lot": 0.8317306295575375,
+      "share_le_2_lots": 0.8707765608204294,
+      "median_lots": 1.0,
+      "share_on_band_kept_names": 0.8768484355480666,
+      "median_lots_on_kept_names": 1.0,
+      "median_raw_px_cny": 6.23
+    }
+  },
+  "post_hoc_supplement": "eval.py --supplement (fornax, 2026-10-12, after the verdict; verdict unchanged): per-fold and worst-fold Sharpe from a deterministic central rerun (reproduces the promoted ledger Sharpe exactly; written to a throwaway ledger), 2x-cost research gate (4 rows podS_sleeve_B*_2x_zz1000 in the pod scratch ledger - re-evaluations of counted configs, no new trials, for the PM to promote), Nautilus fill anatomy for sleeve/B25 and cheap500/B0+B25",
+  "death_cause_plain": "The band works in weight space against a frictionless drift model, but BookNautilusEngine re-sizes EVERY name on every rebalance row from its weight target (nav*w/px, lot-rounded) against the account's real lot-rounded holding. A kept name's drifted target and its real holding differ by about one board lot (entry lot rounding, price-limit deferrals, denied orders), so the engine still sends a one-lot order: on cheap500/B25 87.7% of fills are on names the band kept, median 1 lot at a median raw price of CNY 6.2 (~CNY 620, far below the CNY 10k level where the CNY 5 floor stops binding). On the sleeve the B0 floor drag was already only 4.7 bps/yr (median fill CNY 33k), so there was nothing to cut; 34% of its B25 fills are the same one-lot residuals on kept names."
+}

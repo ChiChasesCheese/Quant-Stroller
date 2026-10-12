@@ -382,8 +382,10 @@ def _synthetic() -> dict[str, Any]:
 def _bars_frame(close: pd.Series) -> pd.DataFrame:
     c = close.dropna()
     v = c.to_numpy()
+    ts = pd.DatetimeIndex(c.index)
+    ts = ts.tz_localize("UTC") if ts.tz is None else ts  # audit_bars wants tz-aware ts
     return pd.DataFrame(
-        {"ts": c.index, "open": v, "high": v, "low": v, "close": v, "volume": np.ones(len(c))}
+        {"ts": ts, "open": v, "high": v, "low": v, "close": v, "volume": np.ones(len(c))}
     )
 
 
@@ -392,6 +394,153 @@ def _cheap_basket(raw_close: pd.DataFrame, live: pd.DataFrame, n: int) -> pd.Dat
     """podI2 A1: per bar, the ``n`` live names with the lowest UNADJUSTED close."""
     rank = raw_close.where(live).rank(axis=1, method="first")
     return (rank <= n) & live
+
+
+def _prepare(
+    data: dict[str, Any],
+) -> tuple[pd.DataFrame, dict[str, pd.DataFrame], pd.Timestamp]:
+    """The PIT-member panel + bundle + OOS start shared by ``evaluate`` and ``supplement``."""
+    close_all: pd.DataFrame = data["close_all"]
+    members = data["members"].reindex_like(close_all).fillna(False).astype(bool)
+    close = close_all.where(members).dropna(how="all", axis=1)
+    score = data["score"].reindex(index=close.index, columns=close.columns).where(close.notna())
+    start = score.notna().any(axis=1).idxmax()
+    close, score = close.loc[start:], score.loc[start:]
+    raw_close = data["raw_close"].reindex_like(close).where(close.notna())
+    at_limit = data["at_limit"].reindex_like(close).fillna(False).astype(bool)
+    bundle = {"close": close, "at_limit": at_limit, "score": score, "raw_close": raw_close}
+    idx = pd.DatetimeIndex(close.index)
+    return close, bundle, pd.Timestamp(idx[len(idx) // 2])
+
+
+def _fills_anatomy(
+    w_in: pd.DataFrame, w_out: pd.DataFrame, fills: pd.DataFrame, raw_close: pd.DataFrame
+) -> dict[str, Any]:
+    """Where the Nautilus fills come from: size in board lots, and whether the band had KEPT the
+    name on that day (pre-band target non-zero, banded target = drifted weight != target)."""
+    if not len(fills):
+        return {"fills": 0}
+    lots = (fills["qty"].abs() / LOT).round().to_numpy()
+    ts = pd.DatetimeIndex(pd.to_datetime(fills["ts"]))
+    day = (ts.tz_convert(None) if ts.tz is not None else ts).normalize()
+    kept = (w_out - w_in).abs().gt(1e-12) & w_in.abs().gt(0.0)
+    kept_np = kept.to_numpy()
+    rows = kept.index.get_indexer(day)
+    cols = kept.columns.get_indexer(fills["code"].astype(str))
+    ok = (rows >= 0) & (cols >= 0)
+    is_kept = np.zeros(len(fills), dtype=bool)
+    is_kept[ok] = kept_np[rows[ok], cols[ok]]
+    prow = raw_close.index.get_indexer(day)
+    pcol = raw_close.columns.get_indexer(fills["code"].astype(str))
+    pok = (prow >= 0) & (pcol >= 0)
+    unit = np.full(len(fills), np.nan)
+    unit[pok] = raw_close.to_numpy(dtype=float)[prow[pok], pcol[pok]]
+    return {
+        "fills": len(fills),
+        "share_1_lot": float((lots <= 1).mean()),
+        "share_le_2_lots": float((lots <= 2).mean()),
+        "median_lots": float(np.median(lots)),
+        "share_on_band_kept_names": float(is_kept.mean()),
+        "median_lots_on_kept_names": float(np.median(lots[is_kept])) if is_kept.any() else None,
+        "median_raw_px_cny": float(np.nanmedian(unit)) if np.isfinite(unit).any() else None,
+    }
+
+
+def supplement(data: dict[str, Any], label: str, *, capital: float) -> dict[str, Any]:
+    """POST-HOC (added after the zz1000 run, before any re-decision; the verdict is unchanged):
+    (1) per-fold OOS Sharpe + worst fold of every sleeve arm's research gate (central rerun —
+    deterministic re-evaluation, written to a throwaway ledger so the promoted rows are not
+    duplicated); (2) the same arms at 2x central cost (re-evaluations of counted configs, no new
+    trials; rows land in the pod scratch ledger for the PM to promote, podP pattern);
+    (3) the fill anatomy of the Nautilus run for sleeve/B25 and cheap500/B0+B25 — is the
+    surviving drag one-lot residual orders on names the band kept?"""
+    import tempfile
+
+    close, bundle, oos_start = _prepare(data)
+
+    def sleeve(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        return sleeve_weights(
+            b["score"], b["raw_close"], None,
+            frac=FRAC, gross=GROSS, hold=HOLD, capital=capital, lot=LOT,
+        )  # fmt: skip
+
+    def cheap(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        live = b["close"].notna()
+        return _hold(
+            _equal_weight(_cheap_basket(b["raw_close"], live, N_CHEAP)), b["close"], monthly=True
+        )
+
+    scratch = Path(tempfile.mkdtemp(prefix="podS_rerun_"))
+    gate: dict[str, Any] = {}
+    for arm, band in BANDS.items():
+        rec: dict[str, Any] = {}
+        for tag, kw, root in (
+            ("central", {"cost_scenario": COST_SCENARIO}, scratch),
+            ("2x", {"cost_scenario": None, "fee_bps": 2 * PROP_BPS}, LEDGER),
+        ):
+            sfx = "" if tag == "central" else "_2x"
+            print(f"[supplement] sleeve/{arm} research gate {tag}", flush=True)
+            res = run_experiment(
+                sleeve,
+                bundle,
+                family=FAMILY,
+                stack="alpha",
+                lookback=HOLD,
+                holding=HOLD,
+                n_trials=N_TRIALS,
+                n_folds=N_FOLDS,
+                periods_per_year=PPY,
+                market=MARKET,
+                construct=[limit_aware_construct(MARKET), no_trade_band(band)],
+                ledger_root=root,
+                exp_id=f"podS_sleeve_{arm}{sfx}_{label}",
+                use_ledger_trials=False,
+                **kw,
+            )
+            folds = res.detail["folds"]
+            rec[tag] = {
+                "verdict": res.verdict,
+                "oos_sharpe": float(res.sharpe),
+                "per_fold_sharpe": [float(s) for s in folds.sharpes],
+                "fold_spans": [[str(a.date()), str(b.date())] for a, b in folds.spans],
+                "worst_fold": {
+                    "fold": int(folds.worst_idx),
+                    "sharpe": float(folds.sharpes[folds.worst_idx]),
+                },
+                "failed_gates": [g.name for g in res.gates if g.severity.value == "fail"],
+            }
+        gate[arm] = rec
+
+    anatomy: dict[str, Any] = {}
+    for book, fn, arms in (("sleeve", sleeve, ("B25",)), ("cheap500", cheap, ("B0", "B25"))):
+        from quant.experiment.book_e2e import book_e2e_check
+
+        target = fn(bundle)
+        lac = limit_aware_construct(MARKET)(target, bundle)
+        active = [c for c in target.columns if (target.loc[oos_start:, c].abs() > 0).any()]
+        bars = _e2e_bars(data["ohlcv"], active, pd.Timestamp(oos_start).tz_localize("UTC"))
+        for arm in arms:
+            w_out = compose_constructs(limit_aware_construct(MARKET), no_trade_band(BANDS[arm]))(
+                target, bundle
+            ).loc[oos_start:]
+            cols = [c for c in w_out.columns if c in bars and (w_out[c].abs() > 0).any()]
+            print(f"[supplement] {book}/{arm} nautilus fill anatomy", flush=True)
+            res_e2e = book_e2e_check(
+                w_out[cols],
+                {c: bars[c] for c in cols},
+                market=MARKET,
+                fee_bps=PROP_BPS,
+                starting_balance=capital,
+                periods_per_year=PPY,
+            )
+            anatomy[f"{book}/{arm}"] = _fills_anatomy(
+                lac.loc[oos_start:, cols], w_out[cols], res_e2e.book.fills, bundle["raw_close"]
+            )
+            print(f"  {anatomy[f'{book}/{arm}']}", flush=True)
+
+    sample = [c for c in close.columns if close[c].notna().sum() > 30][:5]
+    audits = {c: audit_bars(_bars_frame(close[c])).to_dict() for c in sample}
+    return {"research_gate": gate, "fill_anatomy": anatomy, "audit_bars_sample": audits}
 
 
 def evaluate(data: dict[str, Any], label: str, *, n_cheap: int, capital: float) -> dict[str, Any]:
@@ -476,7 +625,21 @@ def evaluate(data: dict[str, Any], label: str, *, n_cheap: int, capital: float) 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--synthetic", action="store_true", help="offline random-walk smoke")
+    ap.add_argument(
+        "--supplement",
+        action="store_true",
+        help="post-hoc: per-fold/worst-fold + 2x-cost research gate and Nautilus fill anatomy",
+    )
     args = ap.parse_args()
+    if args.supplement:
+        data = _synthetic() if args.synthetic else _load_fornax()
+        label = "synthetic" if args.synthetic else "zz1000"
+        cap = 7_200.0 * 60 if args.synthetic else CAPITAL_CNY
+        sup = supplement(data, label, capital=cap)
+        out = HERE / f"supplement_{label}.json"
+        out.write_text(json.dumps(sup, indent=2, default=str))
+        print(f"wrote {out}")
+        return
     if args.synthetic:
         data, label, n_cheap = _synthetic(), "synthetic", 60
         capital = 7_200.0 * n_cheap  # keep podI2's per-name ticket on the small synthetic book
