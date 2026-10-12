@@ -100,6 +100,7 @@ from quant.core.financing import CarryConvention, FinancingCharge, financing_cha
 from quant.data.index_carry import indx_carry_convention, irx_short_rate
 from quant.data.macro.rates import short_rate_series
 from quant.data.panel import cross_market_close_panel
+from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.harness import precompute_experiment, run_experiment
 from quant.experiment.ledger import LedgerRoot, family_history, load_ledger
 from quant.experiment.stats import breakeven_sharpe, minimum_gate_length
@@ -247,10 +248,18 @@ def _fill_equity(conv: CarryConvention, fill: float) -> CarryConvention:
     return dataclasses.replace(conv, credit=credit)
 
 
-def _arm(gross: pd.Series, ch: FinancingCharge) -> dict[str, Any]:
+def _dsr(net: pd.Series, charge: tuple[int, float | None]) -> float:
+    """P(real) at the SAME honest family charge the headline is gated at — so an arm's verdict
+    can be told apart from the family's grown charge."""
+    g = deflated_sharpe_gate(net, charge[0], periods_per_year=252, trials_sr_std=charge[1])
+    return float(g.detail.get("prob", float("nan")))
+
+
+def _arm(gross: pd.Series, ch: FinancingCharge, charge: tuple[int, float | None]) -> dict[str, Any]:
     net = (gross - ch.cost.reindex(gross.index).fillna(0.0)).astype(float)
     return {
         "sharpe": _sharpe(net),
+        "dsr_prob": _dsr(net, charge),
         "sharpe_pre1990": _sharpe(net[net.index < UST3M_START]),
         "sharpe_1990on": _sharpe(net[net.index >= UST3M_START]),
         "drag_ann": ch.drag_ann,
@@ -300,13 +309,16 @@ def main() -> None:
             f"{float(r[idx < UST3M_START].mean()):.4f}"
         )
     base = indx_carry_convention(list(close.columns), idx)
-    arms: dict[str, dict[str, Any]] = {"as_recorded_gross": {"sharpe": _sharpe(gross)}}
+    charge = (prior + 1, sr_std)
+    arms: dict[str, dict[str, Any]] = {
+        "as_recorded_gross": {"sharpe": _sharpe(gross), "dsr_prob": _dsr(gross, charge)}
+    }
     arms["net_exposure@flat4%"] = _arm(
-        gross, financing_charge(held, idx, periods_per_year=252, annual_rate=0.04)
+        gross, financing_charge(held, idx, periods_per_year=252, annual_rate=0.04), charge
     )
     for k, (r, _lab) in rates.items():
         arms[f"net_exposure@{k}"] = _arm(
-            gross, financing_charge(held, idx, periods_per_year=252, annual_rate=r)
+            gross, financing_charge(held, idx, periods_per_year=252, annual_rate=r), charge
         )
         for fill in DIV_FILLS:
             arms[f"per_leg@{k}/div_fill{fill:.0%}"] = _arm(
@@ -318,8 +330,9 @@ def main() -> None:
                     annual_rate=r,
                     carry=_fill_equity(base, fill),
                 ),
+                charge,
             )
-    print("\n=== net Sharpe by convention (same held book) ===")
+    print(f"\n=== net Sharpe by convention (same held book; DSR at {charge[0]} trials) ===")
     for name, a in arms.items():
         extra = (
             f"  drag {a['drag_ann']:+.4f}/yr credit {a['credit_ann']:+.4f}/yr  "
@@ -327,7 +340,7 @@ def main() -> None:
             if "drag_ann" in a
             else ""
         )
-        print(f"  {name:34} {a['sharpe']:+.3f}{extra}")
+        print(f"  {name:34} {a['sharpe']:+.3f}  P(real) {a['dsr_prob']:.3f}{extra}")
 
     # --- 3. the headline: per-leg @ UST3M+IRX, written under the SAME exp_id ---------------
     rate, rate_label = rates["irx"]
@@ -368,17 +381,22 @@ def main() -> None:
     # --- 4. the pre-registered decision ---------------------------------------------------
     sens = {k: a["sharpe"] for k, a in arms.items() if k.startswith("per_leg@")}
     above = {k: v >= DEPLOY_BAR for k, v in sens.items()}
+    # the abstain clause covers the research gate too: if the DSR call itself flips across the
+    # pre-1990 rate / missing-dividend arms, the conclusion hinges on exactly what we lack
+    dsr_pass = {k: a["dsr_prob"] >= 0.95 for k, a in arms.items() if k.startswith("per_leg@")}
     gate_ok = str(row.get("gate_deflated_sharpe")) == "ok"
     alpha = float(row.get("ts_alpha_sharpe", float("nan")))
     head_ok = res.sharpe >= DEPLOY_BAR and gate_ok and alpha > 0
-    if not gate_ok:
-        decision = "REJECT (research gate)"
+    if len(set(above.values())) > 1 or len(set(dsr_pass.values())) > 1:
+        decision = "UNDECIDED pending pre-1990 DTB3 + per-leg dividend yields"
+    elif not gate_ok:
+        decision = "REJECT (research gate, robust across carry arms)"
     elif all(above.values()) and head_ok:
         decision = "PASS"
     elif not any(above.values()):
         decision = "BELOW_DEPLOY_BAR"
     else:
-        decision = "UNDECIDED pending pre-1990 DTB3 + per-leg dividend yields"
+        decision = "REJECT (ts_alpha_sharpe <= 0)"
     print(
         f"\nDECISION {decision}: headline {res.sharpe:+.3f} vs bar {DEPLOY_BAR}; "
         f"sensitivity range {min(sens.values()):+.3f}..{max(sens.values()):+.3f}; "
