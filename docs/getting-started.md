@@ -76,7 +76,7 @@ uv run quant openbb probe --snapshot path/to/providers.json  # OpenBB 发现面(
 uv run quant scout --json            # 实时抓 arXiv q-fin + GitHub 灵感
 uv run quant scout-harvest           # 抓取 → raw idea 事件日志(content-hash 幂等,ADR-0005)
 uv run quant scout-harvest --include-video  # 同上 + 视频 discovery(catalog 新增 only → triage;逐频道先落 raw 再推进去重,崩溃可重采不丢)
-uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审)
+uv run quant triage-queue --json     # 未复审想法队列(给 agent 按 rubric 复审;默认即 JSON,`--text` 出人类可读)
 uv run quant triage-run              # 定时:queue→rubric→apply(actor=scout-triage:<reviewer>)
 uv run quant triage-apply --idea-id ID --decision accept --priority 1 --module strategy-research --title "…"  # 判决→bd 票(带优先级)/reject 归档
 uv run quant triage-reconcile --json # 回灌曾落 legacy .md fallback 的 accept verdict → bd 票
