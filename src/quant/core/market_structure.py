@@ -25,6 +25,7 @@ from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
 
+import numpy as np
 import pandas as pd
 
 from quant.config import market_config
@@ -218,6 +219,61 @@ class MarketStructure:
             return w
 
         return _construct
+
+
+def no_trade_band(band: float, *, tol: float = 1e-12) -> ConstructFn:
+    """``construct=`` hook: a relative no-trade band around each rebalance target (qs-2ytu.9).
+
+    A wide equal-weight book that "trades back to target" on every rebalance sends one small
+    drift-correction order per held name — on a 500-name A-share book at <$0.5M most of them are
+    a few hundred CNY, under the 5-CNY per-order commission floor (podI2 measured 99.6% of fills
+    below it). The band suppresses exactly those orders: on a rebalance row (any weight differs
+    from the previous row), a name that is held on both sides (same sign) and whose drifted
+    holding is within ``band x |target|`` of its target **keeps its drifted holding** — no order.
+    Entries, exits and out-of-band names go to target; if the kept names push gross long above
+    ``max(1, sum of targets)`` the traded names absorb the overshoot (a band never levers the
+    book). Rows between rebalances carry the last emitted row, like the input panel does.
+
+    The drifted holding is the previous emitted row grown by each name's close-to-close return
+    and renormalised by the book's NAV (cash earns 0) — only closes up to row ``t`` are read, so
+    the hook is causal and composes ahead of the market's own enforcement through
+    :func:`compose_constructs` / ``run_experiment(construct=[...])``. ``band=0`` is the identity.
+
+    Engine caveat (measured, not hidden): VectorEngine holds constant weights by construction,
+    so it sees a kept name's re-marked weight as a trade and cannot see the drift trades the band
+    removes; the event-driven book engine is where the band's saving is real."""
+    if band < 0.0:
+        raise ValueError(f"band must be >= 0, got {band}")
+
+    def _construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        if band == 0.0 or weights.empty:
+            return weights
+        close = bundle["close"].reindex(index=weights.index, columns=weights.columns)
+        rets = np.nan_to_num(close.pct_change(fill_method=None).to_numpy(dtype=float))
+        tgt = weights.fillna(0.0).to_numpy(dtype=float)
+        out = np.zeros_like(tgt)
+        held = np.zeros(tgt.shape[1])
+        for i in range(len(tgt)):
+            if i > 0:
+                nav = 1.0 + float(held @ rets[i])
+                held = held * (1.0 + rets[i]) / nav if nav > 0.0 else held
+                if not (np.abs(tgt[i] - tgt[i - 1]) > tol).any():
+                    out[i] = out[i - 1]
+                    continue
+            row = tgt[i]
+            keep = (row * held > 0.0) & (np.abs(row - held) <= band * np.abs(row))
+            new = np.where(keep, held, row)
+            cap = max(1.0, float(row.clip(min=0.0).sum()))
+            over = float(new.clip(min=0.0).sum()) - cap
+            traded_long = (~keep) & (new > 0.0)
+            room = float(new[traded_long].sum())
+            if over > tol and room > 0.0:
+                new[traded_long] *= max(0.0, (room - over) / room)
+            out[i] = new
+            held = new.copy()
+        return pd.DataFrame(out, index=weights.index, columns=weights.columns)
+
+    return _construct
 
 
 def enforce_contract_life(

@@ -13,6 +13,7 @@ from quant.core.market_structure import (
     compose_constructs,
     enforce_contract_life,
     enforce_t_plus_1_intraday,
+    no_trade_band,
     short_gross_fraction,
     weights_mode,
 )
@@ -310,3 +311,85 @@ def test_contract_life_leaves_unknown_columns_untouched() -> None:
     close = _close([100, 101])
     w = _w([1.0, 1.0], close.index)
     assert enforce_contract_life(w, expiry={})["A"].tolist() == [1.0, 1.0]
+
+
+# --- no_trade_band (qs-2ytu.9) ---------------------------------------------------------------
+
+
+def _band_case() -> tuple[pd.DataFrame, pd.DataFrame]:
+    """Two names, equal-weight 0.5/0.5, rebalance rows at t=0 and t=3 (a tiny target jiggle
+    makes t=3 a change row). A drifts +10% then flat; B drifts +1% then flat."""
+    idx = pd.date_range("2024-01-01", periods=5, freq="D", tz="UTC")
+    close = pd.DataFrame(
+        {"A": [10.0, 11.0, 11.0, 11.0, 11.0], "B": [10.0, 10.1, 10.1, 10.1, 10.1]}, index=idx
+    )
+    w = pd.DataFrame(
+        {"A": [0.5, 0.5, 0.5, 0.5001, 0.5001], "B": [0.5, 0.5, 0.5, 0.4999, 0.4999]}, index=idx
+    )
+    return close, w
+
+
+def _drifted_after_day1() -> tuple[float, float]:
+    nav = 1.0 + 0.5 * 0.10 + 0.5 * 0.01
+    return 0.5 * 1.10 / nav, 0.5 * 1.01 / nav
+
+
+def test_no_trade_band_zero_is_identity() -> None:
+    close, w = _band_case()
+    out = no_trade_band(0.0)(w, {"close": close})
+    pd.testing.assert_frame_equal(out, w)
+
+
+def test_no_trade_band_keeps_in_band_drift_and_trades_out_of_band() -> None:
+    close, w = _band_case()
+    a_held, b_held = _drifted_after_day1()  # A ~0.5212 (4.2% off), B ~0.4788 (4.2% off)
+    out = no_trade_band(0.05)(w, {"close": close})
+    # rows between rebalances carry the emitted row (no new trade instruction)
+    assert out.iloc[1].tolist() == pytest.approx([0.5, 0.5])
+    # t=3: both names within 5% of target -> both keep their drifted holding, no order
+    assert out.iloc[3]["A"] == pytest.approx(a_held)
+    assert out.iloc[3]["B"] == pytest.approx(b_held)
+    # narrower band: both drifts (~4.2%) are outside 2% -> both trade back to target
+    narrow = no_trade_band(0.02)(w, {"close": close})
+    assert narrow.iloc[3].tolist() == pytest.approx([0.5001, 0.4999])
+
+
+def test_no_trade_band_never_suppresses_entries_or_exits() -> None:
+    idx = pd.date_range("2024-01-01", periods=3, freq="D", tz="UTC")
+    close = pd.DataFrame({"A": [10.0, 10.0, 10.0], "B": [10.0, 10.0, 10.0]}, index=idx)
+    w = pd.DataFrame({"A": [0.5, 0.5, 0.0], "B": [0.0, 0.0, 0.5]}, index=idx)
+    out = no_trade_band(10.0)(w, {"close": close})  # absurdly wide band
+    assert out.iloc[2].tolist() == pytest.approx([0.0, 0.5])  # exit A, enter B
+
+
+def test_no_trade_band_never_levers_the_book() -> None:
+    # A runs +50%: kept at its drifted weight it would push gross > 1 next to a full-size entry
+    idx = pd.date_range("2024-01-01", periods=3, freq="D", tz="UTC")
+    close = pd.DataFrame(
+        {"A": [10.0, 15.0, 15.0], "B": [10.0, 10.0, 10.0], "C": [10.0, 10.0, 10.0]}, index=idx
+    )
+    w = pd.DataFrame({"A": [0.5, 0.5, 0.5], "B": [0.5, 0.5, 0.0], "C": [0.0, 0.0, 0.5]}, index=idx)
+    out = no_trade_band(1.0)(w, {"close": close})
+    assert out.iloc[2]["A"] == pytest.approx(0.75 / 1.25)  # kept drifted holding
+    assert out.iloc[2].sum() == pytest.approx(1.0)  # entry C shrinks to fit, never levers
+
+
+def test_no_trade_band_is_causal() -> None:
+    close, w = _band_case()
+    full = no_trade_band(0.05)(w, {"close": close})
+    cut = no_trade_band(0.05)(w.iloc[:4], {"close": close.iloc[:4]})
+    pd.testing.assert_frame_equal(full.iloc[:4], cut)
+
+
+def test_no_trade_band_rejects_negative_band() -> None:
+    with pytest.raises(ValueError, match="band"):
+        no_trade_band(-0.1)
+
+
+def test_no_trade_band_composes_ahead_of_market_enforcement() -> None:
+    close, w = _band_case()
+    hook = compose_constructs(
+        no_trade_band(0.05), MarketStructure.from_market("cn.stock").as_construct()
+    )
+    out = hook(w, {"close": close})
+    assert out.iloc[3]["A"] == pytest.approx(_drifted_after_day1()[0])
