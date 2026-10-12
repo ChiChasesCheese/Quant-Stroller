@@ -226,6 +226,14 @@ _MISSING_FROM_MIRROR: frozenset[tuple[str, str]] = frozenset(
         # under qs-6yyk.25 per user decision 2026-10-12 (#716 restored podM's 23
         # cn_billboard_screen rows to the mirror but deliberately not its 2 benchmark rows).
         ("podM_billboard_screen", "cn_ew_bench"),
+        # qs-2ytu.1 (Alpha Fleet podI2): the pod's run_experiment rows live in its fornax scratch
+        # ledger; promotion into canonical + this mirror is the PM's merge-train step (POD_BRIEF
+        # "Ledger" — pods never edit research/ledger_snapshot.parquet). The cn_lockup_supply entry
+        # flips strict-XPASS the moment that promotion lands, together with podI's above: remove
+        # both then. cn_ew_bench is the un-screened benchmark (1 trial) and follows the podM
+        # decision above unless the PM chooses to mirror benchmark rows.
+        ("podI2_lockup_v2", "cn_ew_bench"),
+        ("podI2_lockup_v2", "cn_lockup_supply"),
     }
 )
 
