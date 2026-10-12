@@ -7,8 +7,8 @@ one contract = 200 index units, 0.5 bps) plus a CSI500 ETF residual (cn.stock: 1
 2.5 bps, no-short, T+1) — is therefore unexpressible: whichever market you pass, the other leg
 is sized and charged with the wrong rules (qs-2ytu.11, podW_ic_sizing).
 
-The claim (xfail strict): a per-column ``market`` mapping runs the mixed book with each leg on
-its own lot and fee. Positive control: the single-market run really does charge the ETF the
+The claim (was xfail strict; fixed in the same PR, now the regression guard): a per-column
+``market`` mapping runs the mixed book with each leg on its own lot and fee. Positive control: the single-market run really does charge the ETF the
 futures fee — the detector (fee drag from two otherwise-identical runs) sees the mis-spec.
 """
 
@@ -52,7 +52,6 @@ def _fee_drag(market: object) -> tuple[float, pd.DataFrame]:
     return start - float(res.equity.iloc[0]), res.fills
 
 
-@pytest.mark.xfail(strict=True, reason="qs-k2rm: book engine takes one market for every column")
 def test_mixed_futures_and_etf_book_uses_each_legs_own_lot_and_fee() -> None:
     drag, fills = _fee_drag({IC: "cn.futures", ETF: "cn.stock"})
     by = fills.groupby("code")["qty"].sum()
