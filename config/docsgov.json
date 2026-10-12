@@ -781,6 +781,10 @@
    {
     "path": "docs/ideas/linear-regression-slope.md",
     "last_reviewed": "2026-09-13"
+   },
+   {
+    "path": "docs/ideas/cn-predicted-st-filter.md",
+    "last_reviewed": "2026-10-12"
    }
   ]
  },
@@ -1431,6 +1435,10 @@
     "type": "interview"
    },
    "docs/ideas/linear-regression-slope.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-predicted-st-filter.md": {
     "owner": "research",
     "type": "idea"
    }

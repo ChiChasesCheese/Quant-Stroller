@@ -116,3 +116,12 @@ uv run python research/pods/podP_predicted_st/eval.py --synthetic
 FORNAX_DIR=workspace/zc/pods-run-podP_predicted_st scripts/pod_fleet.sh deploy
 FORNAX_DIR=workspace/zc/pods-run-podP_predicted_st scripts/pod_fleet.sh run podP_predicted_st
 ```
+
+## Result (post-run, 2026-10-12 — appended; nothing above was changed)
+
+**REJECT** — P1–P5 all fail. `results_zz1000.json` (fornax run @ f3eaafb7). ΔSR −0.0001 (95% CI
+[−0.0064, +0.0048]), 2× cost ΔSR −0.0003, folds ≥ 0: 3/5 (worst fold 2023, −0.0073), overlay gate
+`fail`. The harness's expanding walk-forward puts OOS at 2022-04→2026-07 (5 windows, all 2020-rule);
+13 of the 17 book names the filter removes fall in the 2018–2021 training span. Predictor precision
+on zz1000 0.45 (< 0.5), recall 0.26; predicted zz1000 names −8.2% vs EW to 4/30 (n=49, t −1.74).
+Formal death cause: weak predictor (P5). Economic: no exposure (diff-series TE 0.16%/yr).
