@@ -47,6 +47,30 @@
 
 **诚实读法(方向封存)**:① 说明一轮的 0.99 有相当一部分是时段运气——把 OOS 窗从 5.3 年扩到 10.8 年,net Sharpe 稀释到 0.67(2015-2020 段 carry 弱);② 证明"经济上更干净"的瞬时斜率在中国商品上反而亏钱,一轮的累计展期收益定义才是有效排序器;③ tranche 化确实消解 timing luck(net 1.15、2× 成本存活、最差 fold 仍正、MaxDD 5.3%)——它是这个方向最好的构造,但两轮 7 个 effective trials 的累计 DSR 惩罚(叠加 ② 大负值推高的实测离散)之下 0.153 << 0.95。**除非出现全新的经济机制或独立数据源(那将是另一个 family),此方向不再投入试验预算。**收据:`research/cn_fut_strats.py`(一轮)、`research/cn_fut_carry_round2.py` + `research/cn_fut_round2_results.json` + `research/cn_fut_round2_report.html`(二轮),ledger `cnfut*`/`cnfut2*`,判决入[研究总账](../research-log.md)。
 
+**三轮(2026-10-12,票 qs-2ytu.2,pod U,#737)**:podT(qs-2ytu.6)证明逐合约档案从 2005 起就在
+fornax 上之后重开,**一个**预注册臂,k = 14 继承 + 1 = **15**。和前两轮的根本区别是**度量**:
+逐合约文件(绝不碰 8888/9999)、**结算价**(`settle(t) = pre_close(t+1)`)、只用成交量与持仓量
+都 > 0 的合约、改码 lineage 串起、按持仓量换月且换月跳空不进收益、2016 前涨跌停带从前结算重建、
+锁死日不可成交、全费用(1.5bp/腿 + 1 跳,换月两腿)。信号 = 两个持仓量最大的可持有合约之间的
+年化对数价差(**瞬时斜率**),月度三分位多空。2006-01 → 2026-07,80 个 lineage。
+
+| 指标 | 值 |
+|---|---|
+| 5 折 OOS net Sharpe(2016-04 → 2026-07) | **0.81**(年化 4.2%,波动 5.1%) |
+| 分折 | 1.11 / 0.81 / 1.76 / **−0.33** / 0.55 |
+| 2× 成本 / 毛 | 0.67 / 0.96 |
+| 全路径 net 2006–2015 / 2016+ | **0.90 / 0.88** |
+| DSR p @ k=15(OOS 10.3 年,breakeven 1.07) | **0.81** |
+| 判决 | **REJECT**(`deflated_sharpe` + 最差折 < 0) |
+
+**诚实读法**:carry 溢价真实存在、跨两个十年都稳(≈0.9 net,正好落在文献 0.75 毛附近),死因是
+**算术不是信号**——harness 只给后半段(10.3 年)打分,k = 15 要 1.07。二轮那条「瞬时斜率 −1.46」
+是**脏度量**(收盘价、含零成交占位行)造出来的;用活跃合约的结算价量,同一个经济量是 +0.81。
+上面「经济上更干净不等于更赚钱」那条坑应读作「**脏**的斜率亏钱」。本 family 在现有 harness 下
+**不再加臂**(每加一臂只会抬高门槛);下一步若有,应是 book/sleeve 层面的分散化问题。
+收据:[`research/pods/podU_cn_fut_carry06/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/research/pods/podU_cn_fut_carry06)
+(README 预注册 + 结果、`results_cn_futures.json`)。
+
 ## 延伸
 
 - Koijen, Moskowitz, Pedersen, Vrugt — *Carry* (JFE 2018):跨资产 carry 的定义性论文

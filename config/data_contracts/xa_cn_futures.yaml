@@ -15,7 +15,7 @@ schema:
   open_interest: float
   pre_close: float
 coverage:
-  start: '2016-01-01'
+  start: '2005-01-04'
   end: rolling
 cadence: daily
 freshness_sla_days: 45
@@ -24,6 +24,13 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 500
-provenance: fornax cn_futures, 10792 parquet; loader cn_futures_panel (close/vol/OI/carry)
+provenance: fornax cn_futures/continuous, 190 parquet (95 varieties x 8888/9999); loader cn_futures_panel
+  (close/vol/OI/carry), full archive by default since qs-2ytu.2
 owner: xa-data
-notes: carry = front/back roll yield. 55 liquid products.
+notes: >-
+  8888 is a SPLICE of two contracts: the roll gap prints as a return and lands systematically
+  against a carry book (podK) — never use it for term-structure / carry returns; use the
+  per-contract dataset xa.cn_futures_contracts (cn_futures_contracts()). carry here =
+  (9999 - 8888) / 8888, positive = contango. Coverage is 2005-01-04 (download-start censor)
+  -> 2026-07-31 freeze; the old '2016-01-01' start was the loader's default window, not the
+  archive (podT, qs-2ytu.6). cn_futures_panel keeps ~55 liquid products after its own filters.

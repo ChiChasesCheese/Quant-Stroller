@@ -1,0 +1,46 @@
+# Per-contract CN futures daily bars — the dataset a term-structure / carry study must use.
+# Measured by podT (qs-2ytu.6, #733); loader added by qs-2ytu.2. See docs/deep/data-governance.md
+id: xa.cn_futures_contracts
+source: crossasset
+stage: raw
+path: cn_futures/daily/{contract}.parquet
+grain: contract x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  money: float
+  open_interest: float
+  high_limit: float
+  low_limit: float
+  pre_close: float
+coverage:
+  start: '2005-01-04'
+  end: '2026-07-31'
+cadence: daily
+freshness_sla_days: null
+adjustment: none (single contract; no splice, no back-adjustment)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 30
+provenance: >-
+  fornax ~/dataset/cn_futures/daily, jqdata get_price per listed contract (downloader START
+  2005-01-01): 9,706 DCE/SHFE/ZCE commodity contracts + 683 CCFX + 190 synthetic 8888/9999
+  copies; contract master meta/securities.parquet (code, end_date = last trade). Loader
+  quant.data.crossasset.cn_futures_contracts.
+owner: xa-data
+notes: >-
+  Misuse traps (podT): (1) every file is NaN-padded to the full 2005-01-04..freeze calendar —
+  drop close.isna() rows before reading span/liveness; (2) zero-volume rows carry placeholder
+  OHLC (open=high=low=previous settle) — mask volume>0 & open_interest>0 before building a
+  curve; (3) there is no settle column: pre_close is the PREVIOUS SETTLE, so
+  settle(t) = pre_close(t+1) within a contract; (4) the 8888/9999/0000 files in this directory
+  are vendor splices/indices, not contracts — skip them; (5) pre-2016 high_limit/low_limit are
+  dirty (ZCE ~4% placeholder 1.07e9, SHFE ~2% not centred on pre_close) — rebuild the band from
+  pre_close for a limit-lock filter; (6) exchange re-codes ME->MA, TC->ZC, WS->WH, WT->PM,
+  ER->RI, RO->OI must be chained (CN_FUTURES_RECODES); (7) per-contract audits need a
+  contract-lifetime floor (min_years_fail ~0.1), the equity default FAILs every contract.

@@ -303,7 +303,8 @@ def run_path(
 
 
 def main() -> None:
-    universe = list(cn_futures_panel()["close"].columns)  # 一轮 universe(默认 since=2016)
+    # 一轮 universe = 当时默认窗口 since=2016 的列(qs-2ytu.2 起默认改为全档案,这里显式钉住以复现)
+    universe = list(cn_futures_panel(since="2016-01-01")["close"].columns)
     print(f"round-1 universe: {len(universe)} products")
 
     # ---------- audit 先行(坏 tick 行级掩码后的全历史 OHLCV,覆盖三条路径的窗口) ----------

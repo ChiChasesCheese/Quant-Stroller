@@ -1,0 +1,528 @@
+{
+  "pod": "podU_cn_fut_carry06",
+  "ticket": "qs-2ytu.2",
+  "family": "cn_fut_carry",
+  "arm": "xs_carry_settle",
+  "stack": "alpha",
+  "market": "cn.futures commodities (no market yaml; costs + limit-lock passed explicitly)",
+  "n_trials": 15,
+  "n_trials_inherited": 14,
+  "n_trials_charged_this_pod": 1,
+  "pre_registration": "research/pods/podU_cn_fut_carry06/README.md",
+  "selfcheck_roll_gap": {
+    "n_rolls": 1,
+    "max_abs_booked_return": 0.0,
+    "carry_sign": -1.0
+  },
+  "controls": {
+    "positive_control": {
+      "arm": "xs_carry_settle",
+      "verdict": "PASS",
+      "verdict_label": "research PASS \u2014 NOT confirmed (execution gate blocked: no commodity-futures market yaml / instrument_spec)",
+      "death_cause": null,
+      "criteria": {
+        "P1_harness_verdict_PASS": true,
+        "P2_oos_sharpe_ge_0.753": true,
+        "P3_worst_fold_ge_0": true,
+        "P4_2x_cost_ge_0.603": true,
+        "P5_regimes_both_positive": true,
+        "P6_full_path_2015plus_ge_0.46": true,
+        "P7_abs_corr_ew_lt_0.4": true
+      },
+      "failed_criteria": [],
+      "harness_verdict": "PASS",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..40)"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "ok",
+          "message": "Sharpe 2.67, P(real|15 trials)=1.00 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "2 prior 'cn_fut_carry'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2013-01-02..2019-12-31"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "realized beta -0.01"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe +2.67 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "self-financing: net exposure +0.000 within 0.05, so a 0.78%/yr rate is the right rate"
+        }
+      ],
+      "sharpe_5f_oos_net": 2.6691,
+      "dsr_prob_k15": 1.0,
+      "oos_span": [
+        "2013-01-02",
+        "2019-12-31"
+      ],
+      "oos_n_bars": 1825,
+      "breakeven_sharpe_k15_oos_window": 1.247,
+      "breakeven_sharpe_k15_admission_20p6y": 0.753,
+      "folds": [
+        {
+          "start": "2013-01-02",
+          "end": "2014-05-27",
+          "sharpe": 2.869,
+          "ann_ret": 0.1702,
+          "ann_vol": 0.0596
+        },
+        {
+          "start": "2014-05-28",
+          "end": "2015-10-20",
+          "sharpe": 2.6319,
+          "ann_ret": 0.1748,
+          "ann_vol": 0.0653
+        },
+        {
+          "start": "2015-10-21",
+          "end": "2017-03-14",
+          "sharpe": 2.3236,
+          "ann_ret": 0.1469,
+          "ann_vol": 0.0641
+        },
+        {
+          "start": "2017-03-15",
+          "end": "2018-08-07",
+          "sharpe": 2.4991,
+          "ann_ret": 0.1523,
+          "ann_vol": 0.0612
+        },
+        {
+          "start": "2018-08-08",
+          "end": "2019-12-31",
+          "sharpe": 3.0117,
+          "ann_ret": 0.1867,
+          "ann_vol": 0.0615
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        2.869,
+        2.6319,
+        2.3236,
+        2.4991,
+        3.0117
+      ],
+      "worst_fold": 2.3236,
+      "sharpe_2x_cost": 2.5983,
+      "sharpe_gross_no_cost_oos": 2.7385,
+      "max_dd_oos": -0.0464,
+      "oos_ann": {
+        "sharpe": 2.6691,
+        "ann_ret": 0.1662,
+        "ann_vol": 0.0623
+      },
+      "full_path_net": {
+        "sharpe": 2.7992,
+        "ann_ret": 0.1697,
+        "ann_vol": 0.0606
+      },
+      "full_path_gross": {
+        "sharpe": 2.873,
+        "ann_ret": 0.1741,
+        "ann_vol": 0.0606
+      },
+      "regime_2006_2015_net": {
+        "sharpe": 2.8752,
+        "ann_ret": 0.1727,
+        "ann_vol": 0.0601
+      },
+      "regime_2016_end_net": {
+        "sharpe": 2.6148,
+        "ann_ret": 0.1623,
+        "ann_vol": 0.062
+      },
+      "full_path_2015_end_net": {
+        "sharpe": 2.4565,
+        "ann_ret": 0.1533,
+        "ann_vol": 0.0625
+      },
+      "per_year_full_path_net_sharpe": {
+        "2006": 3.688,
+        "2007": 3.447,
+        "2008": 3.23,
+        "2009": 3.144,
+        "2010": 2.788,
+        "2011": 1.904,
+        "2012": 2.241,
+        "2013": 2.411,
+        "2014": 4.063,
+        "2015": 1.843,
+        "2016": 2.25,
+        "2017": 1.878,
+        "2018": 2.035,
+        "2019": 4.012
+      },
+      "corr_vs_ew_long_commodities": -0.0072,
+      "turnover_per_bar_oos": 0.0113,
+      "limit_lock_blocked_orders": 0,
+      "carry_spread_long_minus_short_ann_median": 0.3675,
+      "cost": {
+        "commission_bps_per_leg": 1.5,
+        "ticks_per_leg": 1.0,
+        "roll_legs": 2,
+        "x2": {
+          "commission_bps_per_leg": 3.0,
+          "ticks_per_leg": 2.0
+        }
+      },
+      "diagnostics": {
+        "span": [
+          "2006-01-04",
+          "2019-12-31"
+        ],
+        "n_sessions": 3650,
+        "n_lineages": 16,
+        "lineages": {
+          "MA": "XZCE",
+          "S01": "XDCE",
+          "S02": "XSGE",
+          "S03": "XZCE",
+          "S04": "XDCE",
+          "S05": "XSGE",
+          "S06": "XZCE",
+          "S07": "XDCE",
+          "S08": "XSGE",
+          "S09": "XZCE",
+          "S10": "XDCE",
+          "S11": "XSGE",
+          "S12": "XZCE",
+          "S13": "XDCE",
+          "S14": "XSGE",
+          "S15": "XZCE"
+        },
+        "rankable_names_per_year_mean": {
+          "2006": 15.9,
+          "2007": 16.0,
+          "2008": 16.0,
+          "2009": 16.0,
+          "2010": 15.5,
+          "2011": 15.0,
+          "2012": 15.0,
+          "2013": 15.0,
+          "2014": 15.0,
+          "2015": 15.0,
+          "2016": 15.0,
+          "2017": 15.0,
+          "2018": 15.0,
+          "2019": 15.0
+        },
+        "rolls_total": 1383,
+        "rolls_per_lineage_year": 5.36,
+        "filled_gap_sessions": {
+          "MA": 0,
+          "S01": 0,
+          "S02": 0,
+          "S03": 0,
+          "S04": 0,
+          "S05": 0,
+          "S06": 0,
+          "S07": 0,
+          "S08": 0,
+          "S09": 0,
+          "S10": 0,
+          "S11": 0,
+          "S12": 0,
+          "S13": 0,
+          "S14": 0,
+          "S15": 0
+        },
+        "band_rows": 352456,
+        "band_rebuilt_rows": 6307,
+        "band_rebuilt_pre2016_share_by_exch": {
+          "XDCE": 0.0044,
+          "XSGE": 0.0045,
+          "XZCE": 0.0546
+        },
+        "carry_pairs_discarded_unit_artefact": 0,
+        "lock_days_up": 237,
+        "lock_days_dn": 1,
+        "tick_bps_median": 1.427,
+        "carry_median_ann": -0.0197,
+        "carry_xs_iqr_median": 0.1736
+      }
+    },
+    "negative_control": {
+      "arm": "xs_carry_settle",
+      "verdict": "REJECT",
+      "verdict_label": "REJECT",
+      "death_cause": "harness REJECT on ['deflated_sharpe']: OOS net Sharpe -0.38 vs DSR breakeven 1.25 at k=15 over 7.5y OOS (dsr p=0.00); OOS net Sharpe -0.38 < admission breakeven 0.753; worst fold -0.91 < 0; 2x cost Sharpe -0.57 < floor 0.603; regime split 2006-15 -0.01 / 2016+ -0.57; 2015+ full-path Sharpe -0.67 < 0.46",
+      "criteria": {
+        "P1_harness_verdict_PASS": false,
+        "P2_oos_sharpe_ge_0.753": false,
+        "P3_worst_fold_ge_0": false,
+        "P4_2x_cost_ge_0.603": false,
+        "P5_regimes_both_positive": false,
+        "P6_full_path_2015plus_ge_0.46": false,
+        "P7_abs_corr_ew_lt_0.4": true
+      },
+      "failed_criteria": [
+        "P1_harness_verdict_PASS",
+        "P2_oos_sharpe_ge_0.753",
+        "P3_worst_fold_ge_0",
+        "P4_2x_cost_ge_0.603",
+        "P5_regimes_both_positive",
+        "P6_full_path_2015plus_ge_0.46"
+      ],
+      "harness_verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..40)"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail",
+          "message": "Sharpe -0.39, P(real|15 trials)=0.00 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "2 prior 'cn_fut_carry'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2013-01-02..2019-12-31"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "realized beta +0.07"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe -0.43 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "self-financing: net exposure +0.034 within 0.05, so a 0.78%/yr rate is the right rate"
+        }
+      ],
+      "sharpe_5f_oos_net": -0.3837,
+      "dsr_prob_k15": 0.0023,
+      "oos_span": [
+        "2013-01-02",
+        "2019-12-31"
+      ],
+      "oos_n_bars": 1825,
+      "breakeven_sharpe_k15_oos_window": 1.247,
+      "breakeven_sharpe_k15_admission_20p6y": 0.753,
+      "folds": [
+        {
+          "start": "2013-01-02",
+          "end": "2014-05-27",
+          "sharpe": -0.0433,
+          "ann_ret": -0.0039,
+          "ann_vol": 0.0604
+        },
+        {
+          "start": "2014-05-28",
+          "end": "2015-10-20",
+          "sharpe": -0.2167,
+          "ann_ret": -0.0107,
+          "ann_vol": 0.0655
+        },
+        {
+          "start": "2015-10-21",
+          "end": "2017-03-14",
+          "sharpe": -0.3119,
+          "ann_ret": -0.0228,
+          "ann_vol": 0.0659
+        },
+        {
+          "start": "2017-03-15",
+          "end": "2018-08-07",
+          "sharpe": -0.4468,
+          "ann_ret": -0.0295,
+          "ann_vol": 0.0641
+        },
+        {
+          "start": "2018-08-08",
+          "end": "2019-12-31",
+          "sharpe": -0.9133,
+          "ann_ret": -0.0566,
+          "ann_vol": 0.0628
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -0.0433,
+        -0.2167,
+        -0.3119,
+        -0.4468,
+        -0.9133
+      ],
+      "worst_fold": -0.9133,
+      "sharpe_2x_cost": -0.575,
+      "sharpe_gross_no_cost_oos": -0.1876,
+      "max_dd_oos": -0.289,
+      "oos_ann": {
+        "sharpe": -0.3837,
+        "ann_ret": -0.0247,
+        "ann_vol": 0.0637
+      },
+      "full_path_net": {
+        "sharpe": -0.1765,
+        "ann_ret": -0.0108,
+        "ann_vol": 0.0614
+      },
+      "full_path_gross": {
+        "sharpe": -0.0245,
+        "ann_ret": -0.0015,
+        "ann_vol": 0.0612
+      },
+      "regime_2006_2015_net": {
+        "sharpe": -0.0069,
+        "ann_ret": -0.0004,
+        "ann_vol": 0.0602
+      },
+      "regime_2016_end_net": {
+        "sharpe": -0.5738,
+        "ann_ret": -0.0368,
+        "ann_vol": 0.0641
+      },
+      "full_path_2015_end_net": {
+        "sharpe": -0.6708,
+        "ann_ret": -0.0434,
+        "ann_vol": 0.0642
+      },
+      "per_year_full_path_net_sharpe": {
+        "2006": 1.118,
+        "2007": 0.782,
+        "2008": 0.606,
+        "2009": -0.158,
+        "2010": -0.265,
+        "2011": -1.1,
+        "2012": -0.728,
+        "2013": -0.36,
+        "2014": 1.138,
+        "2015": -1.05,
+        "2016": -0.413,
+        "2017": -0.965,
+        "2018": -1.103,
+        "2019": -0.093
+      },
+      "corr_vs_ew_long_commodities": 0.0537,
+      "turnover_per_bar_oos": 0.0121,
+      "limit_lock_blocked_orders": 0,
+      "carry_spread_long_minus_short_ann_median": 0.3637,
+      "cost": {
+        "commission_bps_per_leg": 1.5,
+        "ticks_per_leg": 1.0,
+        "roll_legs": 2,
+        "x2": {
+          "commission_bps_per_leg": 3.0,
+          "ticks_per_leg": 2.0
+        }
+      },
+      "diagnostics": {
+        "span": [
+          "2006-01-04",
+          "2019-12-31"
+        ],
+        "n_sessions": 3650,
+        "n_lineages": 16,
+        "lineages": {
+          "MA": "XZCE",
+          "S01": "XDCE",
+          "S02": "XSGE",
+          "S03": "XZCE",
+          "S04": "XDCE",
+          "S05": "XSGE",
+          "S06": "XZCE",
+          "S07": "XDCE",
+          "S08": "XSGE",
+          "S09": "XZCE",
+          "S10": "XDCE",
+          "S11": "XSGE",
+          "S12": "XZCE",
+          "S13": "XDCE",
+          "S14": "XSGE",
+          "S15": "XZCE"
+        },
+        "rankable_names_per_year_mean": {
+          "2006": 15.9,
+          "2007": 16.0,
+          "2008": 16.0,
+          "2009": 16.0,
+          "2010": 15.5,
+          "2011": 15.0,
+          "2012": 15.0,
+          "2013": 15.0,
+          "2014": 15.0,
+          "2015": 15.0,
+          "2016": 15.0,
+          "2017": 14.8,
+          "2018": 14.0,
+          "2019": 14.0
+        },
+        "rolls_total": 1383,
+        "rolls_per_lineage_year": 5.36,
+        "filled_gap_sessions": {
+          "MA": 0,
+          "S01": 0,
+          "S02": 0,
+          "S03": 0,
+          "S04": 0,
+          "S05": 0,
+          "S06": 0,
+          "S07": 0,
+          "S08": 0,
+          "S09": 0,
+          "S10": 0,
+          "S11": 0,
+          "S12": 0,
+          "S13": 0,
+          "S14": 0,
+          "S15": 0
+        },
+        "band_rows": 352456,
+        "band_rebuilt_rows": 6439,
+        "band_rebuilt_pre2016_share_by_exch": {
+          "XDCE": 0.0044,
+          "XSGE": 0.0045,
+          "XZCE": 0.0546
+        },
+        "carry_pairs_discarded_unit_artefact": 0,
+        "lock_days_up": 327,
+        "lock_days_dn": 70,
+        "tick_bps_median": 1.426,
+        "carry_median_ann": -0.0197,
+        "carry_xs_iqr_median": 0.1736
+      }
+    }
+  },
+  "controls_ok": true,
+  "verdict": "SYNTHETIC (controls only \u2014 not evidence)"
+}

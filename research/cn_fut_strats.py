@@ -66,7 +66,9 @@ def blend_signal(b: dict) -> pd.DataFrame:
 
 
 def main() -> None:
-    bundle = cn_futures_panel()
+    bundle = cn_futures_panel(
+        since="2016-01-01"
+    )  # the window this round ran on (pinned, qs-2ytu.2)
     print(f"universe: {bundle['close'].shape[1]} 品种 x {len(bundle['close'])} 天")
 
     runs = [

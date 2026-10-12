@@ -21,7 +21,8 @@ from __future__ import annotations
 
 import glob
 import os
-from collections.abc import Callable
+import re
+from collections.abc import Callable, Iterable
 from pathlib import Path
 
 import numpy as np
@@ -30,7 +31,10 @@ import pandas as pd
 from quant.data.cn_ashare import cn_archive_root
 
 __all__ = [
+    "CN_FUTURES_RECODES",
+    "CN_FUTURES_SYNTHETIC_SUFFIXES",
     "cn_futures_continuous",
+    "cn_futures_contracts",
     "cn_futures_member_positions",
     "cn_futures_panel",
     "cn_options_iv_panel",
@@ -104,8 +108,141 @@ def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
     return cleaned.rename(code)
 
 
-def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[str, pd.DataFrame]:
-    """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。"""
+#: jqdata 合约代码里的**非合约**后缀:8888 = 主力拼接(换月跳空当收益)、9999 = 指数、0000 = 次主力。
+#: 它们同时躺在 ``continuous/`` 和 ``daily/`` 里(podT 实测 190 份)—— 逐合约读取必须剔除(podR run 1
+#: 就因 glob 吃进 IC9999 而作废)。
+CN_FUTURES_SYNTHETIC_SUFFIXES = ("8888", "9999", "0000")
+
+#: 交易所对**同一标的**的改码(旧品种 -> 新品种)。期限结构/carry 必须沿 lineage 串起来,否则
+#: 甲醇、菜油、强麦、普麦、早籼稻、动力煤会丢掉改码前的历史(podT trap 6)。
+CN_FUTURES_RECODES: dict[str, str] = {
+    "ME": "MA",  # ZCE 甲醇
+    "TC": "ZC",  # ZCE 动力煤
+    "WS": "WH",  # ZCE 强麦
+    "WT": "PM",  # ZCE 硬麦 -> 普麦
+    "ER": "RI",  # ZCE 早籼稻
+    "RO": "OI",  # ZCE 菜籽油
+}
+
+_CN_FUT_CODE = re.compile(r"^([A-Za-z]+)(\d{3,4})\.([A-Z]+)$")
+_CN_FUT_COLUMNS = (
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "money",
+    "open_interest",
+    "high_limit",
+    "low_limit",
+    "pre_close",
+)
+
+
+def _cn_fut_parse(code: str) -> tuple[str, str] | None:
+    """``CU0805.XSGE`` -> ``("CU", "XSGE")``;vendor 拼接/指数序列 -> ``None``。"""
+    m = _CN_FUT_CODE.match(code)
+    if m is None or m.group(2) in CN_FUTURES_SYNTHETIC_SUFFIXES:
+        return None
+    return m.group(1).upper(), m.group(3)
+
+
+def cn_futures_contracts(
+    varieties: Iterable[str] | None = None,
+    *,
+    include_financial: bool = False,
+) -> pd.DataFrame:
+    """**逐合约**日线(``cn_futures/daily/<CODE>.parquet``),2005-01-04 起,长表。
+
+    期限结构 / carry / 换月研究的唯一入口 —— 不要再从 ``8888`` 主力拼接或手写 glob 推曲线。
+    返回列:``date``(UTC)、``code``、``variety``、``lineage``(改码已串,见
+    :data:`CN_FUTURES_RECODES`)、``exch``、``expiry``(meta 最后交易日,缺则 NaT)、
+    OHLCV + ``money`` / ``open_interest`` / ``high_limit`` / ``low_limit`` / ``pre_close``,
+    以及 ``settle``。档案语义(podT,qs-2ytu.6 实测)在这里一次处理掉:
+
+    * **NaN 填充**:每个文件都被补到 2005-01-04 → 冻结日的完整日历;只保留 ``close`` 非空的行。
+    * **无 settle 列**:jqdata 期货的 ``pre_close`` 是**前结算价**,所以
+      ``settle(t) = pre_close(t+1)``(同一合约的下一交易行);合约最后一天为 NaN。
+    * **零成交行不是价格**:``volume == 0`` 的行 OHLC 是占位(``open=high=low=前结算``)——
+      本函数**保留**它们(持仓量/结算仍有意义),用曲线的调用方须自行 mask
+      ``volume > 0 & open_interest > 0``。
+    * **2016 前涨跌停字段脏**(ZCE 占位 1.07e9、SHFE 带宽不以 pre_close 为中心)——原样返回,
+      判锁死的调用方应按 ``pre_close`` 重建带宽。
+    * 8888/9999/0000 序列一律剔除;``include_financial=False`` 时剔除中金所(CCFX)。
+
+    ``varieties``:只读这些品种代码(按**原始**代码或 lineage 都可,如 ``{"MA"}`` 会带上 ``ME``)。
+    fornax-gated:本机无档案抛 ``FileNotFoundError``。
+    """
+    root = cn_archive_root() / "cn_futures"
+    daily = root / "daily"
+    if not daily.exists():
+        raise FileNotFoundError(f"per-contract futures not found (fornax-only): {daily}")
+    wanted = None if varieties is None else {str(v).upper() for v in varieties}
+    expiry = pd.Series(dtype="datetime64[ns]")
+    meta_fp = root / "meta" / "securities.parquet"
+    if meta_fp.exists():
+        meta = pd.read_parquet(meta_fp)
+        if {"code", "end_date"}.issubset(meta.columns):
+            expiry = pd.Series(
+                pd.to_datetime(meta["end_date"], errors="coerce").to_numpy(),
+                index=meta["code"].astype(str).to_numpy(),
+            )
+            expiry = expiry[~expiry.index.duplicated(keep="last")]
+    frames: list[pd.DataFrame] = []
+    for fp in sorted(daily.glob("*.parquet")):
+        code = fp.name.removesuffix(".parquet")
+        parsed = _cn_fut_parse(code)
+        if parsed is None:
+            continue
+        var, exch = parsed
+        if exch == "CCFX" and not include_financial:
+            continue
+        lineage = CN_FUTURES_RECODES.get(var, var)
+        if wanted is not None and var not in wanted and lineage not in wanted:
+            continue
+        d = pd.read_parquet(fp)
+        if d.empty or "close" not in d.columns or "date" not in d.columns:
+            continue
+        d = d.loc[d["close"].notna()]
+        if d.empty:
+            continue
+        out = pd.DataFrame({"date": pd.to_datetime(d["date"], utc=True)})
+        for col in _CN_FUT_COLUMNS:
+            out[col] = (
+                pd.to_numeric(d[col], errors="coerce").to_numpy() if col in d.columns else np.nan
+            )
+        out = out.sort_values("date").drop_duplicates("date", keep="last")
+        out["settle"] = out["pre_close"].shift(-1)
+        out.insert(1, "code", code)
+        out.insert(2, "variety", var)
+        out.insert(3, "lineage", lineage)
+        out.insert(4, "exch", exch)
+        exp = expiry.get(code, pd.NaT)
+        out.insert(5, "expiry", pd.Timestamp(exp) if pd.notna(exp) else pd.NaT)
+        frames.append(out)
+    if not frames:
+        return pd.DataFrame(
+            columns=[
+                "date",
+                "code",
+                "variety",
+                "lineage",
+                "exch",
+                "expiry",
+                *_CN_FUT_COLUMNS,
+                "settle",
+            ]
+        )
+    return pd.concat(frames, ignore_index=True)
+
+
+def cn_futures_panel(*, min_hist: int = 500, since: str | None = None) -> dict[str, pd.DataFrame]:
+    """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。
+
+    ``since=None``(默认)= 档案全长,2005-01-04 起。此前默认 ``"2016-01-01"`` 让读者把
+    档案误读成「2016→2026, 10.5y」(qs-2ytu.2 因此被错判一次准入);要复现旧窗口请显式传。
+    8888 是**拼接**序列,换月跳空进收益 —— 期限结构/carry 研究用 :func:`cn_futures_contracts`。
+    """
     root = f"{cn_archive_root()}/cn_futures/continuous"
     fronts, vols, ois, idxs = {}, {}, {}, {}
     for f in sorted(glob.glob(f"{root}/*8888*.parquet")):
@@ -122,7 +259,10 @@ def cn_futures_panel(*, min_hist: int = 500, since: str = "2016-01-01") -> dict[
             d["date"] = pd.to_datetime(d["date"], utc=True)
             idxs[prod] = d.set_index("date")["close"]
     close = pd.DataFrame(fronts).sort_index()
-    close = close.loc[close.index >= since].dropna(thresh=int(0.3 * len(close)), axis=1)
+    n_full = len(close)  # coverage floor is measured on the full archive, window or not
+    if since is not None:
+        close = close.loc[close.index >= pd.Timestamp(since, tz="UTC")]
+    close = close.dropna(thresh=int(0.3 * n_full), axis=1)
     close = _truncate_at_discontinuity(close)
 
     def g(src: dict[str, pd.Series]) -> pd.DataFrame:
