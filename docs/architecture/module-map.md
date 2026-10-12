@@ -56,7 +56,7 @@
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 262 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:28 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:1 · scripts:0 | — |
-| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:82 · research:88 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
+| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:83 · research:88 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
 
 ### 数据 tier(raw/bars/panel 的唯一看门人)
@@ -167,7 +167,7 @@
 | `quant.data.polymarket.panel` | 42 | tool | L2 事件面板 — (close, members) 宽表,横截面单位是事件不是资产。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.polymarket.raw` | 32 | tool | Polymarket raw zone 的唯一 reader(层纪律:L0 路径只在 quant.data 层触碰)。 | src:0 · tests:0 · research:4 · scripts:0 | — |
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:8 · research:37 · scripts:0 | — |
+| `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:27 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:17 · scripts:3 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
