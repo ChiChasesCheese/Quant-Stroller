@@ -137,6 +137,39 @@ ledger 行实测:融资 1.42%/yr、信用 0.67%/yr、净拖累 0.74%/yr;`ts_alph
 在已知不完整的数据上把语料里唯一一条可复审的 PASS 翻成 REJECT 为时过早。等 1990 前 DTB3 和各腿
 股息率到位(后续票)后重跑,再一次性覆盖该行。在那之前,读主账这一行时请以本节为准。
 
+### 数据补全重判(qs-2ytu.7,podV,2026-10-12,同一 exp_id,k = 6,0 个新 trial)
+
+两样缺的数据补进了 raw(`raw/fred/`、`raw/french/`、`raw/shiller/`,`quant.data.raw_carry`),
+补法在跑之前写死在 `research/pods/podV_carry_data/README.md`:
+
+- **1990 前利率 = FRED DTB3,换成债券等价收益率。** 1990–2026 重叠段实测 UST3M 与 BEY(DTB3)
+  只差 −1.4bp,而与贴现口径的 DTB3 / IRX 差 +5.8 / +6.9bp 且随利率水平变大 —— 所以 qs-kuuy.9 的
+  IRX 拼接(贴现口径)把 1978–89 的融资**少记了约 35bp/yr**(9.25% vs 8.90%)。
+- **股息只补主来源缺测的日子**:GSPC ← Shiller S&P D/P(与 SP500TR 重叠 36 年相关 0.99);
+  N225 / AORD / AEX ← French 本币国别市场「含息 − 不含息」;HSI ← `INDX/HSIDV`(恒指全收益,1990→),
+  再往前 ← French 香港。补完 GSPC/N225/HSI/AORD/AEX 覆盖 100%。**KS11 / TWII 2001 年前找不到
+  任何来源**(French 只有发达市场,MSCI 公开接口只给 1997 年后),继续 0/2/4% 括号。
+
+| 口径(同一持仓) | 净 Sharpe | P(real \| 6) |
+| --- | --- | --- |
+| 按腿 × UST3M+IRX,缺测记 0(qs-kuuy.9 行) | 0.514 | 0.926 |
+| 按腿 × UST3M+DTB3(BEY),不补股息 | 0.511 | 0.922 |
+| **按腿 × DTB3 + 股息补全,剩余缺测(KS11/TWII 2001 前)记 0 —— scratch ledger 行** | **0.541** | **0.9495 → FAIL** |
+| 同上,剩余缺测 2% / 4% | 0.544 / 0.546 | 0.9512 / 0.9527 → ok |
+| 同上 2× 成本(6 bps) | 0.486 | 0.892 |
+
+折:1978–87 **+1.09** / 1987–96 +0.60 / 1996–2006 +1.11 / **2006–16 +0.09** / 2016–26 +0.33。
+`ts_alpha_sharpe` +0.574,最大回撤 −43.4%。
+
+**判决:仍是 UNDECIDED,待 KS11/TWII 2001 年前股息率 —— 但括号从 0.514–0.612 收窄到
+0.541–0.546。** 净 Sharpe ≥ 0.46 在每一臂都成立;DSR 在剩余括号内翻转,差距只有 p 的 0.0005
+(0.9495 vs 0.95)。翻转点约在剩余信用 0.6%/yr。两件事要一起读:**2× 成本下研究闸明确 FAIL**
+(p 0.892),而本脚本把 279.6 bar/yr 的并集日历按 252 年化(Sharpe 低估约 5%,
+探针 `tests/probes/test_qs_5sph.py`,bug 票 qs-5sph)—— 修它是另一处口径变更,要 PM 决定后同 exp_id
+重跑,不在本判决里偷偷做。**家族判决不变**:退役理由是衰减(2006–16 折 +0.09)。
+数字:`research/pods/podV_carry_data/results_dtb3_history.json`;scratch 行在 fornax
+`~/workspace/zc/pods-run-podV_carry_data/research/pods/podV_carry_data/ledger/`。
+
 **它同时解释了此前那次 REJECT。** `multiasset_tsmom` 在 ledger 里原有一行 Sharpe 0.139 的
 REJECT ——那次用的是 12 只 Yahoo ETF、2007–2025 共 19 年。而 19 年的窗口在 12 次搜索下要求
 Sharpe 0.76,一个真实效应量只有 0.3–0.6 的溢价**在那个样本上根本不可能被证实**。那个 REJECT

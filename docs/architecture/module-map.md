@@ -160,7 +160,7 @@
 | `quant.data.options.provider` | 262 | tool | OptionVolProvider — raw CN option archive -> ATM implied-vol / put-call-skew panels. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.options.reconcile` | 424 | tool | Reconcile OUR option pricing/greeks against Deribit's own published values (qs-cob2). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.options.signals` | 118 | tool | VRP / skew regime signals — turn option-vol panels into a causal de-risking overlay. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.panel` | 317 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:6 · research:13 · scripts:0 | — |
+| `quant.data.panel` | 317 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:7 · research:13 · scripts:0 | — |
 | `quant.data.panel_view` | 363 | tool | panel_view — the cadence-generic field-panel primitive, plus its private helpers. | src:0 · tests:6 · research:0 · scripts:0 | — |
 | `quant.data.polymarket` | 3 | tool | Polymarket 事件市场数据族 — Gamma/CLOB api、DataSource、fees、raw zone、事件面板。 | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.polymarket.api` | 240 | tool | Gamma / CLOB HTTP 客户端 — 本包唯一直接访问 Polymarket 端点的模块。 | src:0 · tests:1 · research:0 · scripts:1 | — |

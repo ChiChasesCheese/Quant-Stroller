@@ -104,4 +104,81 @@ uv run python research/pods/podV_carry_data/eval.py --synthetic
 ## Result
 
 _(filled in after the rerun — nothing below this line existed when the pre-registration above
-was committed)_
+was committed in 583bb390)_
+
+### Verdict: **UNDECIDED pending KS11/TWII pre-2001 dividend yields** (knife edge)
+
+The bracket narrowed from 0.514–0.612 to **0.541–0.546**. Net Sharpe is ≥ 0.46 in every decision
+arm, but the DSR call still flips inside the residual bracket. At residual 0% (the ledger row)
+P(real | 6) = **0.94952**, so the gate fails by 0.0005; at 2% and 4% it passes (0.95115, 0.95274).
+By the pre-registered rule that is UNDECIDED, not PASS. Linear interpolation puts the flip at
+≈ **0.6%/yr** of residual KS11/TWII credit, pre-2001.
+
+Fornax run dir `~/workspace/zc/pods-run-podV_carry_data` (tmux `pod_podV_carry_data`, finished),
+log `research/logs/pod_podV_carry_data.log`. Numbers are in `results_dtb3_history.json`.
+**Scratch ledger row for the PM:**
+`~/workspace/zc/pods-run-podV_carry_data/research/pods/podV_carry_data/ledger/deep_macro_trend_mop2012.parquet`.
+The row's own `verdict` is `REJECT` (gate fail at p 0.9495), `n_trials_effective` = 6, and the
+family charge read 5 prior trials (SR std 0.242) from `~/workspace/zc/.quant/ledger`.
+
+| arm (same held book, DSR at k = 6) | net Sharpe | P(real) | pre-1990 | 1990+ |
+|---|---|---|---|---|
+| qs-kuuy.9 ledger row: per-leg × UST3M+IRX, missing div = 0 | 0.514 | 0.926 | 0.833 | 0.446 |
+| per-leg × UST3M+**DTB3(BEY)**, no dividend fills (rate effect only) | 0.511 | 0.922 | 0.815 | 0.446 |
+| **decide: DTB3 + history fills, residual 0% (headline / ledger row)** | **0.541** | **0.9495** | 0.916 | 0.460 |
+| decide: residual 2% | 0.544 | 0.9512 | 0.930 | 0.459 |
+| decide: residual 4% | 0.546 | 0.9527 | 0.943 | 0.459 |
+| report: residual 0%, NYICDX unmeasured −2% / +2% | 0.542 / 0.541 | 0.9501 / 0.9490 | | |
+| report: **2× cost (6 bps)**, headline convention | **0.486** | **0.892** | 0.847 | 0.406 |
+
+Headline gates: `deflated_sharpe` **fail** (0.9495 < 0.95), `truncation_invariance` ok,
+`data_quality` ok, `report_beta_dominated` ok (alpha Sharpe +0.574), realized beta +0.24,
+MaxDD −43.4%. Financing ran 1.45%/yr against 0.92%/yr of credit, a net drag of 0.52%/yr.
+Per-leg credit coverage of held time: GSPC / N225 / HSI / AORD / AEX 100%, GSPTSE 99.98%,
+SPGSCI 96%, KS11 57%, TWII 49%, NYICDX 63%.
+
+| fold (harness geometry) | net Sharpe |
+|---|---|
+| 1978-07-20 → 1987-02-27 | +1.087 |
+| 1987-02-28 → 1996-05-31 | +0.599 |
+| 1996-06-01 → 2006-03-23 | +1.112 |
+| **2006-03-24 → 2016-06-16 (worst)** | **+0.090** |
+| 2016-06-17 → 2026-07-06 | +0.331 |
+
+Decades: 1980s 1.09 / 1990s 0.96 / 2000s 0.58 / **2010s −0.01** / 2020s 0.35.
+
+**What moved, and why.**
+* **Rate.** DTB3 on a bond-equivalent basis averages 9.25% before 1990, against 8.90% for the
+  IRX splice. That alone costs −0.004 of Sharpe (0.514 → 0.511). The rate question is closed, and
+  it went against the book.
+* **Dividends.** The fills add +0.031 (0.511 → 0.541). The pre-1990 segment moves the most
+  (0.815 → 0.916). Ledger credit per leg rose for GSPC (0.10 → 0.14%/yr of book), AORD
+  (0.09 → 0.16), AEX (0.06 → 0.10), N225 (0.00 → 0.05) and HSI (0.02 → 0.07). French Japan's
+  fill level is only 1.1%/yr.
+* **Trial charge.** The admission note's `breakeven_sharpe(6, 24y) = 0.601` does not describe
+  this run. Scored OOS is 13,412 bars over 48.0 calendar years, so the breakeven against
+  theoretical dispersion is 0.404. Against the family's realized dispersion the gate sits at
+  Sharpe ≈ 0.542, and the headline lands exactly there.
+
+**Death cause / what is left.** The cause is still data, but now a single named gap: KS11 and
+TWII dividends before 2001, which together are about 13% of gross weight. They need only
+≈ 0.6%/yr of credit to flip the call. Two facts sit next to this verdict, and neither belongs
+inside it:
+1. At **2× cost the research gate fails clearly** (0.486, p 0.892). Even a PASS here would be
+   cost-fragile.
+2. The script annualises at 252 on a calendar that runs **279.6 bars/yr**. That understates the
+   Sharpe by about 5% and mis-scales the DSR benchmark. The red probe is
+   `tests/probes/test_qs_5sph.py`, filed as bug **qs-5sph**. Fixing it is a separate convention
+   change that would likely move this row over 0.95. It needs a PM decision and a same-exp_id
+   rerun, so it is not done here.
+
+`multiasset_tsmom` stays retired for decay; the worst fold is 2006-2016.
+
+### Not done (next)
+
+* **Re-score the ~139 `ts_net_exposure` ledger rows under the per-leg convention** (report-only,
+  no new trials). Not started. Each row needs its own book re-run and a carry class per leg. Most
+  rows are not INDX books, so `indx_carry_convention` does not cover them, and a per-market
+  registry (US ETFs = `total_return`, futures = `excess_return`, ...) has to be decided first.
+* KS11 / TWII pre-2001 dividends: KRX / TWSE annual market dividend-yield statistics are the
+  candidate sources. Per this pre-registration they would be a **new** pod, not a re-fill here.
