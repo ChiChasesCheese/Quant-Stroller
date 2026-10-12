@@ -455,6 +455,35 @@ def _case_tick_aggregator() -> tuple[pd.Timestamp, str]:
     )
 
 
+def _case_ib_fx(tmp_path: Path) -> tuple[pd.Timestamp, str]:
+    from quant.data.sources.ib_fx_source import IbForexSource
+
+    d = tmp_path / "raw" / "ib" / "forex" / "EURUSD" / "1h"
+    d.mkdir(parents=True)
+    pd.DataFrame(
+        {
+            "open": [1.0],
+            "high": [1.2],
+            "low": [0.9],
+            "close": [1.1],
+            "volume": [-1.0],
+            "ts": pd.to_datetime(["2024-01-02 14:00"], utc=True),
+        }
+    ).to_parquet(d / "MIDPOINT.parquet", index=False)
+    df = IbForexSource(tmp_path).fetch_bars(
+        Symbol.parse("fx.spot.EURUSD"), start=_START, end=_END, timeframe="1h"
+    )
+    # IB labels intraday historical bars with the bar START — measured, not assumed: USDSEK's
+    # first hourly ts equals its reqHeadTimeStamp exactly (2026-08-19; a close label would sit
+    # one bar later). quant.data.raw_ib shifts hourly reads +1h to the repo's close-time
+    # convention; daily bars keep the vendor date stamp like eodhd_eod/raw_src.
+    return (
+        df["ts"].iloc[0],
+        "ib_fx: vendor start-label (verified against reqHeadTimeStamp) shifted +1h to close "
+        "on read; daily = vendor trading-date at midnight UTC, identity like raw_src",
+    )
+
+
 CASES: list[tuple[str, object]] = [
     ("ccxt", _case_ccxt),
     ("ccxt_okx", _case_ccxt_okx),
@@ -469,9 +498,10 @@ CASES: list[tuple[str, object]] = [
     ("raw_src", _case_raw_src),
     ("npz_matrix", _case_npz_matrix),
     ("tick_aggregator", _case_tick_aggregator),
+    ("ib_fx", _case_ib_fx),
 ]
 
-_NEEDS_TMP_PATH = {"cn_stock", "raw_src", "npz_matrix"}
+_NEEDS_TMP_PATH = {"cn_stock", "raw_src", "npz_matrix", "ib_fx"}
 
 IDS = [name for name, _ in CASES]
 

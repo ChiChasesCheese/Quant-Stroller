@@ -351,6 +351,27 @@ def _polymarket(dates: Sequence[str], _tmp: Path) -> pd.DataFrame:
         )
 
 
+def _ib_fx(dates: Sequence[str], tmp: Path) -> pd.DataFrame:
+    from quant.data.sources.ib_fx_source import IbForexSource
+
+    d = tmp / "ibfx" / "raw" / "ib" / "forex" / "EURUSD" / "1d"
+    d.mkdir(parents=True, exist_ok=True)
+    n = len(dates)
+    pd.DataFrame(
+        {
+            "open": [1.0] * (n or 1),
+            "high": [1.2] * (n or 1),
+            "low": [0.9] * (n or 1),
+            "close": [1.1] * (n or 1),
+            "volume": [_VOL] * (n or 1),
+            "ts": pd.to_datetime(list(dates) or ["2024-01-02"], utc=True),
+        }
+    ).to_parquet(d / "MIDPOINT.parquet", index=False)
+    # Empty case = a pair with no archive directory (GBPUSD), not an empty file.
+    code = "EURUSD" if n else "GBPUSD"
+    return IbForexSource(tmp / "ibfx").fetch_bars(Symbol.parse(f"fx.spot.{code}"), _START, _END)
+
+
 # ---------------------------------------------------------------------------
 # The registry.
 # ---------------------------------------------------------------------------
@@ -477,6 +498,14 @@ SOURCES: list[Adapter] = [
         bars=_raw,
         symbol="us.stock.AAPL",
         off_market="cn.stock.000001",
+    ),
+    Adapter(
+        id="ib_fx",
+        cls_path="quant.data.sources.ib_fx_source.IbForexSource",
+        make=lambda t: _cls("quant.data.sources.ib_fx_source.IbForexSource")(t),
+        bars=_ib_fx,
+        symbol="fx.spot.EURUSD",
+        off_market="us.stock.AAPL",
     ),
     Adapter(
         id="npz_matrix",
@@ -727,7 +756,7 @@ def test_every_datasource_subclass_is_in_the_contract_registry() -> None:
     assert not stale, f"SOURCES names classes that no longer exist: {stale}"
     # A tripwire on the SIZE of the fleet, on top of the set comparison above: adding a 15th
     # adapter is a real event someone should notice, not a number that drifts quietly.
-    assert len(SOURCES) == len(discovered) == 14, (
+    assert len(SOURCES) == len(discovered) == 15, (
         f"the adapter fleet changed size: {len(SOURCES)} registry cases vs {len(discovered)} "
         "discovered subclasses. If the two lists above already agree, nothing is broken — a "
         "vendor was legitimately added or removed, and this literal just needs bumping."

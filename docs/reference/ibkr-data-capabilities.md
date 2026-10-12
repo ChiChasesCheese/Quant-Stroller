@@ -121,6 +121,37 @@ there" produces a confident inventory of things that are actually available.
 * **Tier B** — 17 futures markets across equity, rates, energy, metals, ags and FX, every contract
   IB still keeps. Length-poor by construction (see above), so it is archived for basis and carry
   measurement, not for a Sharpe verdict.
+* **Tier FX** (`--tier fx`, 2026-08-17) — 14 IDEALPRO cash pairs, the same names as the
+  `raw/histdata` tick archive, `MIDPOINT` + `BID` + `ASK`, daily and hourly. FX history on IB is
+  **not** length-poor: `reqHeadTimeStamp` puts the majors at 2005-03-09, one `30 Y` daily request
+  returns the whole series, and one `1 hour` request accepts a `2 Y` window (12402 bars), so a full
+  hourly history is ~11 paged requests per pair per field. Measured depth (MIDPOINT; BID/ASK are
+  the same dates):
+
+  | pair | first bar | daily bars | hourly bars | pair | first bar | daily bars | hourly bars |
+  |---|---|---|---|---|---|---|---|
+  | EURUSD / GBPUSD / AUDUSD | 2005-03-09 | 5561 | ~133.1k | USDNOK | 2006-09-01 | 4741 | 113.6k |
+  | USDJPY / USDCHF / USDCAD | 2005-03-09 | 5561 | ~133.1k | USDPLN | 2007-01-17 | 4103 | 98.3k |
+  | USDMXN | 2006-06-23 | 4802 | 114.9k | NZDUSD | 2007-11-02 | 4814 | 115.0k |
+  | USDSEK | 2006-09-01 | 5176 | 124.0k | USDCZK / USDHUF | 2010-05-07 | 4101 | 98.2k |
+  | | | | | **USDZAR** | **2015-10-05** | **2819** | **67.5k** |
+
+  Same lesson as the ETFs: check the per-pair first bar (USDNOK has 4741 daily bars over the same
+  span in which USDSEK has 5176 — IB skips days for it), never the panel's.
+
+  **Validated 2026-08-20** (one-off e2e script, since dropped): 224 series through `audit_bars` — zero
+  quality FAILs; BID<=MID<=ASK holds (worst neg-spread share 3%, on EUROMR, listed 2025). Against
+  EODHD FOREX: 12m trend-sign agreement median 0.994 across 111 pairs, and every large divergence
+  localizes to EODHD, not IB — triangulating each vendor against its own USD legs puts IB's
+  KRWCAD 2.6 bps from its own synthesis and EODHD's 206 bps from its (EODHD's synthetic-cross /
+  stale-quote weakness, already known from the fx data-plane audit). Three mainstream arms
+  (SMA cross, tsmom 12-1, CSMomentum) run end-to-end through `run_experiment` on the archive:
+  causality/data gates all OK, verdicts REJECT on DSR alone — the data feeds the gates cleanly;
+  FX momentum stays dead. FX has no trades:
+  `volume`/`barCount`/`wap` come back as `-1` and the reader (`quant.data.raw_ib`) zeroes volume.
+  The archive lives on fornax at `raw/ib/forex/<PAIR>/<1d|1h>/<field>.parquet` and reads through
+  `ib_forex_bars` / `ib_forex_spread`; the point of BID/ASK is the spread — the FX cost input
+  neither HistData nor EODHD provides.
 
 IB pacing is 60 historical requests per 10 minutes; the archiver deliberately sleeps 10.5s between
 requests, because exceeding it returns silently truncated series rather than an error — slow and
