@@ -331,12 +331,82 @@ def _audit_sample(meta: pd.DataFrame, n: int, seed: int) -> dict[str, Any]:
     }
 
 
+def render_markdown(inv: dict[str, Any]) -> str:
+    """The README tables, rendered from the committed JSON (works off-host)."""
+
+    def months(ms: list[int]) -> str:
+        return "all 12" if len(ms) == 12 else ",".join(str(m) for m in ms)
+
+    def pct(x: float | None) -> str:
+        return "—" if x is None else f"{100 * x:.0f}%"
+
+    shares = {r["lineage"]: r for r in inv["lineages"]}
+    lines = [
+        "| 品种 | exch | lineage | first traded "
+        "| contracts traded pre-2016 / expired 2005-15 in meta / of those, no data "
+        "| delivery months pre-2016 | gap sessions | ≥2 live contracts (pre-2016) "
+        "| OI present | settle recoverable | median turnover 2005-15 (¥m) "
+        "| lineage 15y share: curve ∧ ≥¥1亿 / ≥¥10亿 |",
+        "|---|---|---|---|---|---|---|---|---|---|---|---|",
+    ]
+    rows = [r for r in inv["varieties"] if r.get("first") and r["first"] < str(PRE_CUTOFF.date())]
+    for r in sorted(rows, key=lambda r: (r["first"], r["exch"], r["variety"])):
+        lin = shares.get(f"{r['lineage']}.{r['exch']}", {})
+        turnover = r["median_turnover_cny_m_2005_2015"]
+        lines.append(
+            f"| {r['variety']} | {r['exch']} | {r['lineage']} | {r['first']} "
+            f"| {r['n_contracts_pre2016']} / {r['n_listed_pre2016_meta']} "
+            f"/ {r['n_listed_pre2016_no_data']} "
+            f"| {months(r['months_pre2016'])} | {r['gap_sessions']} "
+            f"| {pct(r['curve_share_pre2016'])} | {pct(r['oi_present_pre2016'])} "
+            f"| {pct(r['settle_recoverable_pre2016'])} "
+            f"| {'—' if turnover is None else f'{turnover:,.0f}'} "
+            f"| {pct(lin.get('share15y_liq_1e8'))} / {pct(lin.get('share15y_liq_1e9'))} |"
+        )
+    lines += [
+        "",
+        "| lineage | members | first traded | alive 2026-07 | 15y share curve "
+        "| curve ∧ ≥¥1亿 | curve ∧ ≥¥10亿 |",
+        "|---|---|---|---|---|---|---|",
+    ]
+    for r in inv["lineages"]:
+        if r["first"] > str(FIFTEEN_Y_START.date()):
+            continue
+        lines.append(
+            f"| {r['lineage']} | {'+'.join(r['members'])} | {r['first']} "
+            f"| {'yes' if r['alive_at_archive_end'] else 'no'} | {pct(r['share15y_curve'])} "
+            f"| {pct(r['share15y_liq_1e8'])} | {pct(r['share15y_liq_1e9'])} |"
+        )
+    width = inv["yearly_cross_section_width_median"]
+    years = sorted(width["curve"])
+    lines += [
+        "",
+        "| year | " + " | ".join(years) + " |",
+        "|---|" + "---|" * len(years),
+    ]
+    for crit, label in (
+        ("curve", "curve"),
+        ("liq_1e8", "curve ∧ ≥¥1亿"),
+        ("liq_1e9", "curve ∧ ≥¥10亿"),
+    ):
+        lines.append(f"| {label} | " + " | ".join(str(width[crit][y]) for y in years) + " |")
+    return "\n".join(lines) + "\n"
+
+
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument("--audit-n", type=int, default=300)
     ap.add_argument("--seed", type=int, default=0)
     ap.add_argument("--out", type=Path, default=HERE / "inventory_cn_futures.json")
+    ap.add_argument(
+        "--render",
+        action="store_true",
+        help="print the README markdown tables from the committed --out JSON (off-host OK)",
+    )
     args = ap.parse_args()
+    if args.render:
+        print(render_markdown(json.loads(args.out.read_text())), end="")
+        return 0
     if not FUT_META.exists() or not FUT_DAILY.is_dir():
         print(f"no cn_futures archive under {FUT} — run on fornax (data host).", file=sys.stderr)
         return 2
@@ -409,8 +479,14 @@ def main() -> int:
         )
     }
     for crit in ("curve", "liq_1e8", "liq_1e9"):
+        # only lineages that actually HAVE 15y (traded by the window start) can be "sustained";
+        # a 2012 listing can clear 90% of the window's sessions and still be 14y long
         decision_counts[f"sustained90_{crit}_since_{FIFTEEN_Y_START.date()}"] = sum(
-            1 for r in lineages if r[f"share15y_{crit}"] >= 0.9
+            1
+            for r in lineages
+            if r["alive_at_archive_end"]
+            and pd.Timestamp(r["first"]) <= FIFTEEN_Y_START
+            and r[f"share15y_{crit}"] >= 0.9
         )
     # Effective history for a cross-sectional book = from the first year whose median width
     # (curve AND liquid) reaches N, to the archive end.
