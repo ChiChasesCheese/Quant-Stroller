@@ -1,0 +1,582 @@
+{
+  "pod": "podS_mincomm_band",
+  "ticket": "qs-2ytu.9",
+  "family": "cn_zz1000_futures_hedge",
+  "market": "cn.stock",
+  "label": "synthetic",
+  "verdict": "ADOPT",
+  "adopted_band": "B25",
+  "death_cause": null,
+  "n_trials": 14,
+  "n_trials_inherited": 11,
+  "n_trials_new": 3,
+  "trial_accounting": "family cn_zz1000_futures_hedge: inherited k=11 (podP) + 3 band widths (B10/B25/B50) = 14, use_ledger_trials=False; B0 is the family's existing long_only sleeve (re-evaluation); cheap500 is execution-side only (no ledger rows)",
+  "capital_cny": 432000.0,
+  "cost": {
+    "scenario": "central",
+    "proportional_one_way_bps": 21.1,
+    "fee_bps": 5.0,
+    "min_fee_cny": 5.0,
+    "floor_binds_below_cny": 10000.0
+  },
+  "step1_engine_min_fee_parity": "identical: neither VectorEngine nor BookNautilusEngine charges the per-order min_fee; VectorEngine is capital-agnostic (only a caller-supplied resolve_fee_bps(notional=) scalar floors it), BookNautilusEngine charges commission_bps per fill only \u2014 probe tests/probes/test_qs_qhxw.py, bug qs-qhxw",
+  "books": {
+    "sleeve": {
+      "n_instruments_e2e": 31,
+      "arms": {
+        "B0": {
+          "band": 0.0,
+          "vector": {
+            "n_tickets": 457,
+            "tickets_per_year": 228.97016460905348,
+            "median_ticket_cny": 788.5787784343321,
+            "share_below_floor": 0.7855579868708972,
+            "min_fee_drag_bps_yr": 19.102364256041497,
+            "prop_cost_drag_bps_yr": 65.30822013212409
+          },
+          "drift_aware": {
+            "n_tickets": 457,
+            "tickets_per_year": 228.97016460905348,
+            "median_ticket_cny": 2055.989471161965,
+            "share_below_floor": 0.7855579868708972,
+            "min_fee_drag_bps_yr": 16.948859359574783,
+            "prop_cost_drag_bps_yr": 73.98093585916534
+          },
+          "vector_cagr_prop_cost": -0.020473617075219552,
+          "nautilus": {
+            "e2e_cagr_prop_cost": -0.016412047531697005,
+            "vector_cagr": -0.018159736961653294,
+            "gap_bps": 17.476894299562893,
+            "e2e_cagr_net_min_fee": -0.01872494743617903,
+            "e2e_sharpe_net": -0.03593115115310354,
+            "fills": 347,
+            "n_tickets": 347,
+            "tickets_per_year": 173.85699588477365,
+            "median_ticket_cny": 3029.0,
+            "share_below_floor": 0.7146974063400576,
+            "min_fee_drag_bps_yr": 10.425779203765453,
+            "prop_cost_drag_bps_yr": 71.42579886595531,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 512869.50875331654,
+            "seconds": 0.7,
+            "te_vs_B0": 0.0
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": -0.2541519980494356,
+            "oos_ann_return": -0.037264406480637446,
+            "turnover_ann": 2.4453538255147573,
+            "failed_gates": [
+              "deflated_sharpe"
+            ]
+          }
+        },
+        "B10": {
+          "band": 0.1,
+          "vector": {
+            "n_tickets": 456,
+            "tickets_per_year": 228.46913580246914,
+            "median_ticket_cny": 1491.0521495036814,
+            "share_below_floor": 0.7850877192982456,
+            "min_fee_drag_bps_yr": 17.924616172886015,
+            "prop_cost_drag_bps_yr": 69.36651282751308
+          },
+          "drift_aware": {
+            "n_tickets": 224,
+            "tickets_per_year": 112.23045267489712,
+            "median_ticket_cny": 5396.183339211497,
+            "share_below_floor": 0.5625,
+            "min_fee_drag_bps_yr": 4.616059545789829,
+            "prop_cost_drag_bps_yr": 68.84271348245284
+          },
+          "vector_cagr_prop_cost": -0.017436824444145516,
+          "nautilus": {
+            "e2e_cagr_prop_cost": -0.016307422568526797,
+            "vector_cagr": -0.015337114701974519,
+            "gap_bps": -9.70307866552278,
+            "e2e_cagr_net_min_fee": -0.018172370776213365,
+            "e2e_sharpe_net": -0.032426063279316165,
+            "fills": 261,
+            "n_tickets": 261,
+            "tickets_per_year": 130.7685185185185,
+            "median_ticket_cny": 5113.0,
+            "share_below_floor": 0.6206896551724138,
+            "min_fee_drag_bps_yr": 6.136738805662787,
+            "prop_cost_drag_bps_yr": 68.64259416751314,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 489625.6384497645,
+            "seconds": 0.1,
+            "te_vs_B0": 0.004436357610734283
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": -0.23637788928029896,
+            "oos_ann_return": -0.03451394999159363,
+            "turnover_ann": 2.6295997109865317,
+            "failed_gates": [
+              "deflated_sharpe"
+            ]
+          }
+        },
+        "B25": {
+          "band": 0.25,
+          "vector": {
+            "n_tickets": 456,
+            "tickets_per_year": 228.46913580246914,
+            "median_ticket_cny": 1651.086080626349,
+            "share_below_floor": 0.7850877192982456,
+            "min_fee_drag_bps_yr": 17.326915309250445,
+            "prop_cost_drag_bps_yr": 70.73054275518905
+          },
+          "drift_aware": {
+            "n_tickets": 138,
+            "tickets_per_year": 69.14197530864197,
+            "median_ticket_cny": 22692.57835975292,
+            "share_below_floor": 0.2753623188405797,
+            "min_fee_drag_bps_yr": 1.0948798987594928,
+            "prop_cost_drag_bps_yr": 62.04679514287829
+          },
+          "vector_cagr_prop_cost": -0.01182751931551862,
+          "nautilus": {
+            "e2e_cagr_prop_cost": -0.011522391763136297,
+            "vector_cagr": -0.010152568811094831,
+            "gap_bps": -13.698229520414662,
+            "e2e_cagr_net_min_fee": -0.012737084312737124,
+            "e2e_sharpe_net": -0.0017749891524406049,
+            "fills": 184,
+            "n_tickets": 184,
+            "tickets_per_year": 92.18930041152264,
+            "median_ticket_cny": 17010.0,
+            "share_below_floor": 0.45652173913043476,
+            "min_fee_drag_bps_yr": 3.3247569216399886,
+            "prop_cost_drag_bps_yr": 60.75539083886227,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 479712.29211179115,
+            "seconds": 0.1,
+            "te_vs_B0": 0.009081375786070156
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": -0.20589996027968005,
+            "oos_ann_return": -0.02957984459935936,
+            "turnover_ann": 2.7086704490118425,
+            "failed_gates": [
+              "deflated_sharpe"
+            ]
+          }
+        },
+        "B50": {
+          "band": 0.5,
+          "vector": {
+            "n_tickets": 457,
+            "tickets_per_year": 228.97016460905348,
+            "median_ticket_cny": 1598.301977520504,
+            "share_below_floor": 0.7789934354485777,
+            "min_fee_drag_bps_yr": 17.569457758973122,
+            "prop_cost_drag_bps_yr": 70.99657885091625
+          },
+          "drift_aware": {
+            "n_tickets": 117,
+            "tickets_per_year": 58.62037037037037,
+            "median_ticket_cny": 23550.319582135788,
+            "share_below_floor": 0.1282051282051282,
+            "min_fee_drag_bps_yr": 0.7757124667334288,
+            "prop_cost_drag_bps_yr": 58.577765747664884
+          },
+          "vector_cagr_prop_cost": -0.028469683630037435,
+          "nautilus": {
+            "e2e_cagr_prop_cost": -0.026809442483245904,
+            "vector_cagr": -0.025714545889812035,
+            "gap_bps": -10.948965934338695,
+            "e2e_cagr_net_min_fee": -0.02907571752129423,
+            "e2e_sharpe_net": -0.10571833199076822,
+            "fills": 150,
+            "n_tickets": 150,
+            "tickets_per_year": 75.15432098765432,
+            "median_ticket_cny": 19376.0,
+            "share_below_floor": 0.32,
+            "min_fee_drag_bps_yr": 2.430159545367955,
+            "prop_cost_drag_bps_yr": 56.46709474665166,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 429302.61129662924,
+            "seconds": 0.1,
+            "te_vs_B0": 0.012803171198569704
+          },
+          "research_gate": {
+            "verdict": "REJECT",
+            "oos_sharpe": -0.3070063290705464,
+            "oos_ann_return": -0.04409696538043262,
+            "turnover_ann": 2.7385014920289903,
+            "failed_gates": [
+              "deflated_sharpe"
+            ]
+          }
+        }
+      },
+      "judgement": {
+        "verdict": "ADOPT",
+        "adopted_band": "B25",
+        "criteria": {
+          "B10": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": 0.411387994535085
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.0005525766599656645
+            },
+            "D3_te_vs_B0": {
+              "pass": true,
+              "value": 0.004436357610734283
+            },
+            "pass": false
+          },
+          "B25": {
+            "D1_drag_cut": {
+              "pass": true,
+              "value": 0.6811023083589576
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.0059878631234419055
+            },
+            "D3_te_vs_B0": {
+              "pass": true,
+              "value": 0.009081375786070156
+            },
+            "pass": true
+          },
+          "B50": {
+            "D1_drag_cut": {
+              "pass": true,
+              "value": 0.766908592837813
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": false,
+              "value": -0.010350770085115202
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.012803171198569704
+            },
+            "pass": false
+          }
+        },
+        "death_cause": null
+      }
+    },
+    "cheap500": {
+      "n_instruments_e2e": 81,
+      "arms": {
+        "B0": {
+          "band": 0.0,
+          "vector": {
+            "n_tickets": 180,
+            "tickets_per_year": 90.18518518518518,
+            "median_ticket_cny": 7523.823886355694,
+            "share_below_floor": 1.0,
+            "min_fee_drag_bps_yr": 2.304913725094047,
+            "prop_cost_drag_bps_yr": 30.804477261928298
+          },
+          "drift_aware": {
+            "n_tickets": 1558,
+            "tickets_per_year": 780.6028806584362,
+            "median_ticket_cny": 485.770539914443,
+            "share_below_floor": 0.9987163029525032,
+            "min_fee_drag_bps_yr": 71.92133834096745,
+            "prop_cost_drag_bps_yr": 47.349653018061865
+          },
+          "vector_cagr_prop_cost": 0.0400438210280607,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.035761451630249796,
+            "vector_cagr": 0.038173877363603115,
+            "gap_bps": -24.124257333533183,
+            "e2e_cagr_net_min_fee": 0.03465798443186219,
+            "e2e_sharpe_net": 0.2797847812626074,
+            "fills": 912,
+            "n_tickets": 912,
+            "tickets_per_year": 456.9382716049383,
+            "median_ticket_cny": 1053.0,
+            "share_below_floor": 0.9989035087719298,
+            "min_fee_drag_bps_yr": 38.25426587652803,
+            "prop_cost_drag_bps_yr": 44.82089156444823,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 668894.7464701498,
+            "seconds": 0.4,
+            "te_vs_B0": 0.0
+          }
+        },
+        "B10": {
+          "band": 0.1,
+          "vector": {
+            "n_tickets": 1523,
+            "tickets_per_year": 763.0668724279835,
+            "median_ticket_cny": 370.70442639789576,
+            "share_below_floor": 1.0,
+            "min_fee_drag_bps_yr": 71.40320551595771,
+            "prop_cost_drag_bps_yr": 41.5089782642804
+          },
+          "drift_aware": {
+            "n_tickets": 614,
+            "tickets_per_year": 307.63168724279836,
+            "median_ticket_cny": 1203.3608268605085,
+            "share_below_floor": 0.993485342019544,
+            "min_fee_drag_bps_yr": 22.827073605902292,
+            "prop_cost_drag_bps_yr": 41.941303375499324
+          },
+          "vector_cagr_prop_cost": 0.03990273837303948,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.03749506055972929,
+            "vector_cagr": 0.03803264205722878,
+            "gap_bps": -5.375814974994952,
+            "e2e_cagr_net_min_fee": 0.03809942390177179,
+            "e2e_sharpe_net": 0.30045263620285684,
+            "fills": 614,
+            "n_tickets": 614,
+            "tickets_per_year": 307.63168724279836,
+            "median_ticket_cny": 1271.5,
+            "share_below_floor": 0.998371335504886,
+            "min_fee_drag_bps_yr": 23.297906822362158,
+            "prop_cost_drag_bps_yr": 40.30050187429602,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 683151.2323521374,
+            "seconds": 0.4,
+            "te_vs_B0": 0.0028825048214705016
+          }
+        },
+        "B25": {
+          "band": 0.25,
+          "vector": {
+            "n_tickets": 1560,
+            "tickets_per_year": 781.604938271605,
+            "median_ticket_cny": 498.3060664052715,
+            "share_below_floor": 0.9993589743589744,
+            "min_fee_drag_bps_yr": 72.17833965201879,
+            "prop_cost_drag_bps_yr": 47.44140564589015
+          },
+          "drift_aware": {
+            "n_tickets": 325,
+            "tickets_per_year": 162.8343621399177,
+            "median_ticket_cny": 6393.079099169842,
+            "share_below_floor": 0.9784615384615385,
+            "min_fee_drag_bps_yr": 8.669592347851927,
+            "prop_cost_drag_bps_yr": 36.875053523338366
+          },
+          "vector_cagr_prop_cost": 0.03700188130366899,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.03499524057268233,
+            "vector_cagr": 0.035309576119574526,
+            "gap_bps": -3.143355468921971,
+            "e2e_cagr_net_min_fee": 0.03655278536873885,
+            "e2e_sharpe_net": 0.2952066944211866,
+            "fills": 388,
+            "n_tickets": 388,
+            "tickets_per_year": 194.3991769547325,
+            "median_ticket_cny": 2659.0,
+            "share_below_floor": 0.9948453608247423,
+            "min_fee_drag_bps_yr": 12.382013992900148,
+            "prop_cost_drag_bps_yr": 35.6244278638756,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 663495.6136118994,
+            "seconds": 0.3,
+            "te_vs_B0": 0.006991015866514667
+          }
+        },
+        "B50": {
+          "band": 0.5,
+          "vector": {
+            "n_tickets": 1559,
+            "tickets_per_year": 781.1039094650206,
+            "median_ticket_cny": 422.39540312692816,
+            "share_below_floor": 1.0,
+            "min_fee_drag_bps_yr": 74.52106103690853,
+            "prop_cost_drag_bps_yr": 44.63373973082974
+          },
+          "drift_aware": {
+            "n_tickets": 256,
+            "tickets_per_year": 128.2633744855967,
+            "median_ticket_cny": 7186.766698497048,
+            "share_below_floor": 0.98828125,
+            "min_fee_drag_bps_yr": 6.13294189359177,
+            "prop_cost_drag_bps_yr": 33.12957227672322
+          },
+          "vector_cagr_prop_cost": 0.024407004179822334,
+          "nautilus": {
+            "e2e_cagr_prop_cost": 0.02499345060189362,
+            "vector_cagr": 0.023533823494011452,
+            "gap_bps": 14.596271078821665,
+            "e2e_cagr_net_min_fee": 0.026221317176468473,
+            "e2e_sharpe_net": 0.24673789700157642,
+            "fills": 290,
+            "n_tickets": 290,
+            "tickets_per_year": 145.29835390946502,
+            "median_ticket_cny": 5930.0,
+            "share_below_floor": 0.993103448275862,
+            "min_fee_drag_bps_yr": 8.255679884148103,
+            "prop_cost_drag_bps_yr": 32.09757146180795,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 670319.964720469,
+            "seconds": 0.3,
+            "te_vs_B0": 0.025038506088186772
+          }
+        }
+      },
+      "judgement": {
+        "verdict": "ADOPT",
+        "adopted_band": "B25",
+        "criteria": {
+          "B10": {
+            "D1_drag_cut": {
+              "pass": false,
+              "value": 0.39097231933400567
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.003441439469909602
+            },
+            "D3_te_vs_B0": {
+              "pass": true,
+              "value": 0.0028825048214705016
+            },
+            "pass": false
+          },
+          "B25": {
+            "D1_drag_cut": {
+              "pass": true,
+              "value": 0.6763233142974134
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": true,
+              "value": 0.0018948009368766616
+            },
+            "D3_te_vs_B0": {
+              "pass": true,
+              "value": 0.006991015866514667
+            },
+            "pass": true
+          },
+          "B50": {
+            "D1_drag_cut": {
+              "pass": true,
+              "value": 0.7841893003307219
+            },
+            "D2_net_cagr_vs_B0": {
+              "pass": false,
+              "value": -0.008436667255393715
+            },
+            "D3_te_vs_B0": {
+              "pass": false,
+              "value": 0.025038506088186772
+            },
+            "pass": false
+          }
+        },
+        "death_cause": null
+      }
+    }
+  },
+  "diagnostics": {
+    "panel_shape": [
+      1043,
+      160
+    ],
+    "span": [
+      "2019-01-02",
+      "2022-12-30"
+    ],
+    "oos_window": [
+      "2020-12-31",
+      "2022-12-30"
+    ],
+    "audit_bars_sample": {
+      "600000.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1043,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "600001.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1043,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "600002.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1043,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "600003.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1043,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      },
+      "600004.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1043,
+        "span_years": 0.0,
+        "worst": "fail",
+        "ok": false,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "fail",
+            "message": "ts is not tz-aware datetime"
+          }
+        ]
+      }
+    },
+    "universe_checks": [
+      {
+        "name": "universe_size",
+        "severity": "ok",
+        "message": "40 symbols"
+      },
+      {
+        "name": "survivorship",
+        "severity": "warn",
+        "message": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+      }
+    ]
+  }
+}
