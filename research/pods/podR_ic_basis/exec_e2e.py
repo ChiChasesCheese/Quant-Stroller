@@ -19,6 +19,8 @@ different version):
     PYTHONPATH=src python research/pods/podR_ic_basis/exec_e2e.py --dump
     # locally, after rsyncing research/pods/podR_ic_basis/exec_inputs/ back
     uv run python research/pods/podR_ic_basis/exec_e2e.py
+    # on fornax: rebuild #734's OOS excess stream (stage A only -- no ledger, no trial)
+    PYTHONPATH=src python research/pods/podR_ic_basis/exec_e2e.py --dump-oos
     uv run python research/pods/podR_ic_basis/exec_e2e.py --synthetic   # offline smoke
 """
 
@@ -77,7 +79,96 @@ def _bars_from_close(close: pd.Series) -> pd.DataFrame:
     ).reset_index(drop=True)
 
 
+def research_oos(ev: Any, vd: Any) -> tuple[pd.Series, float]:
+    """The EXACT post-financing OOS excess stream #734's ``run_experiment`` scored for
+    ``ic_rolldown`` (Sharpe 1.367) -- rebuilt through the harness's stage A
+    (``precompute_experiment``) with ``evaluate_arm``'s kwargs verbatim, so no ledger is
+    touched and no trial is charged (``ledger_root`` / ``use_ledger_trials`` are stage-B only)."""
+    from quant.core.financing import CarryConvention
+    from quant.experiment.harness import precompute_experiment
+
+    arm = next(a for a in ev.ARMS if a.name == "ic_rolldown")
+    bundle, info = ev.build_bundle(vd)
+    index, expiry = info["index"], info["expiry"]
+    cols = list(bundle["close"].columns)
+    carry = CarryConvention(
+        legs=dict.fromkeys(cols, "excess_return"),
+        sources={
+            "rate": "SHIBOR 3M credited inside each contract column on (1 - margin) of notional",
+            "legs": f"long {arm.variety} contract + idle cash - {arm.index_code} total return",
+        },
+    )
+    pre = precompute_experiment(
+        ev.make_signal(expiry),
+        bundle,
+        family=ev.FAMILY,
+        stack="alpha",
+        lookback=ev.LOOKBACK,
+        holding=ev.HOLDING,
+        n_trials=ev.N_TRIALS,
+        n_folds=ev.N_FOLDS,
+        periods_per_year=ev.PPY,
+        fee_bps=ev.fee_panel(vd.spot, index, cols, 1.0),
+        cost_scenario="central",
+        market=None,
+        construct=None,
+        carry=carry,
+        exp_id="podR_ic_rolldown_cn_futures_honesty_rebuild",
+    )
+    return pre.oos.rename("oos_excess"), float(pre.sharpe)
+
+
 # ---------------------------------------------------------------------------------- fornax dump --
+def dump_oos() -> None:
+    """fornax: rebuild the research OOS excess stream (no ledger) and dump it for honesty."""
+    ev = _load_eval()
+    vd = ev.load_fornax()["ic_rolldown"]
+    oos, sharpe = research_oos(ev, vd)
+    INPUTS.mkdir(exist_ok=True)
+    oos.to_frame().to_parquet(INPUTS / "oos_excess.parquet")
+    (INPUTS / "oos_meta.json").write_text(
+        json.dumps({"sharpe_rebuilt": sharpe, "n": len(oos), "git": _git_head()}, indent=2)
+    )
+    print(f"rebuilt OOS excess: n={len(oos)} Sharpe {sharpe:.4f} -> {INPUTS}")
+
+
+def _git_head() -> str:
+    return subprocess.run(
+        ["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=HERE
+    ).stdout.strip()
+
+
+def honesty(oos: pd.Series, sharpe_rebuilt: float, research_sharpe: float) -> dict[str, Any]:
+    """``promote()``'s honesty pre-gate on the research OOS stream, at promote's defaults
+    (prob 0.95) with the research run's own n_trials / periods_per_year."""
+    from quant.experiment.stats import honesty_report
+
+    ev = _load_eval()
+    nz = oos[oos != 0.0]
+    rep = honesty_report(oos, n_trials=ev.N_TRIALS, periods_per_year=ev.PPY, prob=0.95)
+    return {
+        "series": "ic_rolldown OOS excess (long rolled IC - CSI500 TR, net of fees + financing), "
+        "rebuilt via precompute_experiment with #734's kwargs",
+        "sharpe_rebuilt": sharpe_rebuilt,
+        "sharpe_research_734": research_sharpe,
+        "rebuild_matches_734": abs(sharpe_rebuilt - research_sharpe) < 1e-6,
+        "span": [str(oos.index.min().date()), str(oos.index.max().date())],
+        "nonzero_span": [str(nz.index.min().date()), str(nz.index.max().date())],
+        "prob": 0.95,
+        "n_trials": ev.N_TRIALS,
+        "periods_per_year": ev.PPY,
+        "n_obs": rep.n_obs,
+        "observed_years": float(rep.observed_years),
+        "naive_sharpe": float(rep.naive_sharpe),
+        "lo_sharpe": float(rep.lo_sharpe),
+        "psr": float(rep.psr),
+        "min_trl_years": float(rep.required_years),
+        "haircut_ratio": float(rep.haircut_ratio),
+        "haircut_sharpe": float(rep.surviving_sharpe),
+        "significant": bool(rep.significant),
+    }
+
+
 def dump() -> None:
     from quant.data.sources.cn_futures_src import CNFuturesSource
 
@@ -95,9 +186,7 @@ def dump() -> None:
     w.to_parquet(INPUTS / "weights.parquet")
     pd.concat(frames, ignore_index=True).to_parquet(INPUTS / "bars.parquet")
     meta = {
-        "git": subprocess.run(
-            ["git", "rev-parse", "HEAD"], capture_output=True, text=True, cwd=HERE
-        ).stdout.strip(),
+        "git": _git_head(),
         "n_contracts_held": int(w.shape[1]),
         "span": [str(w.index.min().date()), str(w.index.max().date())],
         "receipts": vd.receipts,
@@ -203,7 +292,9 @@ def run_e2e(w: pd.DataFrame, bars: dict[str, pd.DataFrame], label: str) -> dict[
     return out
 
 
-def judge(e2e: dict[str, Any], research_ann_excess: float | None) -> dict[str, Any]:
+def judge(
+    e2e: dict[str, Any], research_ann_excess: float | None, hon: dict[str, Any] | None = None
+) -> dict[str, Any]:
     head = e2e["full"]["headline_cny_3.5m"]
     oos = e2e["oos"]["headline_cny_3.5m"]
     checks = {
@@ -215,12 +306,25 @@ def judge(e2e: dict[str, Any], research_ann_excess: float | None) -> dict[str, A
     implied = None if research_ann_excess is None else research_ann_excess + oos["gap_bps"] / 1e4
     ok = all(checks.values())
     diag = e2e["oos"]["diag_cny_100m"]
+    # promote()'s honesty pre-gate (PM request, post-pre-registration): research survivor's OOS
+    # stream must be `significant` at prob 0.95 before execution can confirm. None = not run.
+    honest = None if hon is None else bool(hon["significant"])
+    confirmed = ok and honest is not False
+    if honest is None:
+        wording = "research PASS + execution " + ("PASS" if ok else "FAIL")
+    else:
+        wording = (
+            f"research PASS + execution {'PASS' if ok else 'FAIL'}, honesty pre-gate "
+            f"{'PASS' if honest else 'FAIL'} => {'confirmed' if confirmed else 'NOT confirmed'}"
+        )
     return {
         "execution_verdict": "PASS" if ok else "FAIL",
-        "confirmed": ok,  # research gate PASSED in #734; confirmed = research AND execution
+        "honesty_pre_gate": None if honest is None else ("PASS" if honest else "FAIL"),
+        "confirmed": confirmed,  # research (#734) AND honesty pre-gate AND execution
+        "verdict_wording": wording,
         "checks": checks,
         # report-only: promote()'s own BookCandidate execution rule (book verdict ok AND e2e
-        # Sharpe >= 0); promote's honesty pre-gate needs the research OOS stream -- not re-run here
+        # Sharpe >= 0)
         "promote_book_rule_satisfied": head["verdict"] == "ok" and head["e2e_sharpe"] >= 0.0,
         "implied_oos_ann_excess_after_execution": implied,
         # the headline gap split: granularity (integer contracts) vs pure execution fidelity
@@ -232,10 +336,16 @@ def judge(e2e: dict[str, Any], research_ann_excess: float | None) -> dict[str, A
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--dump", action="store_true", help="fornax: build + dump inputs")
+    ap.add_argument(
+        "--dump-oos", action="store_true", help="fornax: rebuild research OOS stream (no ledger)"
+    )
     ap.add_argument("--synthetic", action="store_true", help="offline smoke on synthetic ladder")
     args = ap.parse_args()
     if args.dump:
         dump()
+        return
+    if args.dump_oos:
+        dump_oos()
         return
     if args.synthetic:
         ev = _load_eval()
@@ -259,6 +369,13 @@ def main() -> None:
         research = json.loads((HERE / "results_cn_index_futures.json").read_text())
         ann_ex = float(research["headline"]["ann_excess_oos"])
         e2e = run_e2e(w, bars, "cn_futures")
+        hon = None
+        if (INPUTS / "oos_excess.parquet").exists():
+            oos = pd.read_parquet(INPUTS / "oos_excess.parquet")["oos_excess"]
+            om = json.loads((INPUTS / "oos_meta.json").read_text())
+            hon = honesty(oos, om["sharpe_rebuilt"], float(research["headline"]["sharpe_5f_oos"]))
+            if not hon["rebuild_matches_734"]:
+                raise SystemExit(f"OOS rebuild does not reproduce #734's Sharpe: {hon}")
         result = {
             "pod": "podR_ic_basis",
             "ticket": "qs-2ytu.4",
@@ -273,11 +390,11 @@ def main() -> None:
                 "sharpe_5f_oos": research["headline"]["sharpe_5f_oos"],
                 "ann_excess_oos": ann_ex,
             },
+            "honesty": hon,
             **e2e,
         }
-        j = judge(e2e, ann_ex)
+        j = judge(e2e, ann_ex, hon)
         result["judgement"] = j
-        # research gate PASSED in #734; this file carries the execution half only
         result["verdict"] = "CONFIRMED" if j["confirmed"] else "NOT_CONFIRMED"
         out = HERE / "results_exec_e2e.json"
     print(json.dumps(result["judgement"], indent=2))
