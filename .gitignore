@@ -138,6 +138,7 @@ research/sit_reproduction/*_mean_weights.csv
 #  results.json + run logs are ignored so fornax's updateInstead working tree stays clean).
 research/pods/**/results.json
 research/pods/**/*.log
+research/pods/**/exec_inputs/
 .venv-openbb/
 
 # Beads / Dolt files (added by bd init)
