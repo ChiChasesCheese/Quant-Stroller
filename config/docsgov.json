@@ -192,7 +192,9 @@
    "cn_call_auction": "docs/ideas/cn-call-auction.md",
    "cn_option_var_harvest": "docs/ideas/cn-option-variance-harvest.md",
    "cn_futures_member": "docs/ideas/cn-futures-member-flow.md",
-   "qs_b4b_news_sentiment": "docs/ideas/xs-news-sentiment.md"
+   "qs_b4b_news_sentiment": "docs/ideas/xs-news-sentiment.md",
+   "cn_ew_bench": null,
+   "macroflow_ml_timing": null
   }
  },
  "freshness": {

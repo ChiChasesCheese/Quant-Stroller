@@ -427,14 +427,9 @@ LEGACY_UNCHARGED_PODS = frozenset(
         "podE_billboard_flow",
         "podF_preannounce_drift",
         "podG_shareholder_count",
-        "podI_lockup_supply",
         "podJ_call_auction",
         "podK_futures_member",
         "podL_preannounce_tail",
-        # qs-2ytu.1 (Alpha Fleet): NOT legacy debt — a fleet pod's rows sit in its fornax scratch
-        # ledger until the PM promotes them in the merge train (POD_BRIEF "Ledger"); the pod may
-        # not touch the mirror. Remove in the same commit that promotes podI2's cn_lockup_supply rows.
-        "podI2_lockup_v2",
     }
 )
 

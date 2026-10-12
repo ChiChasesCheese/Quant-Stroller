@@ -210,30 +210,16 @@ _MISSING_FROM_MIRROR: frozenset[tuple[str, str]] = frozenset(
         ("podD_margin_flow", "margin_flow_ls"),
         ("podD_margin_flow", "margin_flow_naked_long"),
         ("podE_billboard_flow", "billboard_flow"),
-        ("podF_preannounce_drift", "cn_ew_bench"),
         ("podF_preannounce_drift", "earnings_preannouncement"),
-        ("podF2_preannounce_neutral", "cn_ew_bench"),
         ("podF2_preannounce_neutral", "earnings_preannounce_neutral"),
-        ("podI_lockup_supply", "cn_ew_bench"),
-        ("podI_lockup_supply", "cn_lockup_supply"),
         ("podJ_call_auction", "cn_call_auction"),
-        ("podJ_call_auction", "cn_ew_bench"),
         ("podK_futures_member", "cn_fut_tsmom_control"),
         ("podK_futures_member", "cn_futures_member"),
-        ("podL_preannounce_tail", "cn_ew_bench"),
         ("podL_preannounce_tail", "earnings_preannounce_neutral"),
-        # cn_ew_bench is an equal-weight benchmark, not a hypothesis trial; registered as debt
-        # under qs-6yyk.25 per user decision 2026-10-12 (#716 restored podM's 23
-        # cn_billboard_screen rows to the mirror but deliberately not its 2 benchmark rows).
-        ("podM_billboard_screen", "cn_ew_bench"),
-        # qs-2ytu.1 (Alpha Fleet podI2): the pod's run_experiment rows live in its fornax scratch
-        # ledger; promotion into canonical + this mirror is the PM's merge-train step (POD_BRIEF
-        # "Ledger" — pods never edit research/ledger_snapshot.parquet). The cn_lockup_supply entry
-        # flips strict-XPASS the moment that promotion lands, together with podI's above: remove
-        # both then. cn_ew_bench is the un-screened benchmark (1 trial) and follows the podM
-        # decision above unless the PM chooses to mirror benchmark rows.
-        ("podI2_lockup_v2", "cn_ew_bench"),
-        ("podI2_lockup_v2", "cn_lockup_supply"),
+        # qs-2ytu.1 merge train (2026-10-12): the PM promoted podI2's 8 rows (4 cn_lockup_supply
+        # at n_trials=86, which carries podI's inherited 84; 4 cn_ew_bench benchmark rows) into
+        # canonical and the mirror. This check is family-granular, so that cleared every
+        # (pod, "cn_ew_bench") entry (podF/F2/I/J/L/M) and both cn_lockup_supply entries.
     }
 )
 
