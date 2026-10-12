@@ -154,6 +154,20 @@ def test_instrument_for_cn_stock_with_exchange_suffix() -> None:
     assert _instrument_for("cn.stock.600000.XSHG").id.venue.value == "XSHG"
 
 
+def test_instrument_for_cn_futures_contract_on_ccfx() -> None:
+    """A CFFEX dated contract ``IC2509.CCFX`` maps to venue CCFX; its lot is ONE contract in
+    index units (the 200 CNY/pt multiplier) and its tick 0.2 pt — both from cn_futures.yaml."""
+    from quant.backtest.nautilus_engine import _instrument_for
+    from quant.core.instruments import instrument_spec
+
+    spec = instrument_spec("cn.futures")
+    ins = _instrument_for("cn.futures.IC2509.CCFX")
+    assert ins.id.symbol.value == "IC2509"
+    assert ins.id.venue.value == "CCFX"
+    assert float(ins.lot_size) == spec.lot_size == 200.0
+    assert float(ins.price_increment) == spec.tick_size == 0.2
+
+
 # --- qs-30mv: instrument_spec is the source of truth for lot/tick, not a -------------
 # --- TestInstrumentProvider fixture coincidence --------------------------------------
 

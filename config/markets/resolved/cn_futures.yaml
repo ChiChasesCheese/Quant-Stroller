@@ -1,0 +1,38 @@
+market: cn.futures
+data:
+  source: jqdata_futures
+calendar: XSHG
+cadence: daily
+session:
+  regular_open: 09:30
+  lunch_start: '11:30'
+  lunch_end: '13:00'
+  regular_close: '15:00'
+  timezone: Asia/Shanghai
+trading:
+  settlement: T+0
+  same_day_resell: true
+  allow_short: true
+  price_limit_pct: 0.1
+  lot_size: 200.0
+  tick_size: 0.2
+  instrument_kind: linear
+  contract_size: 200.0
+  short_margin_pct: 0.12
+fees:
+  taker_bps: 0.5
+  maker_bps: 0.5
+  slippage_bps: 1.0
+  min_fee: 0.0
+cost:
+  default_scenario: central
+risk:
+  style_factors: null
+  mom_lookback: 252
+  mom_gap: 21
+  reversal_window: 21
+  vol_window: 60
+  beta_window: 252
+  liquidity_window: 60
+  market_intercept: false
+  min_names: 20

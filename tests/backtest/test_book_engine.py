@@ -509,7 +509,78 @@ class TestCnStockConstraints:
         assert drag == pytest.approx(notional * 2.5 / 1e4, rel=0.05)
 
 
-@pytest.mark.parametrize(("market", "code"), [("us.stock", "AAPL"), ("cn.stock", "600000.XSHG")])
+class TestCnFuturesContracts:
+    """CFFEX index futures (config/markets/cn_futures.yaml): the board lot is ONE contract
+    (200 index units at the 200 CNY/pt multiplier), shorts are native, and a roll is a sell of
+    the old dated contract plus a buy of the new one on the same bar — all from the yaml."""
+
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    def _engine(self, **kw: object):  # type: ignore[no-untyped-def]
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        return BookNautilusEngine(**kw)  # type: ignore[arg-type]
+
+    def test_fills_are_whole_contracts(self) -> None:
+        # CNY 3.5M at IC ~5000 pt: 3.5M / (5000 x 200) = 3.5 -> 3 contracts = 600 units.
+        n = 30
+        bars = {"IC2203.CCFX": _bars(n, 5000.0, 5100.0)}
+        w = _panel(bars, {"IC2203.CCFX": [1.0] * n})
+        res = self._engine(starting_balance=3_500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.futures"
+        )
+        assert len(res.fills) == 1
+        assert res.fills.iloc[0]["qty"] == 600.0
+        assert res.constraints["lot_truncated_notional"] > 0  # the 0.5-contract residue
+
+    def test_one_contract_above_nav_is_undeployable_and_audited(self) -> None:
+        # CNY 500k < one IC contract (~CNY 1.0M): the book cannot express the target at all.
+        n = 30
+        bars = {"IC2203.CCFX": _bars(n, 5000.0, 5100.0)}
+        w = _panel(bars, {"IC2203.CCFX": [1.0] * n})
+        res = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.futures"
+        )
+        assert res.fills.empty
+        assert (res.skipped["reason"] == "lot").any()
+
+    def test_short_contract_is_allowed(self) -> None:
+        n = 30
+        bars = {"IC2203.CCFX": _bars(n, 5000.0, 5100.0)}
+        w = _panel(bars, {"IC2203.CCFX": [-1.0] * n})
+        res = self._engine(starting_balance=3_500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.futures"
+        )
+        assert res.constraints.get("short_gross_clipped", 0.0) == 0.0
+        assert res.fills.iloc[0]["qty"] == -600.0
+
+    def test_roll_sells_old_and_buys_new_contract_same_bar(self) -> None:
+        n = 30
+        roll = 15
+        bars = {"IC2203.CCFX": _bars(n, 5000.0, 5050.0), "IC2206.CCFX": _bars(n, 4950.0, 5000.0)}
+        w = _panel(
+            bars,
+            {
+                "IC2203.CCFX": [1.0] * roll + [0.0] * (n - roll),
+                "IC2206.CCFX": [0.0] * roll + [1.0] * (n - roll),
+            },
+        )
+        res = self._engine(starting_balance=3_500_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.futures"
+        )
+        f = res.fills.assign(day=pd.DatetimeIndex(res.fills["ts"]).tz_localize(None).normalize())
+        roll_day = pd.DatetimeIndex(w.index)[roll]
+        on_roll = f[f["day"] == roll_day].set_index("code")["qty"]
+        assert on_roll["IC2203.CCFX"] == -600.0  # the whole old position closed
+        assert on_roll["IC2206.CCFX"] > 0 and on_roll["IC2206.CCFX"] % 200 == 0
+
+
+@pytest.mark.parametrize(
+    ("market", "code"),
+    [("us.stock", "AAPL"), ("cn.stock", "600000.XSHG"), ("cn.futures", "IC2509.CCFX")],
+)
 def test_book_engine_lot_matches_nautilus_instrument_lot(market: str, code: str) -> None:
     """qs-30mv acceptance: the `lot` this engine enforces via `target_shares` (Python
     side) and the `lot_size` Nautilus's own instrument reports must never silently

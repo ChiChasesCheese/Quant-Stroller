@@ -522,6 +522,14 @@ def _instrument_for(symbol: str | None):  # type: ignore[no-untyped-def]
         base, _, suffix = code.partition(".")
         venue = "XSHG" if suffix == "XSHG" else "XSHE"
         return _equity_from_spec(market_full, base, venue)
+    if market_full == "cn.futures":
+        # CFFEX dated contract ``IC2509.CCFX``: venue CCFX. Built as a fully-funded linear
+        # instrument in UNITS OF THE INDEX (price = index points, lot_size = the 200-unit
+        # multiplier = one contract), not a Nautilus ``FuturesContract``: the book engine sizes
+        # and books cash as ``qty * px`` in those units (target_shares / reconstruct_book_equity),
+        # so a contract-denominated qty with a Nautilus-side multiplier would disagree with it.
+        base, _, suffix = code.partition(".")
+        return _equity_from_spec(market_full, base, suffix or "CCFX")
     if market_full == "fx.spot":
         pair = code if "/" in code else f"{code[:3]}/{code[3:]}"
         return TestInstrumentProvider.default_fx_ccy(pair)
