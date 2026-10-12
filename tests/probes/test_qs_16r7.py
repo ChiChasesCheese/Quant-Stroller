@@ -55,7 +55,17 @@ def _tracked_on_head() -> set[str]:
 def _defined_on_head(symbol: str) -> bool:
     """HEAD 上是否**定义**了这个符号(不是散文里提到)。"""
     out = subprocess.run(
-        ["git", "grep", "-qE", rf"^\s*(def|class)\s+{symbol}\b", "HEAD", "--", "src", "tests"],
+        # POSIX ERE 写法:\s / \b 是 GNU 扩展,macOS 的 git grep 不认(阳性对照会在 Mac 上恒红)
+        [
+            "git",
+            "grep",
+            "-qE",
+            rf"^[[:space:]]*(def|class)[[:space:]]+{symbol}([^A-Za-z0-9_]|$)",
+            "HEAD",
+            "--",
+            "src",
+            "tests",
+        ],
         capture_output=True,
         text=True,
     )
