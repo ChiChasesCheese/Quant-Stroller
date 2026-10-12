@@ -56,8 +56,14 @@ Read first, every tick: `CLAUDE.md`, `CONTEXT.md`, `docs/for-agents.md`, this fi
      `quant.experiment.stats`;
    - launch only if prior net Sharpe ≥ breakeven − 0.15, or the pod is a zero-trial re-judgement
      / a filter on an existing sleeve. Otherwise close the ticket as `REJECT(admission): …`.
-   Launch = `bd update <id> --claim` + spawn a `worker` subagent (worktree isolation) with
-   `POD_BRIEF.md` + the ticket text; run pods in the background and keep advancing others.
+   Launch = `bd update <id> --claim` + a `worker` subagent (worktree isolation) with
+   `POD_BRIEF.md` + the ticket text. **Spawn all of this tick's pods (new + resumed) as
+   FOREGROUND Agent calls in ONE message** — they run in parallel and you get control back when
+   all have handed back. Never end your turn while a subagent is running: in headless `-p` mode
+   ending the turn ends the process, and background subagents are killed (tick 1, 2026-10-12,
+   lost three pods this way). Pods whose fornax run takes long hand back right after launching
+   it; they are resumed next tick (step 2b).
+   `bd update --notes` REPLACES notes — append with `--append-notes` (or read + rewrite).
 4. **Evolve the queue (recursive step).** After merges, read this tick's verdicts and the
    death taxonomy (`research/meta/*ledger-postmortem*.md`): for each verdict record
    *why it died* (DSR / cost / worst fold / beta / data). Then propose ≤ 3 follow-ups as new bd
