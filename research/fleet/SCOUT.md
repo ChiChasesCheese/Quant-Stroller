@@ -1,0 +1,37 @@
+# Fleet idea pool (seed for the PM's queue evolution)
+
+Refreshed 2026-10-12 from a web scout (2024–2026 literature) + an internal ledger diagnosis.
+Admission still applies per ticket (CHARTER step 3). Magnitudes are as published, gross unless
+noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92% of past deaths).
+
+## Internal — prescriptions the project left untested (cheapest, run first)
+| Idea | Why | Data |
+|---|---|---|
+| podI-v2 lockup avoid-screen, 500-name lot-feasible zz1000 + `book_e2e` | excess Sharpe 2.00 at 84 trials, dose-response ρ −0.84; execution gate never run (`docs/ideas/cn-lockup-expiry.md`) | cn_stock locked_shares 2010→ |
+| qs-kuuy.9 tsmom re-judge with financing | 0 new trials, 53y; decides whether one confirmed sleeve exists | committed |
+| qs-zj9f US fundamentals×PV, quarterly rebalance + buffer band | gross excess 0.61 @10bps killed by 11× turnover | EDGAR FSDS 2011→ |
+| qs-zi3f pre-registered GBDT vs IC-weighted fundamentals (charge 6) | IC 0.65, excess +0.51 | EDGAR FSDS |
+| qs-5acp macro-state cross-sectional ranking (inherit 25+ trials) | breadth lowers required IC by √N | npz to 06-29 |
+| qs-6yn issuance → CVaR/tail hedge | only candidate aimed at the never-fired tail gate | in repo |
+
+## External — new mechanisms (structural / forced flow first)
+| # | Idea | Ref | Data | Note |
+|---|---|---|---|---|
+| 1 | CN commodity futures cross-sectional term-structure carry + basis momentum | Li-Liu-Zhao 2023 JCM (OOS SR 0.75, 1.08 crash-scaled); Curve Momentum in China JFM 2026 | cn_futures — needs ALL contract months | hedgers pay speculators; not TSMOM |
+| 2 | CN predicted-ST exclusion on the zz1000 sleeve (+ 摘帽 long leg) | 2020/2024 delisting rules | financials + 业绩预告 + OHLCV | filter on existing sleeve |
+| 9 | CN IC/IM futures basis roll-down vs CSI500/1000 TR | Cao et al. 2022 CFRI | cn_futures (IC 2015→, IM 2022→) | prices the sleeve's hedge cost too |
+| 3 | Pension/balanced-fund month-end rebalancing, drift-signed (+ FX 4pm-fix variant) | Harvey-Mazzoleni-Melone 2025 NBER w33554 | US daily, HistData FX ticks | unconditional month-end must be ≈0 |
+| 7 | CN 业绩预告 absence/timing, orthogonal to SUE | Johnson-So 2018 JFQA | jqdata | inherits podF/podL family trials (41) |
+| 12 | (done) CN lockup — see podI-v2 | | | |
+| 13 | CN fund quarter-end window-dressing reversal (sell-timing only) | EMR 2020 | needs fund top-10 holdings — check | |
+| 4 | VRP term-structure spread, vega-neutral calendar, CN 50ETF/300 options | Andries et al. RoF 2025 | cn_options 2015→ | pure CN VRP already −0.22 |
+| 8 | CN index-option day/night asymmetry as execution overlay for #4 | Muravyev-Ni 2020 JFE | cn_options (needs open) | not standalone |
+| 10 | Gamma-conditioned end-of-day SPY momentum | Baltussen et al. 2021 JFE | options mirror (short) | decay documented |
+| 11 | US cross-sectional end-of-day reversal | Baltussen-Da-Soebhag 2025 | 1-min US bars | long-only |
+| 5/6 | Delta-hedged call writing / pre-earnings straddles | Zhan et al. 2022 RFS; Gao-Xing-Zhang 2018 | options mirror 85 names, 2023→ | evidence-horizon blocked |
+
+**Do not re-run** (ledger REJECTs): pairs/cointegration, TSMOM variants, calendar dummies, static
+factor zoos, per-minute intraday, macro return timing, CN margin flow / 龙虎榜 / shareholder count
+/ index add-delete / call auction / futures member rank, preannouncement drift (podF/F2/L, closed
+at 41 trials), overnight-ETF variants, crypto-only. **Short-vol** is data-blocked (US options
+history = purchase decision qs-knh4; Deribit archive 75 days vs ~9.5y needed).
