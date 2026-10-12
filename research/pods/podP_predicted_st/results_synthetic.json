@@ -187,8 +187,8 @@
         "message": "Sharpe -0.36, P(real|11 trials)=0.01 (need 0.95)"
       },
       "crowding": {
-        "severity": "warn",
-        "message": "5 prior 'cn_zz1000_futures_hedge' experiments — apply multiple-testing haircut"
+        "severity": "ok",
+        "message": "0 prior 'cn_zz1000_futures_hedge'"
       },
       "scoring_coverage": {
         "severity": "ok",
@@ -232,8 +232,8 @@
         "message": "Sharpe -0.02, P(real|11 trials)=0.05 (need 0.95)"
       },
       "crowding": {
-        "severity": "warn",
-        "message": "5 prior 'cn_zz1000_futures_hedge' experiments — apply multiple-testing haircut"
+        "severity": "ok",
+        "message": "1 prior 'cn_zz1000_futures_hedge'"
       },
       "scoring_coverage": {
         "severity": "ok",
