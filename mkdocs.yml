@@ -171,7 +171,7 @@ nav:
       - 逃顶(注意力/资金流顶部检测): ideas/bull-top-detection.md
       - "XS 新闻情绪极端+反向(REJECT)": ideas/xs-news-sentiment.md
       - 净增发(股本稀释)因子: ideas/net-share-issuance.md
-      - "CN 限售解禁供给冲击(机制 confirmed)": ideas/cn-lockup-expiry.md
+      - "CN 限售解禁供给冲击(机制 confirmed / 形态 REJECT)": ideas/cn-lockup-expiry.md
       - "美股隔夜异象(DEMOTE)": ideas/overnight-anomaly.md
       - CN 开盘集合竞价失衡: ideas/cn-call-auction.md
       - CN 期权卖方波动率收割: ideas/cn-option-variance-harvest.md

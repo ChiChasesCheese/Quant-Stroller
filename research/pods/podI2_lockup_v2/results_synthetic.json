@@ -1,0 +1,1107 @@
+{
+  "pod": "podI2_lockup_v2",
+  "ticket": "qs-2ytu.1",
+  "family": "cn_lockup_supply",
+  "market": "cn.stock",
+  "label": "synthetic",
+  "verdict": "CONFIRMED",
+  "research_gate": "PASS",
+  "execution_gate": "PASS",
+  "death_cause": null,
+  "n_trials": 86,
+  "n_trials_prior": 84,
+  "n_trials_new": 2,
+  "trial_accounting": "family cn_lockup_supply: inherited k=84 (podI) + 2 pre-registered arms (cheap500, hash500) = 86, passed with use_ledger_trials=False; 2x-cost reruns, the execution gate and the un-screened benchmark (family cn_ew_bench, 1 trial) add none",
+  "breakeven_sharpe_at_n_trials": 2.87853978248377,
+  "headline": {
+    "arm": "synthetic/cheap500",
+    "params": {
+      "n_basket": 40,
+      "threshold_of_float": 0.15,
+      "ahead_window_sessions": 60,
+      "rate_column": "rate2",
+      "holding": 20,
+      "fee_bps_floored_central": 23.044444444444444
+    },
+    "excess_sharpe": 7.597703970890361,
+    "excess_ann_return": 0.1352366067614219,
+    "excess_ann_vol": 0.016741553988271846,
+    "per_fold_sharpe": [
+      7.535308101484378,
+      7.1867247114515775,
+      10.666639951538055,
+      7.901419322680439,
+      3.8693242387420983
+    ],
+    "worst_fold": 3.8693242387420983,
+    "positive_folds": 5,
+    "sharpe_2x_cost": 7.263140747599498,
+    "excess_ann_return_2x_cost": 0.1301643952645719,
+    "dsr_prob": 1.0,
+    "regime_sharpe": {
+      "2020-2021": null,
+      "2022_bear": null,
+      "2023-2024": null,
+      "2025-2026": null
+    },
+    "holdout_70_30_sharpe": 7.671079269538585,
+    "book_e2e_gap_bps": 7.774174328452066,
+    "book_e2e_paired_excess_cagr": 0.10701261964284536
+  },
+  "criteria": {
+    "R1_dsr_excess": {
+      "pass": true,
+      "detail": "DSR on excess: Sharpe 7.58, P(real|86 trials)=1.00 (need 0.95) (breakeven Sharpe ~1.706 @86)"
+    },
+    "R2_excess_2x_cost": {
+      "pass": true,
+      "detail": "excess Sharpe at 2x cost 7.263 (need >= 1.0)"
+    },
+    "R3_positive_folds": {
+      "pass": true,
+      "detail": "5/5 folds positive (need >= 4); per-fold [7.54, 7.19, 10.67, 7.9, 3.87]"
+    },
+    "R4_dose_response": {
+      "pass": true,
+      "detail": "basket dose-response spearman -0.9999999999999999 (pre_expiry_20, need <= -0.6)"
+    },
+    "R5_hash500_sign": {
+      "pass": true,
+      "detail": "hash500 excess Sharpe 7.320 (need > 0)"
+    },
+    "E1_book_e2e_gap": {
+      "pass": true,
+      "detail": "screen book gap +7.8 bps/yr (|gap| <= 200)"
+    },
+    "E2_paired_e2e_excess": {
+      "pass": true,
+      "detail": "e2e excess CAGR +10.7013% (vector +12.3492%)"
+    }
+  },
+  "arms": {
+    "cheap500": {
+      "arm": "cheap500",
+      "n_basket": 40,
+      "ticket_cny": 7200.0,
+      "fee_bps_1x": 23.044444444444444,
+      "fee_bps_2x": 46.08888888888889,
+      "excess": {
+        "n_obs": 500,
+        "ann_return": 0.1352366067614219,
+        "ann_vol": 0.016741553988271846,
+        "sharpe": 7.597703970890361,
+        "mean_over_sd_sharpe": 7.578408805488123,
+        "skew": 0.30927163543879616,
+        "excess_kurtosis": 0.5784150325371602,
+        "max_dd": -0.009079810076606742,
+        "hit_rate": 0.65
+      },
+      "excess_sharpe": 7.597703970890361,
+      "excess_per_fold": [
+        {
+          "start": "2015-12-03",
+          "end": "2016-04-20",
+          "n_obs": 100,
+          "sharpe": 7.535308101484378,
+          "ann_return": 0.13715778869912887
+        },
+        {
+          "start": "2016-04-21",
+          "end": "2016-09-07",
+          "n_obs": 100,
+          "sharpe": 7.1867247114515775,
+          "ann_return": 0.1302265102447524
+        },
+        {
+          "start": "2016-09-08",
+          "end": "2017-01-25",
+          "n_obs": 100,
+          "sharpe": 10.666639951538055,
+          "ann_return": 0.21782620575627876
+        },
+        {
+          "start": "2017-01-26",
+          "end": "2017-06-14",
+          "n_obs": 100,
+          "sharpe": 7.901419322680439,
+          "ann_return": 0.15269611192609056
+        },
+        {
+          "start": "2017-06-15",
+          "end": "2017-11-01",
+          "n_obs": 100,
+          "sharpe": 3.8693242387420983,
+          "ann_return": 0.04504446126322725
+        }
+      ],
+      "excess_per_fold_sharpe": [
+        7.535308101484378,
+        7.1867247114515775,
+        10.666639951538055,
+        7.901419322680439,
+        3.8693242387420983
+      ],
+      "excess_worst_fold": 3.8693242387420983,
+      "excess_positive_folds": 5,
+      "excess_last_fold_sharpe": 3.8693242387420983,
+      "excess_regime_sharpe": {
+        "2020-2021": null,
+        "2022_bear": null,
+        "2023-2024": null,
+        "2025-2026": null
+      },
+      "excess_holdout_70_30_sharpe": 7.671079269538585,
+      "excess_2x": {
+        "n_obs": 500,
+        "ann_return": 0.1301643952645719,
+        "ann_vol": 0.016894341102493566,
+        "sharpe": 7.263140747599498,
+        "mean_over_sd_sharpe": 7.244677051392538,
+        "skew": 0.28371590406773495,
+        "excess_kurtosis": 0.5673403874173961,
+        "max_dd": -0.00919806669638834,
+        "hit_rate": 0.64
+      },
+      "excess_sharpe_2x_cost": 7.263140747599498,
+      "excess_2x_per_fold_sharpe": [
+        7.153209833979522,
+        6.805480047320053,
+        10.363312028065394,
+        7.528504359768352,
+        3.5619690828658013
+      ],
+      "dsr_on_excess": {
+        "n_trials": 86,
+        "severity": "ok",
+        "message": "Sharpe 7.58, P(real|86 trials)=1.00 (need 0.95)",
+        "detail": {
+          "sharpe": 7.578408805488123,
+          "prob": 1.0,
+          "n_trials": 86,
+          "benchmark_sr": 1.7233037538678346,
+          "trials_sr_std": 0.6957010852370434,
+          "trials_sr_std_source": "analytic-null"
+        }
+      },
+      "corr_excess_vs_basket": -0.05476970474316482,
+      "book": {
+        "screen_1x": {
+          "n_obs": 500,
+          "ann_return": 0.03715582158121444,
+          "ann_vol": 0.14628397284262024,
+          "sharpe": 0.24226475132595487,
+          "mean_over_sd_sharpe": 0.24941166947547716,
+          "skew": 0.0704689857826021,
+          "excess_kurtosis": -0.20895123362843382,
+          "max_dd": -0.1634340770618815,
+          "hit_rate": 0.528
+        },
+        "basket_1x": {
+          "n_obs": 500,
+          "ann_return": -0.08644006511776925,
+          "ann_vol": 0.14624263946739197,
+          "sharpe": -0.6270387355470365,
+          "mean_over_sd_sharpe": -0.6180783566768513,
+          "skew": 0.04686911221172012,
+          "excess_kurtosis": -0.26636984846867673,
+          "max_dd": -0.30415830702536417,
+          "hit_rate": 0.49
+        },
+        "screen_2x": {
+          "n_obs": 500,
+          "ann_return": 0.02976025743425681,
+          "ann_vol": 0.14643924326091756,
+          "sharpe": 0.20069678926758353,
+          "mean_over_sd_sharpe": 0.2002727662735909,
+          "skew": 0.06634256596757705,
+          "excess_kurtosis": -0.2047272292360316,
+          "max_dd": -0.1706027875248023,
+          "hit_rate": 0.526
+        },
+        "basket_2x": {
+          "n_obs": 500,
+          "ann_return": -0.08888317599722262,
+          "ann_vol": 0.14626586035013234,
+          "sharpe": -0.6375691738182119,
+          "mean_over_sd_sharpe": -0.6362814447744323,
+          "skew": 0.046415026743527495,
+          "excess_kurtosis": -0.2645506052865372,
+          "max_dd": -0.30600871199925794,
+          "hit_rate": 0.49
+        }
+      },
+      "harness_verdicts": {
+        "basket_1x": {
+          "verdict": "REJECT",
+          "sharpe": -0.6270387355470365,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        },
+        "screen_1x": {
+          "verdict": "REJECT",
+          "sharpe": 0.24226475132595487,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        },
+        "basket_2x": {
+          "verdict": "REJECT",
+          "sharpe": -0.6375691738182119,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        },
+        "screen_2x": {
+          "verdict": "REJECT",
+          "sharpe": 0.20069678926758353,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        }
+      },
+      "turnover": {
+        "screen": 3.362328950039985,
+        "basket": 1.2354354354354349
+      },
+      "names_held": {
+        "basket_mean": 39.988,
+        "screen_mean": 32.836,
+        "screened_out_share": 0.17885365609682902
+      },
+      "lot_cost_cny_in_basket": {
+        "median": 855.2231734979333,
+        "p95": 1106.3899693714359,
+        "max": 1321.5442902200252,
+        "share_over_ticket": 0.0
+      }
+    },
+    "hash500": {
+      "arm": "hash500",
+      "n_basket": 40,
+      "ticket_cny": 7200.0,
+      "fee_bps_1x": 23.044444444444444,
+      "fee_bps_2x": 46.08888888888889,
+      "excess": {
+        "n_obs": 500,
+        "ann_return": 0.11325823809515212,
+        "ann_vol": 0.01462086092918822,
+        "sharpe": 7.32040380174115,
+        "mean_over_sd_sharpe": 7.339844971901632,
+        "skew": 0.24454346376487307,
+        "excess_kurtosis": 0.29316337131502923,
+        "max_dd": -0.008251992492763871,
+        "hit_rate": 0.624
+      },
+      "excess_sharpe": 7.32040380174115,
+      "excess_per_fold": [
+        {
+          "start": "2015-12-03",
+          "end": "2016-04-20",
+          "n_obs": 100,
+          "sharpe": 10.183052293173402,
+          "ann_return": 0.17929697246888976
+        },
+        {
+          "start": "2016-04-21",
+          "end": "2016-09-07",
+          "n_obs": 100,
+          "sharpe": 3.8521425366631084,
+          "ann_return": 0.054557476970950924
+        },
+        {
+          "start": "2016-09-08",
+          "end": "2017-01-25",
+          "n_obs": 100,
+          "sharpe": 9.11781039408105,
+          "ann_return": 0.18159916174851154
+        },
+        {
+          "start": "2017-01-26",
+          "end": "2017-06-14",
+          "n_obs": 100,
+          "sharpe": 8.35992175205653,
+          "ann_return": 0.10922552621275572
+        },
+        {
+          "start": "2017-06-15",
+          "end": "2017-11-01",
+          "n_obs": 100,
+          "sharpe": 5.533888311186299,
+          "ann_return": 0.0490208985126972
+        }
+      ],
+      "excess_per_fold_sharpe": [
+        10.183052293173402,
+        3.8521425366631084,
+        9.11781039408105,
+        8.35992175205653,
+        5.533888311186299
+      ],
+      "excess_worst_fold": 3.8521425366631084,
+      "excess_positive_folds": 5,
+      "excess_last_fold_sharpe": 5.533888311186299,
+      "excess_regime_sharpe": {
+        "2020-2021": null,
+        "2022_bear": null,
+        "2023-2024": null,
+        "2025-2026": null
+      },
+      "excess_holdout_70_30_sharpe": 7.5414140340261815,
+      "excess_2x": {
+        "n_obs": 500,
+        "ann_return": 0.10929838332571706,
+        "ann_vol": 0.01474564056355672,
+        "sharpe": 7.0164849446988224,
+        "mean_over_sd_sharpe": 7.035975233469683,
+        "skew": 0.21545186985751644,
+        "excess_kurtosis": 0.31695577907471906,
+        "max_dd": -0.00926736354294233,
+        "hit_rate": 0.618
+      },
+      "excess_sharpe_2x_cost": 7.0164849446988224,
+      "excess_2x_per_fold_sharpe": [
+        9.727667298811511,
+        3.56403318115258,
+        8.740109924062601,
+        8.122418284614339,
+        5.335753457186282
+      ],
+      "dsr_on_excess": {
+        "n_trials": 86,
+        "severity": "ok",
+        "message": "Sharpe 7.34, P(real|86 trials)=1.00 (need 0.95)",
+        "detail": {
+          "sharpe": 7.339844971901632,
+          "prob": 0.9999999999999994,
+          "n_trials": 86,
+          "benchmark_sr": 1.7233037538678346,
+          "trials_sr_std": 0.6957010852370434,
+          "trials_sr_std_source": "analytic-null"
+        }
+      },
+      "corr_excess_vs_basket": -0.06293257677483302,
+      "book": {
+        "screen_1x": {
+          "n_obs": 500,
+          "ann_return": 0.06101447801566362,
+          "ann_vol": 0.14401559848593462,
+          "sharpe": 0.40424160912813445,
+          "mean_over_sd_sharpe": 0.4112940099348218,
+          "skew": 0.046634789419087455,
+          "excess_kurtosis": -0.23170650935782922,
+          "max_dd": -0.15424174358636666,
+          "hit_rate": 0.522
+        },
+        "basket_1x": {
+          "n_obs": 500,
+          "ann_return": -0.04694901458008316,
+          "ann_vol": 0.14419458419897058,
+          "sharpe": -0.33841446717702756,
+          "mean_over_sd_sharpe": -0.3334528813868947,
+          "skew": 0.04560388709939327,
+          "excess_kurtosis": -0.2985129393328414,
+          "max_dd": -0.2333826341368177,
+          "hit_rate": 0.508
+        },
+        "screen_2x": {
+          "n_obs": 500,
+          "ann_return": 0.05517859512032541,
+          "ann_vol": 0.14409008379888733,
+          "sharpe": 0.3734377703353193,
+          "mean_over_sd_sharpe": 0.37279454883119095,
+          "skew": 0.04328529908618691,
+          "excess_kurtosis": -0.22822021868559172,
+          "max_dd": -0.156997873434366,
+          "hit_rate": 0.52
+        },
+        "basket_2x": {
+          "n_obs": 500,
+          "ann_return": -0.048807803082437484,
+          "ann_vol": 0.14419932912788364,
+          "sharpe": -0.34420253479186286,
+          "mean_over_sd_sharpe": -0.3469777864334139,
+          "skew": 0.044997344550316704,
+          "excess_kurtosis": -0.29701414606460474,
+          "max_dd": -0.2344435461089599,
+          "hit_rate": 0.504
+        }
+      },
+      "harness_verdicts": {
+        "basket_1x": {
+          "verdict": "REJECT",
+          "sharpe": -0.33841446717702756,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        },
+        "screen_1x": {
+          "verdict": "REJECT",
+          "sharpe": 0.40424160912813445,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        },
+        "basket_2x": {
+          "verdict": "REJECT",
+          "sharpe": -0.34420253479186286,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        },
+        "screen_2x": {
+          "verdict": "REJECT",
+          "sharpe": 0.3734377703353193,
+          "failed_gates": [
+            "deflated_sharpe"
+          ]
+        }
+      },
+      "turnover": {
+        "screen": 2.1523348493290735,
+        "basket": 0.19379379379379366
+      },
+      "names_held": {
+        "basket_mean": 39.976,
+        "screen_mean": 33.129,
+        "screened_out_share": 0.17127776665999594
+      },
+      "lot_cost_cny_in_basket": {
+        "median": 967.9857733915474,
+        "p95": 1707.4125775791422,
+        "max": 3597.825589978637,
+        "share_over_ticket": 0.0
+      }
+    }
+  },
+  "dose_response_cheap500": {
+    "pre_expiry_20": {
+      "horizon": 20,
+      "n_bins": 5,
+      "step": 5,
+      "table": [
+        {
+          "bin": 1,
+          "n_obs": 194,
+          "mean_unlock_ratio": 0.05926347063621149,
+          "mean_fwd_ret": -0.005874073196473273,
+          "mean_fwd_excess": 0.00044593747019601053
+        },
+        {
+          "bin": 2,
+          "n_obs": 145,
+          "mean_unlock_ratio": 0.12654211689951333,
+          "mean_fwd_ret": -0.006518654190072581,
+          "mean_fwd_excess": -0.001789300876724244
+        },
+        {
+          "bin": 3,
+          "n_obs": 146,
+          "mean_unlock_ratio": 0.214590626316065,
+          "mean_fwd_ret": -0.02219132293814713,
+          "mean_fwd_excess": -0.015136231303779188
+        },
+        {
+          "bin": 4,
+          "n_obs": 145,
+          "mean_unlock_ratio": 0.42804500180021793,
+          "mean_fwd_ret": -0.04059705332765327,
+          "mean_fwd_excess": -0.035867700014304976
+        },
+        {
+          "bin": 5,
+          "n_obs": 119,
+          "mean_unlock_ratio": 0.8451060098993124,
+          "mean_fwd_ret": -0.08104142311808246,
+          "mean_fwd_excess": -0.07502212369909478
+        }
+      ],
+      "spearman_bin_vs_excess": -0.9999999999999999,
+      "top_minus_bottom_excess": -0.07546806116929079,
+      "n_obs_total": 749,
+      "monotone_as_expected": true
+    },
+    "headline_60": {
+      "horizon": 20,
+      "n_bins": 5,
+      "step": 5,
+      "table": [
+        {
+          "bin": 1,
+          "n_obs": 548,
+          "mean_unlock_ratio": 0.04915026994084569,
+          "mean_fwd_ret": 0.00984485540356297,
+          "mean_fwd_excess": 0.009358096454286388
+        },
+        {
+          "bin": 2,
+          "n_obs": 482,
+          "mean_unlock_ratio": 0.12093184367694908,
+          "mean_fwd_ret": -0.000995245026055428,
+          "mean_fwd_excess": -0.0012867721667261434
+        },
+        {
+          "bin": 3,
+          "n_obs": 477,
+          "mean_unlock_ratio": 0.21885035360609062,
+          "mean_fwd_ret": -0.0129151053630728,
+          "mean_fwd_excess": -0.012949540251018835
+        },
+        {
+          "bin": 4,
+          "n_obs": 482,
+          "mean_unlock_ratio": 0.40618926955811624,
+          "mean_fwd_ret": -0.03147446837998911,
+          "mean_fwd_excess": -0.03176599552065981
+        },
+        {
+          "bin": 5,
+          "n_obs": 408,
+          "mean_unlock_ratio": 0.9174373767945911,
+          "mean_fwd_ret": -0.07609037602292326,
+          "mean_fwd_excess": -0.07549894562810844
+        }
+      ],
+      "spearman_bin_vs_excess": -0.9999999999999999,
+      "top_minus_bottom_excess": -0.08485704208239482,
+      "n_obs_total": 2397,
+      "monotone_as_expected": true
+    },
+    "veto": {
+      "horizon": 20,
+      "n_bins": 5,
+      "step": 5,
+      "table": [
+        {
+          "bin": 1,
+          "n_obs": 194,
+          "mean_unlock_ratio": 0.05926347063621149,
+          "mean_fwd_ret": -0.005874073196473273,
+          "mean_fwd_excess": 0.00044593747019601053
+        },
+        {
+          "bin": 2,
+          "n_obs": 145,
+          "mean_unlock_ratio": 0.12654211689951333,
+          "mean_fwd_ret": -0.006518654190072581,
+          "mean_fwd_excess": -0.001789300876724244
+        },
+        {
+          "bin": 3,
+          "n_obs": 146,
+          "mean_unlock_ratio": 0.214590626316065,
+          "mean_fwd_ret": -0.02219132293814713,
+          "mean_fwd_excess": -0.015136231303779188
+        },
+        {
+          "bin": 4,
+          "n_obs": 145,
+          "mean_unlock_ratio": 0.42804500180021793,
+          "mean_fwd_ret": -0.04059705332765327,
+          "mean_fwd_excess": -0.035867700014304976
+        },
+        {
+          "bin": 5,
+          "n_obs": 119,
+          "mean_unlock_ratio": 0.8451060098993124,
+          "mean_fwd_ret": -0.08104142311808246,
+          "mean_fwd_excess": -0.07502212369909478
+        }
+      ],
+      "spearman_bin_vs_excess": -0.9999999999999999,
+      "top_minus_bottom_excess": -0.07546806116929079,
+      "n_obs_total": 749,
+      "monotone_as_expected": true
+    },
+    "veto_window": "pre_expiry_20"
+  },
+  "execution": {
+    "window": [
+      "2015-12-03",
+      "2017-11-01"
+    ],
+    "starting_balance_cny": 288000.0,
+    "fee_bps": 23.044444444444444,
+    "n_instruments": 52,
+    "screen": {
+      "vector_cagr": 0.0312798866759707,
+      "e2e_cagr": 0.03205730410881591,
+      "gap_bps": 7.774174328452066,
+      "verdict": "ok",
+      "e2e_sharpe": 0.2960479318201347,
+      "e2e_max_dd": -0.14818339380762846,
+      "fills": 646,
+      "skipped_by_reason": {},
+      "constraints": {
+        "short_gross_clipped": 0.0,
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 289215.8797022764
+      },
+      "min_fee_residual": {
+        "n_fills": 646,
+        "median_fill_cny": 1089.0,
+        "share_fills_below_floor": 0.9938080495356038,
+        "residual_cny": 1935.674666666667,
+        "residual_bps_per_year_of_nav": 35.36800876083544
+      },
+      "seconds": 23.6
+    },
+    "basket": {
+      "vector_cagr": -0.0922122425712435,
+      "e2e_cagr": -0.07495531553402945,
+      "gap_bps": 172.56927037214044,
+      "verdict": "ok",
+      "e2e_sharpe": -0.4996125663404546,
+      "e2e_max_dd": -0.26811709018783847,
+      "fills": 448,
+      "skipped_by_reason": {},
+      "constraints": {
+        "short_gross_clipped": 0.0,
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 281109.1029933913
+      },
+      "min_fee_residual": {
+        "n_fills": 448,
+        "median_fill_cny": 840.0,
+        "share_fills_below_floor": 1.0,
+        "residual_cny": 1632.697916666667,
+        "residual_bps_per_year_of_nav": 33.59485317749092
+      },
+      "seconds": 0.2
+    },
+    "paired": {
+      "vector_excess_cagr": 0.1234921292472142,
+      "e2e_excess_cagr": 0.10701261964284536,
+      "retention": 0.8665541706599039,
+      "min_fee_residual_delta_bps_per_year": 1.7731555833445185,
+      "e2e_excess_sharpe": 7.0631111771406765,
+      "e2e_excess_ann_vol": 0.015555965620161349
+    }
+  },
+  "diagnostics": {
+    "rate_columns": {
+      "n_rows": 360,
+      "span": [
+        "2014-04-25",
+        "2017-08-02"
+      ],
+      "rate1_scale_divisor": 1.0,
+      "rate2_scale_divisor": 1.0,
+      "nonnull_share_by_year": {
+        "rate1": {
+          "2014": 1.0,
+          "2015": 1.0,
+          "2016": 0.9902,
+          "2017": 1.0
+        },
+        "rate2": {
+          "2014": 1.0,
+          "2015": 1.0,
+          "2016": 0.9902,
+          "2017": 1.0
+        }
+      },
+      "median_rate2_over_rate1": 5.5193404989873045,
+      "n_rows_both_rates": 359,
+      "interpretation": "rate2 > rate1 => rate2 has the smaller denominator => rate2 = share of FLOAT (\u6d41\u901a\u80a1\u672c), rate1 = share of total shares",
+      "rate1_quantiles": {
+        "0.5": 0.02553,
+        "0.9": 0.091511,
+        "0.99": 0.27518,
+        "1.0": 0.416959
+      },
+      "rate1_share_above_one": 0.0,
+      "rate2_quantiles": {
+        "0.5": 0.153348,
+        "0.9": 0.573991,
+        "0.99": 1.732323,
+        "1.0": 4.169588
+      },
+      "rate2_share_above_one": 0.036211699164345405,
+      "denominator_check": {
+        "n_rows_checked": 359,
+        "median_implied_total_shares": 31000000000.0,
+        "median_implied_float_shares": 5169657372.031456,
+        "share_total_ge_float": 1.0,
+        "n_codes_with_history": 60,
+        "median_cv_implied_total": 0.0,
+        "median_cv_implied_float": 0.35118393598054354,
+        "verdict": "consistent with rate1 = num/\u603b\u80a1\u672c and rate2 = num/\u6d41\u901a\u80a1\u672c (implied total >= implied float, and implied total is the more stable of the two)"
+      }
+    },
+    "n_events_aligned": 359,
+    "panel_shape": [
+      1000,
+      60
+    ],
+    "span": [
+      "2014-01-02",
+      "2017-11-01"
+    ],
+    "audit_bars_sample": {
+      "300000.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1000,
+        "span_years": 3.83,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "3.8y is thin (min detectable Sharpe \u2248 1.0); widen history",
+            "n_bars": 1000,
+            "span_years": 3.83,
+            "min_detectable_sharpe": 1.0
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.0636,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return -0.038%/day",
+            "median_overnight_return": -0.00038,
+            "n": 999
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2017-11-01, stress covered: none",
+            "start": "2014-01-02",
+            "end": "2017-11-01",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "300001.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1000,
+        "span_years": 3.83,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "3.8y is thin (min detectable Sharpe \u2248 1.0); widen history",
+            "n_bars": 1000,
+            "span_years": 3.83,
+            "min_detectable_sharpe": 1.0
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.0704,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return -0.002%/day",
+            "median_overnight_return": -2e-05,
+            "n": 999
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2017-11-01, stress covered: none",
+            "start": "2014-01-02",
+            "end": "2017-11-01",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "300002.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1000,
+        "span_years": 3.83,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "3.8y is thin (min detectable Sharpe \u2248 1.0); widen history",
+            "n_bars": 1000,
+            "span_years": 3.83,
+            "min_detectable_sharpe": 1.0
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.1113,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return +0.101%/day",
+            "median_overnight_return": 0.00101,
+            "n": 999
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2017-11-01, stress covered: none",
+            "start": "2014-01-02",
+            "end": "2017-11-01",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "300003.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1000,
+        "span_years": 3.83,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "3.8y is thin (min detectable Sharpe \u2248 1.0); widen history",
+            "n_bars": 1000,
+            "span_years": 3.83,
+            "min_detectable_sharpe": 1.0
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.0296,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return -0.071%/day",
+            "median_overnight_return": -0.00071,
+            "n": 999
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2017-11-01, stress covered: none",
+            "start": "2014-01-02",
+            "end": "2017-11-01",
+            "stress_regimes_covered": []
+          }
+        ]
+      },
+      "300004.XSHG": {
+        "symbol": null,
+        "timeframe": "1d",
+        "n_bars": 1000,
+        "span_years": 3.83,
+        "worst": "warn",
+        "ok": true,
+        "checks": [
+          {
+            "name": "schema",
+            "severity": "ok",
+            "message": "columns/UTC/sorted/unique ok"
+          },
+          {
+            "name": "sample_size",
+            "severity": "warn",
+            "message": "3.8y is thin (min detectable Sharpe \u2248 1.0); widen history",
+            "n_bars": 1000,
+            "span_years": 3.83,
+            "min_detectable_sharpe": 1.0
+          },
+          {
+            "name": "ohlc_sanity",
+            "severity": "ok",
+            "message": "high\u2265{open,close,low}, low\u2264all, prices>0"
+          },
+          {
+            "name": "constant_series",
+            "severity": "ok",
+            "message": "close has variance"
+          },
+          {
+            "name": "staleness",
+            "severity": "ok",
+            "message": "no long flat runs / excess zero-volume",
+            "longest_flat_close_run": 1,
+            "zero_volume_bars": 0
+          },
+          {
+            "name": "quote_bounce",
+            "severity": "ok",
+            "message": "no bid-ask bounce signature",
+            "lag1_autocorr": 0.0483,
+            "weekend_row_share": 0.0
+          },
+          {
+            "name": "outliers",
+            "severity": "ok",
+            "message": "no |log-return|>50% jumps",
+            "threshold_abs_logret": 0.5,
+            "n_outliers": 0
+          },
+          {
+            "name": "ohlc_basis_consistency",
+            "severity": "ok",
+            "message": "median close\u2192open return -0.004%/day",
+            "median_overnight_return": -4e-05,
+            "n": 999
+          },
+          {
+            "name": "freshness_regimes",
+            "severity": "ok",
+            "message": "ends 2017-11-01, stress covered: none",
+            "start": "2014-01-02",
+            "end": "2017-11-01",
+            "stress_regimes_covered": []
+          }
+        ]
+      }
+    },
+    "universe_checks": [
+      {
+        "name": "universe_size",
+        "severity": "ok",
+        "message": "40 symbols"
+      },
+      {
+        "name": "survivorship",
+        "severity": "warn",
+        "message": "no series ends early \u2192 universe likely excludes delisted/dead names; results may be survivorship-biased upward"
+      }
+    ],
+    "known_limits": [
+      "locked_*.parquet is a latest snapshot, not PIT; the 60-session window is podI's mitigation (and podI's 250-session contrast showed no long-window-only edge).",
+      "The harness's book-level DSR gate FAILs by construction (the screened book is ~1.00 correlated with its basket); the verdict is graded on the excess series.",
+      "e2e bars are back-adjusted and re-based at the window start: later corporate actions over-state lot cost (conservative); cash is unremunerated in the e2e.",
+      "The 5-CNY min commission is charged as a flat floor at the 7,200 CNY ticket in the research gate; its residual on the real (smaller) e2e fills is reported, not gated."
+    ]
+  }
+}
