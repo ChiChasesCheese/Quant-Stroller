@@ -76,7 +76,7 @@ uv sync --python 3.11 --extra dev --extra backtest --extra scheduler --extra nau
 私有仓的票据元数据外发,已按 Mac 的既有选择把 fornax 也设成 `true`。
 **新机器接手时记得查这一项**,它不会跟着仓库同步过来。
 
-## IB Gateway 现状:环境已就绪,网络不通
+## IB Gateway 现状:fornax 网络不通,IBKR 迁往 chi-mini(2026-08-17 重测)
 
 `scripts/ib_gateway.sh up paper` 能起容器、宿主 4002 端口能 LISTEN,但**网关登录不了**:
 
@@ -87,11 +87,44 @@ GATEWAY
 ```
 
 **这不是** `scripts/ib_gateway.sh` 头部记的 10141 免责声明,也不是单会话冲突
-(脚本已设 `EXISTING_SESSION_DETECTED_ACTION=primary`)。是出口网络把 TLS 掐了:
-fornax 所在内网的出口在做 **fake-ip 透明代理**,IBKR 域名全被解析到 `198.18.0.0/15`
-(RFC 2544 保留测试网段),而**对不存在的域名也照发地址**——这是 catch-all fake-ip 的实锤。
+(脚本已设 `EXISTING_SESSION_DETECTED_ACTION=primary`),也**不是 IBKR 被针对**。
+2026-08-17 用一个**有效探针**重测,根因比 8-13 那版更精确:
 
-诊断与修法候选见 `bd show qs-a1pi`。**在那条解决之前,fornax 上任何需要连 IBKR 的东西
-都跑不了**(实盘、纸面、以及 `research/ib_archive.py` 的历史归档,全都要过网关)。
+| 探针(`openssl s_client`,同一脚本) | Mac(可用的对照) | fornax |
+| --- | --- | --- |
+| `cdc1.ibllc.com:4001`(网关真实用的端口,TLS-on-connect,给 `*.ibllc.com` DigiCert 证书) | ✅ 证书 | ❌ 握手中被断 |
+| `smtp.gmail.com:465` / `imap.gmail.com:993` / `github.com:22` | ✅ | ❌ |
+| `www.interactivebrokers.com:443` / 任意境外 `:443` | ✅ | ✅ |
+| `smtp.qq.com:465`(境内非 443) | — | ✅ |
 
-不受影响的:CN/A 股线(读本地 jqdata 归档,不出网)。
+⇒ fornax 的 LAN 出口(`192.168.202.1`,一台 Clash:7890/7891/7892 开着但**要鉴权**)
+只放行**境外 443**;境外任何非 443 端口的连接都死在握手里,而 IB 网关必需
+`cdc1/ndc1.ibllc.com:4000/4001`(从工作中的 Mac 网关 `/proc/net/tcp` 读出的真实连接)。
+IB 香港机房 `hdc1.ibllc.com:4001` 同样死。fake-ip 劫持(8-13 记的)是真的,但不是致命项。
+
+**8-13 那条「直连真实 IP 的 TLS 返回 no peer certificate」证据作废**:4000 端口不是
+TLS-on-connect,能用的 Mac 上跑同一探针也是 `no peer certificate`。有效探针是 **4001**。
+
+### 结论:IBKR 不在 fornax 上解决,执行迁到 chi-mini
+
+不再给 fornax 搭出口(不加容器级出口挂钩、不买 VPS、不求 tailnet exit node)。
+**IBKR 实盘/纸面执行迁到美国的 Mac mini(`chi-mini`)**——那里 `ndc1.ibllc.com:4001`
+与 `api.ibkr.com:443` 直通。**fornax 只做研究/回测**:读已归档的 `raw/ib` 数据(见下),
+不连 IB 网关;`scripts/ib_gateway.sh` 保持主线版本。
+
+不受影响的:CN/A 股线(读本地 jqdata 归档,不出网);以及已落在 fornax 的 IB 归档
+(约 1.1G `raw/ib`,经 `quant.data.raw_ib` 读取)。
+
+## IB 外汇归档在 fornax 上的位置
+
+Mac 侧 `uv run python research/ib_archive.py --tier fx` 产出
+`.baseline_cache/ib/forex/<PAIR>/<1d|1h>/<MIDPOINT|BID|ASK>.parquet`(14 对 × 3 字段 × 日线+小时线,
+2005-03 起),rsync 到 fornax raw 区 `~/workspace/zc/data_lake/raw/ib/forex/`,读法:
+
+```python
+from quant.data.raw_ib import ib_forex_bars, ib_forex_spread
+ib_forex_bars("EURUSD", timeframe="1h")            # [ts, open, high, low, close, volume]
+ib_forex_spread("EURUSD", timeframe="1d")          # [ts, bid, ask, spread_bps]
+```
+
+同名 14 对在 `raw/histdata/<PAIR>/tick`(tick)与 `raw/eodhd/eod/FOREX`(日线)也有,三源可对账。
