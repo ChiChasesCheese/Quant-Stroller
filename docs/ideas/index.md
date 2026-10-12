@@ -31,6 +31,7 @@
 | [52 周高点](high52w.md) | 买接近年内高点的 | 动量换皮,不胜普通动量 |
 | [zz1000 期指对冲](zz1000-index-futures-hedge.md) | 微盘 sleeve + 做空股指期货 = 市场中性 | 对冲修好构建但信号量级不够;PBO 0.87–0.91 近纯运气,NOT CONFIRMED |
 | [CN 预测 ST 排除过滤](cn-predicted-st-filter.md) | 用三季报 + 1 月业绩预告算出谁会被戴 *ST,2/1–4/30 从 zz1000 sleeve 里剔掉 | REJECT(n_trials 11):ΔSR **−0.0001**,CI ±0.006,差值跟踪误差 0.16%/年。sleeve 几乎不持有预测名(OOS 期间只删 4 只);预测器在 zz1000 上 precision 0.45 < 0.5。被预测名到 4/30 相对 −8.2%(t −1.74),但 OOS 只覆盖新规时期 |
+| [CN 股指期货基差 roll-down](cn-index-futures-basis.md) | 不买中证500/1000 一篮子股票,改买 IC/IM 期货 + 现金,赚被迫做空的中性产品付出的贴水 | **research gate PASS — NOT confirmed; execution gate blocked: no cn.futures/CFFEX market yaml + instrument_spec**(n_trials 2):IC 超额 Sharpe **1.367**(+8.1%/年,5 折全正,2× 成本 1.355,2023+ 仍 +1.04);IM 1.93(仅 2 年 OOS,report-only)。反面:zz1000 sleeve 做空 IM 对冲每年付约 9.7% |
 | [G10 FX value](fx-value.md) | 发达货币回归长期均值,便宜买贵卖 | 旧 lead 在更长更干净数据上**证伪**(短窗口 artifact;9 格参数扫描亦全 REJECT,无隐藏甜点) |
 | [中国商品期货 carry](cn-futures-carry.md) | 做多现货紧缺(backwardation)、做空仓储过剩(contango),赚套保盘的保险保费 | 两轮 REJECT 封存:二轮三条预注册路径(历史前推 0.67 / 瞬时斜率 −1.46 / tranche 化 1.15)全倒在累计 DSR 闸(0.83/0.00/0.15 << 0.95) |
 | [会员持仓排名(CN 期货)](cn-futures-member-positioning.md) | 交易所每日公布前 20 名会员的多空持仓;这些账簿以机构/自营为主,若有信息则其净倾斜应领先价格 | **预注册方向被证否**:跟随会员 −0.790(21.5 年、54 品种);反向 +0.253 是**声明过的符号检查**,不作数且低于 0.661 的闸 |

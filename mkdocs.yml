@@ -143,6 +143,7 @@ nav:
       - 跨资产时序动量(趋势跟踪): ideas/cross-asset-trend.md
       - "zz1000 期指对冲(市场中性 · REJECT)": ideas/zz1000-index-futures-hedge.md
       - "CN 预测 ST 排除过滤(zz1000 sleeve)": ideas/cn-predicted-st-filter.md
+      - "CN 股指期货基差 roll-down(IC/IM · research gate PASS · NOT confirmed)": ideas/cn-index-futures-basis.md
       - 52 周高点: ideas/high52w.md
       - G10 FX value: ideas/fx-value.md
       - 中国商品期货 carry: ideas/cn-futures-carry.md
