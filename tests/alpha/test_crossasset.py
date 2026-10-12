@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.data import crossasset
 
@@ -86,3 +87,64 @@ def test_truncate_at_discontinuity_drops_pre_respec_history() -> None:
     rets = out.pct_change(fill_method=None)
     assert not (rets.abs() > 1.0).to_numpy().any()  # 不再有不可能收益
     assert np.isclose(out["FB"].iloc[2], 1412.58)
+
+
+def _fut_file(root, code, rows):  # type: ignore[no-untyped-def]
+    """One jqdata-shaped contract file: ``rows`` = [(date, close, pre_close, volume)], NaN-padded."""
+    dates = [r[0] for r in rows] + ["2026-07-31"]  # trailing calendar padding row
+    n = len(rows)
+    df = pd.DataFrame(
+        {
+            "date": pd.to_datetime(dates),
+            "open": [r[1] for r in rows] + [np.nan],
+            "high": [r[1] for r in rows] + [np.nan],
+            "low": [r[1] for r in rows] + [np.nan],
+            "close": [r[1] for r in rows] + [np.nan],
+            "volume": [r[3] for r in rows] + [np.nan],
+            "money": [1e6] * n + [np.nan],
+            "open_interest": [100.0] * n + [np.nan],
+            "high_limit": [1e9] * n + [np.nan],
+            "low_limit": [1.0] * n + [np.nan],
+            "pre_close": [r[2] for r in rows] + [np.nan],
+        }
+    )
+    d = root / "cn_futures" / "daily"
+    d.mkdir(parents=True, exist_ok=True)
+    df.to_parquet(d / f"{code}.parquet")
+
+
+def test_cn_futures_contracts_settle_is_next_pre_close(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    """jqdata futures ``pre_close`` = previous SETTLE -> settle(t) = pre_close(t+1); last = NaN."""
+    rows = [("2006-01-04", 100.0, 99.0, 10.0), ("2006-01-05", 102.0, 101.0, 0.0)]
+    rows.append(("2006-01-06", 103.0, 101.5, 5.0))
+    _fut_file(tmp_path, "CU0603.XSGE", rows)
+    _fut_file(tmp_path, "IF0603.CCFX", rows)  # financial: excluded by default
+    _fut_file(tmp_path, "CU9999.XSGE", rows)  # vendor index: never a contract
+    monkeypatch.setenv("FORNAX_DATASET", str(tmp_path))
+    out = crossasset.cn_futures_contracts()
+    assert list(out["code"].unique()) == ["CU0603.XSGE"]
+    assert out["settle"].tolist()[:2] == [101.0, 101.5]
+    assert np.isnan(out["settle"].iloc[-1])  # a contract's last session has no next pre_close
+    assert len(out) == 3  # padding dropped, zero-volume row KEPT (caller masks it)
+    assert str(out["date"].dt.tz) == "UTC"
+    assert pd.isna(out["expiry"]).all()  # no meta file -> NaT, never guessed
+    with_fin = crossasset.cn_futures_contracts(include_financial=True)
+    assert set(with_fin["code"]) == {"CU0603.XSGE", "IF0603.CCFX"}
+
+
+def test_cn_futures_contracts_variety_filter_follows_lineage(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    rows = [("2010-01-04", 2500.0, 2490.0, 10.0), ("2010-01-05", 2510.0, 2500.0, 10.0)]
+    _fut_file(tmp_path, "ME1005.XZCE", rows)
+    _fut_file(tmp_path, "MA1505.XZCE", rows)
+    _fut_file(tmp_path, "CU1005.XSGE", rows)
+    monkeypatch.setenv("FORNAX_DATASET", str(tmp_path))
+    out = crossasset.cn_futures_contracts(["MA"])
+    assert set(out["code"]) == {"ME1005.XZCE", "MA1505.XZCE"}
+    assert set(out["lineage"]) == {"MA"}
+    assert set(out["variety"]) == {"ME", "MA"}
+
+
+def test_cn_futures_contracts_off_host_raises(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    monkeypatch.setenv("FORNAX_DATASET", str(tmp_path))
+    with pytest.raises(FileNotFoundError):  # an absent archive must raise, never return empty
+        crossasset.cn_futures_contracts()

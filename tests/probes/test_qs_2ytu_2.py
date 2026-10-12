@@ -73,10 +73,11 @@ def _starts_by(index: pd.Index, when: pd.Timestamp) -> bool:
     return len(index) > 0 and pd.Timestamp(index.min()) <= when + pd.Timedelta(days=7)
 
 
-@pytest.mark.xfail(strict=True, reason="qs-2ytu.2: cn_futures data layer declares/loads 2016+ only")
 def test_cn_futures_layer_reaches_the_2005_archive(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
+    # Was xfail(strict) "qs-2ytu.2: cn_futures data layer declares/loads 2016+ only" (red at
+    # 931f934a); fixed in the same PR -> permanent regression guard.
     contract = load_contract(CONTRACTS_DIR / "xa_cn_futures.yaml")
     assert pd.Timestamp(contract.coverage["start"]) <= ARCHIVE_START.tz_localize(None)
 
@@ -89,7 +90,7 @@ def test_cn_futures_layer_reaches_the_2005_archive(
 
     long = crossasset.cn_futures_contracts()  # per-contract accessor
     assert _starts_by(pd.DatetimeIndex(long["date"]), ARCHIVE_START)
-    assert not long["code"].str.contains(r"(8888|9999)\.").any()  # never the vendor splice
+    assert not long["code"].str.contains(r"(?:8888|9999)\.").any()  # never the vendor splice
     assert long["close"].notna().all()  # the NaN calendar padding is dropped
     assert set(long.loc[long["code"] == "ME1105.XZCE", "lineage"]) == {"MA"}  # re-code chained
 
