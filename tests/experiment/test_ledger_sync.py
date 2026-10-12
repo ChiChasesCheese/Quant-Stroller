@@ -182,3 +182,25 @@ def test_dry_run_writes_nothing(tmp_path) -> None:  # type: ignore[no-untyped-de
     assert [c.exp_id for c in report.conflicts] == ["e1"]
     assert sorted(p.name for p in Path(there).glob("*.parquet")) == ["e1.parquet"]
     assert not (here / CONFLICT_DIR).exists()
+
+
+def test_list_valued_cells_fingerprint_instead_of_crashing(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """``factor_ids`` is list-valued; ``pd.isna`` on an array is an array, so the null filter
+    raised ``ValueError`` the first time such a row existed on BOTH sides (2026-10-12: 12
+    ``macroflow_*`` rows broke every sync after their first replication). An empty list is
+    as null as a missing column; a non-empty one is content and must reach the hash."""
+    from quant.experiment.ledger_sync import row_fingerprint, sync_ledgers
+
+    left, right = tmp_path / "left", tmp_path / "right"
+    left.mkdir()
+    right.mkdir()
+    base = {"exp_id": "macroflow_x", "family": "macroflow", "sharpe": 0.1}
+    pd.DataFrame([{**base, "factor_ids": []}]).to_parquet(left / "macroflow_x.parquet")
+    pd.DataFrame([base]).to_parquet(right / "macroflow_x.parquet")
+    report = sync_ledgers(left, right)
+    assert report.ok, report.summary()
+
+    pd.DataFrame([{**base, "factor_ids": ["f1", "f2"]}]).to_parquet(right / "macroflow_x.parquet")
+    assert row_fingerprint(left / "macroflow_x.parquet") != row_fingerprint(
+        right / "macroflow_x.parquet"
+    )

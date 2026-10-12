@@ -51,6 +51,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Any, Literal, final
 
+import numpy as np
 import pandas as pd
 
 #: Columns describing WHERE a row was written rather than WHAT was measured. Excluded from the
@@ -108,8 +109,18 @@ class SyncReport:
         return "\n".join([head, *(f"  ! {c.describe()}" for c in self.conflicts)])
 
 
+def _is_null(value: Any) -> bool:
+    """Null for hashing purposes. List-valued cells (``factor_ids``) come back as ndarrays,
+    where ``pd.isna`` is element-wise and its truth value raises; empty == absent."""
+    if isinstance(value, (list, tuple, np.ndarray)):
+        return len(value) == 0
+    return bool(pd.isna(value))
+
+
 def _cell(value: Any) -> str:
     """Canonical text for one parquet cell, stable across writer versions and dtypes."""
+    if isinstance(value, (list, tuple, np.ndarray)):
+        return "[" + ",".join(_cell(v) for v in value) + "]"
     item = value.item() if hasattr(value, "item") else value
     if isinstance(item, bool):
         return str(item)
@@ -134,7 +145,7 @@ def row_fingerprint(path: Path) -> str:
         cells = [
             f"{key}={_cell(row[key])}"
             for key in sorted(map(str, row.index))
-            if key not in PROVENANCE_COLUMNS and not pd.isna(row[key])
+            if key not in PROVENANCE_COLUMNS and not _is_null(row[key])
         ]
         records.append("|".join(cells))
     payload = "\n".join(sorted(records))
