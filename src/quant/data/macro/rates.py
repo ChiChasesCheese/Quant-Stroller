@@ -35,6 +35,7 @@ def short_rate_series(
     *,
     store: MacroStore | None = None,
     allow_network: bool = False,
+    splice: tuple[pd.Series, str] | None = None,
 ) -> tuple[pd.Series, str]:
     """``(annual rate aligned to index, source label)``.
 
@@ -72,6 +73,14 @@ def short_rate_series(
       not this function's to close.)
 
     ``store`` overrides the committed store (scratch/fixture roots; pass an absolute path).
+
+    ``splice`` (qs-kuuy.9) — ``(annual rate series, label)`` used for the stretch the committed
+    series does not cover, BEFORE the 4% default. UST3M starts 1990-01-09; a study scoring from
+    1978 would otherwise pay a flat 4% through 1978-1989, when the bill rate averaged ~8.6% (and
+    peaked at 14% in 1981) — understating financing exactly in that study's best decade. The
+    fornax-only raw ``INDX/IRX`` (13-week bill, 1960->; 7bp below UST3M over 9160 overlapping
+    days, corr 0.9999) is the intended splice. The label names it, e.g. ``"ust3m+irx(24%)"``, and
+    any stretch neither covers still says ``+default(..)``. ``None`` keeps the behaviour above.
 
     ``allow_network`` has **no production caller** and is not meant to acquire one. It exists so
     the cache arm has something to be measured against: without a network arm, "``source``
@@ -112,6 +121,14 @@ def short_rate_series(
         return fallback, "default"
     label = _CACHE_LABEL + (_NETWORK_SUFFIX if served_by_vendor else "")
     covered = float(rate.notna().mean())
+    if splice is not None and covered <= 0.99:
+        fb_series, fb_label = splice
+        fb = fb_series.astype(float).reindex(index.union(fb_series.index)).ffill().reindex(index)
+        filled = rate.isna() & fb.notna()
+        if bool(filled.any()):
+            label = f"{label}+{fb_label}({float(filled.mean()):.0%})"
+            rate = rate.where(~filled, fb)
+            covered = float(rate.notna().mean())
     return rate.fillna(DEFAULT_ANNUAL_RATE), (
         label if covered > 0.99 else f"{label}+default({1 - covered:.0%})"
     )

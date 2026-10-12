@@ -29,7 +29,7 @@ from quant.backtest.trades import trade_stats, trades_from_weights
 from quant.config import PROJECT_ROOT, market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import resolve_fee_bps
-from quant.core.financing import FinancingCharge, financing_charge
+from quant.core.financing import CarryConvention, FinancingCharge, financing_charge
 from quant.core.market_structure import (
     ConstructFn,
     MarketStructure,
@@ -455,6 +455,7 @@ def precompute_experiment(
     stack: str | None = None,
     arm: str = "strategy",
     financing_rate: float | pd.Series | None = None,
+    carry: CarryConvention | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
@@ -680,8 +681,15 @@ def precompute_experiment(
     _rate: float | pd.Series | None = financing_rate
     if _rate is None:
         _rate, _ = short_rate_series(oos.index)  # data layer resolves WHAT the rate was
+    # qs-kuuy.9: ``carry`` charges each leg by its own asset class (equity price index credits
+    # its dividend, an FX index earns the rate differential, an excess-return series pays no
+    # financing); ``None`` keeps the single-rate-on-net-exposure charge above.
     financing = financing_charge(
-        oos_weights, oos.index, periods_per_year=periods_per_year, annual_rate=_rate
+        oos_weights,
+        oos.index,
+        periods_per_year=periods_per_year,
+        annual_rate=_rate,
+        carry=carry,
     )
     oos = (oos - financing.cost.reindex(oos.index).fillna(0.0)).astype(float)
     metrics = compute_metrics((1 + oos).cumprod(), periods_per_year=periods_per_year)
@@ -992,6 +1000,12 @@ def finish_experiment(
         "financing_rate": pre.financing.mean_rate,
         "financing_drag_ann": pre.financing.drag_ann,
         "financing_source": pre.financing.source,
+        # qs-kuuy.9: WHICH carry convention produced financing_drag_ann (net of any credit), the
+        # credit side on its own, and the per-leg record (class / financed / mean weight / credit
+        # coverage / source) — enough to re-derive the net number from the gross one.
+        "carry_convention": pre.financing.convention,
+        "carry_credit_ann": pre.financing.credit_ann,
+        "carry_legs": pre.financing.legs_json(),
         **{f"trade_{k}": v for k, v in pre.trade_summary.items()},
         # qs-kuuy: the standardized benchmark-relative report must be QUERYABLE, not just live
         # in res.detail — a report you cannot sort/compare across runs is not a standard. Flat
@@ -1043,6 +1057,9 @@ def finish_experiment(
                 "drag_ann": pre.financing.drag_ann,
                 "net_exposure": pre.financing.mean_net_exposure,
                 "source": pre.financing.source,
+                "convention": pre.financing.convention,
+                "credit_ann": pre.financing.credit_ann,
+                "legs": pre.financing.legs,
             },
             # the full already-computed metric set + the family tag, previously thrown away
             "family": family,
@@ -1089,6 +1106,7 @@ def run_experiment(
     stack: str | None = None,
     arm: str = "strategy",
     financing_rate: float | pd.Series | None = None,
+    carry: CarryConvention | None = None,
     risk_report: bool = False,
     benchmark: SignalFn | pd.Series | None = None,
     min_delta_sharpe: float = 0.0,
@@ -1130,6 +1148,7 @@ def run_experiment(
         stack=stack,
         arm=arm,
         financing_rate=financing_rate,
+        carry=carry,
         risk_report=risk_report,
         benchmark=benchmark,
         min_delta_sharpe=min_delta_sharpe,

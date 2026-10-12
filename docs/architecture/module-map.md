@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 25 · kernel 16 · wired 113 · tool 274 · test-only 3 · private 4(共 435 个模块)。
+**汇总**:entry 25 · kernel 16 · wired 113 · tool 275 · test-only 3 · private 4(共 436 个模块)。
 
 ### 基础 tier
 
@@ -51,7 +51,7 @@
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:12 · research:19 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
-| `quant.core.financing` | 130 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:2 · tests:1 · research:0 · scripts:0 | — |
+| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:1 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:0 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 262 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:28 · scripts:0 | — |
@@ -99,6 +99,7 @@
 | `quant.data.funding.panel` | 45 | tool | Daily funding panels off the normalized long frame — interval-regime aware. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.fx` | 322 | tool | Tradeable FX universe — the primitive that keeps synthetic crosses out of research. | src:0 · tests:1 · research:6 · scripts:0 | — |
 | `quant.data.health` | 455 | wired | Store-wide data health: the other half of :mod:`quant.data.quality`. | src:2 · tests:3 · research:1 · scripts:0 | runtime caller: scheduler |
+| `quant.data.index_carry` | 246 | tool | Per-leg carry inputs for books built on raw ``INDX`` price indices (qs-kuuy.9). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.ingest` | 202 | wired | ETL: pick the right DataSource for a symbol, fetch bars, persist to DuckDB + Parquet. | src:2 · tests:9 · research:25 · scripts:1 | runtime caller: scheduler |
 | `quant.data.insider` | 27 | tool | SEC Form 4 insider-transactions typed family (source / store / pit). | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.insider.pit` | 100 | tool | Point-in-time signal construction over Form 4 records. | src:0 · tests:1 · research:2 · scripts:0 | — |
@@ -118,7 +119,7 @@
 | `quant.data.macro.base` | 100 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:20 · research:1 · scripts:0 | — |
 | `quant.data.macro.catalog` | 491 | wired | Canonical macro-series catalog: one id, mapped to each vendor's symbol. | src:3 · tests:6 · research:1 · scripts:1 | — |
 | `quant.data.macro.ingest` | 224 | wired | Cache-first macro load — the macro twin of :func:`quant.data.ingest.load_bars`. | src:3 · tests:5 · research:19 · scripts:1 | — |
-| `quant.data.macro.rates` | 117 | wired | Short-rate resolution for financing costs (qs-be5w). | src:1 · tests:2 · research:1 · scripts:0 | — |
+| `quant.data.macro.rates` | 134 | wired | Short-rate resolution for financing costs (qs-be5w). | src:1 · tests:3 · research:2 · scripts:0 | — |
 | `quant.data.macro.reconcile` | 79 | tool | Level-based macro reconciliation (yields / indices). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources` | 1 | tool | Macro vendor adapters: EODHD (live), Yahoo (free fallback), composite. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.alfred_src` | 90 | tool | ALFRED vintage macro source — the series *as it was published* on a given date. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -138,7 +139,7 @@
 | `quant.data.macro.sources.polymarket_src` | 168 | tool | Polymarket FOMC markets stitched into one macro series: P(cut at the *next* meeting). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.structure_ratio_src` | 145 | tool | US derivatives/spot monthly volume ratio — CBOE + CME over SPY share volume. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.yahoo_src` | 98 | tool | Yahoo macro source — free, keyless fallback via the v8 chart endpoint. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.data.macro.store` | 169 | wired | Git-friendly macro store: one append-only CSV per series under ``market_data/macro``. | src:3 · tests:5 · research:21 · scripts:1 | — |
+| `quant.data.macro.store` | 169 | wired | Git-friendly macro store: one append-only CSV per series under ``market_data/macro``. | src:3 · tests:6 · research:21 · scripts:1 | — |
 | `quant.data.macro.structure` | 130 | tool | Market structure ratios — parsers + causal extreme-drift helper (qs-hcm). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.openbb` | 39 | tool | OpenBB ODP facade — optional collection seam, never the warehouse SoT. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.openbb.archive` | 51 | tool | Idempotent materialization into ``raw/openbb/<provider>/<dataset>/``. | src:0 · tests:1 · research:0 · scripts:1 | — |
@@ -336,7 +337,7 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:18 · scripts:0 | — |
-| `quant.experiment.harness` | 1149 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:33 · research:124 · scripts:1 | — |
+| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:124 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
