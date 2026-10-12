@@ -222,6 +222,10 @@ _MISSING_FROM_MIRROR: frozenset[tuple[str, str]] = frozenset(
         ("podK_futures_member", "cn_futures_member"),
         ("podL_preannounce_tail", "cn_ew_bench"),
         ("podL_preannounce_tail", "earnings_preannounce_neutral"),
+        # cn_ew_bench is an equal-weight benchmark, not a hypothesis trial; registered as debt
+        # under qs-6yyk.25 per user decision 2026-10-12 (#716 restored podM's 23
+        # cn_billboard_screen rows to the mirror but deliberately not its 2 benchmark rows).
+        ("podM_billboard_screen", "cn_ew_bench"),
     }
 )
 
