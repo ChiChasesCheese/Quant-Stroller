@@ -241,7 +241,11 @@ def no_trade_band(band: float, *, tol: float = 1e-12) -> ConstructFn:
 
     Engine caveat (measured, not hidden): VectorEngine holds constant weights by construction,
     so it sees a kept name's re-marked weight as a trade and cannot see the drift trades the band
-    removes; the event-driven book engine is where the band's saving is real."""
+    removes. ``BookNautilusEngine`` does not realise the saving either (podS, REJECT): it re-sizes
+    every name from its weight against the account's real lot-rounded holding, which differs from
+    this frictionless drift by about a board lot, so kept names still get one-lot orders (cheap500
+    at CNY 3.6M: 88% of fills on kept names, min-fee drag 104 -> 91 bps/yr at ``band=0.25``).
+    Suppressing those orders needs a share-space rule at order sizing, not a weight-space hook."""
     if band < 0.0:
         raise ValueError(f"band must be >= 0, got {band}")
 
