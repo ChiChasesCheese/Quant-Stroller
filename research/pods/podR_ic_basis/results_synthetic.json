@@ -99,6 +99,10 @@
     "ann_te_oos": 0.01575483047930576,
     "turnover_ann": 13.188602442333787,
     "n_rolls_full_path": 76,
+    "oos_span": [
+      "2020-12-08",
+      "2026-07-31"
+    ],
     "regime_split": {
       "listing_2015": {
         "sharpe": NaN,
@@ -121,6 +125,30 @@
         "n_obs": 935
       }
     },
+    "regime_split_full_path_report_only": {
+      "listing_2015": {
+        "sharpe": 2.5381713644042785,
+        "ann_excess": 0.07011424994564004,
+        "n_obs": 101
+      },
+      "restricted_2015_2019": {
+        "sharpe": 4.056500630196957,
+        "ann_excess": 0.06173340060408243,
+        "n_obs": 945
+      },
+      "normalised_2019_2022": {
+        "sharpe": 4.545584390906104,
+        "ann_excess": 0.07295112575975168,
+        "n_obs": 965
+      },
+      "post_2023": {
+        "sharpe": 4.477852686808157,
+        "ann_excess": 0.0702959643916204,
+        "n_obs": 935
+      }
+    },
+    "sharpe_full_path_report_only": 4.209507259663452,
+    "ann_excess_full_path_report_only": 0.0684128193753201,
     "sharpe_pre_2023": 4.288236135303306,
     "sharpe_post_2023": 4.477852686808157,
     "ann_excess_post_2023": 0.0702959643916204,
@@ -580,6 +608,10 @@
     "ann_te_oos": 0.017290719183715796,
     "turnover_ann": 9.561736770691995,
     "n_rolls_full_path": 64,
+    "oos_span": [
+      "2020-12-08",
+      "2026-07-31"
+    ],
     "regime_split": {
       "listing_2015": {
         "sharpe": NaN,
@@ -602,6 +634,30 @@
         "n_obs": 935
       }
     },
+    "regime_split_full_path_report_only": {
+      "listing_2015": {
+        "sharpe": 0.0765599659855561,
+        "ann_excess": -0.003423541810754501,
+        "n_obs": 101
+      },
+      "restricted_2015_2019": {
+        "sharpe": -0.49423983247620684,
+        "ann_excess": -0.008120960689335469,
+        "n_obs": 945
+      },
+      "normalised_2019_2022": {
+        "sharpe": 0.3933517519421181,
+        "ann_excess": 0.005551358072706617,
+        "n_obs": 965
+      },
+      "post_2023": {
+        "sharpe": 0.564249314906075,
+        "ann_excess": 0.009731557550758704,
+        "n_obs": 935
+      }
+    },
+    "sharpe_full_path_report_only": 0.13867843404763414,
+    "ann_excess_full_path_report_only": 0.0021846508064538527,
     "sharpe_pre_2023": 0.04608673241962567,
     "sharpe_post_2023": 0.564249314906075,
     "ann_excess_post_2023": 0.009731557550758704,

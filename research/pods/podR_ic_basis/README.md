@@ -110,3 +110,13 @@ uv run python research/pods/podR_ic_basis/eval.py --synthetic      # 本地对�
 FORNAX_DIR=workspace/zc/pods-run-podR_ic_basis scripts/pod_fleet.sh deploy
 FORNAX_DIR=workspace/zc/pods-run-podR_ic_basis scripts/pod_fleet.sh run podR_ic_basis
 ```
+
+## 运行记录(预注册之后追加,不改上文)
+
+- **run 1(2026-10-12,@4a275faf)作废**:合约 glob `IC[0-9]{4}.CCFX` 把厂商的拼接连续序列
+  `IC8888` / `IC9999`(`IM8888` / `IM9999`)也读了进来;它们的 `end_date` 在遥远的未来,年化贴水
+  公式把它们排在第一,规则于是**持有 IC9999 拼接序列整整 11 年**(1 次换月、换手 0)。这违反了预注册的
+  「只用单合约、绝不跨合约拼接」,所以那次的数字不是本规则的结果。修复 = 剔除 8888/9999/0000 后缀
+  (`CONTINUOUS_SUFFIXES`),规则、臂、闸、成本一概不变,**计费仍为 2**(同一配置的实现缺陷,不是新试验)。
+  run 1 的 scratch ledger 已在 fornax 上隔离为 `~/workspace/zc/podR_ic_basis_ledger_INVALID_run1_ic9999_splice`
+  (改名保留以备审计,**PM 不要提升这两行**)。run 1 中不受影响的「近月滚动」对冲成本诊断与 run 2 一致性见结果。

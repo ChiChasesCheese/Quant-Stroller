@@ -456,6 +456,18 @@ def evaluate_arm(arm: Arm, vd: VarietyData, label: str) -> dict[str, Any]:
         }
         for k, (lo, hi) in REGIMES.items()
     }
+    # The harness scores an anchored walk-forward (OOS = the last ~half of the span), so the OOS
+    # regimes above cannot see 2015-2020. The rule fits nothing, so the full-sample path is a
+    # legitimate REPORT-ONLY view of every regime -- never a gate input.
+    net_on = net.where(on)
+    regimes_full_path = {
+        k: {
+            "sharpe": _sharpe(_slice(net_on, lo, hi)),
+            "ann_excess": _ann_mean(_slice(net_on, lo, hi)),
+            "n_obs": int(_slice(net_on, lo, hi).dropna().shape[0]),
+        }
+        for k, (lo, hi) in REGIMES.items()
+    }
     pre = _slice(oos, "2000-01-01", "2022-12-31")
     post = _slice(oos, REGIME_SPLIT, "2099-12-31")
     bench = (comps["spot_ret"] + comps["div"]).reindex(oos.index)
@@ -507,7 +519,11 @@ def evaluate_arm(arm: Arm, vd: VarietyData, label: str) -> dict[str, Any]:
         "ann_te_oos": float(oos.std() * np.sqrt(PPY)),
         "turnover_ann": float(w0.diff().abs().sum(axis=1).mean() * PPY),
         "n_rolls_full_path": n_rolls,
+        "oos_span": [str(oos.index.min().date()), str(oos.index.max().date())],
         "regime_split": regimes,
+        "regime_split_full_path_report_only": regimes_full_path,
+        "sharpe_full_path_report_only": _sharpe(net_on),
+        "ann_excess_full_path_report_only": _ann_mean(net_on),
         "sharpe_pre_2023": _sharpe(pre),
         "sharpe_post_2023": _sharpe(post),
         "ann_excess_post_2023": _ann_mean(post),
@@ -575,6 +591,8 @@ def judge(headline: dict[str, Any]) -> dict[str, Any]:
 # ------------------------------------------------------------------------------- fornax loaders ---
 FUT_DAILY = cn_archive_root() / "cn_futures" / "daily"
 FUT_META = cn_archive_root() / "cn_futures" / "meta" / "securities.parquet"
+#: vendor spliced continuous series (主力/指数连续) -- never a tradable contract
+CONTINUOUS_SUFFIXES = frozenset({"8888", "9999", "0000"})
 
 
 def _load_contracts(variety: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series]:
@@ -586,6 +604,10 @@ def _load_contracts(variety: str) -> tuple[pd.DataFrame, pd.DataFrame, pd.Series
     expiry: dict[str, pd.Timestamp] = {}
     for fp in sorted(FUT_DAILY.glob(f"{variety}[0-9][0-9][0-9][0-9].CCFX.parquet")):
         code = fp.name.removesuffix(".parquet")
+        # Run 1 (invalid, quarantined) let IC9999 through this glob: its far-future end_date
+        # made it the "largest annualised discount" forever, so the rule held the splice.
+        if code[len(variety) : len(variety) + 4] in CONTINUOUS_SUFFIXES:
+            continue
         d = pd.read_parquet(fp, columns=["date", "close", "open_interest"]).dropna(subset=["close"])
         d = d[d["close"] > 0]
         if d.empty:
