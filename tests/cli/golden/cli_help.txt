@@ -55,7 +55,8 @@ Usage: quant allweather [OPTIONS]
   period target book (gross = 1).
 
 Options:
-  --store TEXT         FactorReturnStore root (default: market_data/factors)
+  --store TEXT         FactorReturnStore root (default: market_data/factors). A RELATIVE path is
+                       anchored at the repo root, not at your cwd (qs-z040).
   --markets TEXT       Comma-separated market shorthands (us/cn/fx/crypto) to pool. crypto history
                        starts 2018 and truncates the pooled complete-row panel — add it deliberately
                        with a smaller --min-train.  [default: us,cn,fx]
@@ -153,7 +154,8 @@ Usage: quant data-health [OPTIONS]
 
 Options:
   -s, --symbol TEXT     filter, repeatable; full form (us.stock.AAPL) or bare code (AAPL)
-  --root TEXT           bar-store root (default: the local baseline cache)
+  --root TEXT           bar-store root (default: the local baseline cache). A RELATIVE path is
+                        anchored at the repo root, not at your cwd (qs-z040).
   -t, --timeframe TEXT  [default: 1d]
   --help                Show this message and exit.
 
@@ -534,8 +536,11 @@ Usage: quant scoreboard [OPTIONS]
   Print the honest research scoreboard: best Sharpe per family, what gate blocked it, and how few of
   all the families tried cleared every gate (the multiple-testing reality).
 
+  With no --ledger this reads whichever ledger this machine actually has.
+
 Options:
-  --ledger TEXT  Ledger root dir  [default: research/ledger]
+  --ledger TEXT  Ledger root dir  [default: the canonical ledger ($QUANT_LEDGER), else the git
+                 snapshot, else the pre-ADR-0009 in-repo directory]
   --help         Show this message and exit.
 
 ====================

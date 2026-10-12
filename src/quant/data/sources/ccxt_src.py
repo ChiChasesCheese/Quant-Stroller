@@ -50,7 +50,16 @@ class CCXTSource(DataSource):
         klass = getattr(ccxt, exchange, None)
         if klass is None:
             raise ValueError(f"Unknown ccxt exchange: {exchange}")
-        self._ex = klass({"enableRateLimit": True})
+        # qs-08h7 follow-up. ccxt's Exchange sets `trust_env = False` (base/exchange.py:183) and
+        # seeds `session.trust_env` from `requests_trust_env` (:476), so its requests Session
+        # IGNORES HTTPS_PROXY/NO_PROXY. Behind an egress proxy every call dies as a NetworkError
+        # that reads like the exchange being down -- and ccxt is `crypto.perp`'s ONLY data plane
+        # (config/markets/crypto_perp.yaml), so the whole market goes dark for the wrong reason.
+        # It must be `requests_trust_env`, not `trust_env`: :413-414 derive the former BEFORE the
+        # config dict is applied, so passing `trust_env` alone leaves `session.trust_env` False
+        # (measured: config trust_env=True -> session.trust_env False -> NetworkError; config
+        # requests_trust_env=True -> session.trust_env True -> 3 bars).
+        self._ex = klass({"enableRateLimit": True, "requests_trust_env": True})
         if sandbox and hasattr(self._ex, "set_sandbox_mode"):
             self._ex.set_sandbox_mode(True)
         self.exchange = exchange

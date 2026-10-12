@@ -1,46 +1,33 @@
 #!/bin/sh
-# 本地第一道闸(2026-07-13,票 qs-11b):commit 时按暂存路径条件化跑 lint/type/docs,
-# 把大部分失败挡在 push 之前 —— 私有仓 Actions 分钟是真钱,CI 是中立复核不是首次发现。
+# **自举分发器**(qs-indz)——真正的钩子体在 .githooks/hooks.d/pre-commit,这一层只解决
+# 「钩子体从哪棵工作树读」这一件事。
 #
-# 启用(每个 clone 一次):git config core.hooksPath .githooks
-# 逃生门:git commit --no-verify(赶进度可跳过,CI 仍会兜底)
-# 约定:钩子只 fail-loud,绝不自动改文件(ruff format 用 --check,修复动作留给你)。
-
+# 为什么需要它:core.hooksPath 是**仓级**配置,被所有 worktree 共享。它存成**绝对路径**时
+# (`git config core.hooksPath /abs/path/.githooks`,实测是主 checkout 上的常见写法),
+# 每个 worktree agent 推送时执行的,是**主 checkout 当前停在哪个 commit** 上的那份钩子——
+# 而主 checkout 长期不在 main 上(它是人在用的工作副本)。净效果:ADR-0012 最早的拦截点
+# 对每一个 worktree worker 都是死的(qs-indz 实测:主 checkout 的 pre-push 52 行、跑
+# docsgov+resolve;main 上 59 行、跑 docsgov+probes+resolve —— probes 那道闸压根没跑)。
+#
+# 修法:钩子跟**被推送的那棵工作树**走,不跟某个 checkout 走。git 以工作树顶为 cwd 调用
+# 钩子,所以 `git rev-parse --show-toplevel` 给出的正是这次操作的工作树。
+#
+# 递归安全:re-exec 的目标是 hooks.d/ 里的**钩子体**,它自己不再分发,所以最多转手一次。
 set -e
 
-if ! command -v uv >/dev/null 2>&1; then
-    echo "[pre-commit] uv 不在 PATH,跳过本地闸(CI 兜底)" >&2
-    exit 0
+self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
+body="$self_dir/hooks.d/pre-commit"
+
+top=$(git rev-parse --show-toplevel 2>/dev/null || true)
+if [ -n "$top" ] && [ -x "$top/.githooks/hooks.d/pre-commit" ]; then
+    worktree_body=$(CDPATH= cd -- "$top/.githooks/hooks.d" && pwd -P)/pre-commit
+    if [ "$worktree_body" != "$body" ]; then
+        # 诚实地说出发生了什么:一次沉默的重定向和一道沉默失效的闸一样难查。
+        echo "[pre-commit] 钩子体取自本工作树:$worktree_body" >&2
+        echo "[pre-commit]   (core.hooksPath 指向 $self_dir —— 相对值 '.githooks' 可免去这次重定向)" >&2
+        exec "$worktree_body" "$@"
+    fi
 fi
 
-staged=$(git diff --cached --name-only --diff-filter=ACMR)
-[ -z "$staged" ] && exit 0
-
-py_staged=$(echo "$staged" | grep -E '\.py$' || true)
-src_staged=$(echo "$staged" | grep -E '^src/' || true)
-docs_staged=$(echo "$staged" | grep -E '^(docs/|mkdocs\.yml$|mkdocs_hooks/|research/backlog/|research/BACKLOG\.md$)' || true)
-
-fail() {
-    echo "" >&2
-    echo "[pre-commit] ✗ $1 —— 修好再提交,或 git commit --no-verify 跳过(CI 仍会查)" >&2
-    exit 1
-}
-
-if [ -n "$py_staged" ]; then
-    echo "[pre-commit] ruff check + format --check(暂存的 .py)"
-    # shellcheck disable=SC2086
-    echo "$py_staged" | tr '\n' '\0' | xargs -0 uv run ruff check -q || fail "ruff check"
-    echo "$py_staged" | tr '\n' '\0' | xargs -0 uv run ruff format -q --check || fail "ruff format --check"
-fi
-
-if [ -n "$src_staged" ]; then
-    echo "[pre-commit] mypy src(strict;增量缓存后很快)"
-    uv run mypy src >/dev/null || fail "mypy src"
-fi
-
-if [ -n "$docs_staged" ]; then
-    echo "[pre-commit] mkdocs build --strict(文档面被改)"
-    uv run --extra docs mkdocs build --strict -q >/dev/null || fail "mkdocs --strict"
-fi
-
-echo "[pre-commit] ✓ 本地闸全绿"
+[ -x "$body" ] || { echo "[pre-commit] 找不到钩子体 $body —— 跳过(CI 兜底)" >&2; exit 0; }
+exec "$body" "$@"

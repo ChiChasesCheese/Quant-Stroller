@@ -16,19 +16,47 @@ from pathlib import Path
 
 import pandas as pd
 
+from quant.config import PROJECT_ROOT
 from quant.core.symbols import Symbol
 
 _COLS = ["ts", "open", "high", "low", "close", "volume"]
 
 
 class CsvBarStore:
+    """Per-symbol CSV bar archive rooted at a **repo-anchored** directory.
+
+    **A relative ``root`` resolves against ``PROJECT_ROOT``** (qs-z040, mirroring qs-e1nu.31's
+    :class:`~quant.data.macro.store.MacroStore`), not against whichever directory the process was
+    launched from. This store is the one on the **verdict path** — ``CLAUDE.md`` documents
+    ``load_bars(..., store=CsvBarStore())`` as the standard offline-baseline call, and 33 research
+    scripts write the relative ``CsvBarStore(root="market_data")``. Under cwd anchoring, running
+    any of them from somewhere other than the repo root did not yield "no data": it yielded
+    **another archive** (an empty one the fetch leg then fills), which is the failure mode that
+    changes every Sharpe while every label stays put. The launch directory is not part of a bar
+    archive's address.
+
+    ``PROJECT_ROOT`` is *not* unconditionally cwd-independent, so neither is this anchoring:
+    :func:`quant.config._resolve_project_root` falls back to ``Path.cwd()`` when the package is
+    **pip-installed** and ``parents[2]`` holds no repo markers. Anchoring removes the footgun in a
+    source checkout, which is where every caller in this repo runs.
+
+    ``root=None`` still resolves to the gitignored vendor cache
+    (:func:`quant.data.provision.resolve_baseline_root`, ``QUANT_DATA_CACHE``), which is already
+    absolute — unchanged.
+
+    Constructing a store **touches no filesystem**: ``write_bars`` / ``record_fetch`` already
+    ``mkdir`` their own parents, so the unconditional ``__init__`` mkdir only ever served to let a
+    read-only caller — ``audit_bars`` asking whether an archive exists, an off-host probe — leave
+    an empty tree in somebody else's directory.
+    """
+
     def __init__(self, root: Path | str | None = None) -> None:
         if root is None:
             from quant.data.provision import resolve_baseline_root
 
             root = resolve_baseline_root()
-        self.root = Path(root)
-        self.root.mkdir(parents=True, exist_ok=True)
+        path = Path(root)
+        self.root = path if path.is_absolute() else PROJECT_ROOT / path
 
     def _path(self, symbol: Symbol, timeframe: str) -> Path:
         safe_code = symbol.code.replace("/", "_")

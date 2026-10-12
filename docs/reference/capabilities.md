@@ -20,12 +20,41 @@
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
 | `data.liquidity` | 可交易性筛选(滚动 ADV 因果 mask)+ **Amihud 非流动性**(\|return\|/成交额,每名,容量/冲击度量)+ **Roll (1984) 有效价差**(价格变动负序列协方差,滚动 trailing 无前视;协方差非负时按约定为 0) | `dollar_volume` / `liquidity_mask` / `amihud_illiquidity` / `roll_spread` |
 | `data.artifacts` | 稳健清洗 + 内容哈希版本化 artifact | `clean_panel` / `build_artifact` |
-| `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照),源无关 EODHD+Yahoo,cache-first。**仓根锚定**:`MacroStore` 的相对 `root` 按 `PROJECT_ROOT` 解析而非进程 cwd,建对象不 mkdir;判决路径(`short_rate_series` → `run_experiment` 的融资费)默认 `offline=`,只读缓存、零联网,标签能区分缓存与网络(qs-e1nu.31) | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) / `short_rate_series` |
+| `data.macro` | **宏观时序**(收益率曲线/VIX/DXY/信用 + 跨市场参照 + macroflow 流动性/货币轴),源无关,cache-first。默认链是 `structure → EODHD → CBOE → Deribit → Yahoo → flow`(14 个 `MacroSource`,不止 EODHD+Yahoo);**其中三条今天取不到数,见下方「数据源可达性」**。**仓根锚定**:`MacroStore` 的相对 `root` 按 `PROJECT_ROOT` 解析而非进程 cwd,建对象不 mkdir;判决路径(`short_rate_series` → `run_experiment` 的融资费)默认 `offline=`,只读缓存、零联网,标签能区分缓存与网络(qs-e1nu.31) | `load_macro` / `macro_panel` / `MacroStore`(committed `market_data/macro/`) / `short_rate_series` |
 | `data.sentiment` | **情绪数据轴**(SentimentStore,cache-first CSV+PIT,五族:调查/期权/广度/资金/新闻) | `load_sentiment` / `SentimentStore` |
 | `data.sources.eodhd_intraday_src` + `data.storage.intraday_store` | **日内 bar**(1m/5m/1h,EODHD `/api/intraday`,分块取数)→ 分区 parquet `IntradayStore`(本地 gitignored,R2-ready) | `load_bars(..., source=EODHDIntradaySource(), store=IntradayStore())` / `quant ingest -t 1m` |
 | `data.sources.akshare_cn_src` + `data.sources.spliced_cn_src` + `data.cn_splice` | **CN 存量解冻**:AkShare 免费增量(hfq 日线 East-money→Sina 兜底 + 业绩预告→fin_forecast schema)拼接冻结的 jqdata 骨架。**单一 DataSource-级 seam**(消费者透明,禁止研究脚本各自 concat);收益空间标量 rebase → 拼接边界无跳空。两侧按 `ts` 去重后再取 rebase 锚点(qs-e1nu.21:重复的锚点日曾让 `.loc` 回 Series、`float()` 抛 `TypeError`,直穿每一个 CN 消费方);域外 symbol 在本层就抛 `ValueError`,不落进 AkShare 腿的 best-effort `try` 被洗成「增量不可用」。`CN_DATASET` 只经 `cn_ashare.cn_root()` 读一次(qs-6yyk.8,不再各 adapter 重复 `os.environ.get`) | `SplicedCnSource.fetch_bars` / `cn_spliced_close_panel` / `cn_spliced_guidance` |
 | `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码**;US `extended=True` 含盘前盘后(默认 RTH 字节不变)。`trading_minutes_per_year` 数日历**真实可交易分钟**(含午休/半日市:XNYS 2024=97 740、XSHG=58 080),供日内年化 | `bars_per_year` / `trading_minutes_per_year` / `daily_periods_per_year` / `session_mask` / `is_session(..., extended=)` |
 | `core.cadence` | **频率阶梯轴**(qs-lve.12,日→分→秒→tick):一个 config 字段同时驱动 ①live 引擎路径(daily=cron reconcile-tick 不动;分/秒/tick=event-driven `Strategy.on_bar`)②年化因子(**从真实日历导出**;`tick` 无诚实因子→raise)③session 边界(复用 `clock.session_mask`)。优先级 `BookSpec.cadence` > market yaml `cadence:` > `daily` | `Cadence` / `EnginePath` / `CadencePlan.resolve` / `periods_per_year` / `cadence_session_mask` |
+
+### 数据源可达性(实测,不是设计意图)
+
+上表说的是**每个模块能做什么**;这一节说的是**今天能不能取到数**。两者分开是因为它们分开地坏掉:
+一个模块可以完好无损,而它读的那个源已经沉默了七年。
+
+最近一次全量普查:**2026-08-30,74 条探针**,报告与逐条判决在
+`research/data_recon/REPORT.md`(仓内路径;`mkdocs_hooks/research_reports.py` 只挂载 `research/*.md` 顶层,子目录报告不进站),
+可复跑 `uv run python research/data_recon/probe_sources.py`。当时的结论摘要:
+
+| 判决 | n | 值得记住的 |
+|---|---:|---|
+| ALIVE | 33 | EDGAR / FINRA / CFTC / Ken French / Deribit / OKX / Polymarket / CBOE 波动率指数 |
+| AUTH-REJECTED | 21 | **EODHD 23 条路由全线 401,含控制臂 `/eod`** —— key 未随 fornax 换 key 轮换 |
+| UNREACHABLE-FROM-CLOUD | 7 | `raw` / jqdata / npz / IB 网关 —— **离机缺席是契约在生效,不是故障** |
+| MISSING-DEP | 5 | `openbb` / `akshare` / `pytrends` / `jqdatasdk` / `vollib` 属可选 extra |
+| DEAD | 4 | `fred.stlouisfed.org` 与 `alfred.stlouisfed.org` 整机 stall;`CCXTSource`(ccxt 忽略 `HTTPS_PROXY`) |
+| ALIVE-BUT-STALE | 1 | CBOE `totalpc.csv` 答 200 而末行是 2019-10-04 —— **200 不是活性证明** |
+
+三条要点会反复咬人:
+
+- **默认 bars 通路离机取不到**。六个 market 里五个的 `data.source` 指向 `raw`(fornax)、`jqdata`
+  (fornax)或 `ccxt`;只有 `polymarket.binary` 在任何机器上都能取。这是 ADR-0002 的设计,
+  不是缺口 —— 但它意味着**横截面研究只能在 fornax 上跑**。
+- **静默降级是这一层的主要失败模式**,不是崩溃。`FredCsvMacroSource` / `AlfredVintageSource`
+  取不到就 log 一句退成空,调用方拿到一张**列更少但看起来完全正常**的面板;CBOE 那条则是
+  schema 合法、单调、无 NaN 的**七年陈数据**。凡是新接的源,先问「它坏掉时长什么样」。
+- **凭据被拒 ≠ 套餐不覆盖**。EODHD 对 401(key 被拒)/403(套餐不含此路由)/404(路由不存在)
+  答得不一样,归因要照着分。
 
 ## 信号工程(`quant.alpha` / `quant.model` / `quant.macro`)
 

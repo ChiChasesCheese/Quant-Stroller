@@ -73,8 +73,8 @@ INTRADAY_RAW_READERS = {"research/expiry_day_intraday_e2e.py"}
 SOURCES_IMPORT_EXEMPT = {"src/quant/cli.py"}
 
 
-def _code_strings(tree: ast.AST) -> Iterator[tuple[int, str]]:
-    """Yield (lineno, value) for string constants that are code, not docstrings."""
+def _code_string_nodes(tree: ast.AST) -> Iterator[ast.Constant]:
+    """Yield the string constants that are code, not docstrings."""
     docstrings: set[int] = set()
     for node in ast.walk(tree):
         if isinstance(node, ast.Module | ast.FunctionDef | ast.AsyncFunctionDef | ast.ClassDef):
@@ -92,16 +92,106 @@ def _code_strings(tree: ast.AST) -> Iterator[tuple[int, str]]:
             and isinstance(node.value, str)
             and id(node) not in docstrings
         ):
-            yield node.lineno, node.value
+            yield node
+
+
+def _code_strings(tree: ast.AST) -> Iterator[tuple[int, str]]:
+    """(lineno, value) for the same nodes — kept for readers that only want the text."""
+    for node in _code_string_nodes(tree):
+        yield node.lineno, str(node.value)
+
+
+# Calls whose arguments are DISPLAY, not access: the string is being *talked about*, not opened.
+# Deliberately short and boring. Every name here provably cannot read a file, so adding one can
+# only ever excuse prose; a path sink must never appear in this set.
+_DISPLAY_SINKS: frozenset[str] = frozenset(
+    {
+        "print",
+        "click.echo",
+        "click.secho",
+        "warnings.warn",
+        "pytest.fail",
+        "sys.stderr.write",
+        "sys.stdout.write",
+        *(
+            f"{recv}.{level}"
+            for recv in ("log", "logger", "logging", "LOG", "LOGGER", "self.log", "_log")
+            for level in ("debug", "info", "warning", "warn", "error", "exception", "critical")
+        ),
+    }
+)
+
+
+def _display_only_strings(tree: ast.AST) -> set[int]:
+    """``id()`` of every string constant that appears ONLY as a display-call argument.
+
+    **The criterion is behavioural, not lexical** (qs-e1nu.28). ``_l0_hits`` used to hit on
+    ``marker in value`` for any code string, so a diagnostic ``print(f"... ~/dataset ...")`` and a
+    ``pd.read_parquet("~/dataset/...")`` were judged the same thing — which is how one truthful
+    sentence about a FRED probe turned main red (``research/bond_cm_benchmark_recon.py:243``,
+    reworded by hotfix #656). Data access is ``open()`` / ``read_parquet()`` / ``Path``
+    composition; a substring inside a sentence is not.
+
+    ``_code_string_nodes`` already admits this distinction — it exempts docstrings, i.e. the gate
+    already concedes that *prose about data* is not *code that reads data*. This extends the same
+    line past docstrings instead of drawing it only there.
+
+    **Why the exemption is negative rather than positive.** The obvious shape is "hit only when
+    the string reaches a path sink". That inverts the default to *pass*, so every access route the
+    scan does not model — a helper taking a path parameter, a module constant consumed three files
+    away, a runtime join — silently stops being reported and the gate quietly weakens without
+    anybody editing it. Here the default stays **hit**: only strings whose sole appearance is a
+    display argument are excused. A marker string that shows up anywhere else at all — assigned to
+    a name, joined, handed to an unmodelled callee — still hits.
+
+    **Nested calls do not launder anything.** Collection refuses to descend into a non-display
+    ``Call`` inside a display argument, so ``print(open("~/dataset/x").read())`` keeps its hit: the
+    literal is an argument to ``open``, and wrapping ``open`` in a ``print`` must not excuse it.
+
+    **Why not an allowlist.** ``test_legacy_allowlist_only_shrinks`` requires every allowlisted
+    file to STILL hit a marker or lose its pass. A file that merely *mentions* a raw path would hit
+    forever, so its entry could never shrink — a permanent tenant in a shrink-only ratchet, which
+    both dilutes the allowlist and disables the ratchet for that row. #656 was right to reword
+    rather than allowlist; this is what makes rewording unnecessary next time.
+    """
+
+    def display_args(call: ast.Call) -> Iterator[ast.Constant]:
+        """String constants in this call's arguments, NOT descending into nested calls."""
+
+        def walk(node: ast.AST) -> Iterator[ast.Constant]:
+            if isinstance(node, ast.Call):
+                return  # an inner call consumes the value; that consumer decides, not us
+            if isinstance(node, ast.Constant) and isinstance(node.value, str):
+                yield node
+            for child in ast.iter_child_nodes(node):
+                yield from walk(child)
+
+        for arg in [*call.args, *(kw.value for kw in call.keywords)]:
+            yield from walk(arg)
+
+    displayed: set[int] = set()
+    for node in ast.walk(tree):
+        if isinstance(node, ast.Call) and _dotted(node.func) in _DISPLAY_SINKS:
+            displayed.update(id(c) for c in display_args(node))
+    return displayed
 
 
 def _l0_hits(path: Path) -> list[str]:
-    tree = ast.parse(path.read_text(encoding="utf-8"))
+    return _l0_hits_in(path.read_text(encoding="utf-8"), str(path.relative_to(REPO)))
+
+
+def _l0_hits_in(source: str, label: str) -> list[str]:
+    """Same scan over source text — so the criterion has positive/negative controls of its own,
+    the way ``_split_marker_evasions_in`` does. A gate whose judgement is only ever exercised
+    against the live tree cannot be shown to still catch anything once it is narrowed."""
+    tree = ast.parse(source)
+    excused = _display_only_strings(tree)
     return [
-        f"{path.relative_to(REPO)}:{lineno}: {value!r}"
-        for lineno, value in _code_strings(tree)
+        f"{label}:{node.lineno}: {node.value!r}"
+        for node in _code_string_nodes(tree)
+        if id(node) not in excused
         for marker in RAW_MARKERS
-        if marker in value
+        if marker in str(node.value)
     ]
 
 
@@ -140,6 +230,69 @@ def test_legacy_allowlist_only_shrinks() -> None:
     # cleaned up and its pass should be revoked here.
     stale = [rel for rel in sorted(LEGACY_RAW_READERS) if not _l0_hits(REPO / rel)]
     assert not stale, f"these no longer touch L0 — shrink the allowlist: {stale}"
+
+
+# The two halves of qs-e1nu.28's bargain, as executable cases. A gate narrowed without both is
+# indistinguishable from a gate broken: one side proves it still catches a real read, the other
+# proves it stopped biting the sentence that merely names a path.
+REAL_RAW_READS: dict[str, str] = {
+    "read_parquet literal": 'import pandas as pd\ndf = pd.read_parquet("~/dataset/cn_stock/x.parquet")\n',
+    "open literal": 'fh = open("~/dataset/cn_stock/x.csv")\n',
+    "Path composition": 'from pathlib import Path\np = Path("~/dataset") / "cn_stock"\n',
+    "module constant": 'RAW_ROOT = "~/dataset/cn_stock"\n',
+    "unmodelled callee": 'load_everything("data_lake/raw/eodhd")\n',
+    "write side": 'df.to_parquet("data_lake/raw/eodhd/out.parquet")\n',
+    # the laundering attempt: wrapping a real read in a display call must not excuse it
+    "read nested in print": 'print(open("~/dataset/cn_stock/x.csv").read())\n',
+    "read nested in an f-string": "print(f\"{open('~/dataset/x').read()}\")\n",
+}
+
+DIAGNOSTIC_PROSE: dict[str, str] = {
+    # the exact shape that turned main red: research/bond_cm_benchmark_recon.py:243 (hotfix #656)
+    "print states a finding": 'print("fornax ~/dataset = no fixed income series")\n',
+    "f-string narrative": 'n = 3\nprint(f"probed {n} series under ~/dataset — none usable")\n',
+    "click.echo": 'import click\nclick.echo("expected data_lake/raw/eodhd, found nothing")\n',
+    "logger": 'logger.warning("~/dataset not mounted on this host")\n',
+    "warnings.warn": 'import warnings\nwarnings.warn("raw/eodhd is fornax-only")\n',
+}
+
+
+def test_the_l0_scan_still_catches_every_real_raw_read() -> None:
+    """Positive control: narrowing the criterion must not cost a single true positive.
+
+    Without this, "the gate stopped false-alarming" and "the gate stopped working" look the same.
+    """
+    missed = [name for name, src in REAL_RAW_READS.items() if not _l0_hits_in(src, name)]
+
+    assert not missed, f"the layer gate no longer sees a real raw read — missed: {missed}"
+
+
+def test_the_l0_scan_leaves_diagnostic_prose_alone() -> None:
+    """Negative control: a string that is merely *displayed* is not data access (qs-e1nu.28).
+
+    Data access is open()/read_parquet()/Path composition. A path substring inside a sentence a
+    script prints is a fact about the world, honestly reported — and #654 was forced to reword one
+    to get main green again.
+    """
+    noisy = {name: _l0_hits_in(src, name) for name, src in DIAGNOSTIC_PROSE.items()}
+    noisy = {k: v for k, v in noisy.items() if v}
+
+    assert not noisy, f"the layer gate is still reading prose as access: {noisy}"
+
+
+def test_a_marker_string_used_for_both_still_hits() -> None:
+    """The default stays HIT: appearing in a display call does not launder a name that is also
+    used as a path. Only strings whose SOLE appearance is display are excused."""
+    src = 'ROOT = "~/dataset/cn_stock"\nprint(ROOT)\nopen(ROOT)\n'
+
+    assert _l0_hits_in(src, "both")
+
+
+def test_the_docstring_exemption_is_unchanged_positive_control() -> None:
+    """The line this criterion extends was already drawn at docstrings — pin that it is still
+    there, so "prose does not hit" cannot silently become "nothing hits"."""
+    assert not _l0_hits_in('"""We read ~/dataset on fornax."""\n', "doc")
+    assert _l0_hits_in('x = "~/dataset"\n', "code")
 
 
 def _dotted(node: ast.AST) -> str:

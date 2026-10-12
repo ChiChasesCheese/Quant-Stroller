@@ -33,6 +33,7 @@ from typing import TYPE_CHECKING
 import pandas as pd
 
 from quant.data.panel_view import _rescale_prices
+from quant.data.quality import SeriesSemantics
 
 if TYPE_CHECKING:
     from quant.data.universe import SP500Universe
@@ -220,6 +221,7 @@ def cross_market_close_panel(
     min_years: float = 0.0,
     max_abs_return: float | None = 1.0,
     root: Path | str | None = None,
+    semantics: SeriesSemantics = "price",
 ) -> tuple[pd.DataFrame, pd.DataFrame, dict[str, dict[str, object]]]:
     """``(close, traded, audit)`` for a basket spanning MULTIPLE trading calendars.
 
@@ -252,6 +254,19 @@ def cross_market_close_panel(
     reason in the returned audit dict. Every kept series is passed through
     :func:`quant.data.quality.audit_bars` and its worst severity reported; a FAIL raises, because
     FAIL-grade data is unusable rather than a warning to scroll past.
+
+    ``semantics`` (qs-e1nu.24) is forwarded to that audit and is what makes this helper usable for
+    a **yield/rate** basket. It is not a way to make the audit quieter: ``raise_if_failed`` below
+    stays exactly as fatal, and the criteria a level CAN be asked (ordering, jumps, flat runs) stay
+    on. What changes is that a negative-rate era stops being read as corrupt data — before this,
+    ``rep.raise_if_failed()`` turned 2092 honest negative DE1Y days into a fatal, so the only way
+    to build a yield panel was to reimplement this function's semantics inline, which
+    ``research/bond_term_carry_prep.py`` and ``research/cn_fut_carry_round2.py`` both did.
+
+    ``max_abs_return`` defaults to a *price* rule (a >100% one-day move is a misprint) and is
+    meaningless on a level that crosses zero — a rate going ``-0.01 -> 0.01`` is a -200% "return".
+    Under ``semantics="level"`` it therefore defaults OFF, and the equivalent screen is the
+    absolute-jump criterion inside ``audit_bars``. Passing it explicitly still wins.
     """
     from quant.data.quality import Severity, audit_bars
     from quant.data.raw import raw_bars, raw_has_exchange
@@ -275,7 +290,7 @@ def cross_market_close_panel(
             audit[code] = {"kept": False, "years": round(years, 1), "reason": f"< {min_years:g}y"}
             continue
         close_col = bars.set_index("ts")["close"].astype(float)
-        if max_abs_return is not None:
+        if max_abs_return is not None and semantics == "price":
             worst = float(close_col.pct_change(fill_method=None).abs().max())
             if worst > max_abs_return:
                 when = close_col.pct_change(fill_method=None).abs().idxmax()
@@ -285,7 +300,7 @@ def cross_market_close_panel(
                     "reason": f"impossible {worst:+.0%} move on {str(when)[:10]}",
                 }
                 continue
-        rep = audit_bars(bars)
+        rep = audit_bars(bars, semantics=semantics)
         rep.raise_if_failed()  # a FAIL on a series we ARE keeping is fatal, as it should be
         audit[code] = {
             "kept": True,

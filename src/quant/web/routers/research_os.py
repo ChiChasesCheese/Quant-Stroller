@@ -16,7 +16,7 @@ from typing import Any
 import pandas as pd
 from fastapi import APIRouter, Query
 
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import LedgerRoot, load_ledger, readable_ledger
 from quant.scout.triage import load_raw_ideas, load_verdicts, triage_queue
 from quant.web.schemas import (
     PromoteFunnelView,
@@ -30,7 +30,11 @@ router = APIRouter()
 # Module-level so tests can point at tmp fixtures (mirrors desk / insights).
 _IDEAS_ROOT = Path("research/ideas")
 _JUNGLE_DIR = Path("research")
-_LEDGER_ROOT = Path("research/ledger")
+# qs-e1nu.9: the SAME seam the scoreboard / factor-catalog routers use — canonical
+# ($QUANT_LEDGER) -> git snapshot -> the pre-ADR-0009 in-repo directory. This one was left on
+# the bare literal, so the promote funnel counted zero on every machine whose ledger had
+# already moved out of the worktree, while the scoreboard next to it counted the real rows.
+_LEDGER_ROOT: LedgerRoot | Path = readable_ledger()
 
 _EMPTY_PROMOTE = PromoteFunnelView(candidates=0, research_pass=0, research_reject=0, confirmed=0)
 
