@@ -36,6 +36,9 @@ ledger_status="ok"
 scripts/sync_ledger.sh > "$LOGDIR/fleet_ledger_sync.log" 2>&1 || ledger_status="CONFLICT or error (see $LOGDIR/fleet_ledger_sync.log)"
 echo "ledger sync: $ledger_status — $(grep -vE '^\s+! ' "$LOGDIR/fleet_ledger_sync.log" | tail -1)"
 
+# Backstop for CHARTER's "never end the turn with subagents running": -p mode otherwise stops
+# background tasks 10 min after the last turn (tick 1 lost three pods that way).
+export CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS="${CLAUDE_CODE_PRINT_BG_WAIT_CEILING_MS:-14400000}"
 empty_mcp="$(mktemp)"; echo '{"mcpServers":{}}' > "$empty_mcp"
 prompt="$(cat research/fleet/CHARTER.md)
 
