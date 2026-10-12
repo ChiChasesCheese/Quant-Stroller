@@ -1,0 +1,477 @@
+{
+  "pod": "podU_cn_fut_carry06",
+  "ticket": "qs-2ytu.2",
+  "family": "cn_fut_carry",
+  "arm": "xs_carry_settle",
+  "stack": "alpha",
+  "market": "cn.futures commodities (no market yaml; costs + limit-lock passed explicitly)",
+  "n_trials": 15,
+  "n_trials_inherited": 14,
+  "n_trials_charged_this_pod": 1,
+  "pre_registration": "research/pods/podU_cn_fut_carry06/README.md",
+  "verdict": "REJECT",
+  "verdict_label": "REJECT",
+  "death_cause": "harness REJECT on ['deflated_sharpe']: OOS net Sharpe 0.81 vs DSR breakeven 1.07 at k=15 over 10.3y OOS (dsr p=0.81); worst fold -0.33 < 0",
+  "criteria": {
+    "P1_harness_verdict_PASS": false,
+    "P2_oos_sharpe_ge_0.753": true,
+    "P3_worst_fold_ge_0": false,
+    "P4_2x_cost_ge_0.603": true,
+    "P5_regimes_both_positive": true,
+    "P6_full_path_2015plus_ge_0.46": true,
+    "P7_abs_corr_ew_lt_0.4": true
+  },
+  "failed_criteria": [
+    "P1_harness_verdict_PASS",
+    "P3_worst_fold_ge_0"
+  ],
+  "harness_verdict": "REJECT",
+  "gates": [
+    {
+      "name": "data_quality",
+      "severity": "ok",
+      "message": "no impossible returns"
+    },
+    {
+      "name": "truncation_invariance",
+      "severity": "ok",
+      "message": "no lookahead (swept truncate 20..40)"
+    },
+    {
+      "name": "deflated_sharpe",
+      "severity": "fail",
+      "message": "Sharpe 0.82, P(real|15 trials)=0.81 (need 0.95)"
+    },
+    {
+      "name": "crowding",
+      "severity": "ok",
+      "message": "0 prior 'cn_fut_carry'"
+    },
+    {
+      "name": "scoring_coverage",
+      "severity": "ok",
+      "message": "no target event declared; scored 2016-04-18..2026-07-31"
+    },
+    {
+      "name": "realized_beta",
+      "severity": "ok",
+      "message": "realized beta +0.17"
+    },
+    {
+      "name": "report_beta_dominated",
+      "severity": "ok",
+      "message": "alpha Sharpe +0.65 (alpha survives the benchmark)"
+    },
+    {
+      "name": "financing_disclosure",
+      "severity": "ok",
+      "message": "self-financing: net exposure +0.022 within 0.05, so a 2.36%/yr rate is the right rate"
+    }
+  ],
+  "sharpe_5f_oos_net": 0.8145,
+  "dsr_prob_k15": 0.8072,
+  "oos_span": [
+    "2016-04-18",
+    "2026-07-31"
+  ],
+  "oos_n_bars": 2500,
+  "breakeven_sharpe_k15_oos_window": 1.066,
+  "breakeven_sharpe_k15_admission_20p6y": 0.753,
+  "folds": [
+    {
+      "start": "2016-04-18",
+      "end": "2018-05-07",
+      "sharpe": 1.1066,
+      "ann_ret": 0.0623,
+      "ann_vol": 0.0539
+    },
+    {
+      "start": "2018-05-08",
+      "end": "2020-05-26",
+      "sharpe": 0.8079,
+      "ann_ret": 0.0371,
+      "ann_vol": 0.0449
+    },
+    {
+      "start": "2020-05-27",
+      "end": "2022-06-17",
+      "sharpe": 1.7617,
+      "ann_ret": 0.0974,
+      "ann_vol": 0.0555
+    },
+    {
+      "start": "2022-06-20",
+      "end": "2024-07-09",
+      "sharpe": -0.3269,
+      "ann_ret": -0.0181,
+      "ann_vol": 0.0421
+    },
+    {
+      "start": "2024-07-10",
+      "end": "2026-07-31",
+      "sharpe": 0.5451,
+      "ann_ret": 0.0307,
+      "ann_vol": 0.0556
+    }
+  ],
+  "per_fold_oos_sharpe": [
+    1.1066,
+    0.8079,
+    1.7617,
+    -0.3269,
+    0.5451
+  ],
+  "worst_fold": -0.3269,
+  "sharpe_2x_cost": 0.6687,
+  "sharpe_gross_no_cost_oos": 0.9601,
+  "max_dd_oos": -0.1175,
+  "oos_ann": {
+    "sharpe": 0.8145,
+    "ann_ret": 0.0419,
+    "ann_vol": 0.0508
+  },
+  "full_path_net": {
+    "sharpe": 0.8877,
+    "ann_ret": 0.0475,
+    "ann_vol": 0.0535
+  },
+  "full_path_gross": {
+    "sharpe": 1.0328,
+    "ann_ret": 0.0553,
+    "ann_vol": 0.0535
+  },
+  "regime_2006_2015_net": {
+    "sharpe": 0.9,
+    "ann_ret": 0.051,
+    "ann_vol": 0.0566
+  },
+  "regime_2016_end_net": {
+    "sharpe": 0.8775,
+    "ann_ret": 0.0442,
+    "ann_vol": 0.0504
+  },
+  "full_path_2015_end_net": {
+    "sharpe": 0.8549,
+    "ann_ret": 0.0424,
+    "ann_vol": 0.0493
+  },
+  "per_year_full_path_net_sharpe": {
+    "2006": 0.833,
+    "2007": 1.124,
+    "2008": -0.661,
+    "2009": 1.437,
+    "2010": 2.82,
+    "2011": -1.21,
+    "2012": 3.254,
+    "2013": 2.638,
+    "2014": 2.428,
+    "2015": 0.564,
+    "2016": 1.257,
+    "2017": 1.316,
+    "2018": 1.729,
+    "2019": -0.123,
+    "2020": 2.317,
+    "2021": 0.562,
+    "2022": 0.916,
+    "2023": -0.413,
+    "2024": 1.263,
+    "2025": 0.626,
+    "2026": 0.285
+  },
+  "corr_vs_ew_long_commodities": 0.3382,
+  "turnover_per_bar_oos": 0.0254,
+  "limit_lock_blocked_orders": 38,
+  "carry_spread_long_minus_short_ann_median": 0.2325,
+  "cost": {
+    "commission_bps_per_leg": 1.5,
+    "ticks_per_leg": 1.0,
+    "roll_legs": 2,
+    "x2": {
+      "commission_bps_per_leg": 3.0,
+      "ticks_per_leg": 2.0
+    }
+  },
+  "diagnostics": {
+    "span": [
+      "2006-01-04",
+      "2026-07-31"
+    ],
+    "n_sessions": 5000,
+    "n_lineages": 80,
+    "lineages": {
+      "A": "XDCE",
+      "AD": "XSGE",
+      "AG": "XSGE",
+      "AL": "XSGE",
+      "AO": "XSGE",
+      "AP": "XZCE",
+      "AU": "XSGE",
+      "B": "XDCE",
+      "BB": "XDCE",
+      "BC": "XINE",
+      "BR": "XSGE",
+      "BU": "XSGE",
+      "BZ": "XDCE",
+      "C": "XDCE",
+      "CF": "XZCE",
+      "CJ": "XZCE",
+      "CS": "XDCE",
+      "CU": "XSGE",
+      "CY": "XZCE",
+      "EB": "XDCE",
+      "EC": "XINE",
+      "EG": "XDCE",
+      "FB": "XDCE",
+      "FG": "XZCE",
+      "FU": "XSGE",
+      "HC": "XSGE",
+      "I": "XDCE",
+      "J": "XDCE",
+      "JD": "XDCE",
+      "JM": "XDCE",
+      "JR": "XZCE",
+      "L": "XDCE",
+      "LC": "GFEX",
+      "LG": "XDCE",
+      "LH": "XDCE",
+      "LR": "XZCE",
+      "LU": "XINE",
+      "M": "XDCE",
+      "MA": "XZCE",
+      "NI": "XSGE",
+      "NR": "XINE",
+      "OI": "XZCE",
+      "OP": "XSGE",
+      "P": "XDCE",
+      "PB": "XSGE",
+      "PD": "GFEX",
+      "PF": "XZCE",
+      "PG": "XDCE",
+      "PK": "XZCE",
+      "PL": "XZCE",
+      "PM": "XZCE",
+      "PP": "XDCE",
+      "PR": "XZCE",
+      "PS": "GFEX",
+      "PT": "GFEX",
+      "PX": "XZCE",
+      "RB": "XSGE",
+      "RI": "XZCE",
+      "RM": "XZCE",
+      "RR": "XDCE",
+      "RS": "XZCE",
+      "RU": "XSGE",
+      "SA": "XZCE",
+      "SC": "XINE",
+      "SF": "XZCE",
+      "SH": "XZCE",
+      "SI": "GFEX",
+      "SM": "XZCE",
+      "SN": "XSGE",
+      "SP": "XSGE",
+      "SR": "XZCE",
+      "SS": "XSGE",
+      "TA": "XZCE",
+      "UR": "XZCE",
+      "V": "XDCE",
+      "WH": "XZCE",
+      "WR": "XSGE",
+      "Y": "XDCE",
+      "ZC": "XZCE",
+      "ZN": "XSGE"
+    },
+    "rankable_names_per_year_mean": {
+      "2006": 10.5,
+      "2007": 12.0,
+      "2008": 16.0,
+      "2009": 17.9,
+      "2010": 20.7,
+      "2011": 20.5,
+      "2012": 22.1,
+      "2013": 24.5,
+      "2014": 30.5,
+      "2015": 32.3,
+      "2016": 33.9,
+      "2017": 35.5,
+      "2018": 36.5,
+      "2019": 40.9,
+      "2020": 48.0,
+      "2021": 53.3,
+      "2022": 54.4,
+      "2023": 54.6,
+      "2024": 60.3,
+      "2025": 63.1,
+      "2026": 68.1
+    },
+    "rolls_total": 5348,
+    "rolls_per_lineage_year": 3.19,
+    "filled_gap_sessions": {
+      "A": 1,
+      "AD": 1,
+      "AG": 1,
+      "AL": 1,
+      "AO": 1,
+      "AP": 1,
+      "AU": 1,
+      "B": 189,
+      "BB": 1669,
+      "BC": 1,
+      "BR": 1,
+      "BU": 1,
+      "BZ": 1,
+      "C": 1,
+      "CF": 1,
+      "CJ": 1,
+      "CS": 1,
+      "CU": 3,
+      "CY": 18,
+      "EB": 1,
+      "EC": 1,
+      "EG": 1,
+      "FB": 441,
+      "FG": 1,
+      "FU": 545,
+      "HC": 1,
+      "I": 1,
+      "J": 1,
+      "JD": 1,
+      "JM": 1,
+      "JR": 1230,
+      "L": 1,
+      "LC": 1,
+      "LG": 1,
+      "LH": 1,
+      "LR": 1219,
+      "LU": 1,
+      "M": 1,
+      "MA": 1,
+      "NI": 1,
+      "NR": 1,
+      "OI": 1,
+      "OP": 1,
+      "P": 1,
+      "PB": 1,
+      "PD": 1,
+      "PF": 1,
+      "PG": 1,
+      "PK": 1,
+      "PL": 1,
+      "PM": 1571,
+      "PP": 1,
+      "PR": 1,
+      "PS": 1,
+      "PT": 1,
+      "PX": 1,
+      "RB": 1,
+      "RI": 908,
+      "RM": 1,
+      "RR": 1,
+      "RS": 634,
+      "RU": 1,
+      "SA": 1,
+      "SC": 1,
+      "SF": 38,
+      "SH": 1,
+      "SI": 1,
+      "SM": 73,
+      "SN": 1,
+      "SP": 1,
+      "SR": 1,
+      "SS": 1,
+      "TA": 1,
+      "UR": 1,
+      "V": 1,
+      "WH": 173,
+      "WR": 1218,
+      "Y": 1,
+      "ZC": 57,
+      "ZN": 1
+    },
+    "band_rows": 2223353,
+    "band_rebuilt_rows": 28369,
+    "band_rebuilt_pre2016_share_by_exch": {
+      "XDCE": 0.0105,
+      "XSGE": 0.0412,
+      "XZCE": 0.0453
+    },
+    "carry_pairs_discarded_unit_artefact": 35,
+    "lock_days_up": 1493,
+    "lock_days_dn": 1417,
+    "tick_bps_median": 3.283,
+    "carry_median_ann": -0.0097,
+    "carry_xs_iqr_median": 0.1213
+  },
+  "audit_universe": {
+    "n_symbols": 80,
+    "n_fail": 9,
+    "n_warn": 22,
+    "fail_detail": [
+      {
+        "symbol": "cn.futures.AD",
+        "checks": [
+          "only 1.1y \u2014 need Sharpe>1.8 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.BZ",
+        "checks": [
+          "only 1.1y \u2014 need Sharpe>1.9 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.LG",
+        "checks": [
+          "only 1.7y \u2014 need Sharpe>1.5 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.OP",
+        "checks": [
+          "only 0.9y \u2014 need Sharpe>2.1 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.PD",
+        "checks": [
+          "only 0.7y \u2014 need Sharpe>2.4 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.PL",
+        "checks": [
+          "only 1.0y \u2014 need Sharpe>1.9 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.PR",
+        "checks": [
+          "only 1.9y \u2014 need Sharpe>1.4 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.PS",
+        "checks": [
+          "only 1.6y \u2014 need Sharpe>1.6 just to clear noise; too short to claim alpha"
+        ]
+      },
+      {
+        "symbol": "cn.futures.PT",
+        "checks": [
+          "only 0.7y \u2014 need Sharpe>2.4 just to clear noise; too short to claim alpha"
+        ]
+      }
+    ],
+    "basket": [
+      {
+        "name": "universe_size",
+        "severity": "ok",
+        "message": "80 symbols"
+      },
+      {
+        "name": "survivorship",
+        "severity": "ok",
+        "message": "6 series terminate early (delistings present)"
+      }
+    ]
+  }
+}

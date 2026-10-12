@@ -172,4 +172,72 @@ FORNAX_DIR=workspace/zc/pods-run-podU_cn_fut_carry06 scripts/pod_fleet.sh collec
 
 ## Run log (appended after pre-registration)
 
-## Results (appended after the run)
+- **run 1 (2026-10-12, fornax @80f3fded, tmux `pod_podU_cn_fut_carry06`)** — the only run.
+  9,705 commodity contracts / 2,230,780 traded rows loaded via `cn_futures_contracts()` (73 s),
+  80 lineages, 5,000 sessions 2006-01-04 → 2026-07-31. One scratch-ledger row:
+  `ledger/podU_xs_carry_settle_cn_futures.parquet` (family `cn_fut_carry`, n_trials 15).
+  No re-run, no parameter touched after seeing it.
+
+## Results (run 1, `results_cn_futures.json`)
+
+**Verdict: REJECT.** Death cause: **`deflated_sharpe`** — OOS net Sharpe **0.81** against a
+breakeven of **1.07** at k = 15 over the harness's 10.3y OOS window (DSR p = **0.81** < 0.95);
+secondary: **worst fold −0.33** (2022-06 → 2024-07). Everything else the pre-registration asked
+for holds: net ≥ admission breakeven, 2× cost ≥ floor, both regimes positive, 2015+ ≥ 0.46, not
+commodity beta.
+
+| # | gate | value | pass |
+|---|---|---|---|
+| P1 | harness verdict (DSR @ k=15, OOS 2016-04-18 → 2026-07-31, 2,500 bars) | REJECT, DSR p 0.807 (breakeven 1.066) | ✗ |
+| P2 | 5-fold OOS net Sharpe ≥ 0.753 | **0.814** (4.2%/yr at 5.1% vol) | ✓ |
+| P3 | worst fold ≥ 0 | **−0.327** | ✗ |
+| P4 | 2× cost Sharpe ≥ 0.603 | **0.669** | ✓ |
+| P5 | regime split, full-path net: 2006–2015 / 2016+ | **0.90 / 0.88** | ✓ |
+| P6 | full-path net 2015-01 → end ≥ 0.46 | **0.85** | ✓ |
+| P7 | \|corr(OOS, EW-long commodities)\| < 0.4 | 0.34 | ✓ |
+
+Folds (OOS, net): 2016-04→2018-05 **1.11** · 2018-05→2020-05 **0.81** · 2020-05→2022-06 **1.76** ·
+2022-06→2024-07 **−0.33** · 2024-07→2026-07 **0.55**. Gross (no cost) OOS 0.96; OOS max DD −11.8%.
+Full path (report-only, same fixed rule) net **0.89** / gross 1.03, 4.8%/yr at 5.4% vol. Per-year
+net Sharpe: weak/negative 2008 (−0.66), 2011 (−1.21), 2019 (−0.12), 2023 (−0.41); strong
+2010–2014 and 2020.
+
+Receipts: rankable names/day 10.5 (2006) → 20.7 (2010) → 33.9 (2016) → 68 (2026); 5,348 rolls
+(3.2 per lineage-year); limit-locked sessions 1,493 up / 1,417 down, 38 orders actually blocked;
+band rebuilt on 28,369 of 2.22M rows (pre-2016 share DCE 1.1%, SHFE 4.1%, ZCE 4.5% — podT's
+dirty-band census reproduced); 35 carry pairs discarded as unit-re-spec artefacts; median one tick
+3.3 bp; long-minus-short carry spread 23%/yr (median); OOS turnover 0.025/bar. `audit_universe`
+on the 80 lineage series: 9 FAIL, all `sample_size` on lineages listed < 2y ago (AD, BZ, LG, …),
+basket survivorship / universe size OK. `data_quality`, `truncation_invariance`, `realized_beta`,
+`financing_disclosure` gates all OK.
+
+### Reading
+
+* **The data question is closed and the effect is real but too small for its debt.** A
+  settle-based, roll-clean, cost-loaded carry earns ~0.85–0.90 net in *both* the decade the
+  harness never scores (2006–2015) and the decade it does — no decay, no regime dependence, and it
+  sits right on the literature's 0.75 gross. What kills it is arithmetic, not the signal:
+  the DSR is scored on the back half only (10.3y), where k = 15 needs 1.07.
+* **The admission arithmetic overstated reachable evidence.** `breakeven_sharpe(15, 20.6y)` = 0.753
+  assumed the whole 20.6y is scored; the harness's `purged_embargo_split` scores the back half, so
+  extending history to 2006 left the bar where it was (1.055 at the 10.5y the first admission
+  assumed vs 1.066 on this 10.3y OOS). The re-admission bought no DSR headroom — the 0.81 here
+  would have cleared the 0.753 bar it was admitted against.
+* **Round 2's −1.46 "instantaneous slope" was a measurement artefact, not economics.** The same
+  family's instantaneous-slope arm (`cnfut2slope05`, close prices incl. zero-volume rows, OI-weighted
+  far leg) scored −1.46; the instantaneous slope measured on **settlements of live contracts**
+  scores +0.81 OOS / +0.89 full path. The family page's lesson "the clean slope loses money in CN"
+  should be read as "the dirty slope loses money".
+* Worst fold 2022-06 → 2024-07 (−0.33) overlaps the 2023 drawdown (−0.41 year); 2× cost survives.
+
+### What I would test next
+
+1. **Nothing more in `cn_fut_carry` at k ≥ 15 on this harness** — no reachable track record clears
+   1.07 with this effect size; a new arm only raises the bar. The honest next step is a **sleeve-level
+   question**, not an arm: carry's correlation to the desk's live books (it is 0.34 to EW commodity
+   beta, likely ~0 to A-share books) — if it diversifies, it belongs in a book-level test whose
+   multiple-testing budget is the book's, not this family's.
+2. If the PM wants one more charged trial here: **carry + basis momentum** as a pre-registered blend
+   (k = 16), since basis momentum is the only orthogonal curve signal not yet tried.
+3. Execution gate is still blocked for commodities (no market yaml / `instrument_spec`); podR's
+   CFFEX yaml (#736) is the template if carry ever re-enters as a sleeve.
