@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 25 · kernel 16 · wired 113 · tool 272 · test-only 3 · private 4(共 433 个模块)。
+**汇总**:entry 25 · kernel 16 · wired 113 · tool 274 · test-only 3 · private 4(共 435 个模块)。
 
 ### 基础 tier
 
@@ -49,14 +49,14 @@
 | `quant.core.audit` | 28 | kernel | Shared audit vocabulary for data quality and experiment gates. | src:6 · tests:9 · research:0 · scripts:0 | — |
 | `quant.core.bd_cli` | 69 | kernel | Shared beads (``bd``) CLI helpers — actor attribution + binary resolve. | src:2 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:17 · tests:3 · research:15 · scripts:0 | runtime caller: papertrack |
+| `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:15 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:12 · research:17 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.financing` | 130 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:2 · tests:1 · research:0 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:0 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 262 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:28 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:1 · scripts:0 | — |
-| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:54 · tests:83 · research:88 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
+| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:55 · tests:84 · research:88 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
 
 ### 数据 tier(raw/bars/panel 的唯一看门人)
@@ -170,6 +170,7 @@
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:27 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:17 · scripts:3 | — |
+| `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.registry` | 31 | tool | Backing lookup for market→source factories, keyed by ``(market_full, mode)``. | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -190,6 +191,7 @@
 | `quant.data.sources.eodhd_eod_src` | 131 | tool | EODHD daily EOD source — ``/api/eod``, including delisted tickers. | src:0 · tests:5 · research:5 · scripts:0 | — |
 | `quant.data.sources.eodhd_intraday_src` | 161 | tool | EODHD intraday source — 1m/5m/1h bars off the ``/api/intraday`` endpoint. | src:0 · tests:4 · research:7 · scripts:0 | — |
 | `quant.data.sources.gecko_src` | 91 | tool | GeckoTerminal OHLCV adapter stub — Solana DEX pools (qs-dhj). | src:0 · tests:3 · research:0 · scripts:0 | — |
+| `quant.data.sources.ib_fx_source` | 59 | tool | ``fx.spot`` bars from the archived IBKR IDEALPRO history — the raw-zone twin of ``IBSource``. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.data.sources.ib_source` | 482 | tool | ib_source -- Interactive Brokers as a first-class :class:`~quant.data.base.DataSource`. | src:0 · tests:7 · research:0 · scripts:2 | — |
 | `quant.data.sources.npz_matrix_src` | 263 | tool | NpzMatrixSource — global equities / FX / crypto bars from the fornax ``.npz`` matrices. | src:0 · tests:5 · research:3 · scripts:0 | — |
 | `quant.data.sources.raw_src` | 76 | tool | RawSource — the raw-only default bar source (fornax is the single source of truth). | src:0 · tests:7 · research:1 · scripts:0 | — |

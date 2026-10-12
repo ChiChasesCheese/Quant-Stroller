@@ -34,7 +34,7 @@ from pathlib import Path
 
 REPO = Path(__file__).resolve().parents[2]
 
-RAW_MARKERS = ("CN_DATASET", "~/dataset", "data_lake", "raw/eodhd", "raw/openbb")
+RAW_MARKERS = ("CN_DATASET", "~/dataset", "data_lake", "raw/eodhd", "raw/openbb", "raw/ib")
 
 # Verdict-delivered scripts kept byte-stable; the row-pick lesson is theirs already.
 # Shrink-only: rewriting them onto cn_ashare panels closes the entry.
