@@ -50,8 +50,9 @@ env:
 jobs:
   quality:
     name: lint · type · test
-    # fornax self-hosted — no GitHub-hosted Actions minutes (see scripts/fornax_gha_runner.sh)
-    runs-on: [self-hosted, linux, X64, fornax]
+    # GitHub-hosted since 2026-10-11: fornax egress kills long TLS sessions, so self-hosted
+    # runners died in "Set up job" downloading actions (scripts/fornax_gha_runner.sh kept for fallback)
+    runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
@@ -161,7 +162,7 @@ jobs:
   # 退出码恒 0,永不卡合并。
   advisory:
     name: advisory reminders (ledger + docs sync, never blocks)
-    runs-on: [self-hosted, linux, X64, fornax]
+    runs-on: ubuntu-latest
     timeout-minutes: 5
     if: github.event_name == 'pull_request'
     permissions:
