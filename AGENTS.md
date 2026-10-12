@@ -81,13 +81,15 @@ them. Non-obvious caveats worth remembering:
   frontend `cd frontend && npm run dev` (`:5173`, proxies `/api` → `:8000`). The backend also
   serves the built `frontend/dist` SPA directly on `:8000`, so `npm run build` + backend alone
   is a single-process alternative to the Vite dev server.
-- **Report pages work with zero data provisioning.** `/api/reports/*` (scoreboard, factor-catalog,
-  changelog, macro, ensemble, findings) read the committed research ledger, so those pages render
-  real data out of the box.
-- **Data pages need a baseline cache.** `/api/data/*` (Data Workbench, K线 candles, market backtest)
-  read *committed baseline bars* that require `EODHD_API_KEY` to provision `.baseline_cache/`.
-  Without it those pages render blank and the UI backtest button returns
-  `回测请求失败 -- symbol 是否有 committed 路线?`. This is a data gap, not an app bug.
+- **Most report pages work with zero data provisioning.** `/api/reports/*` (scoreboard,
+  factor-catalog, changelog, macro, findings) read the committed research ledger, so those pages
+  render real data out of the box.
+- **Data + ensemble pages need a baseline cache.** `/api/data/*` (Data Workbench, K线 candles,
+  market backtest) **and** `/api/reports/ensemble` (信号集成优化器) read *committed baseline bars*
+  that require `EODHD_API_KEY` to provision `.baseline_cache/`. Without it, `/api/reports/ensemble`
+  returns HTTP 500 (`FileNotFoundError: No committed us.stock bars under .baseline_cache/us/stock`,
+  surfaced in the UI as `请求失败，后端起了吗？`) and the data pages render blank (UI backtest button
+  returns `回测请求失败 -- symbol 是否有 committed 路线?`). This is a data gap, not an app bug.
 - **CLI bars ≠ web bars.** `quant ingest` writes to the local DuckDB store (`quant backtest`/`show`
   read it); the web `/api/data` datasets are a separate committed-bars path.
 - **Crypto ingest exchange gotcha (off-fornax).** `us.stock`/`fx`/`crypto` default to `RawSource`

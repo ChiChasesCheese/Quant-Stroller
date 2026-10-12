@@ -147,7 +147,12 @@ def scout_harvest_cmd(
 
 
 @click.command("triage-queue")
-@click.option("--json", "as_json", is_flag=True, default=True, help="Emit JSON(默认,给 agent 消费)")
+@click.option(
+    "--json/--text",
+    "as_json",
+    default=True,
+    help="--json 输出 JSON(默认,给 agent 消费);--text 输出人类可读文本",
+)
 @click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
 def triage_queue_cmd(as_json: bool, root: Path | None) -> None:
     """派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。

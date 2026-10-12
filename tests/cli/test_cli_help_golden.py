@@ -59,7 +59,15 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 #   N_ROOT_ENTRIES/N_HELP_SCREENS hold at 33/42.
 #   before qs-z040/qs-e1nu.9 (post-qs-6yyk.5):
 #     8d0b3aa0274d703784db2c1ac0182c64cdba43411abc661621fbc5d3bfeff690
-HELP_DIGEST = "d9bde7793693e4f6ab08eaa34355823ff10f094233c6bbd29a80c31e1f7fd528"
+# - qs-94of (#722, on main) made ``triage-queue --json`` the paired switch ``--json/--text``
+#   (the old single-name is_flag+default=True inverted ``--json``).
+#   before qs-94of, on main:
+#     8d0b3aa0274d703784db2c1ac0182c64cdba43411abc661621fbc5d3bfeff690
+# Both landed from the SAME base digest on different branches, so neither side's digest
+# describes the merged surface -- regolded from the live CLI with both changes in place:
+#   qs-z040/qs-e1nu.9 only (this branch): d9bde7793693e4f6ab08eaa34355823ff10f094233c6bbd29a80c31e1f7fd528
+#   qs-94of only (main):                 e8e486f833c21b7da7dfa58253055afbd854e28e01148500b0924cd25e48426d
+HELP_DIGEST = "5ec5510a70079c904c73339a4938db4cdc33eb6a8e45a4e1c895c49239f10384"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.

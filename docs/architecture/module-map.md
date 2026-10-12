@@ -506,14 +506,14 @@
 | `quant.scout` | 75 | tool | quant.scout — real-time strategy idea sourcing. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.scout.agent` | 141 | tool | Scheduled scout triage agent: triage-queue → rubric → apply_verdict. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.scout.backlog` | 98 | tool | Scout → beads ticket 落账通道。 | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.scout.commands` | 542 | entry | ``quant.scout``'s CLI surface — harvest / triage / insights / video (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.scout.commands` | 547 | entry | ``quant.scout``'s CLI surface — harvest / triage / insights / video (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.scout.douyin` | 175 | tool | 抖音内容 scout:Evil0ctal-style API 采集 + 本地 ASR 转写。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.scout.insights` | 383 | wired | Scout 洞见层 — 把「edge 在哪找」的方法论编码成分档,按日生成、归档、可检查。 | src:1 · tests:4 · research:0 · scripts:0 | — |
 | `quant.scout.models` | 128 | tool | Typed records returned by the scout sources. | src:0 · tests:8 · research:0 · scripts:0 | — |
 | `quant.scout.rubric` | 207 | tool | Deterministic scout triage rubric — testable judgment core (ADR-0005 / G2.3). | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.scout.social` | 242 | tool | 社媒帖子 scout:小红书笔记 + X(Twitter)推文的免登录抓取。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.scout.sources` | 301 | tool | Real-time idea-sourcing fetchers for the strategy scout. | src:0 · tests:5 · research:0 · scripts:0 | — |
-| `quant.scout.triage` | 430 | wired | Scout 想法漏斗:raw idea 事件日志 → AI-agent 复审 → 带优先级 ticket / reject 归档。 | src:1 · tests:4 · research:0 · scripts:0 | — |
+| `quant.scout.triage` | 430 | wired | Scout 想法漏斗:raw idea 事件日志 → AI-agent 复审 → 带优先级 ticket / reject 归档。 | src:1 · tests:5 · research:0 · scripts:0 | — |
 | `quant.scout.video` | 285 | tool | YouTube video-content scout: channel listings, search, and transcripts. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.scout.video_pipeline` | 182 | tool | 视频 scout 的 cron 友好自动入口(采集①→分档②→归档,一次调用跑完)。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.scout.video_store` | 198 | tool | 视频元数据目录库(catalog)+ 转录归档 + 断点续采。 | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -551,7 +551,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.cli` | 93 | entry | quant — unified CLI entry point. | src:0 · tests:18 · research:0 · scripts:0 | CLI entry (`pyproject.toml [project.scripts]` / `quant.cli:main`) |
+| `quant.cli` | 93 | entry | quant — unified CLI entry point. | src:0 · tests:19 · research:0 · scripts:0 | CLI entry (`pyproject.toml [project.scripts]` / `quant.cli:main`) |
 
 **`quant.config_markets`** —— market_config() —— config/markets/*.yaml 市场规则读取
 
