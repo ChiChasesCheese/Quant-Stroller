@@ -171,7 +171,7 @@
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:33 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:17 · scripts:3 | — |
-| `quant.data.raw_carry` | 233 | tool | Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends. | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.data.raw_carry` | 233 | tool | Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends. | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
