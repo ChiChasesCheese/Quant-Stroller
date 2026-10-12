@@ -58,7 +58,6 @@ from __future__ import annotations
 import argparse
 import importlib.util
 import json
-import os
 import sys
 from pathlib import Path
 from typing import Any
@@ -81,15 +80,14 @@ from cn_lockup_supply import (
 )
 
 from quant.core.clock import daily_periods_per_year
+from quant.data.cn_ashare import cn_root
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.harness import run_experiment
 
 HERE = Path(__file__).resolve().parent
 PODI = HERE.parent / "podI_lockup_supply" / "eval.py"
 
-_CN_ENV = "CN_" + "DATASET"  # split literal: avoids the layer-discipline raw-marker on the key
-CN_DATASET = Path(os.environ.get(_CN_ENV, str(Path.home() / "dataset" / "cn_stock")))
-BILLBOARD_DIR = CN_DATASET / "billboard"
+BILLBOARD_DIR = cn_root() / "billboard"
 
 FAMILY = "cn_billboard_screen"
 MARKET = "cn.stock"
