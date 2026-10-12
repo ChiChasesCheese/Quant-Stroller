@@ -27,7 +27,7 @@
 | [**跨资产因子组合**](crossasset-factor-sleeve.md) | 把美股/A股/外汇/加密的同类因子按风险拼成一条 sleeve | **上面那条 book 的对照组**:跨资产分散是真的(相关 0.09–0.14、分散比 3.36 vs 同池 1.07),但**没有趋势腿**就只有 0.44、DSR 0.49 全 REJECT — 分散放大食材,不能无中生有 |
 | [Betting Against Beta(押注低 Beta)](betting-against-beta.md) | 买"稳"的、卖"浪"的 | 干净数据上证伪(危机里也不灵) |
 | [残差动量(特质动量)](residual-momentum.md) | 剔除大盘后自己涨的 | 裹糖衣的 beta,DSR 不显著 |
-| [跨资产时序动量(趋势跟踪)](cross-asset-trend.md) | 涨的继续涨、跌的继续跌,十一个市场等风险 | 53 年 OOS 确认溢价(0.61,扣融资 0.42),但 2010s 是 −0.11 —— 研究闸 PASS,不作独立 sleeve 进 dry-run |
+| [跨资产时序动量(趋势跟踪)](cross-asset-trend.md) | 涨的继续涨、跌的继续跌,十一个市场等风险 | 48 年 OOS 毛 0.61;按腿 carry 净 0.51,研究闸随缺测股息/1990 前利率翻转(qs-kuuy.9:UNDECIDED);2010s ≈ 0 —— 不作独立 sleeve 进 dry-run |
 | [52 周高点](high52w.md) | 买接近年内高点的 | 动量换皮,不胜普通动量 |
 | [zz1000 期指对冲](zz1000-index-futures-hedge.md) | 微盘 sleeve + 做空股指期货 = 市场中性 | 对冲修好构建但信号量级不够;PBO 0.87–0.91 近纯运气,NOT CONFIRMED |
 | [CN 预测 ST 排除过滤](cn-predicted-st-filter.md) | 用三季报 + 1 月业绩预告算出谁会被戴 *ST,2/1–4/30 从 zz1000 sleeve 里剔掉 | REJECT(n_trials 11):ΔSR **−0.0001**,CI ±0.006,差值跟踪误差 0.16%/年。sleeve 几乎不持有预测名(OOS 期间只删 4 只);预测器在 zz1000 上 precision 0.45 < 0.5。被预测名到 4/30 相对 −8.2%(t −1.74),但 OOS 只覆盖新规时期 |

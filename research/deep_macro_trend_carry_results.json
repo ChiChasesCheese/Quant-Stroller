@@ -1,0 +1,496 @@
+{
+  "generated": "2026-10-12T11:15:29.277326+00:00",
+  "ticket": "qs-kuuy.9",
+  "exp_id": "deep_macro_trend_mop2012",
+  "ledger": {
+    "path": "research/carry_scratch_ledger",
+    "scope": "scratch"
+  },
+  "universe": {
+    "GSPC": "US equity",
+    "N225": "Japan equity",
+    "GDAXI": "Germany equity",
+    "HSI": "Hong Kong equity",
+    "KS11": "Korea equity",
+    "TWII": "Taiwan equity",
+    "AORD": "Australia equity",
+    "GSPTSE": "Canada equity",
+    "AEX": "Netherlands equity",
+    "SPGSCI": "Commodities",
+    "NYICDX": "US dollar"
+  },
+  "audit": {
+    "GSPC": {
+      "kept": true,
+      "bars": 24743,
+      "years": 98.2,
+      "start": "1927-12-30",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "N225": {
+      "kept": true,
+      "bars": 15791,
+      "years": 62.7,
+      "start": "1965-01-05",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness",
+        "quote_bounce"
+      ]
+    },
+    "GDAXI": {
+      "kept": true,
+      "bars": 11899,
+      "years": 47.2,
+      "start": "1980-01-02",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "HSI": {
+      "kept": true,
+      "bars": 10986,
+      "years": 43.6,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "KS11": {
+      "kept": true,
+      "bars": 10857,
+      "years": 43.1,
+      "start": "1983-05-03",
+      "audit": "ok",
+      "warn_checks": []
+    },
+    "TWII": {
+      "kept": true,
+      "bars": 14880,
+      "years": 59.0,
+      "start": "1970-01-05",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness",
+        "quote_bounce"
+      ]
+    },
+    "AORD": {
+      "kept": true,
+      "bars": 11424,
+      "years": 45.3,
+      "start": "1982-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "GSPTSE": {
+      "kept": true,
+      "bars": 12050,
+      "years": 47.8,
+      "start": "1979-06-29",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "AEX": {
+      "kept": true,
+      "bars": 11138,
+      "years": 44.2,
+      "start": "1983-01-03",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "SPGSCI": {
+      "kept": true,
+      "bars": 14297,
+      "years": 56.7,
+      "start": "1970-01-02",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    },
+    "NYICDX": {
+      "kept": true,
+      "bars": 14063,
+      "years": 55.8,
+      "start": "1971-01-04",
+      "audit": "warn",
+      "warn_checks": [
+        "staleness"
+      ]
+    }
+  },
+  "oos": {
+    "start": "1978-07-20",
+    "end": "2026-07-06",
+    "n_bars": 13412,
+    "calendar_years": 47.96167008898015,
+    "pre_ust3m_share": 0.2658813003280644
+  },
+  "charge": {
+    "prior_trials": 5,
+    "n_trials_effective": 6,
+    "required_sharpe": 0.40372555038065094
+  },
+  "rates": {
+    "irx": "ust3m+irx(27%)",
+    "default": "ust3m+default(27%)",
+    "bfill": "ust3m(bfill pre-1990)"
+  },
+  "headline": {
+    "verdict": "REJECT",
+    "sharpe": 0.5142822237759146,
+    "max_dd": -0.4337852527336129,
+    "dsr_prob": 0.9257662531214355,
+    "gate_deflated_sharpe": "fail",
+    "ts_alpha_sharpe": 0.547,
+    "financing": {
+      "rate": 0.0445018843574157,
+      "drag_ann": 0.007356083680723217,
+      "net_exposure": 0.3188580475409613,
+      "source": "explicit",
+      "convention": "per_leg",
+      "credit_ann": 0.006699945478358905,
+      "legs": {
+        "GSPC": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.059758,
+          "mean_abs_weight": 0.096741,
+          "credit_mean_ann": 0.02509,
+          "credit_coverage": 0.7803,
+          "financing_ann": 0.002515,
+          "credit_ann": 0.000973,
+          "source": "INDX SP500TR - GSPC (per bar)"
+        },
+        "N225": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.040672,
+          "mean_abs_weight": 0.09048,
+          "credit_mean_ann": 0.014539,
+          "credit_coverage": 0.5822,
+          "financing_ann": 0.003171,
+          "credit_ann": -5e-06,
+          "source": "US EWJ trailing-252 distribution yield (lower bound)"
+        },
+        "GDAXI": {
+          "class": "total_return",
+          "financed": true,
+          "mean_weight": 0.030916,
+          "mean_abs_weight": 0.074041,
+          "credit_mean_ann": 0.0,
+          "credit_coverage": 1.0,
+          "financing_ann": 0.001384,
+          "credit_ann": 0.0,
+          "source": "income in series"
+        },
+        "HSI": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.017695,
+          "mean_abs_weight": 0.057102,
+          "credit_mean_ann": 0.030973,
+          "credit_coverage": 0.6456,
+          "financing_ann": 0.000788,
+          "credit_ann": 0.000244,
+          "source": "US EWH trailing-252 distribution yield (lower bound)"
+        },
+        "KS11": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.016138,
+          "mean_abs_weight": 0.060902,
+          "credit_mean_ann": 0.01284,
+          "credit_coverage": 0.5685,
+          "financing_ann": 0.000601,
+          "credit_ann": 6.1e-05,
+          "source": "US EWY trailing-252 distribution yield (lower bound)"
+        },
+        "TWII": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.018886,
+          "mean_abs_weight": 0.073943,
+          "credit_mean_ann": 0.02546,
+          "credit_coverage": 0.4912,
+          "financing_ann": 0.000437,
+          "credit_ann": 0.00037,
+          "source": "US EWT trailing-252 distribution yield (lower bound)"
+        },
+        "AORD": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.043962,
+          "mean_abs_weight": 0.094274,
+          "credit_mean_ann": 0.047432,
+          "credit_coverage": 0.5429,
+          "financing_ann": 0.001771,
+          "credit_ann": 0.000932,
+          "source": "INDX AXJOA - AXJO (per bar)"
+        },
+        "GSPTSE": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.045129,
+          "mean_abs_weight": 0.110449,
+          "credit_mean_ann": 0.031843,
+          "credit_coverage": 0.9998,
+          "financing_ann": 0.001774,
+          "credit_ann": 0.001072,
+          "source": "INDX TRGSPTSE - GSPTSE (per bar)"
+        },
+        "AEX": {
+          "class": "equity_price",
+          "financed": true,
+          "mean_weight": 0.032891,
+          "mean_abs_weight": 0.071936,
+          "credit_mean_ann": 0.027754,
+          "credit_coverage": 0.6569,
+          "financing_ann": 0.001316,
+          "credit_ann": 0.000577,
+          "source": "US EWN trailing-252 distribution yield (lower bound)"
+        },
+        "SPGSCI": {
+          "class": "commodity_spot",
+          "financed": true,
+          "mean_weight": 0.005574,
+          "mean_abs_weight": 0.085358,
+          "credit_mean_ann": 0.022448,
+          "credit_coverage": 0.9647,
+          "financing_ann": 0.000299,
+          "credit_ann": 0.002165,
+          "source": "INDX SPGSCITR - SPGSCI (per bar)"
+        },
+        "NYICDX": {
+          "class": "fx_spot",
+          "financed": false,
+          "mean_weight": 0.007237,
+          "mean_abs_weight": 0.184774,
+          "credit_mean_ann": 0.006045,
+          "credit_coverage": 0.6328,
+          "financing_ann": 0.0,
+          "credit_ann": 0.000312,
+          "source": "SR_USD - DXY-weighted SR_<ccy> (macro store, monthly as-of)"
+        },
+        "_rate": {
+          "source": "ust3m+irx(27%)",
+          "mean": 0.044502
+        }
+      }
+    },
+    "gates": {
+      "data_quality": "ok",
+      "truncation_invariance": "ok",
+      "deflated_sharpe": "fail",
+      "crowding": "ok",
+      "scoring_coverage": "ok",
+      "realized_beta": "ok",
+      "report_beta_dominated": "ok",
+      "financing_disclosure": "ok"
+    }
+  },
+  "reference": {
+    "as_recorded": 0.606,
+    "docs_net": 0.421
+  },
+  "arms": {
+    "as_recorded_gross": {
+      "sharpe": 0.606021577078588,
+      "dsr_prob": 0.9822829641894438
+    },
+    "net_exposure@flat4%": {
+      "sharpe": 0.4290912969127335,
+      "dsr_prob": 0.796874596987012,
+      "sharpe_pre1990": 1.0170039996375149,
+      "sharpe_1990on": 0.2938655426068298,
+      "drag_ann": 0.01275432190163845,
+      "credit_ann": 0.0,
+      "mean_rate": 0.039999999999999994,
+      "convention": "net_exposure",
+      "source": "explicit"
+    },
+    "net_exposure@irx": {
+      "sharpe": 0.3902715479387783,
+      "dsr_prob": 0.7087183729298518,
+      "sharpe_pre1990": 0.6689267970674422,
+      "sharpe_1990on": 0.32956465584370115,
+      "drag_ann": 0.014189783958099217,
+      "credit_ann": 0.0,
+      "mean_rate": 0.0445018843574157,
+      "convention": "net_exposure",
+      "source": "explicit"
+    },
+    "per_leg@irx/div_fill0%": {
+      "sharpe": 0.5142822237759146,
+      "dsr_prob": 0.9257662531214355,
+      "sharpe_pre1990": 0.8332638194701121,
+      "sharpe_1990on": 0.4455354767240899,
+      "drag_ann": 0.007356083680723217,
+      "credit_ann": 0.006699945478358905,
+      "mean_rate": 0.0445018843574157,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "per_leg@irx/div_fill2%": {
+      "sharpe": 0.5384224418859926,
+      "dsr_prob": 0.9472365834360125,
+      "sharpe_pre1990": 0.9259576344078633,
+      "sharpe_1990on": 0.45338259813016524,
+      "drag_ann": 0.005427354617352498,
+      "credit_ann": 0.008628674541729624,
+      "mean_rate": 0.0445018843574157,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "per_leg@irx/div_fill4%": {
+      "sharpe": 0.5625545552684554,
+      "dsr_prob": 0.9634354219877953,
+      "sharpe_pre1990": 1.018616094166988,
+      "sharpe_1990on": 0.4612271997822326,
+      "drag_ann": 0.0034986255539817806,
+      "credit_ann": 0.01055740360510034,
+      "mean_rate": 0.0445018843574157,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "net_exposure@default": {
+      "sharpe": 0.45741947527304355,
+      "dsr_prob": 0.8496507227798429,
+      "sharpe_pre1990": 1.0170039996375149,
+      "sharpe_1990on": 0.32956465584370115,
+      "drag_ann": 0.010038352981242471,
+      "credit_ann": 0.0,
+      "mean_rate": 0.03148220049222035,
+      "convention": "net_exposure",
+      "source": "explicit"
+    },
+    "per_leg@default/div_fill0%": {
+      "sharpe": 0.5634418123707985,
+      "dsr_prob": 0.9639402871978837,
+      "sharpe_pre1990": 1.0884591491648385,
+      "sharpe_1990on": 0.4455354767240899,
+      "drag_ann": 0.0034367079345548166,
+      "credit_ann": 0.006699945478358905,
+      "mean_rate": 0.03148220049222035,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "per_leg@default/div_fill2%": {
+      "sharpe": 0.587568090831448,
+      "dsr_prob": 0.9756657217028405,
+      "sharpe_pre1990": 1.1811058755187274,
+      "sharpe_1990on": 0.45338259813016524,
+      "drag_ann": 0.0015079788711840978,
+      "credit_ann": 0.008628674541729624,
+      "mean_rate": 0.03148220049222035,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "per_leg@default/div_fill4%": {
+      "sharpe": 0.6116845038132281,
+      "dsr_prob": 0.983995940595556,
+      "sharpe_pre1990": 1.2736863142743677,
+      "sharpe_1990on": 0.4612271997822326,
+      "drag_ann": -0.0004207501921866197,
+      "credit_ann": 0.01055740360510034,
+      "mean_rate": 0.03148220049222035,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "net_exposure@bfill": {
+      "sharpe": 0.4047718400242612,
+      "dsr_prob": 0.7436240687238584,
+      "sharpe_pre1990": 0.7445181809835323,
+      "sharpe_1990on": 0.32956465584370115,
+      "drag_ann": 0.013129373164509902,
+      "credit_ann": 0.0,
+      "mean_rate": 0.041176232702181584,
+      "convention": "net_exposure",
+      "source": "explicit"
+    },
+    "per_leg@bfill/div_fill0%": {
+      "sharpe": 0.5205333402738703,
+      "dsr_prob": 0.9318783763251364,
+      "sharpe_pre1990": 0.8661675629174426,
+      "sharpe_1990on": 0.4455354767240899,
+      "drag_ann": 0.006863480384157203,
+      "credit_ann": 0.006699945478358905,
+      "mean_rate": 0.041176232702181584,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "per_leg@bfill/div_fill2%": {
+      "sharpe": 0.5446742473650439,
+      "dsr_prob": 0.9518975527778722,
+      "sharpe_pre1990": 0.9589371423959073,
+      "sharpe_1990on": 0.45338259813016524,
+      "drag_ann": 0.004934751320786486,
+      "credit_ann": 0.008628674541729624,
+      "mean_rate": 0.041176232702181584,
+      "convention": "per_leg",
+      "source": "explicit"
+    },
+    "per_leg@bfill/div_fill4%": {
+      "sharpe": 0.5688067292480222,
+      "dsr_prob": 0.9668856124752648,
+      "sharpe_pre1990": 1.051664741877945,
+      "sharpe_1990on": 0.4612271997822326,
+      "drag_ann": 0.003006022257415768,
+      "credit_ann": 0.01055740360510034,
+      "mean_rate": 0.041176232702181584,
+      "convention": "per_leg",
+      "source": "explicit"
+    }
+  },
+  "decision": "UNDECIDED pending pre-1990 DTB3 + per-leg dividend yields",
+  "decades": [
+    {
+      "decade": "1970s",
+      "n_days": 452,
+      "sharpe": -0.6620336346556958,
+      "total_return": -0.05302220621689013
+    },
+    {
+      "decade": "1980s",
+      "n_days": 3108,
+      "sharpe": 1.0206539632533325,
+      "total_return": 0.9220386038415862
+    },
+    {
+      "decade": "1990s",
+      "n_days": 2862,
+      "sharpe": 0.8990669325925215,
+      "total_return": 0.7060028132902871
+    },
+    {
+      "decade": "2000s",
+      "n_days": 2617,
+      "sharpe": 0.5702173273797773,
+      "total_return": 0.7602596244600834
+    },
+    {
+      "decade": "2010s",
+      "n_days": 2617,
+      "sharpe": -0.012172659128323039,
+      "total_return": -0.03178982364537264
+    },
+    {
+      "decade": "2020s",
+      "n_days": 1756,
+      "sharpe": 0.3514257520772572,
+      "total_return": 0.18297236743601797
+    }
+  ]
+}
