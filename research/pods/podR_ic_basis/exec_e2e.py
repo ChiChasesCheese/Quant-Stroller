@@ -121,10 +121,34 @@ def _one(
     book = res.book
     fills = book.fills
     notional = float((fills["qty"] * fills["px"]).abs().sum()) if len(fills) else 0.0
-    contracts = (fills["qty"].abs() / 200.0) if len(fills) else pd.Series(dtype=float)
-    # contracts held at each roll (position after the fill) -- the granularity receipt
-    pos = fills.groupby("code")["qty"].cumsum() / 200.0 if len(fills) else pd.Series(dtype=float)
-    eq = book.equity
+    lot = instrument_spec(MARKET).lot_size  # one contract in index units
+    contracts = (fills["qty"].abs() / lot) if len(fills) else pd.Series(dtype=float)
+    eq = book.equity.copy()
+    eidx = pd.DatetimeIndex(eq.index)
+    eq.index = (eidx.tz_localize(None) if eidx.tz is not None else eidx).normalize()
+    # end-of-day contracts held (a market order may fill in several pieces within one bar)
+    # and the fraction of NAV actually deployed -- the integer-contract granularity receipt
+    if len(fills):
+        day = pd.DatetimeIndex(fills["ts"]).tz_localize(None).normalize()
+        net = fills.assign(day=day).groupby(["day", "code"])["qty"].sum().unstack(fill_value=0.0)
+        held = net.cumsum().reindex(eq.index).ffill().fillna(0.0)
+        close = (
+            pd.DataFrame(
+                {
+                    c: b.set_index(pd.DatetimeIndex(b["ts"]).tz_localize(None))["close"]
+                    for c, b in bars.items()
+                }
+            )
+            .reindex(index=eq.index, columns=held.columns)
+            .ffill()
+        )
+        deployed = (held * close).sum(axis=1) / eq
+        n_held = (held / lot).sum(axis=1)
+        live = n_held > 0
+        pos = n_held[live]
+        dep = deployed[live]
+    else:
+        pos = dep = pd.Series(dtype=float)
     fee = instrument_spec(MARKET).fee_bps if fee_bps is None else fee_bps
     return {
         "capital_cny": capital,
@@ -135,8 +159,11 @@ def _one(
         "verdict": res.verdict,
         "n_fills": len(fills),
         "contracts_traded": float(contracts.sum()),
-        "contracts_held_min": float(pos[pos > 0].min()) if (pos > 0).any() else 0.0,
+        "contracts_held_min": float(pos.min()) if len(pos) else 0.0,
         "contracts_held_max": float(pos.max()) if len(pos) else 0.0,
+        "deployed_frac_mean": float(dep.mean()) if len(dep) else 0.0,
+        "deployed_frac_min": float(dep.min()) if len(dep) else 0.0,
+        "non_lot_multiple_positions": int(((pos * lot) % lot != 0).sum()) if len(pos) else 0,
         "fee_bps": fee,
         "commission_cny": notional * fee / 1e4,
         "commission_bps_per_yr_of_capital": notional

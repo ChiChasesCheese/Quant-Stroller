@@ -56,6 +56,21 @@ def test_fetch_bars_returns_raw_prices_and_drops_padding(tmp_path: Path) -> None
     assert bars["ts"].is_monotonic_increasing
 
 
+def test_volume_is_in_index_units_so_close_x_volume_is_turnover(tmp_path: Path) -> None:
+    # 100 contracts x 200 CNY/pt = 20_000 index units -- the unit an order qty is sized in
+    # (lot_size 200 = one contract), so the event engine's depth model sees the real liquidity.
+    _make_fixture(tmp_path)
+    bars = CNFuturesSource(root=tmp_path).fetch_bars(_IC, _START, _END)
+    assert bars["volume"].tolist() == [20_000.0, 40_000.0, 30_000.0]
+
+
+@pytest.mark.parametrize("code", ["IF2401.CCFX", "IH2401.CCFX", "RB2401.XSGE"])
+def test_varieties_with_another_multiplier_are_refused(tmp_path: Path, code: str) -> None:
+    _make_fixture(tmp_path, code=code)
+    with pytest.raises(ValueError, match="sized for"):
+        CNFuturesSource(root=tmp_path).fetch_bars(Symbol.parse(f"cn.futures.{code}"), _START, _END)
+
+
 def test_fetch_bars_filters_to_window(tmp_path: Path) -> None:
     _make_fixture(tmp_path)
     bars = CNFuturesSource(root=tmp_path).fetch_bars(_IC, datetime(2024, 1, 4, tzinfo=UTC), _END)

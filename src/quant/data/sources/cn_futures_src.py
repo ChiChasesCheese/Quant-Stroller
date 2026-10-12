@@ -5,7 +5,8 @@ The archive keeps one parquet per contract under ``<archive>/cn_futures/daily/<c
 high_limit, low_limit, pre_close``. The file spans the whole exchange calendar: rows outside
 the contract's listed life (and untraded days) carry ``NaN`` prices and are dropped here.
 
-Prices are returned **raw** (index points for IC/IM): a dated futures contract has no
+Volume is returned in the market's unit (contracts x ``contract_size``), not in contracts --
+see the comment at the column. Prices are returned **raw** (index points for IC/IM): a dated futures contract has no
 corporate actions to adjust, and ``pre_close`` there is the prior *settlement*, not an
 adjustment anchor -- applying the A-share ``pre_close`` back-adjustment would silently turn
 settlement-vs-close noise into fake returns.
@@ -27,6 +28,7 @@ from pathlib import Path
 import pandas as pd
 
 from quant.core.clock import to_utc
+from quant.core.market_structure import MarketStructure
 from quant.core.symbols import Symbol
 from quant.data.base import DataSource, empty_bars
 from quant.data.cn_ashare import cn_archive_root
@@ -36,6 +38,11 @@ _COLUMNS = ["ts", "open", "high", "low", "close", "volume"]
 #: ``<variety><4 digits>`` -- the digits are YYMM for a real contract; these are vendor splices.
 CONTINUOUS_SUFFIXES = frozenset({"8888", "9999", "0000"})
 _CONTRACT = re.compile(r"^(?P<variety>[A-Za-z]+)(?P<digits>\d{3,4})(?:\.[A-Z]+)?$")
+
+#: varieties whose multiplier equals ``cn_futures.yaml``'s ``contract_size`` (200 CNY/pt). IF/IH
+#: are 300 and commodity futures differ -- they need their own sizing before this market can
+#: carry them, so they are refused rather than silently mis-sized.
+SIZED_VARIETIES = frozenset({"IC", "IM"})
 
 
 def is_continuous_splice(code: str) -> bool:
@@ -67,6 +74,12 @@ class CNFuturesSource(DataSource):
                 f"{symbol.code!r} is a vendor-spliced continuous series, not a tradable "
                 "contract; trade (and backtest) the dated contracts instead"
             )
+        m = _CONTRACT.match(symbol.code)
+        if m is None or m.group("variety").upper() not in SIZED_VARIETIES:
+            raise ValueError(
+                f"{symbol.code!r}: cn.futures is sized for {sorted(SIZED_VARIETIES)} "
+                "(contract_size 200); other varieties have other multipliers"
+            )
         fp = self.root / f"{symbol.code}.parquet"
         if not fp.exists():
             return empty_bars()
@@ -78,6 +91,7 @@ class CNFuturesSource(DataSource):
             .reset_index(drop=True)
         )
         close = df["close"].to_numpy(dtype=float)
+        unit = MarketStructure.from_market("cn.futures").contract_size
         out = pd.DataFrame(
             {
                 "ts": pd.to_datetime(df["date"], utc=True).dt.floor("D"),
@@ -85,8 +99,12 @@ class CNFuturesSource(DataSource):
                 "high": df["high"].fillna(df["close"]).to_numpy(dtype=float),
                 "low": df["low"].fillna(df["close"]).to_numpy(dtype=float),
                 "close": close,
-                # contracts traded (float64 so "no figure" stays expressible as NaN; see base.py)
-                "volume": pd.to_numeric(df["volume"], errors="coerce").astype("float64"),
+                # in the market's UNIT (index units = contracts x contract_size), the unit an
+                # order qty is sized in -- so close x volume is turnover in CNY as on every other
+                # market, and an event engine's volume-based fill model sees the real depth (in
+                # contracts it reads liquidity 200x too thin and splits fills across ticks).
+                # float64 so "no figure" stays expressible as NaN (see base.py).
+                "volume": pd.to_numeric(df["volume"], errors="coerce").astype("float64") * unit,
             }
         )
         mask = (out["ts"] >= to_utc(start)) & (out["ts"] <= to_utc(end))
