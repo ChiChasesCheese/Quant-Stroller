@@ -39,7 +39,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:40 · tests:31 · research:13 · scripts:8 | runtime caller: papertrack |
+| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:40 · tests:32 · research:13 · scripts:8 | runtime caller: papertrack |
 
 **`quant.core`** —— Symbol / 交易日历 / MarketStructure / audit(GateResult+Severity)
 
@@ -198,7 +198,7 @@
 | `quant.data.sources.yahoo_chart_src` | 180 | tool | Yahoo Finance v8 chart endpoint data source for US equities. | src:0 · tests:4 · research:26 · scripts:1 | — |
 | `quant.data.storage` | 3 | test-only | — | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.storage.base` | 43 | wired | Structural interface shared by bar stores that back incremental ingest. | src:1 · tests:0 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.data.storage.csv_store` | 169 | wired | CSV bar archive: one append-only file per symbol+timeframe. | src:5 · tests:16 · research:56 · scripts:0 | runtime caller: papertrack |
+| `quant.data.storage.csv_store` | 169 | wired | CSV bar archive: one append-only file per symbol+timeframe. | src:5 · tests:17 · research:56 · scripts:0 | runtime caller: papertrack |
 | `quant.data.storage.duckdb_store` | 140 | wired | DuckDB-backed bar storage. One table: bars(symbol, timeframe, ts, ohlcv). | src:2 · tests:5 · research:0 · scripts:1 | runtime caller: scheduler |
 | `quant.data.storage.intraday_store` | 127 | tool | Local intraday bar store: one partitioned parquet file per symbol+timeframe. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.data.storage.r2_artifacts` | 82 | tool | Cloudflare R2 (S3-compatible) artifact store. | src:0 · tests:1 · research:0 · scripts:0 | — |

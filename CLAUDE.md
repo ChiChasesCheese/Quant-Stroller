@@ -59,14 +59,10 @@ cd frontend && npm install && npm run dev   # :5173 → /api
 # macro|macro-ingest → quant.data.macro; qlib → qlib_lab/ (isolated uv project)
 # fornax heavy jobs: scripts/fornax / scripts/fornax_web / scripts/fornax-qlab
 #
-# CI (private repo): self-hosted on fornax — NOT ubuntu-latest (saves Actions $).
-# One runner process = one job; concurrent PRs need N runners sharing label `fornax`.
-#   scripts/fornax_gha_runner.sh status          # online/busy count
-#   scripts/fornax_gha_runner.sh scale 3         # default capacity (fornax-1..N)
-#   scripts/fornax_gha_runner.sh start           # after fornax reboot
-# Debug: job queued forever → status (offline?); busy==N → scale up or wait;
-#   stale offline runner on GitHub UI → delete when not busy; never paste tokens in chat
-#   (fornax `gh` already auth'd). Workflows: runs-on: [self-hosted, linux, X64, fornax]
+# CI (private repo): GitHub-hosted `ubuntu-latest` since 2026-10-11 (user decision).
+#   fornax egress kills long TLS sessions → self-hosted runners died in "Set up job"
+#   (action downloads cut at ~30s). Fallback only: scripts/fornax_gha_runner.sh status|start.
+#   Keep CI minutes lean: core-path detection in ci.yml skips the suite on docs-only PRs.
 ```
 
 Crypto default exchange: **okx**. Cloud GitHub scout often empty (session proxy) — use local or

@@ -26,7 +26,7 @@ env:
 jobs:
   qlib-lab:
     name: qlib lab (isolated env)
-    runs-on: [self-hosted, linux, X64, fornax]
+    runs-on: ubuntu-latest
     timeout-minutes: 20
     defaults:
       run:
