@@ -33,6 +33,7 @@ n_trials 说明、不放库代码(可复用逻辑进 `src/quant`,脚本只做编
 | `insights/` | 每日 Scout 洞见 `YYYY-MM-DD.json`(六档方法论,按标题幂等) | `quant insights` CLI / cloud routine / `post_insight` | **committed** |
 | `catalog/` | 因子目录**实体**快照(`entries.csv`+`meta.json`,不含判决——见下) | `research/export_catalog.py`(需装 `alphas` extra 才全量) | **committed** |
 | `vault/` | 因子对象 showcase(quant.vault 的 git 切片) | qlib lab / battery | **committed**(工作对象留 `/artifacts/`,ignored) |
+| `fleet/` | alpha fleet 的 PM 章程 `CHARTER.md`、pod 合约 `POD_BRIEF.md`、选题池 `SCOUT.md`、逐 tick 日志 `LOG.md` | chi-mini 上的 `scripts/fleet_tick.sh`(LaunchAgent)及人工 | **committed**(判决仍只进 ledger,日志只写叙事) |
 | `paper_track/` | 部署线 reconcile 摘要 + 目标持仓 | paper-track 环 | committed(equity.csv 可再生,ignored) |
 | 根下 `*.json` | 种子/候选(`alpha2026_candidates.json`、`alpha_seeds_*.json`) | scout 蒸馏轮 | committed(catalog 自动收录) |
 | `logs/`、`data_cache/` | 本地运行产物 | 各脚本 | **不提交**(`logs/README.md` 白名单的几份收据除外) |
