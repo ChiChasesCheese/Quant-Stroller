@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 25 · kernel 16 · wired 113 · tool 276 · test-only 3 · private 4(共 437 个模块)。
+**汇总**:entry 25 · kernel 16 · wired 113 · tool 277 · test-only 3 · private 4(共 438 个模块)。
 
 ### 基础 tier
 
@@ -51,7 +51,7 @@
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:19 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:13 · research:20 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
-| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:3 · research:4 · scripts:0 | — |
+| `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:4 · research:5 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:1 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:9 · tests:8 · research:29 · scripts:0 | — |
@@ -99,7 +99,7 @@
 | `quant.data.funding.panel` | 45 | tool | Daily funding panels off the normalized long frame — interval-regime aware. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.fx` | 322 | tool | Tradeable FX universe — the primitive that keeps synthetic crosses out of research. | src:0 · tests:1 · research:6 · scripts:0 | — |
 | `quant.data.health` | 455 | wired | Store-wide data health: the other half of :mod:`quant.data.quality`. | src:2 · tests:3 · research:1 · scripts:0 | runtime caller: scheduler |
-| `quant.data.index_carry` | 246 | tool | Per-leg carry inputs for books built on raw ``INDX`` price indices (qs-kuuy.9). | src:0 · tests:1 · research:1 · scripts:0 | — |
+| `quant.data.index_carry` | 308 | tool | Per-leg carry inputs for books built on raw ``INDX`` price indices (qs-kuuy.9). | src:0 · tests:2 · research:2 · scripts:0 | — |
 | `quant.data.ingest` | 204 | wired | ETL: pick the right DataSource for a symbol, fetch bars, persist to DuckDB + Parquet. | src:2 · tests:10 · research:25 · scripts:1 | runtime caller: scheduler |
 | `quant.data.insider` | 27 | tool | SEC Form 4 insider-transactions typed family (source / store / pit). | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.insider.pit` | 100 | tool | Point-in-time signal construction over Form 4 records. | src:0 · tests:1 · research:2 · scripts:0 | — |
@@ -119,7 +119,7 @@
 | `quant.data.macro.base` | 100 | tool | MacroSource abstract base + the long-format record contract. | src:0 · tests:20 · research:1 · scripts:0 | — |
 | `quant.data.macro.catalog` | 491 | wired | Canonical macro-series catalog: one id, mapped to each vendor's symbol. | src:3 · tests:6 · research:1 · scripts:1 | — |
 | `quant.data.macro.ingest` | 224 | wired | Cache-first macro load — the macro twin of :func:`quant.data.ingest.load_bars`. | src:3 · tests:5 · research:19 · scripts:1 | — |
-| `quant.data.macro.rates` | 134 | wired | Short-rate resolution for financing costs (qs-be5w). | src:1 · tests:3 · research:2 · scripts:0 | — |
+| `quant.data.macro.rates` | 134 | wired | Short-rate resolution for financing costs (qs-be5w). | src:1 · tests:3 · research:3 · scripts:0 | — |
 | `quant.data.macro.reconcile` | 79 | tool | Level-based macro reconciliation (yields / indices). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources` | 1 | tool | Macro vendor adapters: EODHD (live), Yahoo (free fallback), composite. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.macro.sources.alfred_src` | 90 | tool | ALFRED vintage macro source — the series *as it was published* on a given date. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -160,7 +160,7 @@
 | `quant.data.options.provider` | 262 | tool | OptionVolProvider — raw CN option archive -> ATM implied-vol / put-call-skew panels. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.options.reconcile` | 424 | tool | Reconcile OUR option pricing/greeks against Deribit's own published values (qs-cob2). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.options.signals` | 118 | tool | VRP / skew regime signals — turn option-vol panels into a causal de-risking overlay. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.panel` | 317 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:6 · research:12 · scripts:0 | — |
+| `quant.data.panel` | 317 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:6 · research:13 · scripts:0 | — |
 | `quant.data.panel_view` | 363 | tool | panel_view — the cadence-generic field-panel primitive, plus its private helpers. | src:0 · tests:6 · research:0 · scripts:0 | — |
 | `quant.data.polymarket` | 3 | tool | Polymarket 事件市场数据族 — Gamma/CLOB api、DataSource、fees、raw zone、事件面板。 | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.polymarket.api` | 240 | tool | Gamma / CLOB HTTP 客户端 — 本包唯一直接访问 Polymarket 端点的模块。 | src:0 · tests:1 · research:0 · scripts:1 | — |
@@ -171,6 +171,7 @@
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:33 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:17 · scripts:3 | — |
+| `quant.data.raw_carry` | 233 | tool | Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.data.reference` | 66 | wired | US static shares-outstanding + sector reference — the F1 ``size`` / industry data source. | src:1 · tests:1 · research:0 · scripts:0 | — |
