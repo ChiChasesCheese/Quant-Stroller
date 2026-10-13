@@ -1,0 +1,233 @@
+"""Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends.
+
+Same contract as :mod:`quant.data.raw` (EODHD) and :mod:`quant.data.raw_ib`: the raw is
+vendor-verbatim under ``<root>/raw/<vendor>/`` (written by ``scripts/carry_raw_archive.py``,
+append-only, every file's sha256 in ``<vendor>/manifest.jsonl``); the series below are derived
+on read. Off-host (no raw root) every reader returns an all-``NaN`` series on the caller's
+index — the carry convention then books that credit as unmeasured, never as an imputed number.
+
+What each vendor fills, and why it is the right object (qs-2ytu.7):
+
+* ``fred/DTB3.csv`` — the 3-month T-bill secondary-market rate, 1954->. FRED quotes it on a
+  **discount** basis; the committed ``UST3M`` series it is spliced in front of is on a
+  bond-equivalent basis. Measured over their 9033-day 1990-2026 overlap, ``UST3M - DTB3`` is
+  +5.5bp on average and grows with the rate level (+0.4bp below 2%, +13.9bp above 5%) exactly as
+  the discount->BEY formula predicts, while ``UST3M - BEY(DTB3)`` is -1.4bp flat across levels.
+  So :func:`dtb3_short_rate` returns ``BEY = 365·d / (360 - 91·d)`` by default: splicing the raw
+  discount yield would understate 1978-1989 financing by ~35bp/yr (BEY mean 9.24% vs 8.89%).
+  ``INDX/IRX`` — the splice used before this backend existed — is also a discount yield.
+* ``french/F-F_International_Countries{,_Wout_Div}.zip`` — Kenneth French's value-weighted
+  country market portfolios in **local currency**, monthly, 1975->, with and without dividends.
+  ``with - without`` is that country's realized monthly dividend return: the same ``TR - price``
+  object :func:`quant.data.index_carry.tr_pair_credit` measures per bar, on a broad country
+  portfolio instead of the exact index (a sibling, not the index itself — the ledger says so).
+* ``shiller/ie_data.xls`` — Robert Shiller's S&P Composite monthly price ``P`` and (12-month,
+  annual-rate) dividend ``D``; ``D / P`` is the S&P 500's own dividend yield, 1871->. Reading the
+  ``.xls`` needs ``xlrd`` (present in the fornax ``zc`` env, where the raw zone lives); without it
+  the reader degrades to ``NaN`` like any other missing source.
+
+Credits are realized P&L components, not signals: month ``m``'s dividend return is credited over
+month ``m``'s bars, the same contemporaneous convention as the per-bar TR-sibling credit.
+"""
+
+from __future__ import annotations
+
+import io
+import zipfile
+from pathlib import Path
+from typing import Literal
+
+import numpy as np
+import pandas as pd
+
+from quant.data.raw import raw_root
+
+_FRENCH_WITH = "F-F_International_Countries.zip"
+_FRENCH_WITHOUT = "F-F_International_Countries_Wout_Div.zip"
+#: The block header French uses for the local-currency, all-firms monthly returns.
+_FRENCH_BLOCK = ("Local", "Returns", "Not Reqd")
+_FRENCH_MISSING = (-99.99, -999.0)
+#: A monthly with-minus-without gap beyond this is a file error, not a dividend.
+_MAX_MONTHLY_DIVIDEND = 0.05
+_DAYS_PER_YEAR = 365.25
+
+
+def carry_raw_dir(vendor: str, root: Path | str | None = None) -> Path:
+    """``<raw root>/raw/<vendor>``."""
+    return raw_root(root) / "raw" / vendor
+
+
+def _nan(index: pd.DatetimeIndex) -> pd.Series:
+    return pd.Series(np.nan, index=index, dtype=float)
+
+
+def _month_key(index: pd.DatetimeIndex) -> pd.PeriodIndex:
+    naive = index.tz_convert(None) if index.tz is not None else index
+    return naive.to_period("M")
+
+
+def _monthly_to_bars(monthly: pd.Series, index: pd.DatetimeIndex) -> pd.Series:
+    """Map a ``Period[M]``-indexed series onto ``index`` by calendar month (``NaN`` elsewhere)."""
+    if monthly.empty or len(index) == 0:
+        return _nan(index)
+    vals = monthly.reindex(_month_key(index))
+    return pd.Series(vals.to_numpy(dtype=float), index=index, dtype=float)
+
+
+# --- FRED -----------------------------------------------------------------------------------
+
+
+def discount_to_bond_equivalent(d: pd.Series, days: int = 91) -> pd.Series:
+    """T-bill discount yield -> bond-equivalent yield (decimals): ``365·d / (360 - days·d)``."""
+    return (365.0 * d / (360.0 - days * d)).astype(float)
+
+
+def dtb3_short_rate(
+    index: pd.DatetimeIndex,
+    *,
+    basis: Literal["bond_equivalent", "discount"] = "bond_equivalent",
+    root: Path | str | None = None,
+) -> pd.Series:
+    """FRED ``DTB3`` as an annual decimal, as-of ``index`` (``NaN`` before 1954 / off-host).
+
+    ``basis="bond_equivalent"`` (default) matches the committed ``UST3M`` convention — see the
+    module docstring for the overlap measurement that fixes this choice.
+    """
+    path = carry_raw_dir("fred", root) / "DTB3.csv"
+    if not path.is_file() or len(index) == 0:
+        return _nan(index)
+    from quant.data.macro.sources.fred_csv_src import parse_fred_csv
+
+    frame = parse_fred_csv(path.read_text(errors="replace"), "DTB3")
+    if frame.empty:
+        return _nan(index)
+    d = frame.set_index("date")["value"].astype(float) / 100.0
+    d = d[~d.index.duplicated(keep="last")].sort_index()
+    rate = discount_to_bond_equivalent(d) if basis == "bond_equivalent" else d
+    return rate.reindex(index.union(rate.index)).ffill().reindex(index).astype(float)
+
+
+# --- Kenneth French international country portfolios ----------------------------------------
+
+
+def parse_french_country_market(text: str) -> pd.Series:
+    """The local-currency value-weighted ``Mkt`` monthly return (decimal) from one ``.Dat`` file.
+
+    French's country files stack several blocks (dollar / local x all-firms / all-4-items-required
+    x monthly / annual); this reads the first ``Value-Weight Local Returns ... Not Reqd`` block —
+    the monthly one — up to its first non-``YYYYMM`` row. ``-99.99`` is French's missing marker.
+    """
+    lines = text.splitlines()
+    start = next((i for i, ln in enumerate(lines) if all(tok in ln for tok in _FRENCH_BLOCK)), None)
+    if start is None:
+        return pd.Series(dtype=float)
+    out: dict[pd.Period, float] = {}
+    for ln in lines[start + 1 :]:
+        parts = ln.split()
+        if not parts:
+            if out:
+                break
+            continue
+        if not (len(parts[0]) == 6 and parts[0].isdigit()):
+            if out:
+                break
+            continue  # the two column-header lines under the block title
+        try:
+            val = float(parts[1])
+        except (IndexError, ValueError):
+            continue
+        if val in _FRENCH_MISSING:
+            continue
+        out[pd.Period(f"{parts[0][:4]}-{parts[0][4:]}", freq="M")] = val / 100.0
+    s = pd.Series(out, dtype=float)
+    return s.sort_index() if len(s) else s
+
+
+def _read_dat(zip_path: Path, country: str) -> str | None:
+    if not zip_path.is_file():
+        return None
+    with zipfile.ZipFile(zip_path) as zf:
+        name = next((n for n in zf.namelist() if Path(n).stem.lower() == country.lower()), None)
+        if name is None:
+            return None
+        return zf.read(name).decode("latin-1")
+
+
+def french_country_dividend_return(country: str, *, root: Path | str | None = None) -> pd.Series:
+    """Monthly dividend return (decimal, ``Period[M]`` index) = with-div minus without-div ``Mkt``.
+
+    ``country`` is French's file stem (``Japan``, ``HongKong``, ``Austrlia``, ``Nethrlnd``, ...).
+    Empty when the archive or the country is absent. A gap outside ``[0, 5%]`` in one month is a
+    file error and is dropped, not credited.
+    """
+    base = carry_raw_dir("french", root)
+    with_txt = _read_dat(base / _FRENCH_WITH, country)
+    wout_txt = _read_dat(base / _FRENCH_WITHOUT, country)
+    if with_txt is None or wout_txt is None:
+        return pd.Series(dtype=float)
+    w, x = parse_french_country_market(with_txt), parse_french_country_market(wout_txt)
+    gap = (w - x).dropna()
+    # both legs are printed to 0.01%, so a no-dividend month can read -0.01%: that is rounding,
+    # clip it to zero; anything clearly negative or huge is a mismatch between the two files
+    gap = gap.where((gap >= -0.0002) & (gap <= _MAX_MONTHLY_DIVIDEND)).dropna().clip(lower=0.0)
+    return gap.astype(float)
+
+
+def french_country_dividend_credit(
+    country: str, index: pd.DatetimeIndex, *, root: Path | str | None = None
+) -> pd.Series:
+    """Annual credit on ``index``: month ``m``'s dividend return over month ``m``'s length.
+
+    Charged back at ``credit·Δt`` (ACT/365.25) across month ``m``'s bars it returns that month's
+    dividend return, up to the bar that straddles the month boundary.
+    """
+    monthly = french_country_dividend_return(country, root=root)
+    if monthly.empty:
+        return _nan(index)
+    month_years = pd.Series(
+        [p.days_in_month / _DAYS_PER_YEAR for p in monthly.index], index=monthly.index
+    )
+    return _monthly_to_bars(monthly / month_years, index)
+
+
+# --- Shiller --------------------------------------------------------------------------------
+
+
+def parse_shiller_data(frame: pd.DataFrame) -> pd.DataFrame:
+    """Shiller's ``Data`` sheet (read with ``header=None``) -> ``Period[M]``-indexed ``P``, ``D``.
+
+    The sheet's header row is the one whose first cell is ``Date``; dates are ``YYYY.MM`` floats
+    in which October prints as ``YYYY.1`` — so the month is ``round((x - year) * 100)``.
+    """
+    first = frame.iloc[:, 0]
+    hdr = next((i for i, v in first.items() if str(v).strip() == "Date"), None)
+    if hdr is None:
+        return pd.DataFrame(columns=["P", "D"], dtype=float)
+    body = frame.loc[hdr + 1 :, [0, 1, 2]].copy()
+    body.columns = ["date", "P", "D"]
+    body = body.apply(pd.to_numeric, errors="coerce").dropna(subset=["date"])
+    year = np.floor(body["date"].to_numpy(dtype=float)).astype(int)
+    month = np.rint((body["date"].to_numpy(dtype=float) - year) * 100).astype(int)
+    ok = (month >= 1) & (month <= 12)
+    idx = pd.PeriodIndex(
+        [pd.Period(year=y, month=m, freq="M") for y, m in zip(year[ok], month[ok], strict=True)]
+    )
+    out = pd.DataFrame(
+        {"P": body["P"].to_numpy(dtype=float)[ok], "D": body["D"].to_numpy(dtype=float)[ok]},
+        index=idx,
+    )
+    return out[~out.index.duplicated(keep="last")].sort_index()
+
+
+def shiller_dividend_yield(index: pd.DatetimeIndex, *, root: Path | str | None = None) -> pd.Series:
+    """S&P Composite ``D / P`` (annual decimal) on ``index`` by calendar month; ``NaN`` off-host."""
+    path = carry_raw_dir("shiller", root) / "ie_data.xls"
+    if not path.is_file() or len(index) == 0:
+        return _nan(index)
+    try:
+        sheet = pd.read_excel(io.BytesIO(path.read_bytes()), sheet_name="Data", header=None)
+    except Exception:  # no xlrd on this host, or an unreadable file: unmeasured, not imputed
+        return _nan(index)
+    data = parse_shiller_data(sheet)
+    dy = (data["D"] / data["P"]).where((data["P"] > 0) & (data["D"] >= 0)).dropna()
+    return _monthly_to_bars(dy.astype(float), index)

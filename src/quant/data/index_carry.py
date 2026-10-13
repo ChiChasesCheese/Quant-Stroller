@@ -68,19 +68,29 @@ class LegSpec:
     tr_price: str | None = None  # the sibling's own price index, when it is not the leg itself
     etf: str | None = None  # US-listed ETF whose distribution yield proxies the dividend
     fx_basket: Mapping[str, float] | None = None  # quote-currency weights; base is USD
+    #: Long-history fills (qs-2ytu.7), in precedence order, applied ONLY to dates the primary
+    #: source above leaves unmeasured — never over a measured value. Tokens:
+    #: ``"INDX:<code>"`` (a TR sibling of this same index, per bar), ``"shiller"`` (S&P D/P),
+    #: ``"french:<Country>"`` (French's country market dividend return, monthly).
+    history: tuple[str, ...] = ()
 
 
 #: The registry. Only legs whose identity was checked against the archive belong here.
 INDX_CARRY_SPECS: dict[str, LegSpec] = {
-    "GSPC": LegSpec("equity_price", total_return="SP500TR"),
+    "GSPC": LegSpec("equity_price", total_return="SP500TR", history=("shiller",)),
     "GSPTSE": LegSpec("equity_price", total_return="TRGSPTSE"),
     # ASX 200 accumulation vs ASX 200 price: the All Ords' closest archived dividend measure
-    "AORD": LegSpec("equity_price", total_return="AXJOA", tr_price="AXJO"),
-    "N225": LegSpec("equity_price", etf="EWJ"),
-    "HSI": LegSpec("equity_price", etf="EWH"),
+    "AORD": LegSpec(
+        "equity_price", total_return="AXJOA", tr_price="AXJO", history=("french:Austrlia",)
+    ),
+    "N225": LegSpec("equity_price", etf="EWJ", history=("french:Japan",)),
+    # HSIDV is the Hang Seng Total Return Index (1990->), the HSI's own TR sibling
+    "HSI": LegSpec("equity_price", etf="EWH", history=("INDX:HSIDV", "french:HongKong")),
+    # Korea / Taiwan: no long-history dividend series in any archived or keyless public source
+    # (French covers developed markets only; MSCI's public endpoint starts 1997-01-01)
     "KS11": LegSpec("equity_price", etf="EWY"),
     "TWII": LegSpec("equity_price", etf="EWT"),
-    "AEX": LegSpec("equity_price", etf="EWN"),
+    "AEX": LegSpec("equity_price", etf="EWN", history=("french:Nethrlnd",)),
     "GDAXI": LegSpec("total_return"),
     "SPGSCI": LegSpec("commodity_spot", total_return="SPGSCITR"),
     "NYICDX": LegSpec("fx_spot", fx_basket=DXY_WEIGHTS),
@@ -205,17 +215,63 @@ def irx_short_rate(index: pd.DatetimeIndex, *, root: Path | str | None = None) -
     return (_asof(irx, index) / 100.0).astype(float)
 
 
+def _history_series(
+    code: str, token: str, index: pd.DatetimeIndex, *, root: Path | str | None
+) -> pd.Series:
+    """One long-history fill source as an annual credit on ``index`` (``NaN`` where absent)."""
+    from quant.data import raw_carry
+
+    vendor, _, arg = token.partition(":")
+    if vendor == "INDX" and arg:
+        return tr_pair_credit(code, arg, index, root=root)
+    if vendor == "shiller":
+        return raw_carry.shiller_dividend_yield(index, root=root)
+    if vendor == "french" and arg:
+        return raw_carry.french_country_dividend_credit(arg, index, root=root)
+    raise ValueError(f"unknown history source {token!r} for {code}")
+
+
+def _fill_history(
+    code: str,
+    tokens: Sequence[str],
+    base: pd.Series,
+    index: pd.DatetimeIndex,
+    *,
+    root: Path | str | None,
+) -> tuple[pd.Series, list[str]]:
+    """Fill ``base``'s ``NaN`` dates from ``tokens`` in order; never overwrite a measured value."""
+    out = base.reindex(index).astype(float)
+    notes: list[str] = []
+    for token in tokens:
+        gap = out.isna()
+        if not bool(gap.any()):
+            break
+        fill = _history_series(code, token, index, root=root)
+        took = gap & fill.notna()
+        if bool(took.any()):
+            out = out.where(~took, fill)
+            notes.append(f"{token}({float(took.mean()):.0%})")
+        else:
+            notes.append(f"{token}(unarchived)")
+    return out, notes
+
+
 def indx_carry_convention(
     codes: Sequence[str],
     index: pd.DatetimeIndex,
     *,
     root: Path | str | None = None,
     store: MacroStore | None = None,
+    history: bool = False,
 ) -> CarryConvention:
     """A :class:`~quant.core.financing.CarryConvention` for ``INDX`` legs from the registry.
 
     Codes absent from :data:`INDX_CARRY_SPECS` are left as ``"price"`` (the legacy convention),
     which the ledger's per-leg record then shows.
+
+    ``history=True`` (qs-2ytu.7) applies each leg's :attr:`LegSpec.history` fills to the dates
+    its primary source leaves unmeasured, in the declared order, and appends what each filled
+    (share of ``index``) to the leg's source. ``False`` is the qs-kuuy.9 convention, unchanged.
     """
     legs: dict[str, str] = {}
     credit: dict[str, pd.Series] = {}
@@ -242,5 +298,11 @@ def indx_carry_convention(
             # the intended source is not archived here: say so rather than name a series that
             # contributed nothing (the charge books an unmeasured credit as zero)
             sources[code] = f"unmeasured (wanted: {sources[code]})"
+        if history and spec.history:
+            base = credit.get(code, pd.Series(np.nan, index=index, dtype=float))
+            filled, notes = _fill_history(code, spec.history, base, index, root=root)
+            credit[code] = filled
+            if notes:
+                sources[code] = f"{sources[code]}; fill " + ", ".join(notes)
     frame = pd.DataFrame(credit, index=index) if credit else None
     return CarryConvention(legs=legs, credit=frame, sources=sources)

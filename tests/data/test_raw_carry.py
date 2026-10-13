@@ -1,0 +1,221 @@
+"""长历史 carry 输入的 raw 后端(qs-2ytu.7)—— fred / french / shiller 三个 vendor 分区。
+
+镜像 ``tests/data/test_index_carry.py``:raw 用 tmp 目录里按 vendor 原样写的文件,全部离线。钉住:
+
+* DTB3 是**贴现**收益率,默认换算成与 UST3M 同口径的债券等价收益率;离线全 NaN;
+* French 国家文件里只读「本币 / 全样本 / 月度」那一块,含息减不含息 = 当月分红收益,
+  按月长折成年化信用,按 ACT/365.25 收回来恰好还原;
+* Shiller 的 ``YYYY.MM`` 浮点日期里十月写作 ``YYYY.1``;D/P 落到同月的 bar 上;
+* ``indx_carry_convention(history=True)`` 只填主来源 NaN 的日子,**绝不覆盖**已测到的值,
+  按声明顺序填,并在 source 里写明各填了多少;``history=False`` 与 qs-kuuy.9 逐字节一致。
+"""
+
+from __future__ import annotations
+
+import zipfile
+from pathlib import Path
+
+import numpy as np
+import pandas as pd
+import pytest
+
+from quant.core.financing import year_fractions
+from quant.data import raw_carry
+from quant.data.index_carry import indx_carry_convention
+from quant.data.raw_carry import (
+    discount_to_bond_equivalent,
+    dtb3_short_rate,
+    french_country_dividend_credit,
+    french_country_dividend_return,
+    parse_french_country_market,
+    parse_shiller_data,
+    shiller_dividend_yield,
+)
+
+_IDX = pd.date_range("1980-01-02", "1981-12-31", freq="B", tz="UTC")
+
+
+def _write_dtb3(root: Path, rows: list[tuple[str, str]]) -> None:
+    d = root / "raw" / "fred"
+    d.mkdir(parents=True, exist_ok=True)
+    body = "\n".join(f"{a},{b}" for a, b in rows)
+    (d / "DTB3.csv").write_text(f"observation_date,DTB3\n{body}\n")
+
+
+def test_dtb3_defaults_to_the_bond_equivalent_basis_ust3m_uses(tmp_path: Path) -> None:
+    _write_dtb3(tmp_path, [("1979-12-31", "12.00"), ("1980-06-02", "."), ("1981-01-02", "14.00")])
+    r = dtb3_short_rate(_IDX, root=tmp_path)
+    d = dtb3_short_rate(_IDX, root=tmp_path, basis="discount")
+    assert float(d.loc["1980-03-03"]) == pytest.approx(0.12)
+    assert float(r.loc["1980-03-03"]) == pytest.approx(365 * 0.12 / (360 - 91 * 0.12))
+    # FRED's "." is a missing print: carried forward from the last real one, never zero
+    assert float(d.loc["1980-06-02"]) == pytest.approx(0.12)
+    assert float(d.iloc[-1]) == pytest.approx(0.14)
+    assert float(r.iloc[-1]) > float(d.iloc[-1])  # BEY sits above the discount yield
+
+
+def test_bond_equivalent_conversion_matches_the_textbook_formula() -> None:
+    bey = discount_to_bond_equivalent(pd.Series([0.05]))
+    assert float(bey.iloc[0]) == pytest.approx(0.0513, abs=1e-4)
+
+
+def test_off_host_every_reader_is_nan_not_zero(tmp_path: Path) -> None:
+    assert dtb3_short_rate(_IDX, root=tmp_path).isna().all()
+    assert french_country_dividend_credit("Japan", _IDX, root=tmp_path).isna().all()
+    assert shiller_dividend_yield(_IDX, root=tmp_path).isna().all()
+    assert french_country_dividend_return("Japan", root=tmp_path).empty
+
+
+def _dat(local: dict[str, float], dollar: dict[str, float]) -> str:
+    """A French country ``.Dat`` with the block order the real files use (dollar block first)."""
+
+    def block(title: str, rows: dict[str, float]) -> list[str]:
+        hdr = [
+            f"     {title}      All 4 Data Items Not Reqd",
+            "                -- BE/ME --   --- E/P ---   --- CE/P --   ------  Yld  -----",
+            "          Mkt   High    Low   High    Low   High    Low   High    Low   Zero",
+        ]
+        return hdr + [f"{k}  {v:6.2f}   1.00   1.00" for k, v in rows.items()] + [""]
+
+    lines = [""]
+    lines += block("Value-Weight Dollar Returns", dollar)
+    lines += block("Value-Weight Local  Returns", local)
+    lines += ["Average of Annual Value-Weight Averages", "  2025  2950  68.71   6.38  10.69"]
+    return "\n".join(lines)
+
+
+def _write_french(root: Path, country: str, with_div: dict[str, float], wout: dict[str, float]):  # type: ignore[no-untyped-def]
+    d = root / "raw" / "french"
+    d.mkdir(parents=True, exist_ok=True)
+    junk = dict.fromkeys(with_div, 99.0)  # the DOLLAR block must never be read
+    for name, rows in (
+        ("F-F_International_Countries.zip", with_div),
+        ("F-F_International_Countries_Wout_Div.zip", wout),
+    ):
+        with zipfile.ZipFile(d / name, "w") as zf:
+            zf.writestr(f"{country}.Dat", _dat(rows, junk))
+
+
+def test_french_reads_only_the_local_monthly_block() -> None:
+    s = parse_french_country_market(_dat({"198001": 2.5, "198002": -1.0}, {"198001": 99.0}))
+    assert list(s.index.astype(str)) == ["1980-01", "1980-02"]
+    assert s.tolist() == pytest.approx([0.025, -0.010])
+
+
+def test_french_dividend_return_is_with_minus_without(tmp_path: Path) -> None:
+    months = {f"1980{m:02d}": 1.0 for m in range(1, 13)} | {
+        f"1981{m:02d}": 1.0 for m in range(1, 13)
+    }
+    wout = {k: v - 0.25 for k, v in months.items()}  # 0.25%/month = ~3%/yr dividends
+    wout["198005"] = 1.01  # rounding: -0.01% gap is clipped to zero, not credited negative
+    wout["198006"] = -20.0  # a 21% "dividend" is a file mismatch: dropped
+    _write_french(tmp_path, "Japan", months, wout)
+    g = french_country_dividend_return("Japan", root=tmp_path)
+    assert float(g[pd.Period("1980-01", "M")]) == pytest.approx(0.0025)
+    assert float(g[pd.Period("1980-05", "M")]) == 0.0
+    assert pd.Period("1980-06", "M") not in g.index
+    credit = french_country_dividend_credit("Japan", _IDX, root=tmp_path)
+    assert credit.loc["1980-06"].isna().all()
+    # charged back at credit·Δt over a whole month, the month's dividend return comes back
+    dt = year_fractions(_IDX)
+    march = _IDX[(_IDX.year == 1981) & (_IDX.month == 3)]
+    accrued = float((credit * dt).loc[march].sum())
+    assert accrued == pytest.approx(0.0025, rel=0.15)  # boundary bar straddles Feb/Mar
+    year = _IDX[_IDX.year == 1981]
+    assert float((credit * dt).loc[year].sum()) == pytest.approx(0.03, rel=0.02)
+
+
+def _shiller_sheet() -> pd.DataFrame:
+    head = [[np.nan, np.nan, np.nan], ["Stock Market Data", np.nan, np.nan]]
+    head += [["Date", "P", "D"]]
+    body = [[1979.09, 100.0, 5.0], [1979.1, 110.0, 5.5], [1979.11, 120.0, 6.0]]
+    body += [[np.nan, "note", np.nan]]
+    return pd.DataFrame(head + body)
+
+
+def test_shiller_october_is_yyyy_dot_1() -> None:
+    data = parse_shiller_data(_shiller_sheet())
+    assert [str(p) for p in data.index] == ["1979-09", "1979-10", "1979-11"]
+    assert float(data.loc[pd.Period("1979-10", "M"), "P"]) == 110.0
+
+
+def test_shiller_yield_lands_on_its_own_months_bars(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
+    d = tmp_path / "raw" / "shiller"
+    d.mkdir(parents=True)
+    (d / "ie_data.xls").write_bytes(b"verbatim vendor bytes")
+    monkeypatch.setattr(raw_carry.pd, "read_excel", lambda *a, **k: _shiller_sheet())
+    idx = pd.date_range("1979-09-03", "1979-12-31", freq="B", tz="UTC")
+    y = shiller_dividend_yield(idx, root=tmp_path)
+    assert float(y.loc["1979-10-15"]) == pytest.approx(0.05)
+    assert y.loc["1979-12"].isna().all()  # no December row: unmeasured, not carried
+
+
+def test_unreadable_shiller_file_is_unmeasured(tmp_path: Path) -> None:
+    d = tmp_path / "raw" / "shiller"
+    d.mkdir(parents=True)
+    (d / "ie_data.xls").write_bytes(b"not an excel file")
+    assert shiller_dividend_yield(_IDX, root=tmp_path).isna().all()
+
+
+def _write_eod(
+    root: Path, exchange: str, code: str, close: pd.Series, adj: pd.Series | None = None
+) -> None:
+    d = root / "raw" / "eodhd" / "eod" / exchange
+    d.mkdir(parents=True, exist_ok=True)
+    pd.DataFrame(
+        {
+            "date": close.index.tz_localize(None),
+            "open": close.values,
+            "high": close.values,
+            "low": close.values,
+            "close": close.values,
+            "adjusted_close": (adj if adj is not None else close).values,
+            "volume": 1.0,
+        }
+    ).to_parquet(d / f"{code}.parquet")
+
+
+def test_history_fills_only_the_unmeasured_dates_in_declared_order(tmp_path: Path) -> None:
+    """HSI:主来源 EWH 只覆盖后段;HSIDV 先填,French 再填 HSIDV 之前的 —— 已测值一个不动。"""
+    idx = pd.date_range("1980-01-02", "1984-12-31", freq="B", tz="UTC")
+    rng = np.random.default_rng(3)
+    px = pd.Series(100 * np.cumprod(1 + rng.normal(0, 0.01, len(idx))), index=idx)
+    _write_eod(tmp_path, "INDX", "HSI", px)
+    # HSIDV (TR sibling) exists only from 1982; +4%/yr income over the price index
+    late = idx[idx >= "1982-01-01"]
+    tr = px.loc[late] * np.cumprod(np.full(len(late), 1 + 0.04 / 260))
+    _write_eod(tmp_path, "INDX", "HSIDV", tr)
+    # EWH (primary, US ETF) only from 1983 with 2%/yr distributions -> yield from 1984
+    us = idx[idx >= "1983-01-03"]
+    paid = pd.Series(0.0, index=us)
+    paid.iloc[::63] = 0.005
+    etf = pd.Series(50.0, index=us)
+    _write_eod(tmp_path, "US", "EWH", etf, adj=etf * np.cumprod(1 + paid.values))
+    months = {f"{y}{m:02d}": 1.0 for y in range(1980, 1985) for m in range(1, 13)}
+    _write_french(tmp_path, "HongKong", months, {k: v - 0.5 for k, v in months.items()})
+
+    legacy = indx_carry_convention(["HSI"], idx, root=tmp_path)
+    full = indx_carry_convention(["HSI"], idx, root=tmp_path, history=True)
+    assert legacy.credit is not None and full.credit is not None
+    old, new = legacy.credit["HSI"], full.credit["HSI"]
+    measured = old.notna()
+    assert bool(measured.any()) and bool((~measured).any())
+    pd.testing.assert_series_equal(new[measured], old[measured])  # never overwritten
+    assert new.loc["1980-03":"1981-12"].notna().all()  # French fills before HSIDV exists
+    assert float(new.loc["1980-03":"1981-12"].mean()) == pytest.approx(0.06, rel=0.05)
+    dt = year_fractions(idx)
+    era = (idx >= "1982-02-01") & (idx <= "1983-12-31")
+    accrued = float((new * dt)[era].sum() / dt[era].sum())
+    assert accrued == pytest.approx(0.04, rel=0.05)  # HSIDV (4%) beats French (6%)
+    src = full.sources["HSI"]
+    assert "fill INDX:HSIDV(" in src and "french:HongKong(" in src
+    assert "fill" not in legacy.sources["HSI"]
+
+
+def test_history_off_host_changes_nothing_and_says_so(tmp_path: Path) -> None:
+    legacy = indx_carry_convention(["N225", "KS11"], _IDX, root=tmp_path)
+    full = indx_carry_convention(["N225", "KS11"], _IDX, root=tmp_path, history=True)
+    assert legacy.credit is not None and full.credit is not None
+    pd.testing.assert_frame_equal(legacy.credit, full.credit)
+    assert full.sources["N225"].endswith("fill french:Japan(unarchived)")
+    assert full.sources["KS11"] == legacy.sources["KS11"]  # no history declared for Korea

@@ -81,6 +81,16 @@ Pre-registered decision (written before the run): **PASS** needs net Sharpe >= 0
 back-filled) or across the missing-dividend bracket (unmeasured equity credit at 0% / 2% / 4%).
 If it flips on either, the verdict is **UNDECIDED pending pre-1990 DTB3 + per-leg dividend
 yields**, never PASS. Below 0.46 on every arm: the deployment bar is not met.
+
+Data re-judgement (qs-2ytu.7, ``--data qs-2ytu.7``) — same exp_id, 0 new trials
+-------------------------------------------------------------------------------
+The two bracketed inputs are now measured from the raw zone (:mod:`quant.data.raw_carry`): the
+pre-1990 rate is FRED ``DTB3`` converted to the bond-equivalent basis UST3M uses, and the
+unmeasured equity dividends are filled per leg, fill-only, by
+``indx_carry_convention(history=True)`` (Shiller / French country / ``INDX/HSIDV``). The decision
+arms collapse to that one rate x the residual bracket (only KS11 / TWII pre-2001 and the first
+GSPTSE months stay unmeasured). Pre-registration: ``research/pods/podV_carry_data/README.md``.
+The default ``--data qs-kuuy.9`` reproduces the earlier run exactly.
 """
 
 from __future__ import annotations
@@ -100,6 +110,7 @@ from quant.core.financing import CarryConvention, FinancingCharge, financing_cha
 from quant.data.index_carry import indx_carry_convention, irx_short_rate
 from quant.data.macro.rates import short_rate_series
 from quant.data.panel import cross_market_close_panel
+from quant.data.raw_carry import dtb3_short_rate
 from quant.experiment.gates import deflated_sharpe_gate
 from quant.experiment.harness import precompute_experiment, run_experiment
 from quant.experiment.ledger import LedgerRoot, family_history, load_ledger
@@ -228,14 +239,23 @@ def _sharpe(r: pd.Series) -> float:
     return float(compute_metrics((1 + r).cumprod(), periods_per_year=252).sharpe)
 
 
-def _rates(index: pd.DatetimeIndex) -> dict[str, tuple[pd.Series, str]]:
-    """The three pre-1990 choices the abstain clause is about. UST3M is identical after 1990."""
+def _rates(index: pd.DatetimeIndex, *, dtb3: bool = False) -> dict[str, tuple[pd.Series, str]]:
+    """The three pre-1990 choices the abstain clause is about. UST3M is identical after 1990.
+
+    ``dtb3=True`` (qs-2ytu.7) adds the measured one: FRED DTB3 on the bond-equivalent basis.
+    """
     irx = irx_short_rate(index).dropna()
     spliced = short_rate_series(index, splice=(irx, "irx") if len(irx) else None)
     plain = short_rate_series(index)
     measured = plain[0].where(index >= UST3M_START)
     bfill = (measured.bfill().fillna(plain[0]), "ust3m(bfill pre-1990)")
-    return {"irx": spliced, "default": plain, "bfill": bfill}
+    out = {"irx": spliced, "default": plain, "bfill": bfill}
+    if dtb3:
+        bill = dtb3_short_rate(index).dropna()
+        if not len(bill):
+            raise SystemExit("raw/fred/DTB3.csv is not archived on this host — run on fornax")
+        out["dtb3"] = short_rate_series(index, splice=(bill, "dtb3bey"))
+    return out
 
 
 def _fill_equity(conv: CarryConvention, fill: float) -> CarryConvention:
@@ -244,6 +264,17 @@ def _fill_equity(conv: CarryConvention, fill: float) -> CarryConvention:
     credit = conv.credit.copy()
     for c in credit.columns:
         if conv.class_of(str(c)) == "equity_price":
+            credit[c] = credit[c].fillna(fill)
+    return dataclasses.replace(conv, credit=credit)
+
+
+def _fill_fx(conv: CarryConvention, fill: float) -> CarryConvention:
+    """Report-only: an unmeasured fx_spot differential at ``fill`` instead of zero."""
+    if conv.credit is None:
+        return conv
+    credit = conv.credit.copy()
+    for c in credit.columns:
+        if conv.class_of(str(c)) == "fx_spot":
             credit[c] = credit[c].fillna(fill)
     return dataclasses.replace(conv, credit=credit)
 
@@ -270,15 +301,24 @@ def _arm(gross: pd.Series, ch: FinancingCharge, charge: tuple[int, float | None]
     }
 
 
-def main() -> None:
+def main(argv: list[str] | None = None) -> dict[str, Any]:
     ap = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     ap.add_argument(
         "--ledger",
         default=None,
         help="scratch ledger dir (family charge still reads canonical); default: canonical",
     )
-    args = ap.parse_args()
+    ap.add_argument(
+        "--data",
+        choices=("qs-kuuy.9", "qs-2ytu.7"),
+        default="qs-kuuy.9",
+        help="qs-kuuy.9 = the bracketed run as recorded; qs-2ytu.7 = DTB3 + dividend history",
+    )
+    ap.add_argument("--out", default=None, help=f"results JSON (default {CARRY_JSON})")
+    args = ap.parse_args(argv)
     ledger = LedgerRoot.scratch(args.ledger) if args.ledger else LEDGER
+    measured = args.data == "qs-2ytu.7"
+    out_json = Path(args.out) if args.out else CARRY_JSON
 
     print("=== universe (pre-registered: one index per country/asset, >=35y, longest wins) ===")
     close, traded, audit = _load()
@@ -302,14 +342,20 @@ def main() -> None:
     print(f"OOS {idx[0].date()} -> {idx[-1].date()}; {pre1990:.1%} of bars before UST3M starts")
 
     # --- 2. every convention on the same held book ----------------------------------------
-    rates = _rates(idx)
+    rates = _rates(idx, dtb3=measured)
     for k, (r, lab) in rates.items():
         print(
             f"  rate[{k}] {lab}: mean {float(r.mean()):.4f}, pre-1990 mean "
             f"{float(r[idx < UST3M_START].mean()):.4f}"
         )
     base = indx_carry_convention(list(close.columns), idx)
+    hist = indx_carry_convention(list(close.columns), idx, history=True) if measured else base
     charge = (prior + 1, sr_std)
+
+    def per_leg(r: pd.Series, conv: CarryConvention, book: pd.Series = gross) -> dict[str, Any]:
+        ch = financing_charge(held, idx, periods_per_year=252, annual_rate=r, carry=conv)
+        return _arm(book, ch, charge)
+
     arms: dict[str, dict[str, Any]] = {
         "as_recorded_gross": {"sharpe": _sharpe(gross), "dsr_prob": _dsr(gross, charge)}
     }
@@ -321,16 +367,16 @@ def main() -> None:
             gross, financing_charge(held, idx, periods_per_year=252, annual_rate=r), charge
         )
         for fill in DIV_FILLS:
-            arms[f"per_leg@{k}/div_fill{fill:.0%}"] = _arm(
-                gross,
-                financing_charge(
-                    held,
-                    idx,
-                    periods_per_year=252,
-                    annual_rate=r,
-                    carry=_fill_equity(base, fill),
-                ),
-                charge,
+            arms[f"per_leg@{k}/div_fill{fill:.0%}"] = per_leg(r, _fill_equity(base, fill))
+    if measured:
+        r = rates["dtb3"][0]
+        for fill in DIV_FILLS:  # the qs-2ytu.7 decision arms
+            arms[f"decide:per_leg@dtb3/history/residual{fill:.0%}"] = per_leg(
+                r, _fill_equity(hist, fill)
+            )
+        for fx in (-0.02, 0.02):  # report-only: the unmeasured dollar-index differential
+            arms[f"report:per_leg@dtb3/history/residual0%/dxy{fx:+.0%}"] = per_leg(
+                r, _fill_fx(hist, fx)
             )
     print(f"\n=== net Sharpe by convention (same held book; DSR at {charge[0]} trials) ===")
     for name, a in arms.items():
@@ -340,11 +386,14 @@ def main() -> None:
             if "drag_ann" in a
             else ""
         )
-        print(f"  {name:34} {a['sharpe']:+.3f}  P(real) {a['dsr_prob']:.3f}{extra}")
+        print(f"  {name:52} {a['sharpe']:+.3f}  P(real) {a['dsr_prob']:.3f}{extra}")
 
-    # --- 3. the headline: per-leg @ UST3M+IRX, written under the SAME exp_id ---------------
-    rate, rate_label = rates["irx"]
-    carry = dataclasses.replace(base, sources={**base.sources, "rate": rate_label})
+    # --- 3. the headline, written under the SAME exp_id -----------------------------------
+    rate, rate_label = rates["dtb3" if measured else "irx"]
+    headline_conv = hist if measured else base
+    carry = dataclasses.replace(
+        headline_conv, sources={**headline_conv.sources, "rate": rate_label}
+    )
     res = run_experiment(
         tsmom,
         bundle,
@@ -366,6 +415,18 @@ def main() -> None:
     print("\n=== per-leg carry record (what the ledger row carries) ===")
     for leg, rec in legs.items():
         print(f"  {leg:8} {json.dumps(rec, sort_keys=True, default=str)}")
+    folds = res.detail.get("folds")
+    fold_sharpes = [float(x) for x in folds.sharpes] if folds is not None else []
+    worst = (
+        {"idx": int(folds.worst_idx), "sharpe": fold_sharpes[folds.worst_idx]}
+        if folds is not None and folds.worst_idx >= 0
+        else None
+    )
+    if folds is not None:
+        print("\n=== folds (harness geometry) ===")
+        for (a, b), sh in zip(folds.spans, fold_sharpes, strict=True):
+            print(f"  {a.date()} -> {b.date()}  Sharpe {sh:+.3f}")
+        print(f"  worst fold {worst}")
 
     oos = res.detail["oos_returns"]
     need = breakeven_sharpe(int(row["n_trials_effective"]), len(oos))
@@ -378,17 +439,41 @@ def main() -> None:
     table = _decade_table(oos)
     print(table.to_string(index=False))
 
+    # --- 3b. 2x cost on the headline convention (report; same book, fee 6 bps) -------------
+    cost2x: dict[str, Any] | None = None
+    if measured:
+        pre2 = precompute_experiment(
+            tsmom,
+            bundle,
+            family=FAMILY,
+            n_trials=1,
+            exp_id=EXP_ID,
+            financing_rate=0.0,
+            **{**COMMON, "fee_bps": 2 * FEE_BPS},
+        )
+        cost2x = {"fee_bps": 2 * FEE_BPS, **per_leg(rate, hist, pre2.oos.reindex(idx))}
+        print(
+            f"\n2x cost ({2 * FEE_BPS:g} bps): net Sharpe {cost2x['sharpe']:+.3f}  "
+            f"P(real) {cost2x['dsr_prob']:.3f}"
+        )
+
     # --- 4. the pre-registered decision ---------------------------------------------------
-    sens = {k: a["sharpe"] for k, a in arms.items() if k.startswith("per_leg@")}
+    prefix = "decide:" if measured else "per_leg@"
+    sens = {k: a["sharpe"] for k, a in arms.items() if k.startswith(prefix)}
     above = {k: v >= DEPLOY_BAR for k, v in sens.items()}
     # the abstain clause covers the research gate too: if the DSR call itself flips across the
     # pre-1990 rate / missing-dividend arms, the conclusion hinges on exactly what we lack
-    dsr_pass = {k: a["dsr_prob"] >= 0.95 for k, a in arms.items() if k.startswith("per_leg@")}
+    dsr_pass = {k: a["dsr_prob"] >= 0.95 for k, a in arms.items() if k.startswith(prefix)}
     gate_ok = str(row.get("gate_deflated_sharpe")) == "ok"
     alpha = float(row.get("ts_alpha_sharpe", float("nan")))
     head_ok = res.sharpe >= DEPLOY_BAR and gate_ok and alpha > 0
+    pending = (
+        "KS11/TWII pre-2001 dividend yields"
+        if measured
+        else "pre-1990 DTB3 + per-leg dividend yields"
+    )
     if len(set(above.values())) > 1 or len(set(dsr_pass.values())) > 1:
-        decision = "UNDECIDED pending pre-1990 DTB3 + per-leg dividend yields"
+        decision = f"UNDECIDED pending {pending}"
     elif not gate_ok:
         decision = "REJECT (research gate, robust across carry arms)"
     elif all(above.values()) and head_ok:
@@ -405,7 +490,8 @@ def main() -> None:
 
     payload = {
         "generated": datetime.now(tz=UTC).isoformat(),
-        "ticket": "qs-kuuy.9",
+        "ticket": args.data,
+        "family": FAMILY,
         "exp_id": EXP_ID,
         "ledger": {"path": str(ledger.path), "scope": ledger.scope},
         "universe": {k: v for k, v in UNIVERSE.items() if k in close.columns},
@@ -415,14 +501,17 @@ def main() -> None:
             "end": str(idx[-1].date()),
             "n_bars": len(idx),
             "calendar_years": (idx[-1] - idx[0]).days / 365.25,
+            "bars_per_calendar_year": len(idx) / ((idx[-1] - idx[0]).days / 365.25),
             "pre_ust3m_share": pre1990,
         },
         "charge": {
             "prior_trials": int(prior),
             "n_trials_effective": int(row["n_trials_effective"]),
+            "trials_sr_std": sr_std,
             "required_sharpe": need,
         },
         "rates": {k: lab for k, (_r, lab) in rates.items()},
+        "carry_sources": dict(headline_conv.sources),
         "headline": {
             "verdict": res.verdict,
             "sharpe": float(res.sharpe),
@@ -432,14 +521,20 @@ def main() -> None:
             "ts_alpha_sharpe": alpha,
             "financing": {k: v for k, v in res.detail["financing"].items()},
             "gates": {g.name: g.severity.value for g in res.gates},
+            "fold_sharpes": fold_sharpes,
+            "worst_fold": worst,
         },
+        "cost_2x": cost2x,
         "reference": {"as_recorded": RECORDED_GROSS, "docs_net": DOCS_NET},
         "arms": arms,
         "decision": decision,
+        "verdict": decision,
         "decades": table.to_dict(orient="records"),
     }
-    CARRY_JSON.write_text(json.dumps(payload, indent=2, default=str))
-    print(f"\nwrote {CARRY_JSON}")
+    out_json.parent.mkdir(parents=True, exist_ok=True)
+    out_json.write_text(json.dumps(payload, indent=2, default=str))
+    print(f"\nwrote {out_json}")
+    return payload
 
 
 if __name__ == "__main__":
