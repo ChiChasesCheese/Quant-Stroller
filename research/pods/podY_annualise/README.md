@@ -113,3 +113,71 @@ uv run python research/pods/podY_annualise/eval.py --synthetic   # offline smoke
 
 _(filled in after the rerun. Nothing below this line existed when the pre-registration above was
 committed.)_
+
+### Verdict: **PASS (research gate)** — no longer a knife edge
+
+Annualised at the scored window's realised rate (**ppy = 280**; measured 279.62 bars/yr over the 13,412
+OOS bars), the headline clears the DSR gate at k = 6 with **P(real) = 0.9606**. That is 0.0106 above
+0.95, outside the pre-registered ±0.005 band. All three decision arms pass (0.9606 / 0.9619 / 0.9632),
+net Sharpe is ≥ 0.46 in every arm, and `ts_alpha_sharpe` is +0.605. By the pre-registered rule that is
+PASS. The KS11/TWII pre-2001 dividend gap no longer decides the call.
+
+Fornax run dir `~/workspace/zc/pods-run-podY_annualise` (tmux `pod_podY_annualise`, finished), log
+`research/logs/pod_podY_annualise.log`. Numbers are in `results_annualise.json`.
+**Scratch ledger row for the PM:**
+`~/workspace/zc/pods-run-podY_annualise/research/pods/podY_annualise/ledger/deep_macro_trend_mop2012.parquet`.
+The row reads verdict `PASS`, Sharpe 0.5707, `dsr_prob` 0.96055, `n_trials_effective` 6
+(`family-union`), `periods_per_year` 280, `oos_n_bars` 13412.
+
+**Only the convention changed (checks run in the same job):**
+
+* `--annualise 252` into a throwaway ledger reproduced podV's committed headline to 1e-6
+  (Sharpe 0.541430, p 0.949521, 13,412 bars).
+* The charge is identical to podV's: 5 prior trials, realised SR std 0.24248907, effective k = 6.
+* Every per-leg Sharpe (headline, residual arms, NYICDX arms, 2x cost, folds, regime split, decades)
+  scales by exactly `sqrt(280/252) = 1.05409` (max relative deviation 2e-16). The returns are
+  untouched. Only the DSR p, and the net-exposure arms whose per-bar accrual was over-charged, move
+  non-linearly.
+
+| arm (same held book, P(real \| 6)) | 252 (podV) Sharpe / p | 280 (realised) Sharpe / p |
+|---|---|---|
+| **decide: residual 0% (headline / ledger row)** | 0.541 / **0.9495 fail** | **0.571 / 0.9606 ok** |
+| decide: residual 2% | 0.544 / 0.9512 | 0.573 / 0.9619 |
+| decide: residual 4% | 0.546 / 0.9527 | 0.575 / 0.9632 |
+| report: NYICDX −2% / +2% | 0.542 / 0.541 · 0.9501 / 0.9490 | 0.572 / 0.570 · 0.9610 / 0.9601 |
+| report: **2x cost (6 bps)** | 0.486 / 0.892 | **0.512 / 0.912 fail** |
+| report: gross, no carry (first ledger row) | 0.606 / 0.982 | 0.639 / 0.987 |
+| report: net exposure @ DTB3 (accrual fixed too) | 0.386 / 0.697 | 0.430 / 0.786 |
+| regime: pre-1990 / 1990+ (headline) | 0.916 / 0.460 | 0.966 / 0.484 |
+
+| fold (harness geometry) | 252 | 280 |
+|---|---|---|
+| 1978-07-20 → 1987-02-27 | +1.087 | +1.146 |
+| 1987-02-28 → 1996-05-31 | +0.599 | +0.631 |
+| 1996-06-01 → 2006-03-23 | +1.112 | +1.172 |
+| **2006-03-24 → 2016-06-16 (worst)** | **+0.090** | **+0.094** |
+| 2016-06-17 → 2026-07-06 | +0.331 | +0.349 |
+
+Decades (280): 1980s 1.15 / 1990s 1.01 / 2000s 0.61 / **2010s −0.01** / 2020s 0.37. Breakeven against
+the analytic null at k = 6 over 13,412 bars: 0.426 (the realised dispersion is what binds). Gate-required
+length at Sharpe 0.571: 26.6 y.
+
+**Read next to the PASS:**
+
+1. **2x cost still fails the research gate** (0.512, p 0.912). The PASS is cost-fragile.
+2. This is the **research** gate only. Execution (Nautilus / `book_e2e`) has not been run, so the row is
+   not "confirmed".
+3. The family verdict is unchanged. `multiasset_tsmom` stays retired for decay: the worst fold is
+   2006-2016 at +0.09, and the 2010s decade is ≈ 0.
+
+**Trial charge:** 0 new trials. The row is the same exp_id at k = 6, with `use_ledger_trials=True` on a
+scratch root, exactly podV's charging path (rationale in the pre-registration).
+
+### Not done (next)
+
+* Three other research scripts build on `cross_market_close_panel` and may annualise at 252 on a union
+  calendar too: `research/deep_country_xs_momentum_e2e.py`, `research/deep_breadth_xs_momentum_e2e.py`
+  and `research/tradable_tsmom_true_monthly_e2e.py`. Each needs a red probe of the qs-5sph shape before
+  its ledger rows are trusted. This is out of this ticket's scope and has not been checked.
+* The execution gate (`book_e2e`) on this book, if the PM wants the row "confirmed" despite the decay
+  retirement.

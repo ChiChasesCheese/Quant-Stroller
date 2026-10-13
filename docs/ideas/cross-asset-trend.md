@@ -169,6 +169,41 @@ ledger 行实测:融资 1.42%/yr、信用 0.67%/yr、净拖累 0.74%/yr;`ts_alph
 重跑,不在本判决里偷偷做。**家族判决不变**:退役理由是衰减(2006–16 折 +0.09)。
 数字:`research/pods/podV_carry_data/results_dtb3_history.json`;scratch 行在 fornax
 `~/workspace/zc/pods-run-podV_carry_data/research/pods/podV_carry_data/ledger/`。
+(年化口径已由 qs-5sph 修正并重判,见下一节。)
+
+### 年化口径重判(qs-5sph,podY,2026-10-12,同一 exp_id,同一数据,k = 6,0 个新 trial)
+
+面板 index 是十一个市场交易日的**并集**。别国假日,以及 TWII / KS11 / N225 / HSI 到 1989–2001
+年还在开的周六盘,在这个 index 上都是 bar。打分窗口实测 **279.6 bar/日历年**,而脚本把 Sharpe、
+DSR、净敞口融资计提和分年代表全按 252 年化。PM 定的口径(先写进
+`research/pods/podY_annualise/README.md` 再跑)是:**按打分窗口的实测 bar 频率年化**,只用一个
+从数据量出的数,不调参,所有臂都用它。这里取整为 **280**,用的是
+`quant.core.clock.realized_periods_per_year`。其余一律不动:podV 的数据、补全、持仓、5 折,以及
+k = 6 的收费路径(含族内实测 SR 离散度 0.242)。同一次运行里先用 `--annualise 252` 逐位复现了
+podV(Sharpe 0.541430、p 0.949521)。每个按腿 Sharpe 都恰好放大 `sqrt(280/252) = 1.0541`
+(偏差 2e-16),变的只有 DSR p。
+
+| 口径(同一持仓,P(real \| 6)) | 252(podV) | 280(实测) |
+| --- | --- | --- |
+| **按腿 × DTB3 + 股息补全,剩余缺测记 0(scratch ledger 行)** | 0.541 / **0.9495 FAIL** | **0.571 / 0.9606 ok** |
+| 同上,剩余缺测 2% / 4% | 0.544 / 0.546 · p 0.9512 / 0.9527 | 0.573 / 0.575 · p 0.9619 / 0.9632 |
+| 同上 2× 成本(6 bps) | 0.486 / 0.892 | **0.512 / 0.912 FAIL** |
+| 1990 前 / 1990+ | 0.916 / 0.460 | 0.966 / 0.484 |
+
+折(280):1978–87 +1.15 / 1987–96 +0.63 / 1996–2006 +1.17 / **2006–16 +0.09(最差)** / 2016–26 +0.35。
+十年:1980s 1.15 / 1990s 1.01 / 2000s 0.61 / **2010s −0.01** / 2020s 0.37。`ts_alpha_sharpe` +0.605。
+
+**判决:研究闸 PASS(不再是刀口)。** 三个决策臂的 DSR 都过 0.95,最低 0.9606,离 0.95 有 0.0106,
+在预注册的 ±0.005 刀口带之外。净 Sharpe ≥ 0.46 也全部成立。KS11/TWII 2001 前的股息缺口从此
+不再左右判决。下面三点要和这个 PASS 一起读:
+
+1. **2× 成本仍 FAIL**(p 0.912)。这个 PASS 对成本脆弱。
+2. 只过了**研究闸**。execution 闸(Nautilus / `book_e2e`)没跑,所以还不是 confirmed。
+3. **家族判决不变**:最差折 2006–16 只有 +0.09,2010s ≈ 0,衰减这条退役理由完全没动。
+
+数字:`research/pods/podY_annualise/results_annualise.json`。scratch 行在 fornax
+`~/workspace/zc/pods-run-podY_annualise/research/pods/podY_annualise/ledger/`(PASS、
+`periods_per_year` 280)。canonical 行由 PM 覆盖。
 
 **它同时解释了此前那次 REJECT。** `multiasset_tsmom` 在 ledger 里原有一行 Sharpe 0.139 的
 REJECT ——那次用的是 12 只 Yahoo ETF、2007–2025 共 19 年。而 19 年的窗口在 12 次搜索下要求
