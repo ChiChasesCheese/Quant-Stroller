@@ -8,7 +8,8 @@ counted as a flat year-fraction: the vector CAGR, the e2e CAGR and the gap are a
 bps/yr once the bars are trimmed to the window (> the pre-registered E2 200 bps) — a gate verdict
 flipped by the measurement, not by execution (podW #739 reproduced both numbers).
 
-The claim: the same book gets the same annualised numbers whether the caller hands the gate
+The claim (was xfail strict; fixed in the same PR -- ``book_e2e_check`` now measures the book
+over the weight panel's own index span -- now the regression guard): the same book gets the same annualised numbers whether the caller hands the gate
 full-history bars or bars trimmed to the weight panel's span. Positive control: the dilution
 mechanism is real — ``vector_book_cagr`` (a pure helper that annualises over the ``close`` it is
 given, by contract) reports ~half the CAGR when the same sub-window book is evaluated over twice
@@ -53,7 +54,6 @@ def _check(w: pd.DataFrame, bars: dict[str, pd.DataFrame]):  # type: ignore[no-u
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-6ig8: sub-window book annualised over full bar history")
 def test_sub_window_book_is_annualised_over_its_own_span() -> None:
     w, full, trimmed = _book()
     on_full, on_trim = _check(w, full), _check(w, trimmed)
