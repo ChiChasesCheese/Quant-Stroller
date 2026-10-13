@@ -59,3 +59,41 @@ def test_to_utc_accepts_str_naive_and_aware() -> None:
     assert to_utc(datetime(2024, 1, 3)) == expect
     assert to_utc(datetime(2024, 1, 3, tzinfo=UTC)) == expect
     assert str(to_utc(pd.Timestamp("2024-01-03"))) == str(expect)
+
+
+# --- realized_periods_per_year (qs-5sph) ------------------------------------------------
+
+
+def test_realized_periods_per_year_measures_the_bars_not_a_calendar() -> None:
+    import pandas as pd
+
+    from quant.core.clock import realized_periods_per_year
+
+    days = pd.date_range("1990-01-01", "1999-12-31", freq="D", tz="UTC")
+    assert realized_periods_per_year(days) == 365  # 7-day calendar
+    assert realized_periods_per_year(days[days.dayofweek < 5]) == 261  # Mon-Fri, no holidays
+    assert realized_periods_per_year(days[days.dayofweek < 6]) == 313  # Mon-Sat (TWII to 2001)
+
+
+def test_realized_periods_per_year_rounds_the_interval_rate() -> None:
+    import pandas as pd
+
+    from quant.core.clock import realized_periods_per_year
+
+    # 280 intervals over exactly one ACT/365.25 year -> 280; the harness/ledger carry an int.
+    start = pd.Timestamp("2000-01-01", tz="UTC")
+    idx = pd.DatetimeIndex([start + pd.Timedelta(days=365.25 * i / 280) for i in range(281)])
+    assert realized_periods_per_year(idx) == 280
+
+
+def test_realized_periods_per_year_refuses_an_unmeasurable_index() -> None:
+    import pandas as pd
+    import pytest
+
+    from quant.core.clock import realized_periods_per_year
+
+    with pytest.raises(ValueError, match="2 bars"):
+        realized_periods_per_year(pd.DatetimeIndex([pd.Timestamp("2020-01-01", tz="UTC")]))
+    t = pd.Timestamp("2020-01-01", tz="UTC")
+    with pytest.raises(ValueError, match="zero time"):
+        realized_periods_per_year(pd.DatetimeIndex([t, t]))

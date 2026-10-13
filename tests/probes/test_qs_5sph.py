@@ -12,6 +12,11 @@ per-bar benchmark with the wrong factor. The carry charge already knows this cal
 accrues on ACT/365.25 precisely because "a union-calendar panel has ~280 bars/yr"
 (:class:`quant.core.financing.CarryConvention`) — the Sharpe annualisation does not.
 
+Fixed (podY_annualise): the script annualises every number at ONE ``periods_per_year`` measured
+on the scored window (:func:`quant.core.clock.realized_periods_per_year`, via
+``deep_macro_trend_e2e.annualisation``); ``--annualise 252`` survives only to reproduce the runs
+recorded before the fix. The claim below is now a permanent regression guard.
+
 Offline: a two-market union calendar (a Mon-Fri market + a Mon-Sat market, as TWII/KS11 traded
 until 2001) is built through the real panel builder under a tmp raw root; the script is imported
 from its file. No fornax data, no network.
@@ -83,16 +88,18 @@ def _annualisation_error(sharpe: Callable[[pd.Series], float], index: pd.Datetim
     return abs(sharpe(r) / true - 1.0)
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-5sph: deep_macro_trend annualises at 252 on a ~280 bar/yr union calendar",
-)
 def test_deep_macro_trend_annualises_at_its_own_bar_rate(tmp_path: Path) -> None:
     e2e = _e2e()
     index = _union_index(tmp_path)
     assert _bars_per_year(index) > 300  # the fixture really is a Mon-Sat union calendar
-    assert e2e.COMMON["periods_per_year"] == pytest.approx(_bars_per_year(index), rel=0.02)
-    assert _annualisation_error(e2e._sharpe, index) < 0.01
+    ppy = e2e.annualisation(index)  # the script's DEFAULT convention
+    assert ppy == pytest.approx(_bars_per_year(index), rel=0.02)
+    assert _annualisation_error(lambda r: e2e._sharpe(r, ppy), index) < 0.01
+    # nothing left that would annualise at 252 behind the convention's back
+    assert "periods_per_year" not in e2e.COMMON
+    src = _E2E.read_text()
+    assert "periods_per_year=252" not in src
+    assert "sqrt(252)" not in src
 
 
 def test_the_detector_fires_on_a_known_mismatch_positive_control(tmp_path: Path) -> None:
@@ -106,4 +113,8 @@ def test_the_detector_fires_on_a_known_mismatch_positive_control(tmp_path: Path)
     assert _annualisation_error(at(252.0), index) > 0.15  # sqrt(252/365) = 0.83
     assert _annualisation_error(at(_bars_per_year(index)), index) < 1e-9
     # and the union-calendar fixture is what it claims to be
-    assert _bars_per_year(_union_index(tmp_path)) == pytest.approx(313, rel=0.01)
+    union = _union_index(tmp_path)
+    assert _bars_per_year(union) == pytest.approx(313, rel=0.01)
+    # the script's own legacy convention is exactly the defect the claim guards against
+    legacy = _e2e().annualisation(union, "252")
+    assert _annualisation_error(at(legacy), union) > 0.05  # sqrt(252/313) = 0.897

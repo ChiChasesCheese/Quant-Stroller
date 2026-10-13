@@ -90,7 +90,18 @@ unmeasured equity dividends are filled per leg, fill-only, by
 ``indx_carry_convention(history=True)`` (Shiller / French country / ``INDX/HSIDV``). The decision
 arms collapse to that one rate x the residual bracket (only KS11 / TWII pre-2001 and the first
 GSPTSE months stay unmeasured). Pre-registration: ``research/pods/podV_carry_data/README.md``.
-The default ``--data qs-kuuy.9`` reproduces the earlier run exactly.
+The default ``--data qs-kuuy.9`` reproduces the earlier run's data exactly.
+
+Annualisation (qs-5sph, ``--annualise``) — same exp_id, 0 new trials
+--------------------------------------------------------------------
+The panel's index is the UNION of eleven markets' sessions. Other markets' holidays and the
+Saturday sessions that Asian markets traded until 1989-2001 are all bars, so the panel runs
+about 280 bars per calendar year, not 252. Every Sharpe, the DSR benchmark conversion, the
+net-exposure financing accrual, the breakeven bar and the decade table are therefore annualised
+at ONE number measured from the data: the scored OOS window's realised bars per calendar year
+(:func:`quant.core.clock.realized_periods_per_year`). The same number applies to every arm.
+``--annualise 252`` reproduces the runs recorded before the fix (qs-kuuy.9 #730,
+qs-2ytu.7 #738). Pre-registration: ``research/pods/podY_annualise/README.md``.
 """
 
 from __future__ import annotations
@@ -106,6 +117,7 @@ import numpy as np
 import pandas as pd
 
 from quant.backtest.metrics import compute_metrics
+from quant.core.clock import realized_periods_per_year
 from quant.core.financing import CarryConvention, FinancingCharge, financing_charge
 from quant.data.index_carry import indx_carry_convention, irx_short_rate
 from quant.data.macro.rates import short_rate_series
@@ -201,11 +213,13 @@ def tsmom(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
     return w.div(gross, axis=0).fillna(0.0)
 
 
-def _decade_table(returns: pd.Series) -> pd.DataFrame:
+def _decade_table(returns: pd.Series, ppy: int) -> pd.DataFrame:
     """Sharpe by decade — the decay question a 46-year sample exists to answer.
 
     A premium that is real in 1980-2000 and gone after 2010 is a finding, not a strategy: the
-    full-sample verdict would then be carried by an era we cannot trade.
+    full-sample verdict would then be carried by an era we cannot trade. Every decade is
+    annualised at the SAME scored-window ``ppy`` as the headline, with no per-decade re-fit,
+    so a decade Sharpe stays comparable with the headline it decomposes.
     """
     rows = []
     for decade, grp in returns.groupby((returns.index.year // 10) * 10):
@@ -214,29 +228,44 @@ def _decade_table(returns: pd.Series) -> pd.DataFrame:
             {
                 "decade": f"{int(decade)}s",
                 "n_days": len(grp),
-                "sharpe": float(grp.mean() / sd * np.sqrt(252)) if sd > 0 else float("nan"),
+                "sharpe": float(grp.mean() / sd * np.sqrt(ppy)) if sd > 0 else float("nan"),
                 "total_return": float((1 + grp).prod() - 1),
             }
         )
     return pd.DataFrame(rows)
 
 
+#: Harness kwargs shared by every run. ``periods_per_year`` is deliberately NOT here: it is
+#: measured from the scored window in :func:`main` (qs-5sph), never hard-coded.
 COMMON: dict[str, Any] = {
     "lookback": LOOKBACK + VOL_WINDOW,
     "holding": HOLDING,
     "fee_bps": FEE_BPS,
-    "periods_per_year": 252,
 }
+#: ``realised`` (qs-5sph, the default) or ``252`` (the convention of every run before the fix).
+ANNUALISE = ("realised", "252")
+LEGACY_PPY = 252
 #: Unmeasured equity-dividend credit bracket (annual). Sensitivity only — the ledger row charges
 #: an unmeasured credit as zero and reports its coverage; nothing is imputed there.
 DIV_FILLS = (0.0, 0.02, 0.04)
 
 
-def _sharpe(r: pd.Series) -> float:
+def annualisation(index: pd.DatetimeIndex, convention: str = ANNUALISE[0]) -> int:
+    """The ONE ``periods_per_year`` this study annualises at, for the scored window ``index``.
+
+    ``realised``: bars per calendar year measured on ``index`` (qs-5sph). ``252``: legacy."""
+    if convention == "252":
+        return LEGACY_PPY
+    if convention != "realised":
+        raise ValueError(f"annualise must be one of {ANNUALISE}, got {convention!r}")
+    return realized_periods_per_year(index)
+
+
+def _sharpe(r: pd.Series, ppy: int) -> float:
     r = r.dropna()
     if len(r) < 2:
         return float("nan")
-    return float(compute_metrics((1 + r).cumprod(), periods_per_year=252).sharpe)
+    return float(compute_metrics((1 + r).cumprod(), periods_per_year=ppy).sharpe)
 
 
 def _rates(index: pd.DatetimeIndex, *, dtb3: bool = False) -> dict[str, tuple[pd.Series, str]]:
@@ -279,20 +308,22 @@ def _fill_fx(conv: CarryConvention, fill: float) -> CarryConvention:
     return dataclasses.replace(conv, credit=credit)
 
 
-def _dsr(net: pd.Series, charge: tuple[int, float | None]) -> float:
+def _dsr(net: pd.Series, charge: tuple[int, float | None], ppy: int) -> float:
     """P(real) at the SAME honest family charge the headline is gated at — so an arm's verdict
     can be told apart from the family's grown charge."""
-    g = deflated_sharpe_gate(net, charge[0], periods_per_year=252, trials_sr_std=charge[1])
+    g = deflated_sharpe_gate(net, charge[0], periods_per_year=ppy, trials_sr_std=charge[1])
     return float(g.detail.get("prob", float("nan")))
 
 
-def _arm(gross: pd.Series, ch: FinancingCharge, charge: tuple[int, float | None]) -> dict[str, Any]:
+def _arm(
+    gross: pd.Series, ch: FinancingCharge, charge: tuple[int, float | None], ppy: int
+) -> dict[str, Any]:
     net = (gross - ch.cost.reindex(gross.index).fillna(0.0)).astype(float)
     return {
-        "sharpe": _sharpe(net),
-        "dsr_prob": _dsr(net, charge),
-        "sharpe_pre1990": _sharpe(net[net.index < UST3M_START]),
-        "sharpe_1990on": _sharpe(net[net.index >= UST3M_START]),
+        "sharpe": _sharpe(net, ppy),
+        "dsr_prob": _dsr(net, charge, ppy),
+        "sharpe_pre1990": _sharpe(net[net.index < UST3M_START], ppy),
+        "sharpe_1990on": _sharpe(net[net.index >= UST3M_START], ppy),
         "drag_ann": ch.drag_ann,
         "credit_ann": ch.credit_ann,
         "mean_rate": ch.mean_rate,
@@ -315,6 +346,12 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         help="qs-kuuy.9 = the bracketed run as recorded; qs-2ytu.7 = DTB3 + dividend history",
     )
     ap.add_argument("--out", default=None, help=f"results JSON (default {CARRY_JSON})")
+    ap.add_argument(
+        "--annualise",
+        choices=ANNUALISE,
+        default=ANNUALISE[0],
+        help="realised = scored window's bars per calendar year (qs-5sph); 252 = legacy",
+    )
     args = ap.parse_args(argv)
     ledger = LedgerRoot.scratch(args.ledger) if args.ledger else LEDGER
     measured = args.data == "qs-2ytu.7"
@@ -324,7 +361,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     close, traded, audit = _load()
     print(
         f"\npanel {close.shape}  {close.index[0].date()} -> {close.index[-1].date()}  "
-        f"({len(close) / 252:.1f}y at 252/yr; "
+        f"({len(close) / LEGACY_PPY:.1f}y at 252/yr; "
         f"{(close.index[-1] - close.index[0]).days / 365.25:.1f} calendar years)"
     )
     bundle = {"close": close, "traded": traded.astype(float)}
@@ -332,12 +369,25 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     prior, sr_std = family_history(ledger, FAMILY, exclude_exp_id=EXP_ID)
     print(f"family {FAMILY!r} prior charge (excl. {EXP_ID}): {prior} trials (SR std {sr_std})")
     # --- 1. the gross book (no financing, no credit) and its held weights -----------------
+    # Only ``oos`` / ``oos_weights`` are read off this run. Neither depends on the
+    # annualisation (financing_rate=0), so it can run before ``ppy`` is measured.
     pre = precompute_experiment(
-        tsmom, bundle, family=FAMILY, n_trials=1, exp_id=EXP_ID, financing_rate=0.0, **COMMON
+        tsmom,
+        bundle,
+        family=FAMILY,
+        n_trials=1,
+        exp_id=EXP_ID,
+        financing_rate=0.0,
+        periods_per_year=LEGACY_PPY,
+        **COMMON,
     )
     gross, held = pre.oos, pre.oos_weights
     idx = pd.DatetimeIndex(gross.index)
-    print(f"gross OOS Sharpe {_sharpe(gross):+.3f} (recorded {RECORDED_GROSS})")
+    # qs-5sph: ONE annualisation for every number below, measured on the scored window.
+    ppy = annualisation(idx, args.annualise)
+    bpy = (len(idx) - 1) / ((idx[-1] - idx[0]).total_seconds() / (365.25 * 86400.0))
+    print(f"annualise={args.annualise}: periods_per_year {ppy} (scored window {bpy:.2f} bars/yr)")
+    print(f"gross OOS Sharpe {_sharpe(gross, ppy):+.3f} (recorded {RECORDED_GROSS} at 252)")
     pre1990 = float((idx < UST3M_START).mean())
     print(f"OOS {idx[0].date()} -> {idx[-1].date()}; {pre1990:.1%} of bars before UST3M starts")
 
@@ -353,18 +403,18 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     charge = (prior + 1, sr_std)
 
     def per_leg(r: pd.Series, conv: CarryConvention, book: pd.Series = gross) -> dict[str, Any]:
-        ch = financing_charge(held, idx, periods_per_year=252, annual_rate=r, carry=conv)
-        return _arm(book, ch, charge)
+        ch = financing_charge(held, idx, periods_per_year=ppy, annual_rate=r, carry=conv)
+        return _arm(book, ch, charge, ppy)
 
     arms: dict[str, dict[str, Any]] = {
-        "as_recorded_gross": {"sharpe": _sharpe(gross), "dsr_prob": _dsr(gross, charge)}
+        "as_recorded_gross": {"sharpe": _sharpe(gross, ppy), "dsr_prob": _dsr(gross, charge, ppy)}
     }
     arms["net_exposure@flat4%"] = _arm(
-        gross, financing_charge(held, idx, periods_per_year=252, annual_rate=0.04), charge
+        gross, financing_charge(held, idx, periods_per_year=ppy, annual_rate=0.04), charge, ppy
     )
     for k, (r, _lab) in rates.items():
         arms[f"net_exposure@{k}"] = _arm(
-            gross, financing_charge(held, idx, periods_per_year=252, annual_rate=r), charge
+            gross, financing_charge(held, idx, periods_per_year=ppy, annual_rate=r), charge, ppy
         )
         for fill in DIV_FILLS:
             arms[f"per_leg@{k}/div_fill{fill:.0%}"] = per_leg(r, _fill_equity(base, fill))
@@ -405,6 +455,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         use_ledger_trials=True,
         financing_rate=rate,
         carry=carry,
+        periods_per_year=ppy,
         **COMMON,
     )
     row = load_ledger(ledger).query("exp_id == @EXP_ID").iloc[-1]
@@ -429,14 +480,16 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
         print(f"  worst fold {worst}")
 
     oos = res.detail["oos_returns"]
-    need = breakeven_sharpe(int(row["n_trials_effective"]), len(oos))
+    n_eff = int(row["n_trials_effective"])
+    need = breakeven_sharpe(n_eff, len(oos), periods_per_year=ppy)
+    gate_len = minimum_gate_length(n_eff, res.sharpe, periods_per_year=ppy) / ppy
     print(
-        f"\nn_trials_effective {row['n_trials_effective']}; real bar at that charge x "
-        f"{len(oos) / 252:.1f}y OOS: {need:.3f}  (measured {res.sharpe:.3f}); "
-        f"gate-required length {minimum_gate_length(int(row['n_trials_effective']), res.sharpe) / 252:.1f}y"
+        f"\nn_trials_effective {n_eff}; real bar at that charge x "
+        f"{len(oos) / ppy:.1f}y OOS: {need:.3f}  (measured {res.sharpe:.3f}); "
+        f"gate-required length {gate_len:.1f}y"
     )
     print("\n=== Sharpe by decade (per-leg carry) ===")
-    table = _decade_table(oos)
+    table = _decade_table(oos, ppy)
     print(table.to_string(index=False))
 
     # --- 3b. 2x cost on the headline convention (report; same book, fee 6 bps) -------------
@@ -449,6 +502,7 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
             n_trials=1,
             exp_id=EXP_ID,
             financing_rate=0.0,
+            periods_per_year=ppy,
             **{**COMMON, "fee_bps": 2 * FEE_BPS},
         )
         cost2x = {"fee_bps": 2 * FEE_BPS, **per_leg(rate, hist, pre2.oos.reindex(idx))}
@@ -491,6 +545,12 @@ def main(argv: list[str] | None = None) -> dict[str, Any]:
     payload = {
         "generated": datetime.now(tz=UTC).isoformat(),
         "ticket": args.data,
+        "annualisation": {
+            "convention": args.annualise,
+            "periods_per_year": ppy,
+            "scored_bars_per_calendar_year": bpy,
+            "ledger_periods_per_year": int(row.get("periods_per_year", ppy)),
+        },
         "family": FAMILY,
         "exp_id": EXP_ID,
         "ledger": {"path": str(ledger.path), "scope": ledger.scope},
