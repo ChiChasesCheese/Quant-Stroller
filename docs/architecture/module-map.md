@@ -49,7 +49,7 @@
 | `quant.core.audit` | 28 | kernel | Shared audit vocabulary for data quality and experiment gates. | src:6 · tests:9 · research:0 · scripts:0 | — |
 | `quant.core.bd_cli` | 69 | kernel | Shared beads (``bd``) CLI helpers — actor attribution + binary resolve. | src:2 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
+| `quant.core.clock` | 313 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:18 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:13 · research:20 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:4 · research:5 · scripts:0 | — |
 | `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:2 · scripts:0 | runtime caller: execution.engine |
