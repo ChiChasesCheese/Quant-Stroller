@@ -30,15 +30,16 @@ import pandas as pd
 
 from quant.backtest.book_engine import (
     BookBacktestResult,
+    BookMarket,
     BookNautilusEngine,
     RiskGate,
+    book_periods_per_year,
+    enforce_by_market,
+    markets_by_code,
     naive_panel,
 )
 from quant.backtest.metrics import compute_metrics
-from quant.config import market_config
-from quant.core.clock import daily_periods_per_year
 from quant.core.instruments import instrument_spec
-from quant.core.market_structure import MarketStructure
 
 
 class _BookEngine(Protocol):
@@ -47,7 +48,7 @@ class _BookEngine(Protocol):
         weights: pd.DataFrame,
         bars_by_code: dict[str, pd.DataFrame],
         *,
-        market: str = ...,
+        market: BookMarket = ...,
         periods_per_year: int | None = ...,
         rebalance_on: pd.DatetimeIndex | None = ...,
     ) -> BookBacktestResult: ...
@@ -57,15 +58,20 @@ def vector_book_cagr(
     weights: pd.DataFrame,
     close: pd.DataFrame,
     *,
-    fee_bps: float,
+    fee_bps: float | pd.Series,
     periods_per_year: int,
 ) -> float:
     """The vectorized book's CAGR under the research convention: positions held at bar t
-    were decided at t-1; per-side fees on the traded weight (turnover)."""
+    were decided at t-1; per-side fees on the traded weight (turnover). ``fee_bps`` is one
+    rate, or a per-column Series for a mixed-market book (qs-k2rm)."""
     ret = close.pct_change(fill_method=None).fillna(0.0)
     w = weights.reindex(index=close.index).fillna(0.0)
-    turnover = (w - w.shift(1, fill_value=0.0)).abs().sum(axis=1)
-    net = (w.shift(1, fill_value=0.0) * ret).sum(axis=1) - turnover * fee_bps / 1e4
+    traded = (w - w.shift(1, fill_value=0.0)).abs()
+    if isinstance(fee_bps, pd.Series):
+        cost = traded.mul(fee_bps.reindex(w.columns).astype(float), axis=1).sum(axis=1) / 1e4
+    else:
+        cost = traded.sum(axis=1) * fee_bps / 1e4
+    net = (w.shift(1, fill_value=0.0) * ret).sum(axis=1) - cost
     equity = (1.0 + net).cumprod()
     return float(compute_metrics(equity, periods_per_year=periods_per_year).cagr)
 
@@ -85,7 +91,7 @@ def book_e2e_check(
     weights: pd.DataFrame,
     bars_by_code: dict[str, pd.DataFrame],
     *,
-    market: str = "us.stock",
+    market: BookMarket = "us.stock",
     fee_bps: float | None = None,
     warn_gap_bps: float = 200.0,
     starting_balance: float = 500_000.0,
@@ -110,19 +116,23 @@ def book_e2e_check(
     would actually let trade -- see ``BookNautilusEngine``'s class docstring for the full
     adjudication (venue-level Nautilus notional caps stay explicitly OUT of this gate;
     spec-level position/gross caps do not). Ignored when ``engine`` is supplied directly
-    -- the caller owns that engine's construction."""
-    spec = instrument_spec(market)
-    fee = spec.fee_bps if fee_bps is None else fee_bps
+    -- the caller owns that engine's construction.
+
+    ``market`` may be a per-column mapping (qs-k2rm) for a mixed-market book, e.g. CFFEX IC
+    contracts on ``cn.futures`` plus a CSI500 ETF on ``cn.stock``: each column then gets its
+    own yaml fee, lot and structure on BOTH paths. ``fee_bps`` given explicitly still
+    overrides every column."""
+    markets = markets_by_code(market, weights.columns)
+    fees = pd.Series(
+        {c: instrument_spec(m).fee_bps if fee_bps is None else fee_bps for c, m in markets.items()},
+        dtype=float,
+    )
     if periods_per_year is None:
-        try:
-            periods_per_year = daily_periods_per_year(
-                str(market_config(market).get("calendar", ""))
-            )
-        except Exception:
-            periods_per_year = 252
+        periods_per_year = book_periods_per_year(markets.values())
     if engine is None:
+        # None -> the engine resolves each column's yaml fee itself (the same `fees` above)
         engine = BookNautilusEngine(
-            starting_balance=starting_balance, commission_bps=fee, risk=risk
+            starting_balance=starting_balance, commission_bps=fee_bps, risk=risk
         )
 
     priced = {str(c): b for c, b in bars_by_code.items() if str(c) in map(str, weights.columns)}
@@ -131,10 +141,14 @@ def book_e2e_check(
     widx = pd.DatetimeIndex(pd.to_datetime(w.index))
     w.index = widx.tz_localize(None) if widx.tz is not None else widx
     w = w[[c for c in w.columns if str(c) in priced]].reindex(index=close.index).fillna(0.0)
-    structure = MarketStructure.from_market(market)
-    w = structure.enforce(w, close)
+    w = enforce_by_market(w, close, markets)
 
-    vector_cagr = vector_book_cagr(w, close, fee_bps=fee, periods_per_year=periods_per_year)
+    vector_cagr = vector_book_cagr(
+        w,
+        close,
+        fee_bps=fees if fees.nunique() > 1 else float(fees.iloc[0]) if len(fees) else 0.0,
+        periods_per_year=periods_per_year,
+    )
     book = engine.run(
         weights,
         bars_by_code,

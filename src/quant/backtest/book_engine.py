@@ -29,6 +29,7 @@ module level so they are testable without the [nautilus] extra.
 
 from __future__ import annotations
 
+from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
@@ -41,7 +42,6 @@ from quant.core.instruments import instrument_spec
 from quant.core.market_structure import (
     MarketStructure,
     enforce_t_plus_1_intraday,
-    short_gross_fraction,
 )
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order
@@ -91,19 +91,84 @@ def rebalance_dates(weights: pd.DataFrame, *, tol: float = 1e-9) -> pd.Series:
     return changed
 
 
+#: A book's market: one ``market_full`` for every column (the common single-market book), or a
+#: per-column mapping ``code -> market_full`` for a mixed book (qs-k2rm: CFFEX IC contracts +
+#: a cn.stock ETF residual). Every per-market rule -- board lot, fee, no-short, T+1, price
+#: limit, the instrument symbol -- is then resolved per column from that column's own yaml.
+BookMarket = str | Mapping[str, str]
+
+
+def markets_by_code(market: BookMarket, codes: Iterable[object]) -> dict[str, str]:
+    """Resolve each column's ``market_full``. A ``str`` applies to every column; a mapping
+    must name every column (a silent default would size the unnamed leg on the wrong rules,
+    which is the very defect a mapping exists to remove)."""
+    keys = [str(c) for c in codes]
+    if isinstance(market, str):
+        return dict.fromkeys(keys, market)
+    named = {str(k): str(v) for k, v in market.items()}
+    missing = [c for c in keys if c not in named]
+    if missing:
+        raise ValueError(f"book market mapping has no market for columns {missing}")
+    return {c: named[c] for c in keys}
+
+
+def book_periods_per_year(markets: Iterable[str]) -> int:
+    """Annualization off the markets' shared trading calendar. A mixed book whose markets
+    trade different calendars has no single bar clock -- refuse rather than pick one (the
+    caller can pass ``periods_per_year`` explicitly)."""
+    try:
+        cals = {str(market_config(m).get("calendar", "")) for m in set(markets)}
+    except Exception:
+        return 252
+    if len(cals) > 1:
+        raise ValueError(
+            f"mixed book spans calendars {sorted(cals)}: pass periods_per_year explicitly"
+        )
+    try:
+        return daily_periods_per_year(next(iter(cals), ""))
+    except Exception:
+        return 252
+
+
+def enforce_by_market(
+    weights: pd.DataFrame, close: pd.DataFrame, markets: Mapping[str, str]
+) -> pd.DataFrame:
+    """``MarketStructure.enforce`` applied to each market's columns under that market's own
+    rules (column order preserved). A single-market book is exactly one ``enforce`` call."""
+    groups: dict[str, list[Any]] = {}
+    for c in weights.columns:
+        groups.setdefault(markets[str(c)], []).append(c)
+    if len(groups) == 1:
+        (mkt,) = groups
+        return MarketStructure.from_market(mkt).enforce(weights, close)
+    out = weights.copy()
+    for mkt, cols in groups.items():
+        out[cols] = MarketStructure.from_market(mkt).enforce(
+            weights[cols], close.reindex(columns=cols)
+        )
+    return out
+
+
 def reconstruct_book_equity(
     close: pd.DataFrame,
     fills: pd.DataFrame,
     *,
     starting_balance: float,
-    commission_bps: float = 0.0,
+    commission_bps: float | Mapping[str, float] = 0.0,
 ) -> pd.Series:
     """Per-bar mark-to-market book NAV from real fills + a (date x code) close panel.
 
     ``fills`` columns: ``ts`` / ``code`` / ``qty`` (signed: BUY > 0, SELL < 0) / ``px``.
     Each fill is booked on the first close at-or-after its timestamp (event-engine fills
     can land between daily closes); cash pays ``commission_bps`` of notional on every
-    fill. The multi-asset generalization of ``NautilusEngine._reconstruct_equity``."""
+    fill -- one rate, or a per-code mapping for a mixed-market book (qs-k2rm). The
+    multi-asset generalization of ``NautilusEngine._reconstruct_equity``."""
+
+    def rate(code: str) -> float:
+        if isinstance(commission_bps, Mapping):
+            return float(commission_bps[code])
+        return float(commission_bps)
+
     idx = close.index
     cash = starting_balance
     pos: dict[str, float] = dict.fromkeys(close.columns.astype(str), 0.0)
@@ -119,7 +184,7 @@ def reconstruct_book_equity(
     out = []
     for i in range(len(idx)):
         for code, qty, px in events.get(i, []):
-            cash -= qty * px + abs(qty) * px * commission_bps / 1e4
+            cash -= qty * px + abs(qty) * px * rate(code) / 1e4
             pos[code] = pos.get(code, 0.0) + qty
         row = close.iloc[i]
         mtm = 0.0
@@ -239,26 +304,28 @@ class BookNautilusEngine:
         weights: pd.DataFrame,
         bars_by_code: dict[str, pd.DataFrame],
         *,
-        market: str = "us.stock",
+        market: BookMarket = "us.stock",
         periods_per_year: int | None = None,
         rebalance_on: pd.DatetimeIndex | None = None,
         tol: float = 1e-9,
     ) -> BookBacktestResult:
         """``rebalance_on`` adds explicit trade dates on top of the panel's own change
         dates — a constant-weight book never *changes*, so without a schedule it
-        buys-and-drifts forever; a monthly schedule trades the drift back to target."""
+        buys-and-drifts forever; a monthly schedule trades the drift back to target.
+
+        ``market`` is one ``market_full`` for the whole book, or a per-column mapping for a
+        mixed-market book (qs-k2rm): each column then trades on its own yaml's lot, fee and
+        structure, all on one shared cash account."""
         from quant.backtest.nautilus_engine import _clean_ohlc
 
-        spec = instrument_spec(market)
-        structure = MarketStructure.from_market(market)
-        commission = spec.fee_bps if self.commission_bps is None else self.commission_bps
+        markets = markets_by_code(market, weights.columns)
+        structures = {m: MarketStructure.from_market(m) for m in set(markets.values())}
+        commission = {
+            c: instrument_spec(m).fee_bps if self.commission_bps is None else self.commission_bps
+            for c, m in markets.items()
+        }
         if periods_per_year is None:
-            try:
-                periods_per_year = daily_periods_per_year(
-                    str(market_config(market).get("calendar", ""))
-                )
-            except Exception:
-                periods_per_year = 252
+            periods_per_year = book_periods_per_year(markets.values())
 
         skipped: list[dict[str, Any]] = []
         w = weights.copy()
@@ -280,6 +347,7 @@ class BookNautilusEngine:
                     }
                 )
         w = w.drop(columns=unpriced)
+        markets = {c: m for c, m in markets.items() if c not in set(map(str, unpriced))}
 
         bars_clean = {str(c): _clean_ohlc(b) for c, b in bars_by_code.items()}
         close = naive_panel(bars_by_code, "close")
@@ -288,30 +356,38 @@ class BookNautilusEngine:
         # structural constraints from the market yaml, applied on the SAME tested layer
         # the research gate uses (no duplicated rule logic in the event loop)
         constraints: dict[str, float] = {}
-        if not structure.allow_short:
-            constraints["short_gross_clipped"] = short_gross_fraction(w)
+        no_short = [c for c in w.columns if not structures[markets[str(c)]].allow_short]
+        if no_short:
+            # share of the WHOLE book's gross that a no-short leg drops (= the single-market
+            # short_gross_fraction when every column is no-short)
+            gross = float(w.abs().to_numpy().sum())
+            short = float(w[no_short].clip(upper=0.0).abs().to_numpy().sum())
+            constraints["short_gross_clipped"] = short / gross if gross > tol else 0.0
         pre = w
-        w = structure.enforce(w, close)
-        if not structure.same_day_resell and _is_intraday(w.index):
-            w = enforce_t_plus_1_intraday(w, pd.DatetimeIndex(w.index))
+        w = enforce_by_market(w, close, markets)
+        t_plus_1 = [c for c in w.columns if not structures[markets[str(c)]].same_day_resell]
+        if t_plus_1 and _is_intraday(w.index):
+            w[t_plus_1] = enforce_t_plus_1_intraday(w[t_plus_1], pd.DatetimeIndex(w.index))
         constraints["constrained_cells"] = float((pre != w).to_numpy().sum())
 
         # limit-locked (code, day) pairs: even a NAV-drift delta on an unchanged weight
         # must not trade a name the venue cannot fill that day. The weight-level carry in
         # MarketStructure.enforce keeps the *panel* honest; this keeps *orders* honest.
         limit_blocked: dict[str, set[int]] = {}
-        if structure.price_limit_pct is not None:
-            hit = close.pct_change(fill_method=None).abs() >= structure.price_limit_pct
-            for c in hit.columns:
-                days = hit.index[hit[c]]
-                limit_blocked[str(c)] = {
-                    int(pd.Timestamp(d).tz_localize("UTC").value) for d in days
-                }
+        moves = close.pct_change(fill_method=None).abs()
+        for c in moves.columns:
+            if str(c) not in markets:
+                continue
+            limit = structures[markets[str(c)]].price_limit_pct
+            if limit is None:
+                continue
+            days = moves.index[moves[c] >= limit]
+            limit_blocked[str(c)] = {int(pd.Timestamp(d).tz_localize("UTC").value) for d in days}
 
         fills, lot_audit, truncated_notional = self._replay(
             w,
             bars_clean,
-            market,
+            markets,
             commission,
             tol=tol,
             limit_blocked=limit_blocked,
@@ -344,8 +420,8 @@ class BookNautilusEngine:
         self,
         weights: pd.DataFrame,
         bars_clean: dict[str, pd.DataFrame],
-        market: str,
-        commission_bps: float,
+        markets: Mapping[str, str],
+        commission_bps: Mapping[str, float],
         *,
         tol: float,
         limit_blocked: dict[str, set[int]] | None = None,
@@ -366,13 +442,12 @@ class BookNautilusEngine:
 
         from quant.backtest.nautilus_engine import _instrument_for
 
-        spec = instrument_spec(market)
-        lot = spec.lot_size
         codes = [str(c) for c in weights.columns]
-        instruments = {c: _instrument_for(f"{market}.{c}") for c in codes}
+        lots = {c: instrument_spec(markets[c]).lot_size for c in codes}
+        instruments = {c: _instrument_for(f"{markets[c]}.{c}") for c in codes}
         # qs-30mv: instruments are built FROM instrument_spec too (see _instrument_for's
-        # docstring), so `lot` above and `ins.lot_size` below can never silently disagree
-        # -- but ENFORCEMENT still happens only via `lot` (target_shares, below).
+        # docstring), so `lots` above and `ins.lot_size` below can never silently disagree
+        # -- but ENFORCEMENT still happens only via `lots` (target_shares, below).
         # nautilus-trader 1.221.0's own Instrument.make_qty does not quantize to lot
         # multiples (only to size_increment's decimal precision), so instrument.lot_size
         # is correct, spec-sourced metadata but not a substitute for the Python rounding.
@@ -404,7 +479,7 @@ class BookNautilusEngine:
         lot_audit: list[dict[str, Any]] = []
         truncated = [0.0]  # cumulative |rounded-away| notional across all rebalances
         starting = self.starting_balance
-        comm_rate = commission_bps / 1e4
+        comm_rate = {c: commission_bps[c] / 1e4 for c in codes}
 
         class _BookConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
             pass
@@ -433,6 +508,7 @@ class BookNautilusEngine:
                         }
                     )
                     return
+                lot = lots[code]
                 nav = cash[0] + sum(q * last_close[c] for c, q in pos.items() if q)
                 tgt = target_shares(nav, target_w, px, lot=lot)
                 raw = nav * target_w / px
@@ -464,7 +540,7 @@ class BookNautilusEngine:
                     verdict = risk.check(
                         Order(
                             client_id=f"book-{code}",
-                            symbol=Symbol.parse(f"{market}.{code}"),
+                            symbol=Symbol.parse(f"{markets[code]}.{code}"),
                             side=CoreOrderSide.BUY if delta > 0 else CoreOrderSide.SELL,
                             type=CoreOrderType.MARKET,
                             qty=abs(delta),
@@ -474,7 +550,7 @@ class BookNautilusEngine:
                             equity=nav,
                             positions=[
                                 CorePosition(
-                                    symbol=Symbol.parse(f"{market}.{c}"),
+                                    symbol=Symbol.parse(f"{markets[c]}.{c}"),
                                     qty=q,
                                     avg_price=last_close.get(c, px),
                                     market_price=last_close.get(c, px),
@@ -510,7 +586,7 @@ class BookNautilusEngine:
                     qty = -qty
                 # mirror reconstruct_book_equity exactly, so in-run NAV sizing and the
                 # reported equity can never disagree on what a fill did to the book
-                cash[0] -= qty * px + abs(qty) * px * comm_rate
+                cash[0] -= qty * px + abs(qty) * px * comm_rate[code]
                 pos[code] = pos.get(code, 0.0) + qty
                 fills_out.append(
                     {

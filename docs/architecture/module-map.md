@@ -39,7 +39,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:40 · tests:32 · research:13 · scripts:8 | runtime caller: papertrack |
+| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:39 · tests:32 · research:13 · scripts:8 | runtime caller: papertrack |
 
 **`quant.core`** —— Symbol / 交易日历 / MarketStructure / audit(GateResult+Severity)
 
@@ -49,12 +49,12 @@
 | `quant.core.audit` | 28 | kernel | Shared audit vocabulary for data quality and experiment gates. | src:6 · tests:9 · research:0 · scripts:0 | — |
 | `quant.core.bd_cli` | 69 | kernel | Shared beads (``bd``) CLI helpers — actor attribution + binary resolve. | src:2 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:19 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
+| `quant.core.clock` | 292 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:17 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:9 · tests:13 · research:20 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:3 · tests:4 · research:5 · scripts:0 | — |
-| `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:1 · scripts:0 | runtime caller: execution.engine |
+| `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:2 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
-| `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:9 · tests:8 · research:29 · scripts:0 | — |
+| `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:30 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:2 · scripts:0 | — |
 | `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:56 · tests:85 · research:89 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
@@ -308,12 +308,12 @@
 |---|---|---|---|---|---|
 | `quant.backtest` | 48 | tool | Backtest engines + the one obvious way to pick one. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.backtest.benchmark` | 102 | tool | Benchmark-relative performance stats (alpha / beta / IR / market change). | src:0 · tests:1 · research:2 · scripts:0 | — |
-| `quant.backtest.book_engine` | 569 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:4 · research:0 · scripts:0 | — |
+| `quant.backtest.book_engine` | 645 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:5 · research:1 · scripts:0 | — |
 | `quant.backtest.commands` | 68 | entry | ``quant.backtest``'s CLI surface (qs-e1nu.11). Registered by ``quant.cli``. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.backtest.costs` | 201 | wired | Realistic, per-asset transaction-cost models — reusable across backtests. | src:1 · tests:5 · research:9 · scripts:0 | — |
 | `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:21 · scripts:0 | — |
 | `quant.backtest.execution` | 139 | wired | execution — generalized maker/taker execution cost model. | src:1 · tests:6 · research:2 · scripts:0 | — |
-| `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:62 · scripts:0 | runtime caller: papertrack |
+| `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:63 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.nautilus_engine` | 536 | wired | NautilusEngine — event-driven, execution-realistic backtest via NautilusTrader. | src:2 · tests:8 · research:2 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.regime` | 181 | wired | Per-regime decomposition of a daily-return series. | src:1 · tests:3 · research:18 · scripts:0 | — |
 | `quant.backtest.report` | 207 | wired | A freqtrade-style tabular summary of an ``ExperimentResult``. | src:1 · tests:1 · research:29 · scripts:0 | — |
@@ -331,7 +331,7 @@
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
 | `quant.experiment.book` | 201 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
-| `quant.experiment.book_e2e` | 154 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:2 · research:6 · scripts:0 | — |
+| `quant.experiment.book_e2e` | 168 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:2 · research:7 · scripts:0 | — |
 | `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:1 · tests:1 · research:2 · scripts:0 | — |
 | `quant.experiment.commands` | 396 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:2 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.experiment.cpcv_learn` | 174 | wired | CPCV x learner: one call turns a supervised learner into a *distribution* of OOS paths. | src:1 · tests:2 · research:0 · scripts:0 | — |
@@ -425,7 +425,7 @@
 | `quant.portfolio.kelly` | 63 | tool | Growth-optimal (Kelly) sizing — the capital-allocation concern's leverage leg. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.portfolio.risk_metrics` | 58 | wired | Value-at-Risk and Expected Shortfall — the pod- and book-level loss metric. | src:2 · tests:1 · research:0 · scripts:0 | — |
 | `quant.portfolio.risk_overlay` | 36 | tool | Drawdown guard — a circuit breaker that de-risks when a strategy is underwater. | src:0 · tests:1 · research:3 · scripts:0 | — |
-| `quant.portfolio.sizing` | 208 | wired | Position-sizing / exposure constraints on a (dates x tickers) weight panel. | src:3 · tests:3 · research:2 · scripts:0 | runtime caller: execution.engine |
+| `quant.portfolio.sizing` | 208 | wired | Position-sizing / exposure constraints on a (dates x tickers) weight panel. | src:3 · tests:3 · research:3 · scripts:0 | runtime caller: execution.engine |
 | `quant.portfolio.sleeves` | 115 | wired | Combine several uncorrelated strategy "sleeves" (return streams) into a portfolio. | src:2 · tests:1 · research:9 · scripts:0 | — |
 | `quant.portfolio.timing_luck` | 127 | tool | Rebalance timing luck (Corey Hoffstein) — diagnostic + tranche construction. | src:0 · tests:1 · research:2 · scripts:0 | — |
 

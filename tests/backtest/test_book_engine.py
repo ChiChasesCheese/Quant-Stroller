@@ -577,6 +577,76 @@ class TestCnFuturesContracts:
         assert on_roll["IC2206.CCFX"] > 0 and on_roll["IC2206.CCFX"] % 200 == 0
 
 
+class TestMixedMarketBook:
+    """qs-k2rm: a per-column ``market`` mapping — CFFEX IC contracts (cn.futures) + a CSI500
+    ETF residual (cn.stock) on ONE cash account, each leg on its own yaml lot, fee and
+    structure (probe: tests/probes/test_qs_k2rm.py)."""
+
+    IC, ETF = "IC2203.CCFX", "510500.XSHG"
+
+    def test_mapping_must_name_every_column(self) -> None:
+        from quant.backtest.book_engine import markets_by_code
+
+        assert markets_by_code("cn.stock", ["A", "B"]) == {"A": "cn.stock", "B": "cn.stock"}
+        with pytest.raises(ValueError, match="no market for columns"):
+            markets_by_code({"A": "cn.futures"}, ["A", "B"])
+
+    def test_mixed_calendars_are_refused(self) -> None:
+        from quant.backtest.book_engine import book_periods_per_year
+
+        assert book_periods_per_year(["cn.futures", "cn.stock"]) > 200  # both XSHG
+        with pytest.raises(ValueError, match="calendars"):
+            book_periods_per_year(["cn.stock", "us.stock"])
+
+    def test_reconstruct_charges_each_code_its_own_rate(self) -> None:
+        idx = _idx(2)
+        close = pd.DataFrame({self.IC: [5000.0, 5000.0], self.ETF: [7.0, 7.0]}, index=idx)
+        fills = pd.DataFrame(
+            [
+                {"ts": idx[0], "code": self.IC, "qty": 200.0, "px": 5000.0},
+                {"ts": idx[0], "code": self.ETF, "qty": 10_000.0, "px": 7.0},
+            ]
+        )
+        eq = reconstruct_book_equity(
+            close,
+            fills,
+            starting_balance=2_000_000.0,
+            commission_bps={self.IC: 0.5, self.ETF: 2.5},
+        )
+        assert 2_000_000.0 - eq.iloc[0] == pytest.approx(1e6 * 0.5e-4 + 7e4 * 2.5e-4)
+
+    def test_each_leg_trades_on_its_own_market_rules(self) -> None:
+        pytest.importorskip("nautilus_trader")
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        n = 30
+        bars = {self.IC: _bars(n, 5000.0, 5100.0), self.ETF: _bars(n, 7.00, 7.14)}
+        # the ETF asked SHORT: cn.stock is no-short (clipped), the future is not asked short
+        w = _panel(bars, {self.IC: [1.0] * n, self.ETF: [-0.1] * n})
+        res = BookNautilusEngine(starting_balance=3_500_000.0).run(
+            w, bars, market={self.IC: "cn.futures", self.ETF: "cn.stock"}
+        )
+        assert set(res.fills["code"]) == {self.IC}
+        assert res.fills.iloc[0]["qty"] == 600.0  # 3 whole contracts
+        # the clipped share is the ETF's short gross over the WHOLE book's gross
+        assert res.constraints["short_gross_clipped"] == pytest.approx(0.1 / 1.1)
+
+    def test_single_market_string_is_unchanged(self) -> None:
+        # back-compat: a str market is exactly the pre-qs-k2rm single-market book
+        pytest.importorskip("nautilus_trader")
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        n = 30
+        bars = {self.IC: _bars(n, 5000.0, 5100.0)}
+        w = _panel(bars, {self.IC: [1.0] * n})
+        one = BookNautilusEngine(starting_balance=3_500_000.0).run(w, bars, market="cn.futures")
+        mapped = BookNautilusEngine(starting_balance=3_500_000.0).run(
+            w, bars, market={self.IC: "cn.futures"}
+        )
+        pd.testing.assert_series_equal(one.equity, mapped.equity)
+        pd.testing.assert_frame_equal(one.fills, mapped.fills)
+
+
 @pytest.mark.parametrize(
     ("market", "code"),
     [("us.stock", "AAPL"), ("cn.stock", "600000.XSHG"), ("cn.futures", "IC2509.CCFX")],

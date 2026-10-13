@@ -1,8 +1,11 @@
 # CN 股指期货基差 roll-down:用 IC/IM 替代中证500/1000
 
-> 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(2026-10-12):
-> **research PASS(#734)+ execution PASS(#736),honesty pre-gate PASS ⇒ confirmed**(`promote()` 的 honesty 前置闸:PSR 0.9994,MinTRL 1.47 年 < 实有 5.65 年,Harvey-Liu 存活 Sharpe 1.27)。
-> 执行闸:`book_e2e` 在新增的 `cn.futures` 市场上跑整手 IC 换月书,CNY 3.5M(≈$0.49M)OOS gap −107 bps/年(判定 ok)。
+> 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(PM tick 4,2026-10-13 修订):
+> **research PASS(#734),execution E2 FAIL ⇒ NOT confirmed**(2026-10-12 的 confirmed 已撤回)。
+> #736 报的 OOS gap −107 bps/年是把 OOS 权重配全历史 bars、按整段年化稀释出来的;按 OOS 窗口裁 bars 后
+> gap = **−224.7 bps/年 > 预注册 E2 阈值 200**(podW #739 逐位复现)。E1 全样本 −123.8 不受影响。
+> 重新过执行闸的路径(可部署书 = IC 整手 + 510500 ETF 剩余,阈值不变)见 `qs-2ytu.12`。
+> 原 honesty 前置闸(PSR 0.9994,MinTRL 1.47 年,Harvey-Liu 存活 Sharpe 1.27)只关研究闸,不受影响。
 > 收据 `research/pods/podR_ic_basis/`(README = 预注册 + 结果,`results_cn_index_futures.json` / `results_exec_e2e.json`)。
 
 ## 一句话
@@ -69,6 +72,19 @@ A 股个股几乎没法融券,所以所有要对冲 beta 的人 —— 量化中
   (CAGR 是全额资金多头滚动 IC 的价格收益,含 beta。)撮合本身几乎无损(−2.6 bps);**缺口几乎全是整手颗粒度**:
   一手 IC ≈ CNY 1.0–1.3M,$0.5M 只能买 2–3 手,平均部署 82%。CNY 500k(≈$70k)以下一手都买不起。
   执行后隐含 OOS 年化超额 ≈ +7.0%(研究 +8.1% 减 gap;闲置现金放货基即可收回大半)。
+
+- **颗粒度续篇(qs-2ytu.11,podW_ic_sizing,#739)**:把整手取整剩下的名义放进中证500 ETF 510500(cn.stock 规则,
+  只在换月日再平衡),同一引擎跑混合书(为此给整书引擎加了逐列 `market` 映射,qs-k2rm)。
+
+  | CNY 3.5M · OOS(按 OOS 窗口年化) | 向量 | e2e | gap | 跟踪误差 |
+  | --- | --- | --- | --- | --- |
+  | 之前:纯期货 + 闲置现金 | +10.99% | +8.74% | −225 bps | 4.63% |
+  | 之后:期货 + ETF 剩余 | +10.99% | +10.06% | **−93 bps** | **0.68%** |
+
+  ETF 把跟踪误差压到 1% 以下,但平均缺口收不到 30 bps 以内:**ETF 只补回 beta,补不回剩余名义上的期货贴水**
+  (约 13% × 7%/年)。预注册判决 FAIL(W1)。在 <$0.5M 这条腿实际只能吃到 ~87% 的贴水敞口。
+  另:上表「之前」的 OOS 数字与 #736 不同,因为 #736 把 OOS 权重配全历史 bars,`book_e2e_check` 按整段 bar 年化,
+  OOS gap 被稀释成一半(−107 → 按窗口 −225,超过 200 bps 的执行闸阈值,交 PM 复核)。
 
 ## 延伸
 

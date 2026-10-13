@@ -57,8 +57,42 @@ class TestVectorBookCagr:
         paid = vector_book_cagr(w, close, fee_bps=25.0, periods_per_year=252)
         assert paid < free
 
+    def test_per_column_fee_series_charges_each_leg_its_own_rate(self) -> None:
+        # qs-k2rm: a mixed-market book (IC on cn.futures 0.5 bps + ETF on cn.stock 2.5 bps)
+        _, close = self._setup()
+        w = monthly_long(close.pct_change(fill_method=None).rolling(20).std(), frac=0.34)
+        uniform = vector_book_cagr(w, close, fee_bps=10.0, periods_per_year=252)
+        series = vector_book_cagr(
+            w, close, fee_bps=pd.Series(10.0, index=close.columns), periods_per_year=252
+        )
+        assert series == pytest.approx(uniform)
+        cheap_one = pd.Series({"AAA": 0.0, "BBB": 10.0, "CCC": 10.0})
+        assert vector_book_cagr(w, close, fee_bps=cheap_one, periods_per_year=252) > uniform
+
     def _setup(self) -> tuple[dict[str, pd.DataFrame], pd.DataFrame]:
         return _book()
+
+
+class TestMixedMarketGate:
+    def test_mixed_book_resolves_each_columns_yaml_fee_on_both_paths(self) -> None:
+        pytest.importorskip("nautilus_trader")
+        n = 120
+        ic = _bars(n, 5000.0, 5200.0, seed=4)
+        etf = _bars(n, 7.0, 7.3, seed=5)
+        bars = {"IC2203.CCFX": ic, "510500.XSHG": etf}
+        idx = pd.DatetimeIndex(ic["ts"]).tz_localize(None)
+        w = pd.DataFrame({"IC2203.CCFX": 1.0, "510500.XSHG": 0.14}, index=idx)
+        res = book_e2e_check(
+            w,
+            bars,
+            market={"IC2203.CCFX": "cn.futures", "510500.XSHG": "cn.stock"},
+            starting_balance=3_500_000.0,
+        )
+        # one deployment: 3 contracts + the ETF, then pure drift (no churn)
+        by = res.book.fills.groupby("code")["qty"].sum()
+        assert by["IC2203.CCFX"] == 600.0 and by["510500.XSHG"] % 100 == 0
+        # vector side holds the full 1.14 target, the account only 3 contracts + the ETF
+        assert np.isfinite(res.gap_bps)
 
 
 class TestVerdictLogic:

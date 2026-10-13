@@ -1,0 +1,235 @@
+{
+  "pod": "podW_ic_sizing",
+  "ticket": "qs-2ytu.11",
+  "family": "cn_index_futures_basis",
+  "label": "exec_mixed_synthetic",
+  "verdict": "FAIL",
+  "judgement": {
+    "verdict": "FAIL",
+    "checks": {
+      "W1_oos_gap_within_30bps": false,
+      "W2_oos_te_within_1pct": true,
+      "W3_valid": true
+    }
+  },
+  "n_trials": 2,
+  "trial_accounting": "execution measurement on the confirmed ic_rolldown sleeve; 0 new trials (same weights/contracts/roll rule; ETF residual = integer-rounding remainder)",
+  "residual_instrument": "cn.stock.510500.XSHG (EODHD adjusted_close = ETF total return)",
+  "residual_rule": "rebalanced only on IC weight-change days; w_etf = max(0, sum w_ic - n*200*F/NAV) from a deterministic pre-pass of the engine's sizing",
+  "cash_yield": 0.0,
+  "min_fee": "CNY 5 floored post-hoc per ETF fill (qs-qhxw)",
+  "stamp_duty_etf": 0.0,
+  "data_fixes": [],
+  "full": {
+    "headline_cny_3.5m": {
+      "capital_cny": 3500000.0,
+      "window": [
+        "2015-04-16",
+        "2026-07-31"
+      ],
+      "years": 12.127572016460906,
+      "vector_pure_ic_cagr": 0.09948204535197713,
+      "before_futures_only": {
+        "e2e_cagr": 0.10346715464434308,
+        "gap_bps": 39.851092923659515,
+        "te_vs_vector": 0.026675451035731042,
+        "n_fills": 153,
+        "skipped": {}
+      },
+      "after_mixed": {
+        "e2e_cagr_engine": 0.0877153953589449,
+        "e2e_cagr_min_fee_floored": 0.08771483637123234,
+        "gap_bps": -117.67208980744792,
+        "gap_bps_before_min_fee": -117.6664999303223,
+        "te_vs_vector": 0.01431997477157932,
+        "book_e2e_internal_gap_bps_vs_mixed_vector": -129.1805476781138,
+        "n_fills_futures": 153,
+        "n_fills_etf": 77,
+        "contracts_held_min": 3.0,
+        "contracts_held_max": 6.0,
+        "fut_deployed_frac_mean": 0.8918119663449359,
+        "etf_frac_mean": 0.1110025895859384,
+        "etf_frac_max": 0.24894291604203161,
+        "gross_frac_mean": 1.0028145559308745,
+        "etf_min_qty": 0.0,
+        "commission_futures_cny": 28969.95,
+        "commission_etf_cny": 1611.89775,
+        "min_fee_topup_cny": 60.468999999999994,
+        "min_fee_topup_bps_per_yr": 0.01424593242522662,
+        "min_fee_bound_fills": 29,
+        "lot_truncated_notional": 34832145.34763871,
+        "constraints": {
+          "short_gross_clipped": 0.0,
+          "constrained_cells": 0.0,
+          "lot_truncated_notional": 34832145.34763871
+        },
+        "skipped": {},
+        "prepass_vs_engine_contract_mismatches": 7,
+        "n_ic_rebalances": 77,
+        "e2e_sharpe": 0.4612602539747713
+      },
+      "etf_data_valid": true,
+      "etf_unfixed_bad_bars": []
+    },
+    "honesty_cny_500k": {
+      "capital_cny": 500000.0,
+      "window": [
+        "2015-04-16",
+        "2026-07-31"
+      ],
+      "years": 12.127572016460906,
+      "vector_pure_ic_cagr": 0.09948204535197713,
+      "before_futures_only": {
+        "e2e_cagr": 0.11658320675586054,
+        "gap_bps": 171.011614038834,
+        "te_vs_vector": 0.13227022560713278,
+        "n_fills": 111,
+        "skipped": {
+          "lot": 21
+        }
+      },
+      "after_mixed": {
+        "e2e_cagr_engine": 0.02216976161835027,
+        "e2e_cagr_min_fee_floored": 0.02216976161835027,
+        "gap_bps": -773.1228373362686,
+        "gap_bps_before_min_fee": -773.1228373362686,
+        "te_vs_vector": 0.016373738795076382,
+        "book_e2e_internal_gap_bps_vs_mixed_vector": -346.4861816837383,
+        "n_fills_futures": 0,
+        "n_fills_etf": 1,
+        "contracts_held_min": 0.0,
+        "contracts_held_max": 0.0,
+        "fut_deployed_frac_mean": 0.0,
+        "etf_frac_mean": 0.999783348961599,
+        "etf_frac_max": 0.9998913429504381,
+        "gross_frac_mean": 0.999783348961599,
+        "etf_min_qty": 71400.0,
+        "commission_futures_cny": 0.0,
+        "commission_etf_cny": 124.95,
+        "min_fee_topup_cny": 0.0,
+        "min_fee_topup_bps_per_yr": 0.0,
+        "min_fee_bound_fills": 0,
+        "lot_truncated_notional": 29802743.600000072,
+        "constraints": {
+          "short_gross_clipped": 0.0,
+          "constrained_cells": 0.0,
+          "lot_truncated_notional": 29802743.600000072
+        },
+        "skipped": {
+          "lot": 77
+        },
+        "prepass_vs_engine_contract_mismatches": 0,
+        "n_ic_rebalances": 77,
+        "e2e_sharpe": 0.21236718874471675
+      },
+      "etf_data_valid": true,
+      "etf_unfixed_bad_bars": []
+    }
+  },
+  "oos": {
+    "headline_cny_3.5m": {
+      "capital_cny": 3500000.0,
+      "window": [
+        "2020-12-02",
+        "2026-07-31"
+      ],
+      "years": 6.082304526748971,
+      "vector_pure_ic_cagr": 0.24949222459139975,
+      "before_futures_only": {
+        "e2e_cagr": 0.24169349062195455,
+        "gap_bps": -77.98733969445193,
+        "te_vs_vector": 0.01805801215313183,
+        "n_fills": 81,
+        "skipped": {}
+      },
+      "after_mixed": {
+        "e2e_cagr_engine": 0.24365888509460798,
+        "e2e_cagr_min_fee_floored": 0.2436586583363627,
+        "gap_bps": -58.33566255037059,
+        "gap_bps_before_min_fee": -58.33339496791767,
+        "te_vs_vector": 0.0012830208748322606,
+        "book_e2e_internal_gap_bps_vs_mixed_vector": -121.53015931374078,
+        "n_fills_futures": 81,
+        "n_fills_etf": 41,
+        "contracts_held_min": 6.0,
+        "contracts_held_max": 9.0,
+        "fut_deployed_frac_mean": 0.9310672481292542,
+        "etf_frac_mean": 0.06902701545629719,
+        "etf_frac_max": 0.14241136321543274,
+        "gross_frac_mean": 1.0000942635855514,
+        "etf_min_qty": 400.0,
+        "commission_futures_cny": 28659.766,
+        "commission_etf_cny": 1297.5665,
+        "min_fee_topup_cny": 14.6195,
+        "min_fee_topup_bps_per_yr": 0.006867462787550744,
+        "min_fee_bound_fills": 6,
+        "lot_truncated_notional": 20571513.459953003,
+        "constraints": {
+          "short_gross_clipped": 0.0,
+          "constrained_cells": 0.0,
+          "lot_truncated_notional": 20571513.459953003
+        },
+        "skipped": {},
+        "prepass_vs_engine_contract_mismatches": 0,
+        "n_ic_rebalances": 41,
+        "e2e_sharpe": 1.0131812087859375
+      },
+      "etf_data_valid": true,
+      "etf_unfixed_bad_bars": []
+    },
+    "honesty_cny_500k": {
+      "capital_cny": 500000.0,
+      "window": [
+        "2020-12-02",
+        "2026-07-31"
+      ],
+      "years": 6.082304526748971,
+      "vector_pure_ic_cagr": 0.24949222459139975,
+      "before_futures_only": {
+        "e2e_cagr": 0.23880882883470322,
+        "gap_bps": -106.83395756696524,
+        "te_vs_vector": 0.05189753177353777,
+        "n_fills": 77,
+        "skipped": {
+          "lot": 2
+        }
+      },
+      "after_mixed": {
+        "e2e_cagr_engine": 0.164019426590019,
+        "e2e_cagr_min_fee_floored": 0.164019426590019,
+        "gap_bps": -854.7279800138075,
+        "gap_bps_before_min_fee": -854.7279800138075,
+        "te_vs_vector": 0.015879265775559915,
+        "book_e2e_internal_gap_bps_vs_mixed_vector": -2063.676559223335,
+        "n_fills_futures": 0,
+        "n_fills_etf": 1,
+        "contracts_held_min": 0.0,
+        "contracts_held_max": 0.0,
+        "fut_deployed_frac_mean": 0.0,
+        "etf_frac_mean": 0.9999700862552019,
+        "etf_frac_max": 0.9999819533906412,
+        "gross_frac_mean": 0.9999700862552019,
+        "etf_min_qty": 137700.0,
+        "commission_futures_cny": 0.0,
+        "commission_etf_cny": 124.96275,
+        "min_fee_topup_cny": 0.0,
+        "min_fee_topup_bps_per_yr": 0.0,
+        "min_fee_bound_fills": 0,
+        "lot_truncated_notional": 35384235.98000002,
+        "constraints": {
+          "short_gross_clipped": 0.0,
+          "constrained_cells": 0.0,
+          "lot_truncated_notional": 35384235.98000002
+        },
+        "skipped": {
+          "lot": 41
+        },
+        "prepass_vs_engine_contract_mismatches": 0,
+        "n_ic_rebalances": 41,
+        "e2e_sharpe": 0.7447341585724567
+      },
+      "etf_data_valid": true,
+      "etf_unfixed_bad_bars": []
+    }
+  }
+}
