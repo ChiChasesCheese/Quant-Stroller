@@ -2,6 +2,31 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-13 · tick 4 (code 6ed3caa2 → 510371c8; ledger_sync ok, CONFLICT 0 throughout)
+
+- Tick 3 left no entry: it merged #732 podS REJECT, #736 podR exec, #737 podU REJECT and launched podV/podW.
+- **Blocker:** docsgov freshness hard-fail (4 top pages at 91d) turned CI red on every PR → #740 re-audit
+  (qs-gdy4). ~60 more pages cross 90d around 10-17 → **qs-rdpm (P1) must land first next tick**.
+- Merge train: **#738 podV UNDECIDED** — DTB3/French/Shiller carry data landed; mop2012 per-leg carry SR 0.541,
+  DSR p 0.9495 @k=6; old canonical PASS row (financing undisclosed) moved to `_superseded/`. **#739 podW FAIL
+  W1** — IC + 510500 residual OOS gap −224.7 → −92.8 bps (W1 ≤ 30), TE 0.68%; fixed qs-k2rm (mixed-market book).
+- **PM ruling: qs-2ytu.4 "confirmed" withdrawn** — #736 annualised its OOS gap over full-history bars (−107
+  reported; −224.7 window-trimmed > pre-registered E2 200). Re-gated under the original criteria as qs-2ytu.12.
+- Batch 4 (launched + collected in-tick): **#741 podX PASS** — deployable book = IC lots + 510500 NAV-TR
+  residual: E1 −132.4 / E2 −94.1 bps/yr, E3 2–7 lots; fixed qs-6ig8 (`book_e2e_check` trims bars to the weight
+  span) ⇒ **qs-2ytu.4 CONFIRMED for the deployable book only** (futures-only stays unconfirmed; < 1 lot below
+  ~CNY 1.2M; ETF at NAV; CNY5 floor post-hoc). **#742 podY research PASS, NOT confirmed** — qs-5sph fix
+  (realised 280 bars/yr): mop2012 SR 0.541 → 0.571, p 0.9495 → 0.9606, 0 trials, measured SR spread kept;
+  2× cost p 0.912 FAIL; canonical row superseded again. **#743 podZ REJECT** — US pension rebalancing OOS net
+  0.5495 vs pre-registered 0.559 (gate PASS p 0.974 @k=2, 19.2y, all folds > 0); not re-adjudicated.
+- Promoted: podY 1 row (supersede), podZ 1 row (new family `pension_rebal`). Mirror 533 rows.
+- Death causes: measurement (podV, fixed by podY), execution granularity (podW), pre-registered Sharpe floor on
+  one market + reversal confound (podZ); podY's remaining hurdle is cost (2×).
+- Follow-ups: **qs-2ytu.13** sibling deep_* scripts on the union calendar (252 vs realised; probe first, 0
+  trials); **qs-2ytu.14** pension rebalancing breadth across DM markets + equity-only reversal control (k=3;
+  admission pending daily intl bond data). Queue: qs-qhxw → qs-2ytu.10, qs-2ytu.8 (prior pending).
+- Next tick: qs-rdpm; then qs-qhxw/.10 and .13; .14 after its data check.
+
 ## 2026-10-12 · tick 2 (code 21e7a421 → main after #734; ledger_sync ok, CONFLICT 0 throughout)
 
 - Resumed tick-1 pods (all three needed it; podP/podQ had never reached fornax). Merge train, serial:
