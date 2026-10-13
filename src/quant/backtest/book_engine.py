@@ -18,7 +18,9 @@ whole-book number is -32bps. See docs/changelog.md.) What the whole-book run mea
   to the vectorized book (``quant.experiment.book_e2e``).
 
 Config is single-sourced, never hardcoded here: board lot / tick / fee come from
-``instrument_spec(market)`` (config/markets/<market>.yaml), structural constraints
+``instrument_spec(market)`` (config/markets/<market>.yaml), the per-order commission floor
+from ``market_min_fee(market)`` (``fees.min_fee``, charged per order via
+:func:`fill_commission`, qs-qhxw), structural constraints
 (no-short, ±price-limit, T+1) from ``MarketStructure.from_market(market)`` — the
 same tested layer the research gate uses — and annualization from the market's real
 trading calendar (``daily_periods_per_year``).
@@ -38,6 +40,7 @@ import pandas as pd
 from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
+from quant.core.cost_model import market_min_fee
 from quant.core.instruments import instrument_spec
 from quant.core.market_structure import (
     MarketStructure,
@@ -149,42 +152,77 @@ def enforce_by_market(
     return out
 
 
+def fill_commission(
+    prior_notional: float, notional: float, *, rate_bps: float, min_fee: float = 0.0
+) -> float:
+    """Commission booked on ONE fill of an order, under the broker's per-order floor (qs-qhxw).
+
+    An order's total commission is ``max(min_fee, rate_bps x order notional)`` -- the floor
+    (``fees.min_fee`` in the market yaml: A股 5 CNY/单, IB $1/单) is per *order*, not per fill.
+    A matching engine may split one order into several fills (Nautilus does when the bar's
+    volume is thin), so each fill is charged the *increment* of that total: ``prior_notional``
+    is what earlier fills of the same order already traded. A single-fill order therefore pays
+    exactly ``max(min_fee, rate x notional)``; ``min_fee=0`` is the plain proportional fee.
+    The one rule both :class:`BookNautilusEngine`'s in-run cash and
+    :func:`reconstruct_book_equity` apply, so the two can never disagree on what a fill cost."""
+    rate = rate_bps / 1e4
+    before = max(min_fee, prior_notional * rate) if prior_notional > 0.0 else 0.0
+    return max(min_fee, (prior_notional + notional) * rate) - before
+
+
 def reconstruct_book_equity(
     close: pd.DataFrame,
     fills: pd.DataFrame,
     *,
     starting_balance: float,
     commission_bps: float | Mapping[str, float] = 0.0,
+    min_fee: float | Mapping[str, float] = 0.0,
 ) -> pd.Series:
     """Per-bar mark-to-market book NAV from real fills + a (date x code) close panel.
 
-    ``fills`` columns: ``ts`` / ``code`` / ``qty`` (signed: BUY > 0, SELL < 0) / ``px``.
-    Each fill is booked on the first close at-or-after its timestamp (event-engine fills
-    can land between daily closes); cash pays ``commission_bps`` of notional on every
-    fill -- one rate, or a per-code mapping for a mixed-market book (qs-k2rm). The
-    multi-asset generalization of ``NautilusEngine._reconstruct_equity``."""
+    ``fills`` columns: ``ts`` / ``code`` / ``qty`` (signed: BUY > 0, SELL < 0) / ``px``,
+    plus an optional ``order`` id grouping the fills of one order. Each fill is booked on the
+    first close at-or-after its timestamp (event-engine fills can land between daily closes);
+    cash pays :func:`fill_commission` -- ``commission_bps`` of notional, floored per order at
+    ``min_fee`` (quote currency) -- each one rate, or a per-code mapping for a mixed-market
+    book (qs-k2rm). Without an ``order`` column every fill is its own order. The multi-asset
+    generalization of ``NautilusEngine._reconstruct_equity``."""
 
     def rate(code: str) -> float:
         if isinstance(commission_bps, Mapping):
             return float(commission_bps[code])
         return float(commission_bps)
 
+    def floor(code: str) -> float:
+        if isinstance(min_fee, Mapping):
+            return float(min_fee.get(code, 0.0))
+        return float(min_fee)
+
     idx = close.index
     cash = starting_balance
     pos: dict[str, float] = dict.fromkeys(close.columns.astype(str), 0.0)
-    events: dict[int, list[tuple[str, float, float]]] = {}
+    events: dict[int, list[tuple[str, float, float, object]]] = {}
     if len(fills):
         locs = idx.searchsorted(pd.to_datetime(fills["ts"]).to_numpy())
-        for loc, code, qty, px in zip(locs, fills["code"], fills["qty"], fills["px"], strict=True):
+        orders = fills["order"] if "order" in fills.columns else pd.Series(range(len(fills)))
+        for loc, code, qty, px, oid in zip(
+            locs, fills["code"], fills["qty"], fills["px"], orders, strict=True
+        ):
             if loc >= len(idx):  # fill after the last close: cannot be marked, drop
                 continue
-            events.setdefault(int(loc), []).append((str(code), float(qty), float(px)))
+            events.setdefault(int(loc), []).append((str(code), float(qty), float(px), oid))
 
+    traded: dict[object, float] = {}  # order id -> notional its earlier fills already traded
     last_px = dict.fromkeys(close.columns.astype(str), float("nan"))
     out = []
     for i in range(len(idx)):
-        for code, qty, px in events.get(i, []):
-            cash -= qty * px + abs(qty) * px * rate(code) / 1e4
+        for code, qty, px, oid in events.get(i, []):
+            notional = abs(qty) * px
+            fee = fill_commission(
+                traded.get(oid, 0.0), notional, rate_bps=rate(code), min_fee=floor(code)
+            )
+            traded[oid] = traded.get(oid, 0.0) + notional
+            cash -= qty * px + fee
             pos[code] = pos.get(code, 0.0) + qty
         row = close.iloc[i]
         mtm = 0.0
@@ -285,6 +323,7 @@ class BookNautilusEngine:
         *,
         starting_balance: float = 500_000.0,
         commission_bps: float | None = None,
+        min_fee: float | None = None,
         leverage: float = 2.0,
         prob_slippage: float = 0.0,
         random_seed: int | None = None,
@@ -294,6 +333,10 @@ class BookNautilusEngine:
         # granularity must be measured at the capital that will actually trade the book.
         self.starting_balance = starting_balance
         self.commission_bps = commission_bps  # None -> instrument_spec(market).fee_bps
+        # per-ORDER commission floor in quote currency (qs-qhxw): None -> the market yaml's
+        # fees.min_fee (market_min_fee: A股 5 CNY, IB $1, crypto/FX 0); 0.0 switches it off.
+        # The floor applies to whatever commission_bps resolves to: max(min_fee, rate x notional).
+        self.min_fee = min_fee
         self.leverage = leverage  # venue margin headroom; gross > 1 books (L/S) need > 1
         self.prob_slippage = prob_slippage
         self.random_seed = random_seed
@@ -322,6 +365,10 @@ class BookNautilusEngine:
         structures = {m: MarketStructure.from_market(m) for m in set(markets.values())}
         commission = {
             c: instrument_spec(m).fee_bps if self.commission_bps is None else self.commission_bps
+            for c, m in markets.items()
+        }
+        floors = {
+            c: market_min_fee(m) if self.min_fee is None else self.min_fee
             for c, m in markets.items()
         }
         if periods_per_year is None:
@@ -389,6 +436,7 @@ class BookNautilusEngine:
             bars_clean,
             markets,
             commission,
+            floors,
             tol=tol,
             limit_blocked=limit_blocked,
             rebalance_on=rebalance_on,
@@ -403,6 +451,7 @@ class BookNautilusEngine:
             fills,
             starting_balance=self.starting_balance,
             commission_bps=commission,
+            min_fee=floors,
         )
         metrics = compute_metrics(equity, periods_per_year=periods_per_year)
         skipped_df = pd.DataFrame(skipped, columns=["ts", "code", "reason", "detail"])
@@ -422,6 +471,7 @@ class BookNautilusEngine:
         bars_clean: dict[str, pd.DataFrame],
         markets: Mapping[str, str],
         commission_bps: Mapping[str, float],
+        min_fee: Mapping[str, float],
         *,
         tol: float,
         limit_blocked: dict[str, set[int]] | None = None,
@@ -479,7 +529,7 @@ class BookNautilusEngine:
         lot_audit: list[dict[str, Any]] = []
         truncated = [0.0]  # cumulative |rounded-away| notional across all rebalances
         starting = self.starting_balance
-        comm_rate = {c: commission_bps[c] / 1e4 for c in codes}
+        order_traded: dict[str, float] = {}  # client order id -> notional already filled
 
         class _BookConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
             pass
@@ -584,9 +634,19 @@ class BookNautilusEngine:
                 qty = float(event.last_qty)
                 if event.order_side == OrderSide.SELL:
                     qty = -qty
-                # mirror reconstruct_book_equity exactly, so in-run NAV sizing and the
-                # reported equity can never disagree on what a fill did to the book
-                cash[0] -= qty * px + abs(qty) * px * comm_rate[code]
+                # mirror reconstruct_book_equity exactly (same fill_commission, same per-order
+                # floor keyed on the order id), so in-run NAV sizing and the reported equity
+                # can never disagree on what a fill did to the book
+                oid = str(event.client_order_id)
+                notional = abs(qty) * px
+                fee = fill_commission(
+                    order_traded.get(oid, 0.0),
+                    notional,
+                    rate_bps=commission_bps[code],
+                    min_fee=min_fee[code],
+                )
+                order_traded[oid] = order_traded.get(oid, 0.0) + notional
+                cash[0] -= qty * px + fee
                 pos[code] = pos.get(code, 0.0) + qty
                 fills_out.append(
                     {
@@ -594,6 +654,7 @@ class BookNautilusEngine:
                         "code": code,
                         "qty": qty,
                         "px": px,
+                        "order": oid,
                     }
                 )
 
@@ -641,5 +702,5 @@ class BookNautilusEngine:
         engine.add_strategy(_BookReplay(config=_BookConfig()))
         engine.run()
         engine.dispose()
-        fills = pd.DataFrame(fills_out, columns=["ts", "code", "qty", "px"])
+        fills = pd.DataFrame(fills_out, columns=["ts", "code", "qty", "px", "order"])
         return fills, lot_audit, truncated[0]

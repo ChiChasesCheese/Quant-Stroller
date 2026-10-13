@@ -17,6 +17,10 @@
 **主张**:``BookNautilusEngine.run(..., market="cn.stock")`` 对每一笔成交至少扣
 ``market_min_fee("cn.stock")`` 元。
 
+(原为 xfail strict;podAA / qs-2ytu.10 的 PR 修好 —— ``BookNautilusEngine`` 现在按
+``fill_commission`` 对每个订单收 ``max(min_fee, rate x notional)``,``on_order_filled`` 与
+``reconstruct_book_equity`` 共用同一条规则 —— 现转为永久回归守卫。)
+
 **阳性对照**:同一套测量(价格走平、只有一笔建仓成交、看现金/净值少了多少)在比例费足够高
 (100 bps → 1,000 元成交扣 10 元 ≥ 5 元)时必须读出 ≥ 5 元 —— 证明这个测量真能读到佣金,
 红灯不是测量本身读不出东西。
@@ -67,11 +71,6 @@ def _commission_paid(commission_bps: float | None) -> tuple[float, float]:
     return notional, starting - float(res.equity.iloc[-1])
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-qhxw: BookNautilusEngine charges only proportional commission_bps; "
-    "the cn.stock yaml min_fee (5 CNY/order) is never applied to a fill",
-)
 def test_book_engine_charges_cn_min_fee_per_fill() -> None:
     notional, paid = _commission_paid(None)  # None -> market yaml fee (2.5 bps)
     assert notional == pytest.approx(1_000.0, rel=0.01)

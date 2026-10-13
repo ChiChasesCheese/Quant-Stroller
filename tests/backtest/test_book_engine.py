@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from quant.backtest.book_engine import (
+    fill_commission,
     rebalance_dates,
     reconstruct_book_equity,
     target_shares,
@@ -146,6 +147,45 @@ class TestReconstructBookEquity:
         assert eq.iloc[1] == 10_000.0  # not yet booked at day1 close
         # day2: cash = 10k - 1150, MTM = 100*12 -> 10k + 100*(12-11.5) = 10_050
         assert eq.iloc[2] == pytest.approx(10_050.0)
+
+    def test_min_fee_floors_each_order_not_each_fill(self) -> None:
+        # qs-qhxw: two ¥550 fills. As two orders each pays max(5, 0.1375) = 5 -> 10; as two
+        # pieces of ONE order (shared `order` id) the order pays max(5, 0.275) = 5 once.
+        close = self._close()
+        idx = close.index
+        rows = [
+            {"ts": idx[1], "code": "AAA", "qty": 50.0, "px": 11.0, "order": "o1"},
+            {"ts": idx[1], "code": "AAA", "qty": 50.0, "px": 11.0, "order": "o1"},
+        ]
+        free = reconstruct_book_equity(close, pd.DataFrame(rows), starting_balance=10_000.0)
+        one = reconstruct_book_equity(
+            close, pd.DataFrame(rows), starting_balance=10_000.0, commission_bps=2.5, min_fee=5.0
+        )
+        two = reconstruct_book_equity(
+            close,
+            pd.DataFrame(rows).drop(columns="order"),
+            starting_balance=10_000.0,
+            commission_bps=2.5,
+            min_fee={"AAA": 5.0},
+        )
+        assert free.iloc[3] - one.iloc[3] == pytest.approx(5.0)
+        assert free.iloc[3] - two.iloc[3] == pytest.approx(10.0)
+
+
+class TestFillCommission:
+    def test_single_fill_order_pays_max_of_floor_and_rate(self) -> None:
+        assert fill_commission(0.0, 1_000.0, rate_bps=2.5, min_fee=5.0) == pytest.approx(5.0)
+        assert fill_commission(0.0, 1_000_000.0, rate_bps=2.5, min_fee=5.0) == pytest.approx(250.0)
+        assert fill_commission(0.0, 1_000.0, rate_bps=2.5) == pytest.approx(0.25)
+
+    def test_partial_fills_sum_to_the_order_total(self) -> None:
+        # three pieces of a ¥30k order: total = max(5, 30k x 2.5bps = 7.5) = 7.5
+        pieces = [10_000.0, 10_000.0, 10_000.0]
+        prior, paid = 0.0, 0.0
+        for p in pieces:
+            paid += fill_commission(prior, p, rate_bps=2.5, min_fee=5.0)
+            prior += p
+        assert paid == pytest.approx(7.5)
 
 
 # ---------------------------------------------------------------------------
@@ -499,7 +539,7 @@ class TestCnStockConstraints:
         n = 40
         bars = {"600000.XSHG": _bars(n, 37.0, 40.0)}
         w = _panel(bars, {"600000.XSHG": [1.0] * n})
-        free = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+        free = self._engine(starting_balance=500_000.0, commission_bps=0.0, min_fee=0.0).run(
             w, bars, market="cn.stock"
         )
         priced = self._engine(starting_balance=500_000.0).run(w, bars, market="cn.stock")
@@ -507,6 +547,35 @@ class TestCnStockConstraints:
         # one deployment buy of ~500k at cn taker_bps=2.5 -> ~¥125 commission drag
         notional = float((priced.fills["qty"] * priced.fills["px"]).abs().sum())
         assert drag == pytest.approx(notional * 2.5 / 1e4, rel=0.05)
+
+    def test_min_fee_is_per_order_even_when_the_order_fills_in_pieces(self) -> None:
+        # qs-qhxw: a thin bar (volume 300) makes Nautilus split ONE order into several fills;
+        # the 5-CNY floor is per order, so the whole ¥50k buy pays max(5, 0) = 5 once, not 5
+        # per fill. Flat closes: the NAV drop is the commission plus the remainder's walk past
+        # the close (Nautilus fills the leftover a tick away).
+        n = 6
+        idx = pd.date_range("2024-01-02", periods=n, freq="B", tz="UTC")
+        px = np.full(n, 10.0)
+        bars = {
+            "600000.XSHG": pd.DataFrame(
+                {"ts": idx, "open": px, "high": px, "low": px, "close": px, "volume": 300.0}
+            )
+        }
+        w = pd.DataFrame({"600000.XSHG": [0.5] * n}, index=idx.tz_localize(None))
+        res = self._engine(starting_balance=100_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        assert len(res.fills) >= 2  # precondition: the order really was split
+        assert res.fills["order"].nunique() == 1
+        walk = float((res.fills["qty"] * (res.fills["px"] - 10.0)).sum())
+        assert 100_000.0 - float(res.equity.iloc[-1]) - walk == pytest.approx(5.0)
+
+    def test_min_fee_zero_switches_the_floor_off(self) -> None:
+        n = 10
+        bars = {"600000.XSHG": _bars(n, 10.0, 10.0)}
+        w = _panel(bars, {"600000.XSHG": [0.01] * n})  # 1% of 100k = one ¥1,000 lot
+        res = self._engine(starting_balance=100_000.0, min_fee=0.0).run(w, bars, market="cn.stock")
+        assert 100_000.0 - float(res.equity.iloc[-1]) == pytest.approx(1_000.0 * 2.5 / 1e4)
 
 
 class TestCnFuturesContracts:
