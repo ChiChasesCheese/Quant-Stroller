@@ -20,6 +20,12 @@ The claim is checked end to end. Each script's ``main()`` runs on a synthetic un
 Mon-Fri market plus a Mon-Sat market, built through the real panel builder under a tmp raw root)
 into a tmp ledger. The ledger row's ``periods_per_year`` is then compared with the realised bar
 rate of the window that row itself says it scored. No fornax data, no network.
+
+Fixed (podAB_union_annualise, qs-2ytu.13): both scripts annualise every number at ONE
+``periods_per_year`` measured on the scored window (:func:`quant.core.clock.
+realized_periods_per_year`, via each script's ``annualisation``); ``--annualise 252`` survives
+only to reproduce the rows recorded before the fix. The claims below are now permanent
+regression guards.
 """
 
 from __future__ import annotations
@@ -110,10 +116,6 @@ def _run_main(
     return rows.iloc[0]
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-p9ut: deep_country_xs_momentum annualises at 252 on a union calendar",
-)
 def test_deep_country_xs_momentum_annualises_at_its_own_bar_rate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -124,10 +126,6 @@ def test_deep_country_xs_momentum_annualises_at_its_own_bar_rate(
     assert _annualisation_gap(row) < TOL
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-p9ut: deep_breadth_xs_momentum annualises at 252 on a union calendar",
-)
 def test_deep_breadth_xs_momentum_annualises_at_its_own_bar_rate(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
@@ -159,6 +157,12 @@ def test_the_detector_fires_on_a_known_mismatch_positive_control() -> None:
     assert rate == pytest.approx(313, rel=0.01)
     assert _annualisation_gap(row(MON_SAT, 252)) > 0.15  # 252 / 313 = 0.80
     assert _annualisation_gap(row(MON_SAT, round(rate))) < TOL
+    # each script's own legacy convention is exactly the defect the claims guard against, and its
+    # default convention is the cure
+    for path, name in ((_COUNTRY, "country_ctl"), (_BREADTH, "breadth_ctl")):
+        mod = _load(path, name)
+        assert _annualisation_gap(row(MON_SAT, mod.annualisation(MON_SAT, "252"))) > 0.15
+        assert _annualisation_gap(row(MON_SAT, mod.annualisation(MON_SAT))) < TOL
     # the canonical rows on record carry exactly the gap the claims guard against
     assert _annualisation_gap(
         pd.Series(
