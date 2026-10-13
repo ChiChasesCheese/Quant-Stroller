@@ -148,4 +148,83 @@ FORNAX_DIR=workspace/zc/pods-run-podZ_pension_rebal scripts/pod_fleet.sh collect
 
 ## Run log (appended after pre-registration)
 
-## Results
+- **run 1 (2026-10-13, fornax @c164e501, tmux `pod_podZ_pension_rebal`, finished)**. This is
+  the only run, and it came after the pre-registration commit c164e501. The run dir is
+  `~/workspace/zc/pods-run-podZ_pension_rebal` and the log is
+  `research/logs/pod_podZ_pension_rebal.log`. Panel: 9,698 sessions, 1988-01-04 → 2026-07-06.
+  One scratch-ledger row,
+  `research/pods/podZ_pension_rebal/ledger/podZ_eqbond_me5_sign_us_index.parquet` (family
+  `pension_rebal`, `n_trials = n_trials_effective = 2`). The row's own `verdict` is the
+  **harness** verdict, `PASS`. The pod verdict below is REJECT on P2. No parameter was touched
+  after seeing the run, and there was no re-run.
+
+## Results (run 1, `results_us_index.json`)
+
+**Verdict: REJECT, on a knife edge.** The death cause is **P2**: OOS net Sharpe **0.5495**
+against the pre-registered admission bar **0.559**, a miss of **0.0095**. Every other check
+passes, and the research gate itself passes. `deflated_sharpe` is ok, P(real | k=2) =
+**0.974** over the 19.2y OOS (breakeven there = 0.494). By the rule written above, a P2 miss is
+a REJECT. It is reported as such and is not reinterpreted.
+
+| # | check | value | pass |
+|---|---|---|---|
+| P1 | harness verdict (DSR @ k=2, OOS 2007-03-27 → 2026-07-06, 4,849 bars) | **PASS**, DSR p 0.974 | ✓ |
+| P2 | OOS net Sharpe ≥ 0.559 | **0.5495** (5.9%/yr at 10.7% vol) | **✗ (−0.0095)** |
+| P3 | worst fold ≥ −0.5 | **+0.376** (all 5 folds > 0) | ✓ |
+| P4 | 2× cost (5.6 bp) ≥ 0.409 | **0.423** | ✓ |
+| P5 | sign, not calendar: cov > 0 and cov share ≥ 0.5 | cov **+42.4 bp**/month, share **1.06** | ✓ |
+| P6 | full-path net: 1988–2007 > 0 and 2008–end > 0 | **0.16 / 0.54** | ✓ |
+
+Folds (OOS, net): 2007-03→2011-01 **0.38** · 2011-01→2014-12 **1.06** · 2014-12→2018-10
+**0.40** · 2018-10→2022-08 **0.61** · 2022-08→2026-07 **0.45**. Gross OOS 0.68. OOS max DD
+−24.8%. Corr to SPX TR +0.10, realized β +0.03, alpha Sharpe +0.46. Turnover 48 sides/yr.
+Exposure 23.8% of sessions. Full path 1988→2026: net 0.36, gross 0.50.
+
+**Unconditional month-end mean ≈ 0, as the admission required.** Over 461 months the window
+(last 5 sessions) equity-minus-bond spread averages **+9.7 bp, t = 0.83**. Equities alone
+average +39 bp in the window (the turn-of-month effect) and bonds +29 bp, so the spread nets
+most of it out. Equity-led months are 62.5%, so the book is net short the spread on average
+(mean s = −0.25). The calendar term therefore *costs* it −2.4 bp/month, and the sign term
+earns +42.4 bp/month (gross t = 3.47). All of the P&L comes from the sign.
+
+| decomposition (gross, bp/month) | full path | OOS 2007+ | pre-2008 | 2008+ |
+|---|---|---|---|---|
+| strategy mean (t) | 39.9 (3.47) | 60.2 (3.46) | 22.3 (1.52) | 59.0 (3.29) |
+| calendar term `mean(s)·mean(x)` | −2.4 | −1.9 | −2.1 | −2.6 |
+| sign term `cov(s,x)` | +42.4 | +62.1 | +24.4 | +61.6 |
+| equity leg / bond leg | 33.5 / 6.4 | 44.6 / 15.7 | 24.6 / −2.4 | 43.1 / 15.8 |
+
+The legs split as HMM report: the **equity leg carries ~80%** of the P&L.
+
+**Where the edge sits: the bond-led tail (report-only).** Window spread by drift quintile, OOS:
+q0 (the most bond-led months, i.e. equities fell hard month-to-date) **+184 bp**, q1–q4
+−42 / −34 / −35 / −44 bp. The book is long the spread in q0 and short it in the equity-led
+quintiles, so all five pay. The q0 payoff is about 4× the others, which makes the P&L
+convex in |drift|. On the flow logic that is what a **size** signal would exploit: a big drift
+means a big rebalance. It is also exactly what **one-month equity reversal** after a sell-off
+would look like. This pod does not separate the two (see Next).
+
+**Regimes.** Pre-2008 is weak: full-path net 0.16, gross sign term +24 bp, t 1.5. 2008+ is
+clearly stronger: 0.54, +62 bp, t 3.3. That fits the growth of fixed-weight balanced and
+target-date AUM, and the negative stock–bond correlation since 2000, which makes month-end
+drifts larger. It also means the edge is concentrated in the scored half. Per-year full-path
+net Sharpe is in `results_us_index.json`. It is negative in 17 of 39 years (2026 is a partial
+year), including 9 of the 11 years 1989–1999.
+
+**Death cause (one line):** pre-registered P2. OOS net Sharpe 0.5495 vs admission bar 0.559,
+with harness PASS (DSR p 0.974 @ k=2, 19.2y OOS), worst fold +0.38, 2× cost 0.42, and the edge
+being the drift sign, not the calendar.
+
+### Not run / next (each a NEW, charged trial in `pension_rebal`)
+
+* **FX 4pm-fix variant** (pre-registered trial 2, charge already counted at k=2). Not run: it
+  needs a foreign-vs-US equity drift per currency plus a WM/R fix window from `raw/histdata`
+  minute bars (~2000+).
+* **Reversal control** (most informative): add the month-to-date **equity-only** return as a
+  competing signal, or residualise the drift on it. If the bond leg of the drift adds nothing,
+  the book is a month-end equity-reversal trade, not a rebalancing trade. HMM say their
+  result survives a reversal control; this panel has not shown it.
+* **Size instead of sign** (`w ∝ drift / σ`, capped): the quintile table suggests convexity.
+  It is a new trial (k = 3).
+* **Execution gate**: `book_e2e` on ES/ZN contracts, if the PM wants to re-adjudicate the P2
+  knife edge (that call is the PM's, not this pod's).

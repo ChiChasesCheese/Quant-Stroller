@@ -103,6 +103,7 @@
    "ohlcv_microstructure": null,
    "overnight_anom_ts_etf": "docs/ideas/overnight-anomaly.md",
    "overnight_momentum": null,
+   "pension_rebal": "docs/ideas/pension-rebalancing.md",
    "pipeline_riskwire_smoke": null,
    "quality_roe": null,
    "quality_roe_broad": null,
@@ -784,6 +785,10 @@
     "last_reviewed": "2026-09-13"
    },
    {
+    "path": "docs/ideas/pension-rebalancing.md",
+    "last_reviewed": "2026-10-13"
+   },
+   {
     "path": "docs/ideas/cn-predicted-st-filter.md",
     "last_reviewed": "2026-10-12"
    },
@@ -1440,6 +1445,10 @@
     "type": "interview"
    },
    "docs/ideas/linear-regression-slope.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/pension-rebalancing.md": {
     "owner": "research",
     "type": "idea"
    },
