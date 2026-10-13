@@ -206,6 +206,27 @@ def daily_periods_per_year(calendar: str) -> int:
         return 252
 
 
+def realized_periods_per_year(index: pd.DatetimeIndex) -> int:
+    """Annualization constant measured from the bars themselves: bar intervals per calendar
+    year (ACT/365.25) over ``index``, rounded to the integer the harness and ledger carry.
+
+    Use this for a panel that has no single exchange calendar, e.g. the union-of-sessions
+    index of :func:`quant.data.panel.cross_market_close_panel`. Each market's holidays and
+    the Saturday sessions that Asian markets traded until 1989-2001 are all bars on that
+    index, so it runs about 280 bars a year. Annualizing it at 252 understates every Sharpe
+    by ``sqrt(252/280)`` and mis-scales the DSR benchmark (qs-5sph). Pass the SCORED window
+    (the OOS index), since that is the sample the Sharpe and the gate see. The financing
+    accrual already uses this calendar time (:func:`quant.core.financing.year_fractions`).
+    Raises on fewer than two bars or a zero span: there is no rate to measure."""
+    idx = pd.DatetimeIndex(index)
+    if len(idx) < 2:
+        raise ValueError(f"need >= 2 bars to measure a bar rate, got {len(idx)}")
+    years = float((idx[-1] - idx[0]).total_seconds()) / (365.25 * 86400.0)
+    if years <= 0:
+        raise ValueError("index spans zero time — no bar rate to measure")
+    return round((len(idx) - 1) / years)
+
+
 def session_mask(
     index: pd.DatetimeIndex,
     calendar: str,
