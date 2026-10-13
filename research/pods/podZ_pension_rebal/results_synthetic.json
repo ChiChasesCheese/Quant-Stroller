@@ -1,0 +1,929 @@
+{
+  "pod": "podZ_pension_rebal",
+  "ticket": "qs-2ytu.5",
+  "family": "pension_rebal",
+  "arm": "eqbond_me5_sign",
+  "stack": "alpha",
+  "market": "us.stock",
+  "n_trials": 2,
+  "n_trials_charged_this_pod": 2,
+  "n_trials_run_this_pod": 1,
+  "trial_2_fx_fix": "pre-registered, NOT run (README: no honest data path built)",
+  "pre_registration": "research/pods/podZ_pension_rebal/README.md",
+  "controls": {
+    "positive_control": {
+      "arm": "eqbond_me5_sign",
+      "verdict": "PASS",
+      "verdict_label": "research PASS \u2014 NOT confirmed (execution gate not run: needs book_e2e on ES/ZN)",
+      "death_cause": null,
+      "criteria": {
+        "P1_harness_verdict_PASS": true,
+        "P2_oos_sharpe_ge_0.559": true,
+        "P3_worst_fold_ge_-0.5": true,
+        "P4_2x_cost_ge_0.409": true,
+        "P5_sign_not_calendar": true,
+        "P6_regimes_both_positive": true
+      },
+      "failed_criteria": [],
+      "harness_verdict": "PASS",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..24)"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok",
+          "message": "long_short, supported"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "ok",
+          "message": "Sharpe 0.74, P(real|2 trials)=1.00 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "0 prior 'pension_rebal'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2007-03-23..2026-06-30"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "realized beta +0.04"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe +0.71 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+        }
+      ],
+      "sharpe_5f_oos_net": 0.7399,
+      "dsr_prob_k2": 0.997,
+      "oos_span": [
+        "2007-03-23",
+        "2026-06-30"
+      ],
+      "oos_n_bars": 4848,
+      "oos_years": 19.24,
+      "breakeven_sharpe_k2_oos_window": 0.494,
+      "breakeven_sharpe_k2_admission_15y": 0.559,
+      "folds": [
+        {
+          "start": "2007-03-23",
+          "end": "2011-01-25",
+          "sharpe": 0.2091,
+          "ann_return": 0.0196,
+          "ann_vol": 0.0936,
+          "years": 3.8452
+        },
+        {
+          "start": "2011-01-26",
+          "end": "2014-12-02",
+          "sharpe": 0.364,
+          "ann_return": 0.0344,
+          "ann_vol": 0.0995,
+          "years": 3.8492
+        },
+        {
+          "start": "2014-12-03",
+          "end": "2018-10-08",
+          "sharpe": 1.0345,
+          "ann_return": 0.0968,
+          "ann_vol": 0.0936,
+          "years": 3.8452
+        },
+        {
+          "start": "2018-10-09",
+          "end": "2022-08-16",
+          "sharpe": 1.1437,
+          "ann_return": 0.1014,
+          "ann_vol": 0.0887,
+          "years": 3.8492
+        },
+        {
+          "start": "2022-08-17",
+          "end": "2026-06-30",
+          "sharpe": 1.0039,
+          "ann_return": 0.098,
+          "ann_vol": 0.0977,
+          "years": 3.8492
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        0.2091,
+        0.364,
+        1.0345,
+        1.1437,
+        1.0039
+      ],
+      "worst_fold": 0.2091,
+      "sharpe_oos_engine_1x_recheck": 0.7399,
+      "sharpe_2x_cost": 0.5977,
+      "sharpe_gross_no_cost_oos": 0.8814,
+      "max_dd_oos": -0.2556,
+      "oos_ann": {
+        "sharpe": 0.7399,
+        "ann_return": 0.07,
+        "ann_vol": 0.0947,
+        "years": 19.2381
+      },
+      "corr_oos_vs_spx_tr": 0.048,
+      "turnover_sides_per_year_oos": 48.1,
+      "full_path_net": {
+        "sharpe": 0.879,
+        "ann_return": 0.0838,
+        "ann_vol": 0.0954,
+        "years": 38.4722
+      },
+      "full_path_gross": {
+        "sharpe": 1.0194,
+        "ann_return": 0.0972,
+        "ann_vol": 0.0954,
+        "years": 38.4722
+      },
+      "regime_pre_2008_net": {
+        "sharpe": 1.1001,
+        "ann_return": 0.1065,
+        "ann_vol": 0.0969,
+        "years": 20.0119
+      },
+      "regime_2008_end_net": {
+        "sharpe": 0.632,
+        "ann_return": 0.0592,
+        "ann_vol": 0.0937,
+        "years": 18.4603
+      },
+      "per_year_full_path_net_sharpe": {
+        "1988": 0.08,
+        "1989": 0.632,
+        "1990": 0.55,
+        "1991": -0.122,
+        "1992": 1.6,
+        "1993": 1.539,
+        "1994": 0.676,
+        "1995": 2.62,
+        "1996": -0.276,
+        "1997": 0.665,
+        "1998": -0.841,
+        "1999": 3.096,
+        "2000": 0.674,
+        "2001": 1.488,
+        "2002": 1.867,
+        "2003": 0.889,
+        "2004": 2.513,
+        "2005": 0.652,
+        "2006": 1.376,
+        "2007": 2.448,
+        "2008": 0.293,
+        "2009": -0.773,
+        "2010": -1.678,
+        "2011": 0.555,
+        "2012": 0.249,
+        "2013": -0.057,
+        "2014": 0.551,
+        "2015": 1.316,
+        "2016": 2.421,
+        "2017": 0.318,
+        "2018": 0.137,
+        "2019": 0.175,
+        "2020": 2.533,
+        "2021": 0.559,
+        "2022": 0.716,
+        "2023": 2.04,
+        "2024": 1.181,
+        "2025": 0.22,
+        "2026": 0.698
+      },
+      "calendar_check_full_path": {
+        "n_months": 461,
+        "unconditional_window_spread_mean_bp": 0.51,
+        "unconditional_window_spread_t": 0.04,
+        "unconditional_window_equity_mean_bp": 12.2,
+        "unconditional_window_bond_mean_bp": 11.69,
+        "share_months_equity_led": 0.514,
+        "mean_position_s": -0.028,
+        "strategy_mean_bp_per_month_gross": 81.14,
+        "strategy_t_gross": 6.42,
+        "calendar_term_bp": -0.01,
+        "sign_cov_term_bp": 81.16,
+        "cov_share": 1.0,
+        "equity_leg_bp_per_month": 58.69,
+        "bond_leg_bp_per_month": 22.45,
+        "window_spread_bp_by_drift_quintile": {
+          "0": 64.99,
+          "1": 58.13,
+          "2": 26.4,
+          "3": -44.72,
+          "4": -102.95
+        }
+      },
+      "calendar_check_oos": {
+        "n_months": 232,
+        "unconditional_window_spread_mean_bp": 31.21,
+        "unconditional_window_spread_t": 1.75,
+        "unconditional_window_equity_mean_bp": 31.28,
+        "unconditional_window_bond_mean_bp": 0.07,
+        "share_months_equity_led": 0.448,
+        "mean_position_s": 0.103,
+        "strategy_mean_bp_per_month_gross": 69.26,
+        "strategy_t_gross": 3.98,
+        "calendar_term_bp": 3.23,
+        "sign_cov_term_bp": 66.03,
+        "cov_share": 0.953,
+        "equity_leg_bp_per_month": 43.71,
+        "bond_leg_bp_per_month": 25.56,
+        "window_spread_bp_by_drift_quintile": {
+          "0": 79.39,
+          "1": 76.72,
+          "2": 97.97,
+          "3": -47.26,
+          "4": -50.03
+        }
+      },
+      "calendar_check_regimes": {
+        "pre_2008": {
+          "n_months": 239,
+          "unconditional_window_spread_mean_bp": -18.37,
+          "unconditional_window_spread_t": -0.96,
+          "unconditional_window_equity_mean_bp": 3.99,
+          "unconditional_window_bond_mean_bp": 22.36,
+          "share_months_equity_led": 0.569,
+          "mean_position_s": -0.138,
+          "strategy_mean_bp_per_month_gross": 100.39,
+          "strategy_t_gross": 5.58,
+          "calendar_term_bp": 2.54,
+          "sign_cov_term_bp": 97.85,
+          "cov_share": 0.975,
+          "equity_leg_bp_per_month": 80.05,
+          "bond_leg_bp_per_month": 20.34,
+          "window_spread_bp_by_drift_quintile": {
+            "0": 92.74,
+            "1": 75.19,
+            "2": -80.57,
+            "3": -68.56,
+            "4": -111.96
+          }
+        },
+        "post_2008": {
+          "n_months": 222,
+          "unconditional_window_spread_mean_bp": 20.84,
+          "unconditional_window_spread_t": 1.15,
+          "unconditional_window_equity_mean_bp": 21.04,
+          "unconditional_window_bond_mean_bp": 0.2,
+          "share_months_equity_led": 0.455,
+          "mean_position_s": 0.09,
+          "strategy_mean_bp_per_month_gross": 60.42,
+          "strategy_t_gross": 3.42,
+          "calendar_term_bp": 1.88,
+          "sign_cov_term_bp": 58.54,
+          "cov_share": 0.969,
+          "equity_leg_bp_per_month": 35.69,
+          "bond_leg_bp_per_month": 24.73,
+          "window_spread_bp_by_drift_quintile": {
+            "0": 29.73,
+            "1": 89.76,
+            "2": 80.21,
+            "3": -37.19,
+            "4": -56.74
+          }
+        }
+      },
+      "exposure_share_of_sessions_full_path": 0.238,
+      "cost": {
+        "market": "us.stock",
+        "scenario": "central",
+        "one_way_bps_per_leg": 2.8000000000000003,
+        "x2_one_way_bps_per_leg": 5.6000000000000005
+      }
+    },
+    "negative_control_calendar_only": {
+      "arm": "eqbond_me5_sign",
+      "verdict": "REJECT",
+      "verdict_label": "REJECT",
+      "death_cause": "sign-vs-calendar: cov term -13.25 bp, share -0.159 (need > 0 and >= 0.5)",
+      "criteria": {
+        "P1_harness_verdict_PASS": true,
+        "P2_oos_sharpe_ge_0.559": true,
+        "P3_worst_fold_ge_-0.5": true,
+        "P4_2x_cost_ge_0.409": true,
+        "P5_sign_not_calendar": false,
+        "P6_regimes_both_positive": true
+      },
+      "failed_criteria": [
+        "P5_sign_not_calendar"
+      ],
+      "harness_verdict": "PASS",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..24)"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok",
+          "message": "long_short, supported"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "ok",
+          "message": "Sharpe 0.70, P(real|2 trials)=0.99 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "1 prior 'pension_rebal'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2007-03-23..2026-06-30"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "realized beta -0.22"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe +1.13 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+        }
+      ],
+      "sharpe_5f_oos_net": 0.7037,
+      "dsr_prob_k2": 0.9949,
+      "oos_span": [
+        "2007-03-23",
+        "2026-06-30"
+      ],
+      "oos_n_bars": 4848,
+      "oos_years": 19.24,
+      "breakeven_sharpe_k2_oos_window": 0.494,
+      "breakeven_sharpe_k2_admission_15y": 0.559,
+      "folds": [
+        {
+          "start": "2007-03-23",
+          "end": "2011-01-25",
+          "sharpe": 0.4033,
+          "ann_return": 0.0387,
+          "ann_vol": 0.096,
+          "years": 3.8452
+        },
+        {
+          "start": "2011-01-26",
+          "end": "2014-12-02",
+          "sharpe": 0.2174,
+          "ann_return": 0.0254,
+          "ann_vol": 0.103,
+          "years": 3.8492
+        },
+        {
+          "start": "2014-12-03",
+          "end": "2018-10-08",
+          "sharpe": 0.9895,
+          "ann_return": 0.0948,
+          "ann_vol": 0.0959,
+          "years": 3.8452
+        },
+        {
+          "start": "2018-10-09",
+          "end": "2022-08-16",
+          "sharpe": 1.5139,
+          "ann_return": 0.1379,
+          "ann_vol": 0.0912,
+          "years": 3.8492
+        },
+        {
+          "start": "2022-08-17",
+          "end": "2026-06-30",
+          "sharpe": 0.4465,
+          "ann_return": 0.0434,
+          "ann_vol": 0.0972,
+          "years": 3.8492
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        0.4033,
+        0.2174,
+        0.9895,
+        1.5139,
+        0.4465
+      ],
+      "worst_fold": 0.2174,
+      "sharpe_oos_engine_1x_recheck": 0.7037,
+      "sharpe_2x_cost": 0.5639,
+      "sharpe_gross_no_cost_oos": 0.8431,
+      "max_dd_oos": -0.2108,
+      "oos_ann": {
+        "sharpe": 0.7037,
+        "ann_return": 0.068,
+        "ann_vol": 0.0967,
+        "years": 19.2381
+      },
+      "corr_oos_vs_spx_tr": -0.2597,
+      "turnover_sides_per_year_oos": 48.1,
+      "full_path_net": {
+        "sharpe": 0.8849,
+        "ann_return": 0.0864,
+        "ann_vol": 0.0977,
+        "years": 38.4722
+      },
+      "full_path_gross": {
+        "sharpe": 1.022,
+        "ann_return": 0.0998,
+        "ann_vol": 0.0977,
+        "years": 38.4722
+      },
+      "regime_pre_2008_net": {
+        "sharpe": 1.0722,
+        "ann_return": 0.106,
+        "ann_vol": 0.0989,
+        "years": 20.0119
+      },
+      "regime_2008_end_net": {
+        "sharpe": 0.6771,
+        "ann_return": 0.0652,
+        "ann_vol": 0.0963,
+        "years": 18.4603
+      },
+      "per_year_full_path_net_sharpe": {
+        "1988": -0.244,
+        "1989": 2.598,
+        "1990": 0.983,
+        "1991": 0.843,
+        "1992": 1.398,
+        "1993": 0.584,
+        "1994": 0.944,
+        "1995": 1.431,
+        "1996": 0.687,
+        "1997": -0.071,
+        "1998": 0.287,
+        "1999": 2.676,
+        "2000": 0.292,
+        "2001": 1.323,
+        "2002": 3.066,
+        "2003": 1.043,
+        "2004": 1.449,
+        "2005": 0.428,
+        "2006": 1.378,
+        "2007": 1.16,
+        "2008": 1.309,
+        "2009": -0.856,
+        "2010": -0.068,
+        "2011": 0.105,
+        "2012": -0.158,
+        "2013": 0.753,
+        "2014": 0.569,
+        "2015": 1.426,
+        "2016": 0.43,
+        "2017": 1.01,
+        "2018": 1.264,
+        "2019": 1.527,
+        "2020": 1.916,
+        "2021": 1.526,
+        "2022": -0.621,
+        "2023": 0.691,
+        "2024": 0.312,
+        "2025": -0.177,
+        "2026": 4.52
+      },
+      "calendar_check_full_path": {
+        "n_months": 461,
+        "unconditional_window_spread_mean_bp": -157.27,
+        "unconditional_window_spread_t": -12.42,
+        "unconditional_window_equity_mean_bp": -150.55,
+        "unconditional_window_bond_mean_bp": 6.72,
+        "share_months_equity_led": 0.807,
+        "mean_position_s": -0.614,
+        "strategy_mean_bp_per_month_gross": 83.3,
+        "strategy_t_gross": 5.9,
+        "calendar_term_bp": 96.54,
+        "sign_cov_term_bp": -13.25,
+        "cov_share": -0.159,
+        "equity_leg_bp_per_month": 76.54,
+        "bond_leg_bp_per_month": 6.76,
+        "window_spread_bp_by_drift_quintile": {
+          "0": -195.89,
+          "1": -200.99,
+          "2": -112.64,
+          "3": -117.75,
+          "4": -158.66
+        }
+      },
+      "calendar_check_oos": {
+        "n_months": 232,
+        "unconditional_window_spread_mean_bp": -139.73,
+        "unconditional_window_spread_t": -8.0,
+        "unconditional_window_equity_mean_bp": -141.99,
+        "unconditional_window_bond_mean_bp": -2.26,
+        "share_months_equity_led": 0.802,
+        "mean_position_s": -0.603,
+        "strategy_mean_bp_per_month_gross": 67.6,
+        "strategy_t_gross": 3.52,
+        "calendar_term_bp": 84.32,
+        "sign_cov_term_bp": -16.72,
+        "cov_share": -0.247,
+        "equity_leg_bp_per_month": 65.69,
+        "bond_leg_bp_per_month": 1.91,
+        "window_spread_bp_by_drift_quintile": {
+          "0": -186.2,
+          "1": -193.31,
+          "2": -105.93,
+          "3": -88.31,
+          "4": -124.23
+        }
+      },
+      "calendar_check_regimes": {
+        "pre_2008": {
+          "n_months": 239,
+          "unconditional_window_spread_mean_bp": -165.16,
+          "unconditional_window_spread_t": -9.18,
+          "unconditional_window_equity_mean_bp": -149.97,
+          "unconditional_window_bond_mean_bp": 15.2,
+          "share_months_equity_led": 0.799,
+          "mean_position_s": -0.598,
+          "strategy_mean_bp_per_month_gross": 99.94,
+          "strategy_t_gross": 5.02,
+          "calendar_term_bp": 98.82,
+          "sign_cov_term_bp": 1.11,
+          "cov_share": 0.011,
+          "equity_leg_bp_per_month": 90.0,
+          "bond_leg_bp_per_month": 9.94,
+          "window_spread_bp_by_drift_quintile": {
+            "0": -162.39,
+            "1": -189.91,
+            "2": -176.71,
+            "3": -117.44,
+            "4": -179.61
+          }
+        },
+        "post_2008": {
+          "n_months": 222,
+          "unconditional_window_spread_mean_bp": -148.77,
+          "unconditional_window_spread_t": -8.34,
+          "unconditional_window_equity_mean_bp": -151.17,
+          "unconditional_window_bond_mean_bp": -2.4,
+          "share_months_equity_led": 0.815,
+          "mean_position_s": -0.631,
+          "strategy_mean_bp_per_month_gross": 65.39,
+          "strategy_t_gross": 3.27,
+          "calendar_term_bp": 93.82,
+          "sign_cov_term_bp": -28.43,
+          "cov_share": -0.435,
+          "equity_leg_bp_per_month": 62.04,
+          "bond_leg_bp_per_month": 3.34,
+          "window_spread_bp_by_drift_quintile": {
+            "0": -231.61,
+            "1": -189.41,
+            "2": -102.15,
+            "3": -96.87,
+            "4": -122.51
+          }
+        }
+      },
+      "exposure_share_of_sessions_full_path": 0.238,
+      "cost": {
+        "market": "us.stock",
+        "scenario": "central",
+        "one_way_bps_per_leg": 2.8000000000000003,
+        "x2_one_way_bps_per_leg": 5.6000000000000005
+      }
+    },
+    "negative_control_noise": {
+      "arm": "eqbond_me5_sign",
+      "verdict": "REJECT",
+      "verdict_label": "REJECT",
+      "death_cause": "harness REJECT on ['deflated_sharpe']: OOS net Sharpe -0.54 vs DSR breakeven 0.49 at k=2 over 19.2y OOS (dsr p=0.00); OOS net Sharpe -0.54 < admission breakeven 0.559; worst fold -1.07 < -0.5; 2x cost Sharpe -0.68 < floor 0.409; sign-vs-calendar: cov term -18.76 bp, share 0.995 (need > 0 and >= 0.5); regime split pre-2008 -0.13 / 2008+ -0.65",
+      "criteria": {
+        "P1_harness_verdict_PASS": false,
+        "P2_oos_sharpe_ge_0.559": false,
+        "P3_worst_fold_ge_-0.5": false,
+        "P4_2x_cost_ge_0.409": false,
+        "P5_sign_not_calendar": false,
+        "P6_regimes_both_positive": false
+      },
+      "failed_criteria": [
+        "P1_harness_verdict_PASS",
+        "P2_oos_sharpe_ge_0.559",
+        "P3_worst_fold_ge_-0.5",
+        "P4_2x_cost_ge_0.409",
+        "P5_sign_not_calendar",
+        "P6_regimes_both_positive"
+      ],
+      "harness_verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..24)"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok",
+          "message": "long_short, supported"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail",
+          "message": "Sharpe -0.54, P(real|2 trials)=0.00 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "2 prior 'pension_rebal'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2007-03-23..2026-06-30"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "realized beta +0.03"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe -0.56 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+        }
+      ],
+      "sharpe_5f_oos_net": -0.5356,
+      "dsr_prob_k2": 0.002,
+      "oos_span": [
+        "2007-03-23",
+        "2026-06-30"
+      ],
+      "oos_n_bars": 4848,
+      "oos_years": 19.24,
+      "breakeven_sharpe_k2_oos_window": 0.494,
+      "breakeven_sharpe_k2_admission_15y": 0.559,
+      "folds": [
+        {
+          "start": "2007-03-23",
+          "end": "2011-01-25",
+          "sharpe": -1.0696,
+          "ann_return": -0.1006,
+          "ann_vol": 0.0941,
+          "years": 3.8452
+        },
+        {
+          "start": "2011-01-26",
+          "end": "2014-12-02",
+          "sharpe": -0.8518,
+          "ann_return": -0.0871,
+          "ann_vol": 0.0998,
+          "years": 3.8492
+        },
+        {
+          "start": "2014-12-03",
+          "end": "2018-10-08",
+          "sharpe": -0.2465,
+          "ann_return": -0.0229,
+          "ann_vol": 0.0928,
+          "years": 3.8452
+        },
+        {
+          "start": "2018-10-09",
+          "end": "2022-08-16",
+          "sharpe": -0.2057,
+          "ann_return": -0.0181,
+          "ann_vol": 0.0879,
+          "years": 3.8492
+        },
+        {
+          "start": "2022-08-17",
+          "end": "2026-06-30",
+          "sharpe": -0.2483,
+          "ann_return": -0.0241,
+          "ann_vol": 0.097,
+          "years": 3.8492
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -1.0696,
+        -0.8518,
+        -0.2465,
+        -0.2057,
+        -0.2483
+      ],
+      "worst_fold": -1.0696,
+      "sharpe_oos_engine_1x_recheck": -0.5356,
+      "sharpe_2x_cost": -0.678,
+      "sharpe_gross_no_cost_oos": -0.3927,
+      "max_dd_oos": -0.7176,
+      "oos_ann": {
+        "sharpe": -0.5356,
+        "ann_return": -0.0505,
+        "ann_vol": 0.0944,
+        "years": 19.2381
+      },
+      "corr_oos_vs_spx_tr": 0.0444,
+      "turnover_sides_per_year_oos": 48.1,
+      "full_path_net": {
+        "sharpe": -0.3796,
+        "ann_return": -0.036,
+        "ann_vol": 0.0948,
+        "years": 38.4722
+      },
+      "full_path_gross": {
+        "sharpe": -0.2384,
+        "ann_return": -0.0226,
+        "ann_vol": 0.0948,
+        "years": 38.4722
+      },
+      "regime_pre_2008_net": {
+        "sharpe": -0.1342,
+        "ann_return": -0.0129,
+        "ann_vol": 0.096,
+        "years": 20.0119
+      },
+      "regime_2008_end_net": {
+        "sharpe": -0.6523,
+        "ann_return": -0.0611,
+        "ann_vol": 0.0936,
+        "years": 18.4603
+      },
+      "per_year_full_path_net_sharpe": {
+        "1988": -1.221,
+        "1989": -0.694,
+        "1990": -0.671,
+        "1991": -1.206,
+        "1992": 0.174,
+        "1993": 0.417,
+        "1994": -0.501,
+        "1995": 1.425,
+        "1996": -1.414,
+        "1997": -0.456,
+        "1998": -2.226,
+        "1999": 1.921,
+        "2000": -0.504,
+        "2001": 0.308,
+        "2002": 0.437,
+        "2003": -0.532,
+        "2004": 1.317,
+        "2005": -0.602,
+        "2006": 0.064,
+        "2007": 1.387,
+        "2008": -1.033,
+        "2009": -1.947,
+        "2010": -3.194,
+        "2011": -0.612,
+        "2012": -0.892,
+        "2013": -1.418,
+        "2014": -0.712,
+        "2015": -0.044,
+        "2016": 1.265,
+        "2017": -0.935,
+        "2018": -1.173,
+        "2019": -1.239,
+        "2020": 1.23,
+        "2021": -0.74,
+        "2022": -0.561,
+        "2023": 0.991,
+        "2024": -0.179,
+        "2025": -1.066,
+        "2026": -0.835
+      },
+      "calendar_check_full_path": {
+        "n_months": 461,
+        "unconditional_window_spread_mean_bp": 3.33,
+        "unconditional_window_spread_t": 0.26,
+        "unconditional_window_equity_mean_bp": 14.45,
+        "unconditional_window_bond_mean_bp": 11.12,
+        "share_months_equity_led": 0.514,
+        "mean_position_s": -0.028,
+        "strategy_mean_bp_per_month_gross": -18.86,
+        "strategy_t_gross": -1.49,
+        "calendar_term_bp": -0.09,
+        "sign_cov_term_bp": -18.76,
+        "cov_share": 0.995,
+        "equity_leg_bp_per_month": -21.31,
+        "bond_leg_bp_per_month": 2.45,
+        "window_spread_bp_by_drift_quintile": {
+          "0": -35.01,
+          "1": -41.87,
+          "2": 41.62,
+          "3": 55.28,
+          "4": -2.95
+        }
+      },
+      "calendar_check_oos": {
+        "n_months": 232,
+        "unconditional_window_spread_mean_bp": 20.87,
+        "unconditional_window_spread_t": 1.2,
+        "unconditional_window_equity_mean_bp": 23.01,
+        "unconditional_window_bond_mean_bp": 2.14,
+        "share_months_equity_led": 0.448,
+        "mean_position_s": 0.103,
+        "strategy_mean_bp_per_month_gross": -30.74,
+        "strategy_t_gross": -1.77,
+        "calendar_term_bp": 2.16,
+        "sign_cov_term_bp": -32.9,
+        "cov_share": 1.07,
+        "equity_leg_bp_per_month": -36.29,
+        "bond_leg_bp_per_month": 5.56,
+        "window_spread_bp_by_drift_quintile": {
+          "0": -20.61,
+          "1": -23.28,
+          "2": 45.79,
+          "3": 52.74,
+          "4": 49.97
+        }
+      },
+      "calendar_check_regimes": {
+        "pre_2008": {
+          "n_months": 239,
+          "unconditional_window_spread_mean_bp": -4.56,
+          "unconditional_window_spread_t": -0.25,
+          "unconditional_window_equity_mean_bp": 15.03,
+          "unconditional_window_bond_mean_bp": 19.6,
+          "share_months_equity_led": 0.569,
+          "mean_position_s": -0.138,
+          "strategy_mean_bp_per_month_gross": 0.39,
+          "strategy_t_gross": 0.02,
+          "calendar_term_bp": 0.63,
+          "sign_cov_term_bp": -0.24,
+          "cov_share": -0.613,
+          "equity_leg_bp_per_month": 0.05,
+          "bond_leg_bp_per_month": 0.34,
+          "window_spread_bp_by_drift_quintile": {
+            "0": -7.26,
+            "1": -24.81,
+            "2": -10.36,
+            "3": 31.44,
+            "4": -11.96
+          }
+        },
+        "post_2008": {
+          "n_months": 222,
+          "unconditional_window_spread_mean_bp": 11.83,
+          "unconditional_window_spread_t": 0.66,
+          "unconditional_window_equity_mean_bp": 13.83,
+          "unconditional_window_bond_mean_bp": 2.0,
+          "share_months_equity_led": 0.455,
+          "mean_position_s": 0.09,
+          "strategy_mean_bp_per_month_gross": -39.58,
+          "strategy_t_gross": -2.24,
+          "calendar_term_bp": 1.07,
+          "sign_cov_term_bp": -40.65,
+          "cov_share": 1.027,
+          "equity_leg_bp_per_month": -44.31,
+          "bond_leg_bp_per_month": 4.73,
+          "window_spread_bp_by_drift_quintile": {
+            "0": -70.27,
+            "1": -10.24,
+            "2": 34.75,
+            "3": 62.81,
+            "4": 43.26
+          }
+        }
+      },
+      "exposure_share_of_sessions_full_path": 0.238,
+      "cost": {
+        "market": "us.stock",
+        "scenario": "central",
+        "one_way_bps_per_leg": 2.8000000000000003,
+        "x2_one_way_bps_per_leg": 5.6000000000000005
+      }
+    }
+  },
+  "controls_ok": true,
+  "verdict": "SYNTHETIC (controls only \u2014 not evidence)"
+}

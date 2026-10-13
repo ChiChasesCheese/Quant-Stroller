@@ -1,0 +1,100 @@
+{
+  "diagnostics": {
+    "span": [
+      "1988-01-04",
+      "2026-07-06"
+    ],
+    "n_sessions": 9698,
+    "years": 38.48,
+    "non_xnys_dates_dropped_from_trading": 0,
+    "equity_sessions_without_a_bond_print": 80,
+    "dgs10_span": [
+      "1962-01-02",
+      "2026-10-08"
+    ],
+    "cmt_ann_return_full": 0.052
+  },
+  "equity_vs_vfinx": {
+    "ref": "US/VFINX",
+    "span": [
+      "1988-01-05",
+      "2026-07-06"
+    ],
+    "n_days": 9697,
+    "corr_daily": 0.9973,
+    "corr_weekly": 0.9992,
+    "beta_ref_on_leg": 0.998,
+    "ann_return_leg": 0.1149,
+    "ann_return_ref": 0.1135,
+    "ann_vol_leg": 0.1786,
+    "ann_vol_ref": 0.1788
+  },
+  "bond_vs_ief": {
+    "ref": "US/IEF",
+    "span": [
+      "2002-07-29",
+      "2026-07-02"
+    ],
+    "n_days": 6021,
+    "corr_daily": 0.9604,
+    "corr_weekly": 0.9843,
+    "beta_ref_on_leg": 0.845,
+    "ann_return_leg": 0.0302,
+    "ann_return_ref": 0.0346,
+    "ann_vol_leg": 0.0774,
+    "ann_vol_ref": 0.0681
+  },
+  "bond_vs_vfitx": {
+    "ref": "US/VFITX",
+    "span": [
+      "1991-12-06",
+      "2026-07-06"
+    ],
+    "n_days": 8696,
+    "corr_daily": 0.8998,
+    "corr_weekly": 0.9239,
+    "beta_ref_on_leg": 0.606,
+    "ann_return_leg": 0.0469,
+    "ann_return_ref": 0.0463,
+    "ann_vol_leg": 0.0752,
+    "ann_vol_ref": 0.0506
+  },
+  "bond_vs_gbond_us10y_cmt": {
+    "ref": "CMT(GBOND/US10Y)",
+    "span": [
+      "1988-01-05",
+      "2026-07-06"
+    ],
+    "n_days": 9697,
+    "corr_daily": 0.8692,
+    "corr_weekly": 0.9764,
+    "beta_ref_on_leg": 0.876,
+    "ann_return_leg": 0.0533,
+    "ann_return_ref": 0.0532,
+    "ann_vol_leg": 0.0738,
+    "ann_vol_ref": 0.0744
+  },
+  "bond_largest_abs_daily": {
+    "2009-03-18": 0.04494,
+    "2020-03-17": -0.02748,
+    "1994-04-04": -0.02677,
+    "2022-11-10": 0.02485,
+    "1996-03-08": -0.02465,
+    "2008-11-20": 0.02401
+  },
+  "equity_largest_abs_daily": {
+    "2020-03-16": -0.1198,
+    "2008-10-13": 0.11581,
+    "2008-10-28": 0.10789,
+    "2025-04-09": 0.09517,
+    "2020-03-12": -0.09491,
+    "2020-03-24": 0.09394
+  },
+  "corr_eq_bond_daily_by_decade": {
+    "1980s": 0.395,
+    "1990s": 0.273,
+    "2000s": -0.333,
+    "2010s": -0.448,
+    "2020s": -0.083
+  }
+}
