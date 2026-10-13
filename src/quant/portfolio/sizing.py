@@ -58,6 +58,50 @@ def target_shares(nav: float, weight: float, price: float, *, lot: float) -> flo
     return lots * lot
 
 
+@dataclass(frozen=True)
+class OrderRule:
+    """Share-space order filter applied at order-sizing time (qs-2ytu.10).
+
+    The step after :func:`target_shares`: given the lot-rounded ``target`` and the account's
+    ACTUAL ``held`` shares, which order (signed shares) is sent? A weight-space no-trade band
+    (``quant.core.market_structure.no_trade_band``) cannot answer this -- it compares a target to a
+    *modelled* drift, while the engine compares it to a lot-rounded, limit-deferred real holding,
+    so the two differ by about a board lot and every "kept" name still got a one-lot order
+    (podS / qs-2ytu.9: 88% of cheap500 fills, all under the 5-CNY commission floor). This rule
+    is decided in shares, against the real holding, so it can suppress exactly those orders.
+
+    A **resize** (a name held on both sides, same sign) is skipped when
+    ``|target - held| <= band_lots x lot`` or ``|target - held| x price < min_ticket``. Entries,
+    full exits and sign flips always go through -- the rule never strands a position the book
+    wants gone, nor refuses one it wants opened. The default ``OrderRule()`` is the identity
+    (``target - held``), so an engine given no rule trades exactly as before.
+
+    One rule, every share-space caller: :class:`~quant.backtest.book_engine.BookNautilusEngine`
+    (execution gate) and its close-fill twin :func:`~quant.backtest.book_engine.share_ledger`
+    (the vectorised side, also the ``construct=`` hook the research gate sees)."""
+
+    min_ticket: float = 0.0  # quote currency; skip a resize whose notional is below this
+    band_lots: float = 0.0  # skip a resize of at most this many board lots
+
+    def __post_init__(self) -> None:
+        if self.min_ticket < 0.0 or self.band_lots < 0.0:
+            raise ValueError(f"OrderRule knobs must be >= 0, got {self}")
+
+    def order_qty(self, target: float, held: float, price: float, *, lot: float) -> float:
+        """Signed shares to send to move ``held`` toward ``target`` (0.0 = no order)."""
+        delta = target - held
+        if delta == 0.0:
+            return 0.0
+        resize = held != 0.0 and target != 0.0 and (held > 0.0) == (target > 0.0)
+        if not resize:
+            return delta
+        if lot > 0.0 and abs(delta) <= self.band_lots * lot * (1.0 + 1e-12):
+            return 0.0
+        if abs(delta) * price < self.min_ticket:
+            return 0.0
+        return delta
+
+
 def cap_position(weights: pd.DataFrame, *, max_weight: float = 0.1) -> pd.DataFrame:
     """Clip each name's |weight| to ``max_weight`` (per-name exposure cap), keeping sign.
 

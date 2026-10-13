@@ -35,6 +35,7 @@ from collections.abc import Iterable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol
 
+import numpy as np
 import pandas as pd
 
 from quant.backtest.metrics import BacktestResult, compute_metrics
@@ -43,6 +44,7 @@ from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import market_min_fee
 from quant.core.instruments import instrument_spec
 from quant.core.market_structure import (
+    ConstructFn,
     MarketStructure,
     enforce_t_plus_1_intraday,
 )
@@ -52,6 +54,7 @@ from quant.core.types import OrderSide as CoreOrderSide
 from quant.core.types import OrderType as CoreOrderType
 from quant.core.types import Position as CorePosition
 from quant.portfolio.sizing import (
+    OrderRule,
     target_shares,
 )
 
@@ -238,6 +241,140 @@ def reconstruct_book_equity(
 
 
 @dataclass
+class ShareLedger:
+    """:func:`share_ledger` output: the close-fill account's orders, NAV and share holdings."""
+
+    fills: pd.DataFrame  # ts / code / qty (signed) / px / order -- one fill per order
+    equity: pd.Series
+    holdings: pd.DataFrame  # post-trade shares per (row, code)
+
+
+def share_ledger(
+    weights: pd.DataFrame,
+    close: pd.DataFrame,
+    *,
+    starting_balance: float,
+    lot: float | Mapping[str, float],
+    commission_bps: float | Mapping[str, float] = 0.0,
+    min_fee: float | Mapping[str, float] = 0.0,
+    order_rule: OrderRule | None = None,
+    price_limit_pct: float | None = None,
+    rebalance_on: pd.DatetimeIndex | None = None,
+    tol: float = 1e-9,
+) -> ShareLedger:
+    """Close-fill twin of :class:`BookNautilusEngine`'s order loop -- a share-space account
+    with no matching engine (qs-2ytu.10).
+
+    Same rebalance rows (:func:`rebalance_dates` + ``rebalance_on``), same sizing
+    (:func:`~quant.portfolio.sizing.target_shares` off the row's NAV), same order filter
+    (:meth:`~quant.portfolio.sizing.OrderRule.order_qty` against the account's real holding),
+    same sub-lot skip, same price-limit suppression (``|close move| >= price_limit_pct``), same
+    per-order commission (:func:`fill_commission`). What it drops is only what needs the event
+    engine: every order fills whole at that row's close. That makes it the vectorised side of an
+    engine-agreement check, and (via :func:`share_ledger_construct`) the holdings the research gate
+    sees under a share-space rule. ``weights`` are taken as already market-enforced (no-short,
+    limit carry) -- this applies no structural rule but the order-level price-limit block."""
+    rule = order_rule if order_rule is not None else OrderRule()
+    cols = list(weights.columns)
+    codes = [str(c) for c in cols]
+
+    def per_code(v: float | Mapping[str, float]) -> list[float]:
+        return [float(v[c]) if isinstance(v, Mapping) else float(v) for c in codes]
+
+    lots, rates, floors = per_code(lot), per_code(commission_bps), per_code(min_fee)
+    px = close.reindex(index=weights.index, columns=cols).to_numpy(dtype=float)
+    tgt_w = weights.fillna(0.0).to_numpy(dtype=float)
+    reb = rebalance_dates(weights, tol=tol)
+    if rebalance_on is not None:
+        sched = pd.DatetimeIndex(pd.to_datetime(rebalance_on))
+        sched = sched.tz_localize(None) if sched.tz is not None else sched
+        reb = reb | pd.Series(weights.index.isin(sched), index=weights.index)
+    reb_np = reb.to_numpy(dtype=bool)
+    blocked = np.zeros_like(px, dtype=bool)
+    if price_limit_pct is not None:
+        with np.errstate(divide="ignore", invalid="ignore"):
+            move = np.abs(px[1:] / px[:-1] - 1.0)
+        blocked[1:] = np.nan_to_num(move, nan=0.0) >= price_limit_pct
+
+    cash = float(starting_balance)
+    pos = np.zeros(len(cols))
+    last = np.full(len(cols), np.nan)
+    held = np.zeros_like(px)
+    equity = np.zeros(len(px))
+    fills: list[dict[str, Any]] = []
+    for i, ts in enumerate(weights.index):
+        row = px[i]
+        priced = np.isfinite(row) & (row > 0.0)
+        last[priced] = row[priced]
+        if reb_np[i]:
+            nav = cash + float(np.nansum(pos * last))
+            live = priced & ~blocked[i] & ((tgt_w[i] != 0.0) | (pos != 0.0))
+            for j in np.flatnonzero(live):
+                p = float(row[j])
+                tgt = target_shares(nav, float(tgt_w[i, j]), p, lot=lots[j])
+                qty = rule.order_qty(tgt, float(pos[j]), p, lot=lots[j])
+                if abs(qty) < max(lots[j], 1.0):
+                    continue
+                fee = fill_commission(0.0, abs(qty) * p, rate_bps=rates[j], min_fee=floors[j])
+                cash -= qty * p + fee
+                pos[j] += qty
+                fills.append({"ts": ts, "code": codes[j], "qty": qty, "px": p, "order": len(fills)})
+        held[i] = pos
+        equity[i] = cash + float(np.nansum(pos * last))
+    return ShareLedger(
+        fills=pd.DataFrame(fills, columns=["ts", "code", "qty", "px", "order"]),
+        equity=pd.Series(equity, index=weights.index, name="equity"),
+        holdings=pd.DataFrame(held, index=weights.index, columns=cols),
+    )
+
+
+def share_ledger_construct(
+    order_rule: OrderRule | None,
+    *,
+    capital: float,
+    market: str,
+    price_key: str = "close",
+    commission_bps: float | None = None,
+    min_fee: float | None = None,
+) -> ConstructFn:
+    """``construct=`` hook: the weights a ``capital``-sized share account HOLDS under
+    ``order_rule`` (qs-2ytu.10) -- so the research gate (VectorEngine) sees the same share-space
+    holdings the execution gate trades, instead of the frictionless target panel.
+
+    Runs :func:`share_ledger` on ``bundle[price_key]`` (the price the account trades lots at)
+    with the market yaml's board lot, fee, ``min_fee`` and price limit (overridable), and emits
+    each rebalance row's post-trade holding weight (``shares x price / NAV``), carried between
+    rebalances -- VectorEngine's constant-weight convention. Causal: row ``t`` reads prices up
+    to ``t`` only. Compose it LAST (after the market's own enforcement), since it consumes the
+    final target panel."""
+    spec = instrument_spec(market)
+    limit = MarketStructure.from_market(market).price_limit_pct
+    rate = spec.fee_bps if commission_bps is None else commission_bps
+    floor = market_min_fee(market) if min_fee is None else min_fee
+
+    def _construct(weights: pd.DataFrame, bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        if weights.empty:
+            return weights
+        price = bundle[price_key].reindex(index=weights.index, columns=weights.columns)
+        led = share_ledger(
+            weights,
+            price,
+            starting_balance=capital,
+            lot=spec.lot_size,
+            commission_bps=rate,
+            min_fee=floor,
+            order_rule=order_rule,
+            price_limit_pct=limit,
+        )
+        value = led.holdings * price.ffill().fillna(0.0)
+        w = value.div(led.equity.where(led.equity > 0.0), axis=0).fillna(0.0)
+        reb = rebalance_dates(weights)
+        return w.where(reb, np.nan).ffill().fillna(0.0)
+
+    return _construct
+
+
+@dataclass
 class BookBacktestResult:
     """Whole-book run output: NAV curve + the full execution audit trail.
 
@@ -328,6 +465,7 @@ class BookNautilusEngine:
         prob_slippage: float = 0.0,
         random_seed: int | None = None,
         risk: RiskGate | None = None,
+        order_rule: OrderRule | None = None,
     ) -> None:
         # $0.5M default: the propshop capital ceiling (CLAUDE.md 资金规模约束) — board-lot
         # granularity must be measured at the capital that will actually trade the book.
@@ -341,6 +479,8 @@ class BookNautilusEngine:
         self.prob_slippage = prob_slippage
         self.random_seed = random_seed
         self.risk = risk  # None -> no repo RiskManager gate (see class docstring, qs-snpp)
+        # share-space min-ticket / ±b-lot filter on resizes (qs-2ytu.10); None -> identity
+        self.order_rule = order_rule if order_rule is not None else OrderRule()
 
     def run(
         self,
@@ -530,6 +670,7 @@ class BookNautilusEngine:
         truncated = [0.0]  # cumulative |rounded-away| notional across all rebalances
         starting = self.starting_balance
         order_traded: dict[str, float] = {}  # client order id -> notional already filled
+        rule = self.order_rule
 
         class _BookConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
             pass
@@ -577,7 +718,7 @@ class BookNautilusEngine:
                                 ),
                             }
                         )
-                delta = tgt - pos[code]
+                delta = rule.order_qty(tgt, pos[code], px, lot=lot)
                 if abs(delta) < max(lot, 1.0):
                     return
                 if risk is not None:

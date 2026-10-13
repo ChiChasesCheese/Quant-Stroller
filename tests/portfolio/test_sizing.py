@@ -2,8 +2,10 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
+import pytest
 
 from quant.portfolio.sizing import (
+    OrderRule,
     cap_gross,
     cap_position,
     max_positions,
@@ -190,3 +192,37 @@ def test_usable_as_construct_hook() -> None:
     out = construct(w, {"close": pd.DataFrame()})
     assert (out.abs() <= 0.15 + 1e-12).to_numpy().all()  # per-name cap holds
     assert (out != 0).sum(axis=1).max() <= 2  # at most k names held per date
+
+
+# --- OrderRule: share-space order filter at order-sizing time (qs-2ytu.10) -------------------
+
+
+def test_order_rule_default_is_identity() -> None:
+    rule = OrderRule()
+    assert rule.order_qty(1_100.0, 1_000.0, 6.0, lot=100.0) == 100.0
+    assert rule.order_qty(1_000.0, 1_000.0, 6.0, lot=100.0) == 0.0
+
+
+def test_order_rule_band_skips_resize_within_b_lots() -> None:
+    rule = OrderRule(band_lots=1.0)
+    assert rule.order_qty(1_100.0, 1_000.0, 6.0, lot=100.0) == 0.0  # one-lot residue: skipped
+    assert rule.order_qty(900.0, 1_000.0, 6.0, lot=100.0) == 0.0
+    assert rule.order_qty(1_200.0, 1_000.0, 6.0, lot=100.0) == 200.0  # two lots: sent
+
+
+def test_order_rule_min_ticket_skips_small_resize_only() -> None:
+    rule = OrderRule(min_ticket=10_000.0)
+    assert rule.order_qty(1_500.0, 1_000.0, 6.0, lot=100.0) == 0.0  # CNY 3,000 resize
+    assert rule.order_qty(3_000.0, 1_000.0, 6.0, lot=100.0) == 2_000.0  # CNY 12,000
+
+
+def test_order_rule_never_blocks_entries_exits_or_flips() -> None:
+    rule = OrderRule(min_ticket=1e9, band_lots=1e6)
+    assert rule.order_qty(100.0, 0.0, 6.0, lot=100.0) == 100.0  # entry
+    assert rule.order_qty(0.0, 100.0, 6.0, lot=100.0) == -100.0  # full exit
+    assert rule.order_qty(-100.0, 100.0, 6.0, lot=100.0) == -200.0  # flip
+
+
+def test_order_rule_rejects_negative_knobs() -> None:
+    with pytest.raises(ValueError):
+        OrderRule(min_ticket=-1.0)
