@@ -513,5 +513,16 @@
       },
       "etf_data_valid": true
     }
+  },
+  "fixed_gate_on_736_call_shape": {
+    "vector_cagr": 0.24834744702639888,
+    "e2e_cagr": 0.24058782250189759,
+    "gap_bps": -77.59624524501297,
+    "verdict": "ok",
+    "span": [
+      "2020-12-02",
+      "2026-07-31"
+    ],
+    "periods_per_year": 242
   }
 }

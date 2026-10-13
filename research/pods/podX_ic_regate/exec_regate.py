@@ -263,7 +263,28 @@ def run(
                 f"{a['ic_lot_skips']} mism {a['prepass_vs_engine_contract_mismatches']}",
                 flush=True,
             )
+    out["fixed_gate_on_736_call_shape"] = receipt_736(w, bars)
     return out
+
+
+def receipt_736(w: pd.DataFrame, bars: dict[str, pd.DataFrame]) -> dict[str, Any]:
+    """qs-6ig8 receipt: #736's exact OOS call (OOS-slice weights + FULL-history bars, podR's
+    ``_one``, market-calendar annualisation) through the FIXED gate -- must now land on the
+    window-trimmed number (-224.7 on the real dump), not the diluted -107."""
+    from quant.experiment.book_e2e import book_e2e_check
+
+    oos = w.loc[w.index >= pd.Timestamp(OOS_START, tz=pd.DatetimeIndex(w.index).tz)]
+    res = book_e2e_check(oos, bars, market="cn.futures", starting_balance=3_500_000.0)
+    r = {
+        "vector_cagr": res.vector_cagr,
+        "e2e_cagr": res.e2e_cagr,
+        "gap_bps": res.gap_bps,
+        "verdict": res.verdict,
+        "span": [str(t.date()) for t in res.span or ()],
+        "periods_per_year": res.book.periods_per_year,
+    }
+    print(f"[qs-6ig8 receipt] #736 call shape on fixed gate: gap {r['gap_bps']:+.1f} {r['span']}")
+    return r
 
 
 def judge(res: dict[str, Any]) -> dict[str, Any]:

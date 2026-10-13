@@ -175,15 +175,23 @@ $0.5M 约 2.4 手 IC,手数取整只缩放敞口。尾部风险真实存在:基�
 
 ## 执行闸结果(2026-10-12,输入 dump @569d71f4,`results_exec_e2e.json`)
 
-**判决:research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed。**
-(执行闸 E1–E3 全过;`promote()` 的 honesty 前置闸见下节,是 PM 在预注册之后追加的检查,通过。)
+> **更正(PM tick 4,2026-10-13;qs-2ytu.12 / bug qs-6ig8):confirmed 已撤回。**
+> 下表 OOS 行的 −107 bps 是**测量缺陷**:OOS 切片权重配全历史 bars 传给 `book_e2e_check`,`compute_metrics` 按
+> `len(equity)`(2746 根,其中前 1373 根空仓平线)年化,gap 被稀释约一半。bars 裁到 OOS 窗口后(podW #739 逐位复现):
+> 向量 +10.99%、e2e +8.74%、**gap = −224.7 bps/年 > 预注册 E2 阈值 200 ⇒ E2 FAIL(warn)**。E1 全样本 −123.8、E3 不受影响。
+> 状态 = **research PASS(#734),execution FAIL on E2(整手颗粒度:CNY 3.5M 只持 2–3 手 IC,~13% 剩余现金闲置)⇒ NOT confirmed**。
+> 契约缺陷已立票修复(`book_e2e_check` 现在只在权重面板自身区间上度量,qs-6ig8,#741);可部署书(IC 整手 + 510500 剩余)
+> 按本节原阈值的重判见 `research/pods/podX_ic_regate/`。下面保留原文与原数字供审计。
+
+~~**判决:research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed。**~~(已撤回,见上)
+(执行闸 E1–E3 全过 —— 原文;E2 实为 −224.7,见上;`promote()` 的 honesty 前置闸见下节,是 PM 在预注册之后追加的检查,通过。)
 计费仍为 2(同一权重、同一批合约、同一换月规则;无新臂)。引擎 = 仓内锁定的 nautilus-trader 1.221.0(本地跑;
 fornax 只负责 dump 输入,它的 zc 环境是 1.230.0)。
 
 | 资金 | 窗口 | 向量 CAGR | e2e CAGR | gap bps/年 | 判定 | 成交笔数 | 持仓手数 | 平均/最低部署比例 |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | **CNY 3.5M(≈$0.49M,headline)** | 全样本 2015-04→2026-07 | +11.43% | +10.20% | **−123** | ok | 113 | 2–7 | 89% / 65% |
-| **CNY 3.5M(headline)** | OOS 2020-12→2026-07 | +5.33% | +4.26% | **−107** | ok | 35 | 2–3 | 82% / 60% |
+| **CNY 3.5M(headline)** | OOS 2020-12→2026-07 | +5.33% | +4.26% | **−107**(稀释;按窗口 **−224.7 ⇒ warn**) | ~~ok~~ | 35 | 2–3 | 82% / 60% |
 | CNY 500k(引擎默认单位) | 全样本 | +11.43% | 0 | −1143 | warn | **0** | 0 | 一手都买不起(57 次 `lot` 跳过) |
 | CNY 100M(纯执行诊断) | 全样本 | +11.43% | +11.42% | −1.6 | ok | 113 | 64–230 | 99.6% |
 | CNY 100M(纯执行诊断) | OOS | +5.33% | +5.30% | −2.6 | ok | 35 | 78–121 | 99.6% |
@@ -225,6 +233,7 @@ fornax 只负责 dump 输入,它的 zc 环境是 1.230.0)。
 | Harvey-Liu haircut(k=2) | 比例 6.3% → 存活 Sharpe **1.274** |
 | **significant** | **是** |
 
-⇒ **honesty pre-gate PASS**;连同研究 PASS(#734)与执行 PASS:**research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed**。
+⇒ **honesty pre-gate PASS**;~~连同研究 PASS(#734)与执行 PASS:research PASS + execution PASS, honesty pre-gate PASS ⇒ confirmed~~
+(执行 E2 实为 FAIL,confirmed 已撤回,见「执行闸结果」顶部更正;honesty 前置闸只关研究序列,结论不变)。
 注意 Lo 修正把 Sharpe 抬高而不是压低:日度超额呈**负自相关**(基差噪声逐日回吐),所以 naive 年化反而低估了它;
 判决不依赖这一项 —— PSR 与 haircut 都用 naive Sharpe,单独也过。
