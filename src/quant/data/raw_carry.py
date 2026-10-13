@@ -40,6 +40,7 @@ from typing import Literal
 import numpy as np
 import pandas as pd
 
+from quant.core.financing import year_fractions
 from quant.data.raw import raw_root
 
 _FRENCH_WITH = "F-F_International_Countries.zip"
@@ -105,6 +106,66 @@ def dtb3_short_rate(
     d = d[~d.index.duplicated(keep="last")].sort_index()
     rate = discount_to_bond_equivalent(d) if basis == "bond_equivalent" else d
     return rate.reindex(index.union(rate.index)).ffill().reindex(index).astype(float)
+
+
+def fred_daily(series_id: str, *, root: Path | str | None = None) -> pd.Series:
+    """``raw/fred/<series_id>.csv`` as a UTC-dated float series in FRED's units (empty off-host).
+
+    FRED's ``.`` missing prints are dropped, never zero-filled; a duplicated date keeps the last
+    row (the archive's append order)."""
+    path = carry_raw_dir("fred", root) / f"{series_id}.csv"
+    if not path.is_file():
+        return pd.Series(dtype=float)
+    from quant.data.macro.sources.fred_csv_src import parse_fred_csv
+
+    frame = parse_fred_csv(path.read_text(errors="replace"), series_id)
+    if frame.empty:
+        return pd.Series(dtype=float)
+    s = frame.set_index("date")["value"].astype(float)
+    s = s[~s.index.duplicated(keep="last")].sort_index()
+    s.name = series_id
+    return s
+
+
+def par_bond_price(
+    yield_dec: pd.Series | np.ndarray,
+    coupon_dec: pd.Series | np.ndarray,
+    maturity_years: float,
+    freq: int = 2,
+) -> np.ndarray:
+    """Clean price (per 1 face) of a ``maturity_years`` bullet bond paying ``coupon_dec`` at ``freq``
+    a year, priced at ``yield_dec`` (both annual decimals, same compounding)."""
+    y = np.asarray(yield_dec, dtype=float) / freq
+    c = np.asarray(coupon_dec, dtype=float) / freq
+    n = maturity_years * freq
+    disc = (1.0 + y) ** (-n)
+    small = np.abs(y) < 1e-9
+    annuity = np.where(small, n, (1.0 - disc) / np.where(small, 1.0, y))
+    return np.asarray(c * annuity + disc, dtype=float)
+
+
+def cmt_total_return(
+    yield_pct: pd.Series, *, maturity_years: float = 10.0, freq: int = 2
+) -> pd.Series:
+    """Daily total return of a constant-maturity par bond rebuilt from its yield (qs-2ytu.5).
+
+    The standard CMT-index construction: at each print ``t-1`` buy the par bond (coupon =
+    ``y[t-1]``, maturity ``maturity_years``); at ``t`` reprice it at ``y[t]`` (same maturity — the
+    one-day roll-down is ignored) and add the coupon accrued over the ACT/365.25 gap. An
+    unchanged yield therefore earns exactly its carry; a yield fall earns ``≈ duration x Δy``.
+    ``yield_pct`` is in percent (FRED units), indexed by its own print dates; the first print
+    returns ``NaN``.
+    """
+    y = yield_pct.dropna().astype(float).sort_index() / 100.0
+    if len(y) < 2:
+        return pd.Series(np.nan, index=y.index, dtype=float)
+    prev = y.shift(1)
+    price = par_bond_price(y.to_numpy(), prev.to_numpy(), maturity_years, freq)
+    dt = year_fractions(pd.DatetimeIndex(y.index)).to_numpy()
+    ret = price - 1.0 + prev.to_numpy() * dt
+    out = pd.Series(ret, index=y.index, dtype=float)
+    out.iloc[0] = np.nan
+    return out
 
 
 # --- Kenneth French international country portfolios ----------------------------------------
