@@ -219,3 +219,34 @@ def test_history_off_host_changes_nothing_and_says_so(tmp_path: Path) -> None:
     pd.testing.assert_frame_equal(legacy.credit, full.credit)
     assert full.sources["N225"].endswith("fill french:Japan(unarchived)")
     assert full.sources["KS11"] == legacy.sources["KS11"]  # no history declared for Korea
+
+
+# --- qs-2ytu.5: FRED DGS10 + constant-maturity bond total return ---------------------------
+
+
+def test_fred_daily_drops_missing_prints_and_is_empty_off_host(tmp_path: Path) -> None:
+    assert raw_carry.fred_daily("DGS10", root=tmp_path).empty
+    d = tmp_path / "raw" / "fred"
+    d.mkdir(parents=True)
+    (d / "DGS10.csv").write_text(
+        "observation_date,DGS10\n1990-01-02,7.94\n1990-01-03,.\n1990-01-04,7.92\n"
+    )
+    s = raw_carry.fred_daily("DGS10", root=tmp_path)
+    assert list(s.round(2)) == [7.94, 7.92]  # the "." print is dropped, never zero
+    assert str(s.index.tz) == "UTC"
+
+
+def test_par_bond_prices_at_par_when_yield_equals_coupon() -> None:
+    p = raw_carry.par_bond_price(np.array([0.04, 0.0]), np.array([0.04, 0.0]), 10.0)
+    assert p == pytest.approx([1.0, 1.0])
+
+
+def test_cmt_total_return_is_carry_when_flat_and_duration_times_move_otherwise() -> None:
+    idx = pd.DatetimeIndex(["2020-01-01", "2020-01-02", "2020-01-03"], tz="UTC")
+    flat = raw_carry.cmt_total_return(pd.Series([4.0, 4.0, 4.0], index=idx))
+    assert np.isnan(flat.iloc[0])
+    assert float(flat.iloc[1]) == pytest.approx(0.04 / 365.25)  # pure carry, ACT/365.25
+    moved = raw_carry.cmt_total_return(pd.Series([4.0, 3.9, 4.0], index=idx))
+    # a 10y par bond at 4% has modified duration ~8.2: a 10bp fall earns ~+0.82% (+ convexity)
+    assert float(moved.iloc[1]) == pytest.approx(0.0082 + 0.04 / 365.25, abs=3e-4)
+    assert float(moved.iloc[2]) < 0  # and the 10bp rise gives most of it back

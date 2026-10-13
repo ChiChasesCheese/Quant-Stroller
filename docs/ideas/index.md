@@ -86,6 +86,7 @@
 | 同域 | [策略家族图谱](../reference/strategy-families.md) · [深入理解](../deep/index.md) |
 | ADR / concepts | [为什么回测会撒谎](../concepts/why-backtests-lie.md) · [多重检验](../concepts/multiple-testing.md) |
 | [线性回归斜率](linear-regression-slope.md) | 用直线拟合最近 N 根收盘价定方向;原帖那版还要**价格突破**斜率翻转点才进场 | **两个变体都 REJECT**(累计 n_trials=188):各 32 格 0 格过闸。对齐到同一 OOS 窗口后,31 格里跑赢自己篮子买入持有的 sign **0 格**、breakout **1 格**——而那 1 格正是唯一 `data_quality` FAIL 的格子。价格确认真实有效但不够:换手 −30%、月线**回撤减半**(债券 −7.4% vs 买入持有 −20.5%),Sharpe 仍一格没赢。小时线**零成本就是负的**(sign −0.87 / breakout −1.23)= 该尺度上反预测。窗口 sweep 反转:breakout 最优是最长的 120(+0.43),流行的 20 是六个里最差 |
+| [养老金月末再平衡](pension-rebalancing.md) | 当月股票跑赢债券就在月末最后 5 天做空股票/做多债券(反之亦然),赚固定权重基金按日历再平衡的价格压力 | **REJECT(刀刃)**:OOS 19.2y 净 Sharpe **0.5495** vs 预注册准入线 0.559(差 0.0095);研究闸 PASS(DSR p 0.974 @ k=2)、5 fold 全正、2× 成本 0.42;无条件月末均值 ≈0(+9.7 bp, t 0.83),收益全来自漂移**符号**;1988–2007 仅 0.16 |
 
 ## 深入阅读 / 学习 / 拓展
 

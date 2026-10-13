@@ -6,6 +6,8 @@ Three public, keyless vendors, each into its own ``<raw root>/raw/<vendor>/`` pa
 
 * ``fred/DTB3.csv`` — FRED 3-month T-bill secondary-market rate (discount basis, %, daily,
   1954->). Fills the financing rate before the committed ``UST3M`` series starts (1990-01-09).
+* ``fred/DGS10.csv`` — FRED 10-year constant-maturity Treasury yield (%, daily, 1962->); the
+  bond leg of podZ's equity-vs-bond rebalancing study (qs-2ytu.5).
 * ``french/F-F_International_Countries{,_Wout_Div}.zip`` — Kenneth French's country portfolios
   (MSCI/Bloomberg-based, monthly, 1975->) with and WITHOUT dividends; ``with - without`` on the
   value-weighted market column is each country's dividend return.
@@ -38,6 +40,10 @@ _FRENCH = "https://mba.tuck.dartmouth.edu/pages/faculty/ken.french/ftp/{name}.zi
 #: (vendor, file name, url). The file name is the vendor's own where it has one.
 SOURCES: tuple[tuple[str, str, str], ...] = (
     ("fred", "DTB3.csv", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DTB3"),
+    # qs-2ytu.5 (podZ): 10y constant-maturity Treasury yield (H.15, %, daily, 1962->) — the
+    # bond leg of the equity-vs-bond month-end rebalancing pod is a CMT-10 total return
+    # rebuilt from this yield (``quant.data.raw_carry.cmt_total_return``).
+    ("fred", "DGS10.csv", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"),
     (
         "french",
         "F-F_International_Countries.zip",
