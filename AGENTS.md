@@ -48,6 +48,7 @@ files up front, one task class per chat, finish with a handoff block (`handoff` 
 | `mirror-adapter-test` | New tests by copying an existing `tests/` peer |
 | `coverage-gap` | Focused pytest-cov holes (not 100% repo-wide) |
 | `resolve-ticket` | Full beads ticket → PR pipeline (strong model) |
+| `consume-review` | Pull Bugbot / human / CI review into an inbox and fix item by item (Claude Code only; not symlinked into `.cursor/skills/`) |
 
 Personal skills already expected on this machine (mattpocock + helpers): `tdd`,
 `improve-codebase-architecture`, `handoff`, `codebase-design`, plus `pytest-coverage` and
@@ -69,7 +70,7 @@ Resolve old flat names via `tests/LAYOUT.tsv` or `find tests -name 'test_<name>.
 ## Cursor Cloud specific instructions
 
 The update script installs `uv`, runs `uv sync` with the canonical agent extras
-(`dev backtest app nautilus web docs`, same set as `scripts/cloud-bootstrap.sh`), sets
+(`dev backtest scheduler nautilus web docs`, same set as `scripts/cloud-bootstrap.sh`), sets
 `core.hooksPath .githooks`, and runs `npm ci` in `frontend/`. `uv` lands in `~/.local/bin`
 and `~/.bashrc` already sources `~/.local/bin/env`, so login shells get `uv` automatically;
 one-off/non-login shells may need `export PATH="$HOME/.local/bin:$PATH"` first.

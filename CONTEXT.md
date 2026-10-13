@@ -37,7 +37,7 @@ book 内一条独立的策略分支,有自己的信号与风险预算。
 - **bars** = 单标的规范复权序列 `[ts,ohlcv]`(UTC、去重),**逻辑视图**,读时由 vendor adapter 现算
   (`raw_bars` / `DataSource.fetch_bars`)。这是 vendor-agnostic 的汇合点——过了它下游不再关心数据来自哪家。
 - **panel** = 对齐的 date×code 横截面 + PIT 掩码 + 清洗,**逻辑视图**,读时按 market 现算
-  (`ohlcv_panels` / `UniversePanel`)。
+  (`ohlcv_panels`;cadence 通用原语 `panel_view`。旧 `UniversePanel` Protocol 已删)。
 raw 是实体;bars/panel 是它的读时视图(schema-on-read,不落盘)。研究/回测只准碰 bars/panel,CI 强制。
 _Avoid_: **lake**(整条管线的旧俗称——一词多义、且当时实现只是 EODHD 单源归档,已弃用,见 ADR-0002);
 **L0/L1/L2 与"layer"**(编号不直观,"layer" 又和策略 stack 混淆)。
@@ -376,7 +376,8 @@ _Avoid_: 让延迟到达的 OPEN 把 FILLED 退回未成交
 信号 → book 的构造钩子(vol-target/降换手),在闸门内与信号一起受前视检验。
 
 **exit overlay(出场覆盖)**:
-持仓级止损/止盈/移动止损,作为权重变换套在横截面 book 上(`xs_exits`)。属 overlay 层。
+持仓级止损/止盈/移动止损,作为权重变换套在横截面 book 上(`research/xs_exits.py`,qs-6yyk.10
+自 `quant.backtest` 迁出)。属 overlay 层。
 
 **cost_profile**:
 每市场三档**实测**单边成本(us 1/3/10、cn 10/20/45 bps),硬约束,不因资金小而放宽。
