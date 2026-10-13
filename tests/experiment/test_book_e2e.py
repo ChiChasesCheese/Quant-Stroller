@@ -136,6 +136,64 @@ class TestVerdictLogic:
         assert res.gap_bps < -200
 
 
+class TestMeasurementSpan:
+    """qs-6ig8: the book is measured over the weight panel's own index span -- bars outside
+    it never reach either path, so a sub-window panel is not annualised over idle history."""
+
+    class _Recorder:
+        def __init__(self) -> None:
+            self.bars: dict[str, pd.DataFrame] = {}
+
+        def run(
+            self, weights: pd.DataFrame, bars_by_code: dict, **kw: object
+        ) -> BookBacktestResult:
+            self.bars = bars_by_code
+            close = pd.DataFrame({c: b.set_index("ts")["close"] for c, b in bars_by_code.items()})
+            eq = pd.Series(1.0, index=close.index)
+            return BookBacktestResult(
+                equity=eq,
+                fills=pd.DataFrame(columns=["ts", "code", "qty", "px"]),
+                skipped=pd.DataFrame(columns=["ts", "code", "reason", "detail"]),
+                constraints={},
+                periods_per_year=252,
+                metrics=compute_metrics(eq, periods_per_year=252),
+            )
+
+    def test_bars_outside_the_panel_span_reach_neither_path(self) -> None:
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index[60:200], columns=close.columns)
+        rec = self._Recorder()
+        res = book_e2e_check(w, bars, market="us.stock", fee_bps=0.0, engine=rec)
+        for b in rec.bars.values():
+            t = pd.DatetimeIndex(b["ts"]).tz_localize(None)
+            assert t.min() == w.index[0] and t.max() == w.index[-1] and len(b) == 140
+        assert res.span == (w.index[0], w.index[-1])
+        want = vector_book_cagr(w, close.loc[w.index], fee_bps=0.0, periods_per_year=252)
+        assert res.vector_cagr == pytest.approx(want)
+
+    def test_full_span_panel_is_unchanged(self) -> None:
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        w.iloc[:30] = 0.0  # warm-up rows inside the panel's own index still count as time
+        rec = self._Recorder()
+        res = book_e2e_check(w, bars, market="us.stock", fee_bps=0.0, engine=rec)
+        assert all(len(b) == len(close) for b in rec.bars.values())
+        want = vector_book_cagr(w, close, fee_bps=0.0, periods_per_year=252)
+        assert res.vector_cagr == pytest.approx(want)
+
+    def test_trim_handles_index_form_bars_and_drops_codes_left_empty(self) -> None:
+        from quant.experiment.book_e2e import trim_bars_to_span
+
+        bars, close = _book()
+        idx_form = bars["AAA"].set_index("ts")
+        late = _bars(10, 1.0, 2.0, seed=9, start="2030-01-01")
+        lo, hi = close.index[10], close.index[19]
+        out = trim_bars_to_span({"AAA": idx_form, "BBB": bars["BBB"], "LATE": late}, lo, hi)
+        assert set(out) == {"AAA", "BBB"}
+        assert len(out["AAA"]) == 10 and isinstance(out["AAA"].index, pd.DatetimeIndex)
+        assert len(out["BBB"]) == 10 and list(out["BBB"].index) == list(range(10))
+
+
 class TestRiskGateThreading:
     """qs-snpp: ``risk=`` opts the repo's own RiskManager INTO the default
     ``BookNautilusEngine`` this function builds; it is ignored when the caller supplies

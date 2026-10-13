@@ -76,15 +76,41 @@ def vector_book_cagr(
     return float(compute_metrics(equity, periods_per_year=periods_per_year).cagr)
 
 
+def _naive_index(idx: pd.Index) -> pd.DatetimeIndex:
+    di = pd.DatetimeIndex(pd.to_datetime(idx))
+    return di.tz_localize(None) if di.tz is not None else di
+
+
+def trim_bars_to_span(
+    bars_by_code: dict[str, pd.DataFrame], lo: pd.Timestamp, hi: pd.Timestamp
+) -> dict[str, pd.DataFrame]:
+    """Each code's bars restricted to ``[lo, hi]`` (tz-naive bounds, compared on the bars'
+    tz-naive clock -- the weight panels' convention). Bars carry their time either in a
+    ``ts`` column or as the index; both are handled. A code with no bar left is dropped (the
+    engine then audits any weight on it as ``unpriced``)."""
+    out: dict[str, pd.DataFrame] = {}
+    for code, b in bars_by_code.items():
+        t = _naive_index(pd.Index(b["ts"]) if "ts" in b.columns else b.index)
+        keep = np.asarray((t >= lo) & (t <= hi))
+        if keep.any():
+            kept = b.loc[keep]
+            out[code] = kept.reset_index(drop=True) if "ts" in b.columns else kept
+    return out
+
+
 @dataclass
 class BookE2E:
-    """Whole-book gate verdict plus the full execution audit trail."""
+    """Whole-book gate verdict plus the full execution audit trail.
+
+    ``span`` = the (tz-naive) first/last bar the book was measured over -- the weight panel's
+    own index span (qs-6ig8), which is what both CAGRs are annualised over."""
 
     vector_cagr: float
     e2e_cagr: float
     gap_bps: float  # (e2e - vector) in bps/yr; negative = execution costs more than modeled
     verdict: str  # "ok" | "warn"
     book: BookBacktestResult
+    span: tuple[pd.Timestamp, pd.Timestamp] | None = None
 
 
 def book_e2e_check(
@@ -121,7 +147,19 @@ def book_e2e_check(
     ``market`` may be a per-column mapping (qs-k2rm) for a mixed-market book, e.g. CFFEX IC
     contracts on ``cn.futures`` plus a CSI500 ETF on ``cn.stock``: each column then gets its
     own yaml fee, lot and structure on BOTH paths. ``fee_bps`` given explicitly still
-    overrides every column."""
+    overrides every column.
+
+    **Measurement span (qs-6ig8).** The book is measured over the weight panel's OWN index
+    span ``[weights.index.min(), weights.index.max()]``: bars outside it are dropped before
+    either path runs, so both CAGRs (``compute_metrics`` annualises over ``len(equity)``) cover
+    exactly the period the book was defined on. Before this, an OOS-slice panel handed
+    full-history bars had every pre-slice bar counted as a flat year-fraction -- #736's OOS gap
+    read -107 bps/yr where the window's real gap was -224.7. A panel that spans the bars (the
+    usual call, warm-up rows included) is unaffected: a strategy that *chooses* to be flat
+    inside its own index still pays that time. The span used is returned on ``BookE2E.span``."""
+    widx = _naive_index(weights.index)
+    if len(widx):
+        bars_by_code = trim_bars_to_span(bars_by_code, widx.min(), widx.max())
     markets = markets_by_code(market, weights.columns)
     fees = pd.Series(
         {c: instrument_spec(m).fee_bps if fee_bps is None else fee_bps for c, m in markets.items()},
@@ -138,8 +176,7 @@ def book_e2e_check(
     priced = {str(c): b for c, b in bars_by_code.items() if str(c) in map(str, weights.columns)}
     close = naive_panel(priced, "close") if priced else pd.DataFrame()
     w = weights.copy()
-    widx = pd.DatetimeIndex(pd.to_datetime(w.index))
-    w.index = widx.tz_localize(None) if widx.tz is not None else widx
+    w.index = widx
     w = w[[c for c in w.columns if str(c) in priced]].reindex(index=close.index).fillna(0.0)
     w = enforce_by_market(w, close, markets)
 
@@ -165,4 +202,5 @@ def book_e2e_check(
         gap_bps=float(gap_bps),
         verdict=verdict,
         book=book,
+        span=(close.index.min(), close.index.max()) if len(close) else None,
     )
