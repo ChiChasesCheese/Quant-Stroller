@@ -308,7 +308,7 @@
 |---|---|---|---|---|---|
 | `quant.backtest` | 48 | tool | Backtest engines + the one obvious way to pick one. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.backtest.benchmark` | 102 | tool | Benchmark-relative performance stats (alpha / beta / IR / market change). | src:0 · tests:1 · research:2 · scripts:0 | — |
-| `quant.backtest.book_engine` | 861 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:6 · research:3 · scripts:0 | — |
+| `quant.backtest.book_engine` | 888 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:7 · research:3 · scripts:0 | — |
 | `quant.backtest.commands` | 68 | entry | ``quant.backtest``'s CLI surface (qs-e1nu.11). Registered by ``quant.cli``. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.backtest.costs` | 201 | wired | Realistic, per-asset transaction-cost models — reusable across backtests. | src:1 · tests:5 · research:9 · scripts:0 | — |
 | `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:23 · scripts:0 | — |

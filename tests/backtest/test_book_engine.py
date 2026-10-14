@@ -849,9 +849,9 @@ class TestOrderRuleEngineAgreement:
             price_limit_pct=0.10,
             rebalance_on=sched,
         )
-        # same orders up to knife-edge lot rounding: the event engine sizes each name off a NAV
-        # that still marks names whose bar it has not processed yet at the previous close
-        assert abs(len(eng.fills) - len(twin.fills)) <= 1
+        # the same orders: both size every name of a rebalance off ONE NAV marked at that
+        # row's closes (qs-2ytu.18 -- the event engine used to re-mark per bar)
+        assert len(eng.fills) == len(twin.fills)
         assert float(eng.equity.iloc[-1]) == pytest.approx(float(twin.equity.iloc[-1]), rel=1e-3)
 
     def test_band_rule_cuts_orders_in_the_event_engine(self) -> None:
