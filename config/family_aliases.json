@@ -12,6 +12,12 @@
         "ipo_first_month_v2",
         "ipo_first_month_v3"
       ]
+    },
+    {
+      "canonical": "earnings_preannouncement",
+      "aliases": [
+        "earnings_preannounce_neutral"
+      ]
     }
   ]
 }
