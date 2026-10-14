@@ -120,3 +120,90 @@ FORNAX_DIR=workspace/zc/pods-run-podAA scripts/pod_fleet.sh deploy
 FORNAX_DIR=workspace/zc/pods-run-podAA scripts/pod_fleet.sh run podAA_min_ticket
 FORNAX_DIR=workspace/zc/pods-run-podAA scripts/pod_fleet.sh collect podAA_min_ticket
 ```
+
+## Result — FAIL (death: `L1 cheap500 P3_engine_agreement`)
+
+Receipts: `results_zz1000.json` (clean run, fornax commit `3c61d89d`, 2026-10-14) and
+`results_zz1000_confounded.json` (first run, kept as evidence; see below). The pre-registered rule
+above is applied as written. Nothing was re-adjudicated, and no arms or trials were added between
+the two runs.
+
+**Why there are two runs.** The first run hit bug **qs-m7rp**: `BookNautilusEngine` used Nautilus's
+default `RiskEngine` (`max_order_submit_rate=100/00:00:01`). A rebalance submits every order on one
+bar, so every order past the 100th was **denied** and never traded. The first run had 28,389 / 1,601
+/ 1,152 denied orders on cheap500 B0/L1/T10k and 3,756 / 3,274 / 2,783 on the sleeve. That run's
+death cause (`L1 cheap500 P2_te_vs_B0`, TE 1.30%) came from the denials. qs-m7rp is fixed in this
+PR. The re-run used the same pre-registration and has **0 denied orders on every book and arm**.
+The only orders still skipped are price-limit orders (cheap500 5,658; sleeve 1,355) and 12 sleeve
+sub-lot orders, which is expected.
+
+### Verdict table (clean run, OOS 2022-04-01 → 2026-07-31, central cost, CNY 3.6M)
+
+Min-fee drag is in bps/yr of mean NAV. P1 = Nautilus drag cut ≥ 50% vs B0. P2 = TE of daily net
+e2e returns vs B0 ≤ 1%/yr. P3 = |twin − Nautilus drag| ≤ 10 bps/yr for the arm **and** for B0.
+
+| book | arm | drag Nautilus / twin | orders N / twin | net CAGR | P1 cut | P2 TE | P3 arm gap · B0 gap | arm |
+|---|---|---|---|---|---|---|---|---|
+| cheap500 | B0 | 132.5 / 117.4 | 48,100 / 43,051 | 3.43% | — | — | — · **15.1** | control |
+| cheap500 | L1 | 25.3 / 23.9 | 11,632 / 11,109 | 4.76% | 80.9% ✓ | 0.48% ✓ | 1.4 · **15.1 ✗** | **FAIL (P3)** |
+| cheap500 | T10k | 2.9 / 2.9 | 3,022 / 3,023 | 3.49% | 97.8% ✓ | 2.96% ✗ | 0.0 · **15.1 ✗** | FAIL (P2, P3) |
+| sleeve | B0 | 6.0 / 5.6 | 10,413 / 10,219 | 8.01% | — | — | — · 0.4 | control |
+| sleeve | L1 | 1.9 / 1.8 | 8,714 / 8,656 | 8.21% | (68.7%, not judged) | 0.24% ✓ | 0.1 · 0.4 ✓ | pass |
+| sleeve | T10k | 0.0 / 0.0 | 7,820 / 7,817 | 8.06% | (100%, not judged) | 0.36% ✓ | 0.0 · 0.4 ✓ | pass |
+
+No arm passes cheap500, so the result is **FAIL**. The death cause is the first failing criterion
+of `L1` on cheap500, which is **P3: the B0 control's engine gap is 15.1 bps/yr, above the 10 bps
+tolerance.** L1 itself passes P1 (−81% drag) and P2 (TE 0.48%), and its own twin gap is 1.4 bps.
+
+**Confounded → clean, cheap500:**
+
+| arm | drag N/twin | TE vs B0 | denied |
+|---|---|---|---|
+| B0 | 104.8/117.4 → 132.5/117.4 | — | 28,389 → 0 |
+| L1 | 25.0/23.9 → 25.3/23.9 | 1.30% → 0.48% | 1,601 → 0 |
+| T10k | 2.8/2.9 → 2.9/2.9 | 2.93% → 2.96% | 1,152 → 0 |
+
+In the confounded run, the denials suppressed B0's floor drag on the Nautilus side (104.8 bps).
+Once B0 can actually trade, Nautilus now sends **more** orders than the twin rather than fewer, and
+the B0 gap changes sign: −12.6 → +15.1 bps/yr.
+
+### What the B0 engine gap is
+
+The gap is Nautilus min-fee drag minus `share_ledger` twin drag on the no-rule control. It comes
+entirely from **order count**. Nautilus sends 48,100 orders and the twin sends 43,051 (+11.7%).
+The median ticket (677 vs 695 CNY) and the share of orders below the floor (99.9% in both) match.
+So the drag ratio (132.5/117.4 = 1.13) is just the order ratio (1.12). Any rule that suppresses
+1-lot resizes removes the gap: L1's gap is 1.4 bps and T10k's is 0.0. The sleeve (34k CNY tickets,
+23% below the floor) has a B0 gap of 0.4 bps.
+
+From reading the code (not yet confirmed with a probe), the mechanism is a **twin-model fidelity
+gap, not a Nautilus matching or fee bug**. The twin sizes every name on a rebalance row off **one**
+NAV marked at that row's closes. `BookNautilusEngine`'s replay sizes each name inside `on_bar` off
+a running NAV (`cash + Σ pos × last_close`) where names whose bar has not arrived yet are still
+marked at the **previous** close, and fills land at Nautilus's bar-fill price. Under B0 every
+1-lot rounding flip becomes an order. So a NAV that differs by a fraction of a percent from name
+to name turns into about 5k extra 1-lot orders over 4.3 years. Arguably the engine's per-bar NAV
+snapshot is the less realistic of the two, because a real account sizes a rebalance off one NAV.
+That would be an engine-side replay detail (`_BookReplay.on_bar`), not a Nautilus fee or matching
+defect. Either way, this pod does not adjudicate it: P3 was pre-registered on B0 as well, so it
+fails as written.
+
+### Research gate (sleeve, family `cn_zz1000_futures_hedge`, n_trials 16)
+
+Every arm is **REJECT** on deflated Sharpe (the family's sleeve is not new alpha). Central-cost
+OOS Sharpe is B0 0.083 / L1 0.083 / T10k 0.079, with dsr_prob ≈ 0.05. At 2× cost the OOS Sharpe
+is −0.090 / −0.091 / −0.096. The rule leaves the sleeve's research picture unchanged, as P2
+already showed. Scratch ledger rows (fornax
+`~/workspace/zc/pods-run-podAA/research/pods/podAA_min_ticket/ledger/`, for PM promotion):
+`podAA_sleeve_{B0,L1,T10k}_zz1000` and `podAA_sleeve_{B0,L1,T10k}_zz1000_2x`. cheap500 has no ledger
+rows (`cn_ew_bench` execution-side only).
+
+### Takeaways
+
+* The share-space rule **does** what podS's weight-space band could not. On cheap500, L1 cuts the
+  CNY 5 floor drag by 81% (132 → 25 bps/yr) at 0.48% TE and +1.3 pp net CAGR. T10k cuts it by 98%
+  but drifts too far from B0 (TE 2.96%).
+* The pre-registered verdict is still FAIL, because the twin used to cross-check Nautilus does
+  not agree with it on the unruled control at the 10 bps tolerance. Before a rule like L1 can be
+  promoted, that ~12% order-count disagreement on 1-lot-residue books has to be explained or fixed
+  (one NAV per rebalance in the replay, or a twin that reproduces the engine's sizing).
