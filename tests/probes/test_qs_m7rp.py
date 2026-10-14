@@ -11,6 +11,10 @@ B0 被拒 28,389 单、成交 38,529 单 —— 引擎测的是一本「表达�
 
 **主张**:一本 300 名等权、价格走平的 cn.stock 书在同一根 bar 上建仓,300 名都成交、无一被拒。
 
+**已修复(qs-m7rp,#745)**:引擎把 ``RiskEngineConfig.max_order_submit_rate`` 抬到
+``BOOK_ORDER_SUBMIT_RATE``(只放开速率上限,``bypass`` 的事前检查仍开)。探针 XPASS 后摘掉
+``xfail``,转为永久回归守卫。
+
 **阳性对照**:同一套测量在 50 名(低于 100 的速率上限)时读出 50 名全部成交 —— 证明「数成交名数」
 这件事本身读得准,红灯不是测量读不出东西。
 """
@@ -19,7 +23,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.backtest.book_engine import BookNautilusEngine
 
@@ -42,11 +45,6 @@ def _deploy(n_names: int) -> tuple[int, int]:
     return int(res.fills["code"].nunique()), denied
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-m7rp: BookNautilusEngine runs Nautilus's default RiskEngine "
-    "(max_order_submit_rate 100/s), so orders past the 100th on one bar are denied",
-)
 def test_book_engine_trades_every_name_of_a_wide_book_on_one_bar() -> None:
     filled, denied = _deploy(300)
     assert denied == 0

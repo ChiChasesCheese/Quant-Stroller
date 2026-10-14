@@ -58,6 +58,14 @@ from quant.portfolio.sizing import (
     target_shares,
 )
 
+# Nautilus RiskEngine order-submit throttle for the book replay (qs-m7rp). The library
+# default ``100/00:00:01`` is a live-venue message-rate guard, but a whole book submits ALL
+# of a rebalance's orders on one bar timestamp, so a >100-name book had every order past
+# the 100th denied ("Exceeded MAX_ORDER_SUBMIT_RATE"). A backtest has no venue message
+# budget to protect: lift only the rate cap, high enough that any book trades in full on
+# one bar. Pre-trade checks (``bypass``) stay on.
+BOOK_ORDER_SUBMIT_RATE = "1000000/00:00:01"
+
 
 class _RiskVerdict(Protocol):
     """Structural twin of :class:`~quant.execution.risk.RiskCheck` -- a Protocol, not an
@@ -428,9 +436,11 @@ class BookNautilusEngine:
     **Risk-gate adjudication (qs-snpp, 2026-07-29).** This engine wires two DIFFERENT
     risk mechanisms and deliberately treats them differently:
 
-    - Nautilus's own per-order ``RiskEngine`` runs unconfigured (``BacktestEngineConfig``'s
-      library default: rate limits on, ``max_notional_per_order={}`` i.e. no cap). It stays
-      that way on purpose. The IB TradingNode shell's ``$125k`` fat-finger cap
+    - Nautilus's own per-order ``RiskEngine`` runs with library defaults (pre-trade checks
+      on, ``max_notional_per_order={}`` i.e. no cap) EXCEPT the order-submit throttle, lifted
+      to :data:`BOOK_ORDER_SUBMIT_RATE` (qs-m7rp): the default ``100/s`` denied every order
+      past the 100th on a rebalance bar, so >100-name books could not express their targets.
+      The notional cap stays unset on purpose. The IB TradingNode shell's ``$125k`` fat-finger cap
       (``settings().ib_max_notional_per_order_usd``, qs-9d0t) is an IB-venue-specific
       backstop; ``book_e2e``/this engine runs every market this repo supports
       (cn.stock/crypto/fx/...), most of which never touch IB — baking one venue's constant
@@ -627,6 +637,7 @@ class BookNautilusEngine:
         from nautilus_trader.model.enums import AccountType, OmsType, OrderSide
         from nautilus_trader.model.objects import Money
         from nautilus_trader.persistence.wranglers import BarDataWrangler
+        from nautilus_trader.risk.config import RiskEngineConfig
         from nautilus_trader.trading.strategy import Strategy as NautilusStrategy
         from nautilus_trader.trading.strategy import StrategyConfig
 
@@ -815,7 +826,10 @@ class BookNautilusEngine:
             }
 
         engine = BacktestEngine(
-            config=BacktestEngineConfig(logging=LoggingConfig(bypass_logging=True))
+            config=BacktestEngineConfig(
+                logging=LoggingConfig(bypass_logging=True),
+                risk_engine=RiskEngineConfig(max_order_submit_rate=BOOK_ORDER_SUBMIT_RATE),
+            )
         )
         fill_model = (
             FillModel(prob_slippage=self.prob_slippage, random_seed=self.random_seed)
