@@ -298,6 +298,10 @@ def top10_proxy_stats(t: pd.DataFrame, listed: pd.DataFrame) -> dict[str, Any]:
         "passive_share": round(float(t["passive"].mean()), 3),
         "active_equity_share": round(float(t["active_equity"].mean()), 3),
         "pub_before_end_rows": int((t["lag"] < 0).sum()),
+        "lag_lt15d_rows_since_2005": int(
+            ((t["lag"] < 15) & (t["end_date"] >= pd.Timestamp("2005-01-01"))).sum()
+        ),
+        "active_equity_share_ratio_pct": _pct(act["share_ratio"], (0.25, 0.5, 0.75)),
         "first_end_date": str(t["end_date"].min().date()),
         "last_end_date": str(t["end_date"].max().date()),
         "lag_days_by_quarter_of_year": lag_by_q,
@@ -307,27 +311,43 @@ def top10_proxy_stats(t: pd.DataFrame, listed: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def quarter_end_events(t: pd.DataFrame, first: str, last: pd.Timestamp) -> dict[str, Any]:
-    """For each quarter-end event date E: the PIT snapshot = per company, the latest period with
-    ``pub_date < E`` (strictly published before the event). Usable when ≥ MIN_STOCKS_PER_EVENT
-    companies have a snapshot no older than MAX_STALENESS_DAYS showing an active-equity fund."""
-    act = t[t["active_equity"]]
+def report_calendar(top10: pd.DataFrame) -> pd.DataFrame:
+    """Every (company, quarter-end period) with a periodic-report top-10 table, at its FIRST
+    publication date — whatever the holder classes. Needed so a company whose latest report
+    shows no fund is not credited with an older snapshot that did."""
+    t = top10[top10["change_reason"] == "定期报告"][["code", "end_date", "pub_date"]].copy()
+    for c in ("end_date", "pub_date"):
+        t[c] = pd.to_datetime(t[c], errors="coerce")
+    t = t[t["end_date"].dt.is_quarter_end & t["pub_date"].notna()]
+    return t.groupby(["code", "end_date"], as_index=False)["pub_date"].min()
+
+
+def quarter_end_events(
+    t: pd.DataFrame, reports: pd.DataFrame, first: str, last: pd.Timestamp
+) -> dict[str, Any]:
+    """For each quarter-end event date E: per company, the latest periodic report with
+    ``pub_date < E`` (strictly published before the event). A company counts when that latest
+    report lists an active-equity fund among its top-10 holders and is <= MAX_STALENESS_DAYS old;
+    the event is usable when >= MIN_STOCKS_PER_EVENT companies count."""
+    fund_snap = set(map(tuple, t.loc[t["active_equity"], ["code", "end_date"]].to_numpy()))
     rows = []
     for e in pd.date_range(first, last, freq="QE"):
-        seen = act[(act["pub_date"] < e) & (act["end_date"] < e)]
+        seen = reports[(reports["pub_date"] < e) & (reports["end_date"] < e)]
         if seen.empty:
             rows.append({"event": str(e.date()), "stocks": 0, "usable": False})
             continue
         latest = seen.groupby("code")["end_date"].max()
+        has_fund = pd.Series(
+            [(c, d) in fund_snap for c, d in latest.items()], index=latest.index, dtype=bool
+        )
         stale = (e - latest).dt.days
-        fresh = stale[stale <= MAX_STALENESS_DAYS]
+        fresh = stale[has_fund & (stale <= MAX_STALENESS_DAYS)]
         rows.append(
             {
                 "event": str(e.date()),
                 "stocks": len(fresh),
-                "median_staleness_days": float(stale[stale <= MAX_STALENESS_DAYS].median())
-                if len(fresh)
-                else None,
+                "companies_with_a_report": len(latest),
+                "median_staleness_days": float(fresh.median()) if len(fresh) else None,
                 "one_quarter_old_share": round(float((fresh <= 95).mean()), 3)
                 if len(fresh)
                 else None,
@@ -410,7 +430,7 @@ def _synthetic() -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame, dict[int, pd
     t_rows = []
     for e in qe:
         lag = {1: 27, 2: 55, 3: 28, 4: 100}[e.quarter]
-        for s in stocks[: 350 + int(rng.integers(0, 100))]:
+        for s in stocks[: 420 + int(rng.integers(0, 80))]:
             c = funds[int(rng.integers(0, len(funds)))]
             t_rows.append(
                 {
@@ -476,7 +496,7 @@ def main() -> int:
     nav_stats = fund_nav_stats(nav, set(fp["code"].astype(str).str[:6]))
     rows = top10_fund_rows(top10, fp)
     proxy = top10_proxy_stats(rows, listed)
-    events = quarter_end_events(rows, "2005-03-31", PRICE_END)
+    events = quarter_end_events(rows, report_calendar(top10), "2005-03-31", PRICE_END)
     t_proxy = float(events["T_years_unbroken_run_to_price_end"])
 
     present = bool(inv["fund_side_stock_holdings_present"])
