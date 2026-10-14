@@ -65,6 +65,13 @@ WARN_GAP_BPS = 200.0  # E1/E2 = podX / book_e2e_check default, unchanged
 E3_SHARPE_FLOOR = 0.304  # podAC's admission floor (its P4 bar)
 MAX_STALE_FILL_SHARE = 0.01
 RESEARCH_OOS_SHARPE = 0.7452  # podAC results_dm4_pooled.json oos_ann.sharpe (receipt target)
+PODAC_FOLDS = (  # podAC results_dm4_pooled.json "folds" (report-only per-fold split)
+    ("2011-05-10", "2014-05-19"),
+    ("2014-05-20", "2017-05-30"),
+    ("2017-05-31", "2020-06-10"),
+    ("2020-06-11", "2023-06-20"),
+    ("2023-06-21", "2026-07-02"),
+)
 
 
 def _load(name: str, path: Path) -> Any:
@@ -216,6 +223,36 @@ def weights_on(w: pd.DataFrame, union: pd.DatetimeIndex) -> pd.DataFrame:
 
 
 # ============================================================================== measurement ==
+def fills_by_leg(
+    fills: pd.DataFrame, close: pd.DataFrame, mean_nav: float, years: float
+) -> dict[str, Any]:
+    """Report-only, added after run 1 to explain the gap (README "Results"): per leg, the fill
+    count, days with more than one fill, and the fill-price slippage against that day's close,
+    signed so that a cost is positive, as bps of the book per year
+    ``sum(sign * (px - close) * |qty|) / mean NAV / years``. Nautilus fills a bar-driven market
+    order against the bar split into O/H/L/C levels (volume/4 each), so an order larger than a
+    quarter of the bar's volume walks off the close -- a bar-volume liquidity cost."""
+    if not len(fills):
+        return {}
+    f = fills.assign(d=_naive(pd.Index(fills["ts"])))
+    out: dict[str, Any] = {}
+    for code, g in f.groupby("code"):
+        c = close[str(code)].reindex(pd.DatetimeIndex(g["d"])).to_numpy(dtype=float)
+        sgn = np.sign(g["qty"].to_numpy(dtype=float))
+        px = g["px"].to_numpy(dtype=float)
+        cost_usd = float(np.nansum(sgn * (px - c) * g["qty"].abs().to_numpy(dtype=float)))
+        per_day = g.groupby("d").size()
+        out[str(code)] = {
+            "fills": len(g),
+            "days_with_split_fill": int((per_day > 1).sum()),
+            "turnover_x_nav_per_year": float(
+                (g["qty"].abs() * g["px"]).sum() / mean_nav / max(years, 1e-9)
+            ),
+            "slippage_vs_close_bps_of_book_per_year": cost_usd / mean_nav / max(years, 1e-9) * 1e4,
+        }
+    return out
+
+
 def measure(
     w: pd.DataFrame,
     bars: dict[str, pd.DataFrame],
@@ -264,6 +301,7 @@ def measure(
         sum(d in stale.get(str(c), set()) for d, c in zip(fdates, fills["code"], strict=True))
     )
     notional = (fills["qty"].abs() * fills["px"]) if len(fills) else pd.Series(dtype=float)
+    years = len(ws) / ppy
     out: dict[str, Any] = {
         "span": [str(t.date()) for t in res.span or ()],
         "periods_per_year": ppy,
@@ -289,6 +327,16 @@ def measure(
         "stale_fill_share": stale_fills / max(len(fills), 1),
         "constraints": book.constraints,
         "max_dd_e2e": float((e2e / e2e.cummax() - 1.0).min()),
+        "fills_by_leg": fills_by_leg(fills, close, float(e2e.mean()), years),
+        # report-only (added after run 1): the e2e and tradable-vector Sharpe on podAC's 5 folds
+        "per_fold_sharpe_on_podac_folds": {
+            f"{a}..{b}": {
+                "e2e": _ann(e2e_r[(e2e_r.index >= a) & (e2e_r.index <= b)], ppy)["sharpe"],
+                "vector_tradable": _ann(vec[(vec.index >= a) & (vec.index <= b)], ppy)["sharpe"],
+            }
+            for a, b in PODAC_FOLDS
+            if pd.Timestamp(a) >= lo
+        },
         "seconds": round(secs, 1),
     }
     if research_close is not None and w_research is not None:

@@ -143,3 +143,109 @@ rsync -a chi-chenheng:workspace/zc/pods-run-podAD/research/pods/podAD_pension_ex
   research/pods/podAD_pension_exec/exec_inputs/
 uv run python research/pods/podAD_pension_exec/eval.py --gate             # local, repo-pinned nautilus
 ```
+
+## Run log (appended after pre-registration)
+
+- **Pre-registration** committed at 32ab5550 and pushed (fornax private ref + origin) before the
+  dump ran. The instrument study ran at fe0b0911 (prices only).
+- **Dump** (fornax, 2026-10-14 01:40 UTC, `pod_fleet.sh run`, @32ab5550, under a minute):
+  research panel 7,825 rows, 1996-03-18 → 2026-07-02. **Weight receipt**: research OOS net SR
+  from the dumped weights is **0.7459**, against podAC's 0.7452. The 0.0007 difference is
+  between a straight slice of the full-path series here and the harness's fold-stitched OOS
+  series there, so the weights are podAC's.
+- **Gate** (local, repo-pinned nautilus-trader 1.221.0, ~1 s per engine run). It ran once on the
+  pre-registered code. After run 1, two report-only fields were added: `fills_by_leg`, the
+  per-leg fill slippage against the day's close, to explain where the gap comes from, and
+  `per_fold_sharpe_on_podac_folds`. The script was re-run, and every gate number was
+  bit-identical (the engine is deterministic). No threshold, instrument, window, capital or cost
+  was touched.
+
+## Results (`results_exec_gate.json`)
+
+**Verdict: execution PASS.** E1, E2, E3 and E4 all pass, and so do validity checks V1 and V2.
+With podAC's research PASS (#748), this pod **recommends that the PM mark qs-2ytu.14
+confirmed**. The confirmed object is the ETF book below, not podAC's index book. The charge
+stays at k = 3 (0 new trials), and no ledger row was written.
+
+| # | measured | threshold | result |
+|---|---|---|---|
+| E1 | full span 2009-06-04 → 2026-07-02 (17.1y), headline $0.5M: vector +4.10% → e2e +3.86%, gap **−24.3 bps/yr** | ≤ 200 | ✓ |
+| E2 | OOS 2011-05-10 → 2026-07-02 (15.2y): vector +3.90% → e2e +3.69%, gap **−21.2 bps/yr** | ≤ 200 | ✓ |
+| E3 | OOS e2e net Sharpe **0.657** (vol 5.8%, max DD −10.4%) | ≥ 0.304 | ✓ |
+| E4 | denied/rejected orders **0**, risk denials 0, `lot` skips 0 (full + OOS) | all 0 | ✓ |
+| V1 | `audit_bars` (2009+): no FAIL. WARN `quote_bounce` on SPY (−0.10), XSB (−0.07), EXHC (−0.07) | no FAIL | ✓ |
+| V2 | fills on a carried (stale) bar: 12 / 4,339 full (0.28%), 5 / 3,799 OOS (0.13%) | ≤ 1% | ✓ |
+
+### From research book to executed book (OOS, 2.8 bp, $0.5M)
+
+| step | CAGR | net Sharpe | Δ CAGR |
+|---|---|---|---|
+| podAC research vector (index TR + CMT legs) | +4.50% | 0.746 | — |
+| same weights, tradable ETFs, vector | +3.90% | 0.691 | **−60 bps/yr instrument basis** |
+| same, through `BookNautilusEngine` | +3.69% | **0.657** | **−21 bps/yr execution** |
+
+The bigger loss is the instrument basis (−60 bps/yr), not execution. The bond ETFs carry less
+duration than the 5y/10y CMT legs (pre-registered caveat), and ISF is not EWU. Full span:
+research +4.76% / 0.769 → ETF e2e +3.86% / 0.673.
+
+### Where the −21 bps/yr goes (report-only `fills_by_leg`)
+
+Nautilus fills a bar-driven market order against the bar split into O/H/L/C levels at a
+quarter of the bar's volume each. An order larger than that walks off the close. Summed over
+legs, the fill slippage against the day's close is **20.2 of the 21.2 bps/yr** OOS gap:
+
+| capital | gap (OOS) | slippage sum | ZCN (CA eq) | XSB (CA bond) | EXHC (DE bond) | other 5 legs |
+|---|---|---|---|---|---|---|
+| $100k | −4.6 | 4.3 | 2.6 | −0.1 | 2.2 | −0.4 |
+| **$500k** | **−21.2** | **20.2** | **12.7** | **4.1** | **3.8** | −0.4 |
+| $10M | −82.8 | 80.0 | 40.0 | 30.0 | 5.3 | 4.8 |
+
+The gap is therefore a **bar-volume liquidity cost on the thin TSX and Xetra listings**, and it
+scales with size. It matches the capacity flag written before the run. EODHD on-exchange volume
+leaves out ETF market-maker, RFQ and creation liquidity, so this is conservative. The US, UK and
+DE-equity legs cost ~0. Each leg turns over ~6× NAV a year.
+
+### Diagnostics (report-only)
+
+| run | E1 gap | E2 gap | OOS e2e SR | fills/yr |
+|---|---|---|---|---|
+| $100k | −5.7 | −4.6 | 0.686 | 224 |
+| **$500k (headline)** | **−24.3** | **−21.2** | **0.657** | 250 |
+| $10M | −83.4 | −82.8 | 0.553 | 324 |
+| $500k, 2× cost (5.6 bp) | −21.9 | −19.2 | 0.426 | 249 |
+
+No run had a denied, rejected or lot-skipped order. The engine leverage stayed at the default
+2.0, and the gross-2.0 book never hit a margin denial. Median headline fill is $171k, the
+smallest $19 (a drift re-size).
+
+### The caveat for sizing: per-fold e2e Sharpe (podAC's folds, headline)
+
+| fold | podAC research | ETF vector | **ETF e2e** | ETF e2e at 2× cost |
+|---|---|---|---|---|
+| 2011-05 → 2014-05 | 1.45 | 1.46 | **1.44** | 1.25 |
+| 2014-05 → 2017-05 | 0.85 | 0.79 | **0.73** | 0.48 |
+| 2017-05 → 2020-06 | 0.56 | 0.52 | **0.45** | 0.26 |
+| 2020-06 → 2023-06 | 0.27 | 0.22 | **0.21** | −0.03 |
+| 2023-06 → 2026-07 | 0.45 | 0.27 | **0.25** | −0.15 |
+
+The decay podAC flagged survives execution, and the instrument basis makes it worse in the
+last fold (0.45 → 0.25). **On the deployable book, the late-fold Sharpe is ~0.23, not ~0.4.** At
+2× cost the last two folds are ≤ 0. A live book should be sized to ~0.2 and kept on decay watch.
+It is not a 0.66 book.
+
+### Death cause / status
+
+Death cause: none (execution PASS). Status: research PASS (#748) + execution PASS ⇒
+**recommend confirmed (PM decides)**, as a small, decaying sleeve.
+
+### Next (each a NEW, charged trial in `pension_rebal` unless noted)
+
+1. **Decay monitor** (not a trial): put the ETF book on the papertrack decay watch with a kill
+   line at the late-fold SR, since the last two folds are 0.21 / 0.25.
+2. **Instrument basis** (−60 bps/yr): duration-match the bond legs (scale bond notional by CMT
+   duration / ETF duration, or use IGLT/XGB/EXHD). That changes the held book, so it is a new
+   charged arm (k = 4).
+3. **Liquidity**: route the CA sleeve through XIU/XBB (deeper TSX books) or split entries over 2
+   sessions. Both change fills only and can be measured as 0-trial execution diagnostics.
+4. **Futures implementation**: needs international futures data (ES/Z/SXF/FDAX + ZN/Gilt/CGB/Bund),
+   which fornax does not have.

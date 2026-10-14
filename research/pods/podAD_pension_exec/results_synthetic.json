@@ -88,7 +88,79 @@
             "lot_truncated_notional": 173048.62004155788
           },
           "max_dd_e2e": -0.056575688413137315,
-          "seconds": 1.0,
+          "fills_by_leg": {
+            "CABOND": {
+              "fills": 483,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.987649077688308,
+              "slippage_vs_close_bps_of_book_per_year": -0.13134106901300915
+            },
+            "CAEQ": {
+              "fills": 482,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.988142817524057,
+              "slippage_vs_close_bps_of_book_per_year": -0.05365408439952359
+            },
+            "DEBOND": {
+              "fills": 478,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.98610902514675,
+              "slippage_vs_close_bps_of_book_per_year": -0.1789376438229235
+            },
+            "DEEQ": {
+              "fills": 478,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.982788416317098,
+              "slippage_vs_close_bps_of_book_per_year": -0.020357080532979237
+            },
+            "UKBOND": {
+              "fills": 511,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.986552197087611,
+              "slippage_vs_close_bps_of_book_per_year": -0.003982166220125086
+            },
+            "UKEQ": {
+              "fills": 511,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.991403948779733,
+              "slippage_vs_close_bps_of_book_per_year": 0.04046444110575233
+            },
+            "USBOND": {
+              "fills": 495,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.9868142898221075,
+              "slippage_vs_close_bps_of_book_per_year": 0.07091801636178822
+            },
+            "USEQ": {
+              "fills": 491,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.986908634682074,
+              "slippage_vs_close_bps_of_book_per_year": 0.011421990705294642
+            }
+          },
+          "per_fold_sharpe_on_podac_folds": {
+            "2011-05-10..2014-05-19": {
+              "e2e": 2.1786634310770867,
+              "vector_tradable": 2.1601411373996737
+            },
+            "2014-05-20..2017-05-30": {
+              "e2e": 2.1180682785332743,
+              "vector_tradable": 2.1065124641539774
+            },
+            "2017-05-31..2020-06-10": {
+              "e2e": 2.1594850774397414,
+              "vector_tradable": 2.156253744373029
+            },
+            "2020-06-11..2023-06-20": {
+              "e2e": 1.6097303149203264,
+              "vector_tradable": 1.6024768342168696
+            },
+            "2023-06-21..2026-07-02": {
+              "e2e": 2.09700571833537,
+              "vector_tradable": 2.0903242642023554
+            }
+          },
+          "seconds": 1.2,
           "research_vector_index_legs": {
             "sharpe": 1.9981169390054234,
             "cagr": 0.11752938151396619,
@@ -140,7 +212,79 @@
             "lot_truncated_notional": 166071.38362845615
           },
           "max_dd_e2e": -0.05656209499290532,
-          "seconds": 0.5,
+          "fills_by_leg": {
+            "CABOND": {
+              "fills": 393,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.998359177062109,
+              "slippage_vs_close_bps_of_book_per_year": -0.13066390784516685
+            },
+            "CAEQ": {
+              "fills": 394,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.998075568155251,
+              "slippage_vs_close_bps_of_book_per_year": -0.024733314960517318
+            },
+            "DEBOND": {
+              "fills": 391,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.997105785874093,
+              "slippage_vs_close_bps_of_book_per_year": -0.1845852413887889
+            },
+            "DEEQ": {
+              "fills": 389,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.991041478541686,
+              "slippage_vs_close_bps_of_book_per_year": 0.0001734606871061433
+            },
+            "UKBOND": {
+              "fills": 419,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.997424860111644,
+              "slippage_vs_close_bps_of_book_per_year": -0.022185484903563073
+            },
+            "UKEQ": {
+              "fills": 418,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.002731034727565,
+              "slippage_vs_close_bps_of_book_per_year": 0.030838979468547665
+            },
+            "USBOND": {
+              "fills": 406,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.997838890545158,
+              "slippage_vs_close_bps_of_book_per_year": 0.07710877476529475
+            },
+            "USEQ": {
+              "fills": 402,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.996394800859825,
+              "slippage_vs_close_bps_of_book_per_year": 0.030396461337176453
+            }
+          },
+          "per_fold_sharpe_on_podac_folds": {
+            "2011-05-10..2014-05-19": {
+              "e2e": 2.1801784887150775,
+              "vector_tradable": 2.1601411373996737
+            },
+            "2014-05-20..2017-05-30": {
+              "e2e": 2.118092658237274,
+              "vector_tradable": 2.1065124641539774
+            },
+            "2017-05-31..2020-06-10": {
+              "e2e": 2.1595577461892286,
+              "vector_tradable": 2.156253744373029
+            },
+            "2020-06-11..2023-06-20": {
+              "e2e": 1.6098118168864928,
+              "vector_tradable": 1.6024768342168696
+            },
+            "2023-06-21..2026-07-02": {
+              "e2e": 2.0969454660061397,
+              "vector_tradable": 2.0903242642023554
+            }
+          },
+          "seconds": 0.6,
           "research_vector_index_legs": {
             "sharpe": 2.0257346624507693,
             "cagr": 0.11790857407359079,
@@ -215,7 +359,79 @@
             "lot_truncated_notional": 47578.821195058874
           },
           "max_dd_e2e": -0.42749750274272036,
-          "seconds": 0.7,
+          "fills_by_leg": {
+            "CABOND": {
+              "fills": 482,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.962372986846753,
+              "slippage_vs_close_bps_of_book_per_year": 0.011008203966856325
+            },
+            "CAEQ": {
+              "fills": 482,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.969635729432954,
+              "slippage_vs_close_bps_of_book_per_year": -0.009558560548315023
+            },
+            "DEBOND": {
+              "fills": 478,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.956240795148274,
+              "slippage_vs_close_bps_of_book_per_year": 0.053786165123534145
+            },
+            "DEEQ": {
+              "fills": 478,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.969574666525995,
+              "slippage_vs_close_bps_of_book_per_year": -0.13470150853654908
+            },
+            "UKBOND": {
+              "fills": 510,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.961821702358327,
+              "slippage_vs_close_bps_of_book_per_year": -0.20118172466407086
+            },
+            "UKEQ": {
+              "fills": 510,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.971972332924682,
+              "slippage_vs_close_bps_of_book_per_year": 0.05987848598238575
+            },
+            "USBOND": {
+              "fills": 493,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.962767326135523,
+              "slippage_vs_close_bps_of_book_per_year": -0.0640958846290732
+            },
+            "USEQ": {
+              "fills": 497,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 5.966741286305024,
+              "slippage_vs_close_bps_of_book_per_year": -0.9061457285242754
+            }
+          },
+          "per_fold_sharpe_on_podac_folds": {
+            "2011-05-10..2014-05-19": {
+              "e2e": -1.5193609592462978,
+              "vector_tradable": -1.521504305014206
+            },
+            "2014-05-20..2017-05-30": {
+              "e2e": -0.7664647158678636,
+              "vector_tradable": -0.763010734216523
+            },
+            "2017-05-31..2020-06-10": {
+              "e2e": 0.009131712280289733,
+              "vector_tradable": 0.022809543259402418
+            },
+            "2020-06-11..2023-06-20": {
+              "e2e": -0.1493071478225428,
+              "vector_tradable": -0.14817027631858223
+            },
+            "2023-06-21..2026-07-02": {
+              "e2e": 0.3126883354557516,
+              "vector_tradable": 0.30761193910815876
+            }
+          },
+          "seconds": 0.8,
           "research_vector_index_legs": {
             "sharpe": 1.9981169390054234,
             "cagr": 0.11752938151396619,
@@ -267,7 +483,79 @@
             "lot_truncated_notional": 38476.70488289949
           },
           "max_dd_e2e": -0.37419596468990923,
-          "seconds": 0.6,
+          "fills_by_leg": {
+            "CABOND": {
+              "fills": 393,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.0080360670379935,
+              "slippage_vs_close_bps_of_book_per_year": 0.03382235312932283
+            },
+            "CAEQ": {
+              "fills": 393,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.017780746314303,
+              "slippage_vs_close_bps_of_book_per_year": 0.06842121233677836
+            },
+            "DEBOND": {
+              "fills": 390,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.003697633844901,
+              "slippage_vs_close_bps_of_book_per_year": -0.1992799271621154
+            },
+            "DEEQ": {
+              "fills": 391,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.015226259965599,
+              "slippage_vs_close_bps_of_book_per_year": -0.0667868951486355
+            },
+            "UKBOND": {
+              "fills": 416,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.009026686145107,
+              "slippage_vs_close_bps_of_book_per_year": -0.3417914950755145
+            },
+            "UKEQ": {
+              "fills": 419,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.016315984551951,
+              "slippage_vs_close_bps_of_book_per_year": -0.021542525238707554
+            },
+            "USBOND": {
+              "fills": 403,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.007414991684145,
+              "slippage_vs_close_bps_of_book_per_year": -0.06509129963527947
+            },
+            "USEQ": {
+              "fills": 406,
+              "days_with_split_fill": 0,
+              "turnover_x_nav_per_year": 6.01678639719037,
+              "slippage_vs_close_bps_of_book_per_year": -0.9616830687866765
+            }
+          },
+          "per_fold_sharpe_on_podac_folds": {
+            "2011-05-10..2014-05-19": {
+              "e2e": -1.5203993587517008,
+              "vector_tradable": -1.521504305014206
+            },
+            "2014-05-20..2017-05-30": {
+              "e2e": -0.7663189563976209,
+              "vector_tradable": -0.763010734216523
+            },
+            "2017-05-31..2020-06-10": {
+              "e2e": 0.009076239476658875,
+              "vector_tradable": 0.022809543259402418
+            },
+            "2020-06-11..2023-06-20": {
+              "e2e": -0.14920398732097157,
+              "vector_tradable": -0.14817027631858223
+            },
+            "2023-06-21..2026-07-02": {
+              "e2e": 0.3127972308758481,
+              "vector_tradable": 0.30761193910815876
+            }
+          },
+          "seconds": 0.7,
           "research_vector_index_legs": {
             "sharpe": 2.0257346624507693,
             "cagr": 0.11790857407359079,
