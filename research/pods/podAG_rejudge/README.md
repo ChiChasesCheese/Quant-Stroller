@@ -131,3 +131,99 @@ the wrapper changes nothing except the engine. On #745 + #755 the numbers move, 
 sizing fix alone (cheap500 B0 912 → 903 fills, drag 38.3 → 37.8 bps/yr). The band still cuts the
 synthetic drag (cheap500 B25 9.3 bps/yr). Both pods' synthetic verdicts are unchanged (podS ADOPT,
 podI2 CONFIRMED on the planted drag).
+
+## Result (fornax, 2026-10-14) — **verdicts UNCHANGED** (podS REJECT, podI2 REJECT)
+
+Judged receipt: `results_zz1000.json` (fornax commit `4ac859ca` = origin/main `28c88560` with #745
+and #755, plus this pod). Non-judged receipt: `results_zz1000_pre755.json` (#745 only). Both runs
+had **0 denied orders on every book and arm**. Every Nautilus number below is three values
+separated by "/": **original (pre-#745) / #745 only / judged (#745 + #755)**.
+
+### podS — REJECT unchanged (death: `B25 D1_drag_cut`, unchanged)
+
+Min-fee drag is in bps/yr of mean NAV (post-hoc floor per fill, as pre-registered). TE = annualised
+tracking error of daily net e2e returns vs the same book's B0. ✓/✗ = judged run.
+
+| book | arm | fills | drag | net CAGR | TE vs B0 | D1 cut ≥ 50% | D2 ΔnetCAGR ≥ 0 | D3 TE ≤ 1% | pass |
+|---|---|---|---|---|---|---|---|---|---|
+| sleeve | B0 | 8,887 / 10,365 / 10,147 | 4.7 / 6.3 / 5.7 | 8.12 / 7.41 / 7.40% | — | — | — | — | control |
+| sleeve | B10 | 8,699 / 9,588 / 9,031 | 4.0 / 4.4 / 3.0 | 8.52 / 7.62 / 7.57% | 1.31 / 0.37 / 0.39% | 15.5 / 29.7 / **48.5% ✗** | +0.17pp ✓ | **0.39% ✓** (was ✗) | ✗ |
+| sleeve | B25 | 8,943 / 9,696 / 9,110 | 4.7 / 4.9 / 3.4 | 8.61 / 7.75 / 7.74% | 1.41 / 0.47 / 0.49% | 0.9 / 21.7 / **40.9% ✗** | +0.34pp ✓ | **0.49% ✓** (was ✗) | ✗ |
+| sleeve | B50 | 9,053 / 9,809 / 9,215 | 5.0 / 5.3 / 3.7 | 8.49 / 7.67 / 7.73% | 1.39 / 0.50 / 0.52% | −6.2 / 15.9 / **34.7% ✗** | +0.33pp ✓ | **0.52% ✓** (was ✗) | ✗ |
+| cheap500 | B0 | 38,755 / 49,019 / 44,037 | 104.0 / 132.5 / 118.3 | 3.28 / 3.51 / 3.67% | — | — | — | — | control |
+| cheap500 | B10 | 40,220 / 43,553 / 30,797 | 106.3 / 116.8 / 79.9 | 3.77 / 3.57 / 4.11% | 1.05 / 0.49 / 0.56% | −2.3 / 11.8 / **32.5% ✗** | +0.44pp ✓ | **0.56% ✓** (was ✗) | ✗ |
+| cheap500 | B25 | 34,421 / 36,357 / 23,771 | 90.9 / 97.5 / 60.9 | 3.72 / 3.44 / 3.92% | 1.45 / 1.60 / 1.68% | 12.5 / 26.4 / **48.5% ✗** | +0.25pp ✓ | 1.68% ✗ | ✗ |
+| cheap500 | B50 | 27,672 / 28,181 / 19,113 | 73.7 / 75.7 / 49.1 | 3.26 / 3.11 / 3.46% | 3.30 / 3.84 / 3.86% | 29.1 / 42.8 / **58.5% ✓** (was ✗) | −0.21pp ✗ | 3.86% ✗ | ✗ |
+
+**Flipped criteria:** sleeve D3 at all three widths (✗ → ✓), cheap500 B10 D3 (✗ → ✓), and
+cheap500 B50 D1 (✗ → ✓). **No width passes all of D1–D3 on either book, so the verdict stays
+REJECT.** The death cause (first failing D of sleeve B25) is still D1.
+
+Reading:
+
+* **The denials caused podS's sleeve D3 failures.** Sleeve TE vs B0 was 1.3–1.4%/yr, when each arm
+  lost a different set of orders (B0 lost 3,733 orders, B50 lost 3,175). With every order executed
+  (#745 alone gives the same picture), the band's sleeve TE is 0.4–0.5%/yr.
+* **The denials also suppressed the band's measured saving.** On the #745 + #755 engine, the band
+  cuts cheap500 drag by 33–59% (it was −2% to 29%). The sleeve cut is 35–49%, against a B0 drag of
+  only 5.7 bps/yr. Sleeve B10 misses D1 by 1.5 points, on a 2.7 bps/yr absolute saving, which is
+  below podAA's own 10 bps engine-agreement tolerance. It is a miss as written, not a near-pass to
+  re-litigate.
+* **#755 (one NAV per rebalance) matters as much as the denial fix for D1.** With #745 alone, B25's
+  cut was 21.7% sleeve and 26.4% cheap500. With #755 as well, it is 40.9% and 48.5%. The running
+  per-bar NAV had been generating one-lot residue orders on names the band kept, which is podS's
+  stated death mechanism. Part of that mechanism was therefore an engine artefact.
+* podS's own "what next" was podAA's share-space `OrderRule(band_lots=1)`. That rule got 81% cut at
+  0.48% TE on cheap500 (pre-#755), which is still the better mechanism.
+
+The research gate (sleeve DSR, n_trials 14) is unchanged by construction: REJECT, dsr_prob ≈ 0.12.
+
+### podI2 — REJECT unchanged (death: `R1_dsr_excess`); execution gate **FAIL → PASS**
+
+A1 cheap500, OOS 2020-09-08 → 2026-07-31, CNY 3.6M, `fee_bps` 23.04 (floored central). The judged
+run is the identical `execution_gate` call on current main, with the yaml `min_fee` charged
+in-engine.
+
+| | original (pre-#745) | #745 only, judged call | **#745 + #755, judged** | #745 + #755, `min_fee=0` (not judged) |
+|---|---|---|---|---|
+| screen fills / denied | 51,204 / 54,526 | 66,443 / 0 | **61,224 / 0** | 62,200 / 0 |
+| basket fills / denied | 50,067 / 54,290 | 65,943 / 0 | **60,621 / 0** | 61,677 / 0 |
+| screen e2e CAGR (vector 4.93%) | 4.53% | 3.61% | **3.77%** | 4.62% |
+| basket e2e CAGR (vector 4.72%) | 4.57% | 3.47% | **3.63%** | 4.45% |
+| **E1** screen gap (≤ 200 bps) | −39.5 ✓ | −131.5 ✓ | **−115.8 ✓** (provisional) | −30.5 |
+| **E2** paired e2e excess (> 0) | **−0.038% ✗** | +0.144% ✓ | **+0.144% ✓** | +0.171% |
+| e2e excess Sharpe / retention vs vector +0.204% | −0.02 / −18% | 0.53 / 70% | **0.60 / 71%** | 0.70 / 84% |
+
+**E2 flips ✗ → ✓.** The original "the screen dies in execution" result was a product of qs-m7rp:
+both books lost about 52% of their orders, and the e2e CAGR difference was noise from which orders
+survived. With every order executed, the paired e2e excess is **+0.14%/yr**, which keeps 71% of the
+vector excess. The in-engine CNY 5 floor costs about 0.85%/yr on **both** books (the e2e CAGR falls
+from 4.6% to 3.8%), so it costs about 0.03%/yr of the excess. E1 still passes, but its headroom
+shrinks from 160 to 84 bps/yr. That shrinkage is the floor, now priced in-engine. E1 is
+vector-vs-Nautilus and is provisional.
+
+**The overall verdict cannot flip:** the research gate failed on R1 (excess Sharpe 0.84, DSR P =
+0.35 at 86 trials, breakeven 1.71) and on R2 (2× cost Sharpe 0.67). The finding is that
+`cn_lockup_supply`'s 500-name screen **survives execution**. Its binding constraint is
+**statistical**, not execution. (`min_fee_residual` in the podI2 receipts is podI2's post-hoc
+estimate. On the judged run the engine already charges the floor, so that field is
+informational only.)
+
+### Trial charge
+
+**0.** There was no `run_experiment` call and no ledger rows. Both receipts declare
+`n_trials: 0`.
+
+### What to test next
+
+1. **podI2 / `cn_lockup_supply`:** the execution gate is no longer the blocker, so any next round is
+   a research-side question. The edge (excess Sharpe 0.84, final regime 2025–26 Sharpe 0.12)
+   would need about 2× more Sharpe to clear 86 trials. Without a new mechanism that is not worth
+   another trial. Low priority.
+2. **podS:** do not reopen the weight-space band. The share-space `OrderRule` (podAA) is the right
+   seam. Its P3 failure (B0 engine gap 15.1 bps) was what #755 fixed (podAF: gap 15.1 → 0.0). So
+   **re-judge podAA's L1 on #745 + #755**. That is a zero-trial re-judgement of the same kind as
+   this one, and it is the one most likely to flip (L1 already passed P1 and P2).
+3. **Book-level hygiene:** any other pod whose Nautilus arm ran before #745 (denials past 100
+   orders/bar) should have its denied count checked from its committed `skipped_by_reason`. Wide
+   CN books (≥ 100 names) are the exposed ones.

@@ -104,3 +104,15 @@ uv run python research/pods/podI2_lockup_v2/eval.py --synthetic
 ```
 
 信号与面板工具复用 podI 的 `research/pods/podI_lockup_supply/cn_lockup_supply.py`（不复制）。
+
+## Re-judgement (qs-2ytu.19, 2026-10-14) — verdict unchanged: REJECT (R1); execution gate FAIL → PASS
+
+The execution gate above ran on a `BookNautilusEngine` that silently **denied** every order past
+100/s and ignored the CNY 5 minimum commission (qs-m7rp, qs-qhxw; both fixed in #745). The screen
+book had 54,526 denied orders and the basket had 54,290 (about 52% of all orders). podAG re-ran
+the identical `execution_gate` call (0 trials) on #745 + #755. **E2 flips ✗ → ✓**: the paired
+e2e excess is **+0.144%/yr** (it was −0.038%; vector +0.204%; 71% retained). **E1 still passes**:
+the screen gap is −115.8 bps/yr (provisional), and the CNY 5 floor, now charged in-engine, costs
+both books about 0.85%/yr. Research-gate criteria R1–R5 are unchanged by construction, so the
+verdict is still **REJECT, death `R1_dsr_excess`**. The screen survives execution; its binding
+constraint is the deflated Sharpe. Full tables: `research/pods/podAG_rejudge/README.md`.

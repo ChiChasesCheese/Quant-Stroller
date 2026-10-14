@@ -1,0 +1,1089 @@
+{
+  "pod": "podAG_rejudge",
+  "ticket": "qs-2ytu.19",
+  "family": "cn_zz1000_futures_hedge",
+  "families": {
+    "podS": "cn_zz1000_futures_hedge",
+    "podI2": "cn_lockup_supply"
+  },
+  "label": "zz1000",
+  "verdict": "UNCHANGED",
+  "verdict_podS": "REJECT",
+  "verdict_podI2": "REJECT",
+  "n_trials": 0,
+  "trial_accounting": "0 new trials: re-evaluation of already-charged pre-registered execution arms on a fixed engine; no run_experiment call, no ledger rows; research-gate (DSR) verdicts carried over unchanged",
+  "exit_codes": {
+    "podS": 0,
+    "podI2": 0
+  },
+  "engine_commit": "4ac859ca",
+  "caveat": "Decision numbers require an engine with both #745 (qs-m7rp/qs-qhxw) and #755 (podAF, qs-2ytu.18: one NAV snapshot per rebalance in _BookReplay); see engine_commit.",
+  "pods": {
+    "podS": {
+      "pod": "podS_mincomm_band",
+      "family": "cn_zz1000_futures_hedge",
+      "label": "zz1000",
+      "engine_min_fee": 0.0,
+      "capital_cny": 3600000.0,
+      "oos_start": "2022-04-01",
+      "verdict_old": "REJECT",
+      "verdict_new": "REJECT",
+      "death_cause_old": "B25 D1_drag_cut",
+      "death_cause_new": "B25 D1_drag_cut",
+      "verdict_flipped": false,
+      "books": {
+        "sleeve": {
+          "n_instruments_e2e": 1285,
+          "arms": {
+            "B0": {
+              "band": 0.0,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.07471115315009413,
+                "vector_cagr": 0.07203124567602748,
+                "gap_bps": 26.799074740666562,
+                "e2e_cagr_net_min_fee": 0.07403843025787049,
+                "e2e_sharpe_net": 0.4501409003726517,
+                "fills": 10147,
+                "n_tickets": 10147,
+                "tickets_per_year": 2342.7255056890012,
+                "median_ticket_cny": 32282.999999999996,
+                "share_below_floor": 0.23100423770572584,
+                "min_fee_drag_bps_yr": 5.731892665357791,
+                "prop_cost_drag_bps_yr": 346.8887474201583,
+                "skipped_by_reason": {
+                  "price_limit": 1355,
+                  "lot": 12
+                },
+                "lot_truncated_notional": 8268317.21774812,
+                "seconds": 243.6,
+                "denied": 0,
+                "te_vs_B0": 0.0
+              }
+            },
+            "B10": {
+              "band": 0.1,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.0761308799985918,
+                "vector_cagr": 0.07164908188909003,
+                "gap_bps": 44.81798109501778,
+                "e2e_cagr_net_min_fee": 0.07569092013928924,
+                "e2e_sharpe_net": 0.4586487235618392,
+                "fills": 9031,
+                "n_tickets": 9031,
+                "tickets_per_year": 2085.0649494310996,
+                "median_ticket_cny": 33420.0,
+                "share_below_floor": 0.1360868120916842,
+                "min_fee_drag_bps_yr": 2.95205874413212,
+                "prop_cost_drag_bps_yr": 344.2588282107047,
+                "skipped_by_reason": {
+                  "price_limit": 1543,
+                  "lot": 15
+                },
+                "lot_truncated_notional": 9083884.746119173,
+                "seconds": 238.4,
+                "denied": 0,
+                "te_vs_B0": 0.0038737136874434494
+              }
+            },
+            "B25": {
+              "band": 0.25,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.07788712688371291,
+                "vector_cagr": 0.07249838212757487,
+                "gap_bps": 53.88744756138042,
+                "e2e_cagr_net_min_fee": 0.07740612438520533,
+                "e2e_sharpe_net": 0.4679779044607079,
+                "fills": 9110,
+                "n_tickets": 9110,
+                "tickets_per_year": 2103.3043615676356,
+                "median_ticket_cny": 33372.0,
+                "share_below_floor": 0.14346871569703623,
+                "min_fee_drag_bps_yr": 3.3854881778202452,
+                "prop_cost_drag_bps_yr": 342.8531621236045,
+                "skipped_by_reason": {
+                  "price_limit": 1618,
+                  "lot": 16
+                },
+                "lot_truncated_notional": 9802870.283520347,
+                "seconds": 240.7,
+                "denied": 0,
+                "te_vs_B0": 0.004873161694696405
+              }
+            },
+            "B50": {
+              "band": 0.5,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.07778209718688012,
+                "vector_cagr": 0.07129279740260652,
+                "gap_bps": 64.89299784273595,
+                "e2e_cagr_net_min_fee": 0.07727063544950052,
+                "e2e_sharpe_net": 0.46821715892948274,
+                "fills": 9215,
+                "n_tickets": 9215,
+                "tickets_per_year": 2127.546618204804,
+                "median_ticket_cny": 33248.0,
+                "share_below_floor": 0.15550732501356485,
+                "min_fee_drag_bps_yr": 3.7450646426706,
+                "prop_cost_drag_bps_yr": 342.16663943574576,
+                "skipped_by_reason": {
+                  "price_limit": 1642,
+                  "lot": 16
+                },
+                "lot_truncated_notional": 10066310.138360227,
+                "seconds": 243.9,
+                "denied": 0,
+                "te_vs_B0": 0.005230368144404046
+              }
+            }
+          },
+          "judgement": {
+            "verdict": "REJECT",
+            "adopted_band": null,
+            "criteria": {
+              "B10": {
+                "D1_drag_cut": {
+                  "pass": false,
+                  "value": 0.4849766182863703
+                },
+                "D2_net_cagr_vs_B0": {
+                  "pass": true,
+                  "value": 0.0016524898814187505
+                },
+                "D3_te_vs_B0": {
+                  "pass": true,
+                  "value": 0.0038737136874434494
+                },
+                "pass": false
+              },
+              "B25": {
+                "D1_drag_cut": {
+                  "pass": false,
+                  "value": 0.40935946022134395
+                },
+                "D2_net_cagr_vs_B0": {
+                  "pass": true,
+                  "value": 0.0033676941273348415
+                },
+                "D3_te_vs_B0": {
+                  "pass": true,
+                  "value": 0.004873161694696405
+                },
+                "pass": false
+              },
+              "B50": {
+                "D1_drag_cut": {
+                  "pass": false,
+                  "value": 0.3466268715559019
+                },
+                "D2_net_cagr_vs_B0": {
+                  "pass": true,
+                  "value": 0.003232205191630033
+                },
+                "D3_te_vs_B0": {
+                  "pass": true,
+                  "value": 0.005230368144404046
+                },
+                "pass": false
+              }
+            },
+            "death_cause": "B25 D1_drag_cut"
+          }
+        },
+        "cheap500": {
+          "n_instruments_e2e": 1100,
+          "arms": {
+            "B0": {
+              "band": 0.0,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.047633305267814396,
+                "vector_cagr": 0.048912861145361086,
+                "gap_bps": -12.795558775466898,
+                "e2e_cagr_net_min_fee": 0.03667861591411037,
+                "e2e_sharpe_net": 0.2750834222008489,
+                "fills": 44037,
+                "n_tickets": 44037,
+                "tickets_per_year": 10167.202433628318,
+                "median_ticket_cny": 693.0,
+                "share_below_floor": 0.999000840202557,
+                "min_fee_drag_bps_yr": 118.26288969342437,
+                "prop_cost_drag_bps_yr": 66.15285396847148,
+                "skipped_by_reason": {
+                  "price_limit": 5658
+                },
+                "lot_truncated_notional": 79000872.40934806,
+                "seconds": 221.9,
+                "denied": 0,
+                "te_vs_B0": 0.0
+              }
+            },
+            "B10": {
+              "band": 0.1,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.04848503387144354,
+                "vector_cagr": 0.04456373989947138,
+                "gap_bps": 39.21293971972162,
+                "e2e_cagr_net_min_fee": 0.04109485341846986,
+                "e2e_sharpe_net": 0.2963753878105334,
+                "fills": 30797,
+                "n_tickets": 30797,
+                "tickets_per_year": 7110.369310998735,
+                "median_ticket_cny": 818.0,
+                "share_below_floor": 0.9984738773257136,
+                "min_fee_drag_bps_yr": 79.85275484605145,
+                "prop_cost_drag_bps_yr": 56.5149551102949,
+                "skipped_by_reason": {
+                  "price_limit": 7038
+                },
+                "lot_truncated_notional": 104468941.68893048,
+                "seconds": 210.7,
+                "denied": 0,
+                "te_vs_B0": 0.005629061165475922
+              }
+            },
+            "B25": {
+              "band": 0.25,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.04487147409448,
+                "vector_cagr": 0.03931087531524091,
+                "gap_bps": 55.6059877923909,
+                "e2e_cagr_net_min_fee": 0.0392350607424059,
+                "e2e_sharpe_net": 0.2922607604146906,
+                "fills": 23771,
+                "n_tickets": 23771,
+                "tickets_per_year": 5488.216024020227,
+                "median_ticket_cny": 752.0,
+                "share_below_floor": 0.997602120230533,
+                "min_fee_drag_bps_yr": 60.94123839257297,
+                "prop_cost_drag_bps_yr": 49.41525950002518,
+                "skipped_by_reason": {
+                  "price_limit": 7589
+                },
+                "lot_truncated_notional": 107207769.17090793,
+                "seconds": 201.6,
+                "denied": 0,
+                "te_vs_B0": 0.01678073630203939
+              }
+            },
+            "B50": {
+              "band": 0.5,
+              "nautilus": {
+                "e2e_cagr_prop_cost": 0.0391174132742671,
+                "vector_cagr": 0.03340481125693029,
+                "gap_bps": 57.1260201733681,
+                "e2e_cagr_net_min_fee": 0.03456790133075782,
+                "e2e_sharpe_net": 0.27917985660636946,
+                "fills": 19113,
+                "n_tickets": 19113,
+                "tickets_per_year": 4412.78334386852,
+                "median_ticket_cny": 715.0,
+                "share_below_floor": 0.9960236488254068,
+                "min_fee_drag_bps_yr": 49.111499945532344,
+                "prop_cost_drag_bps_yr": 42.07538472492668,
+                "skipped_by_reason": {
+                  "price_limit": 7589
+                },
+                "lot_truncated_notional": 106523199.79159644,
+                "seconds": 205.9,
+                "denied": 0,
+                "te_vs_B0": 0.03863092778647077
+              }
+            }
+          },
+          "judgement": {
+            "verdict": "REJECT",
+            "adopted_band": null,
+            "criteria": {
+              "B10": {
+                "D1_drag_cut": {
+                  "pass": false,
+                  "value": 0.3247860334458629
+                },
+                "D2_net_cagr_vs_B0": {
+                  "pass": true,
+                  "value": 0.004416237504359488
+                },
+                "D3_te_vs_B0": {
+                  "pass": true,
+                  "value": 0.005629061165475922
+                },
+                "pass": false
+              },
+              "B25": {
+                "D1_drag_cut": {
+                  "pass": false,
+                  "value": 0.48469686010081137
+                },
+                "D2_net_cagr_vs_B0": {
+                  "pass": true,
+                  "value": 0.0025564448282955343
+                },
+                "D3_te_vs_B0": {
+                  "pass": false,
+                  "value": 0.01678073630203939
+                },
+                "pass": false
+              },
+              "B50": {
+                "D1_drag_cut": {
+                  "pass": true,
+                  "value": 0.5847260279801616
+                },
+                "D2_net_cagr_vs_B0": {
+                  "pass": false,
+                  "value": -0.0021107145833525465
+                },
+                "D3_te_vs_B0": {
+                  "pass": false,
+                  "value": 0.03863092778647077
+                },
+                "pass": false
+              }
+            },
+            "death_cause": "B25 D1_drag_cut"
+          }
+        }
+      },
+      "old_vs_new": {
+        "sleeve": {
+          "arms": {
+            "B0": {
+              "fills": {
+                "old": 8887,
+                "new": 10147
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 4.739148356544026,
+                "new": 5.731892665357791
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.08117081616545918,
+                "new": 0.07403843025787049
+              },
+              "te_vs_B0": {
+                "old": 0.0,
+                "new": 0.0
+              },
+              "gap_bps": {
+                "old": 97.50169957043254,
+                "new": 26.799074740666562
+              },
+              "denied": {
+                "old": 3733,
+                "new": 0
+              }
+            },
+            "B10": {
+              "fills": {
+                "old": 8699,
+                "new": 9031
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 4.003039732325127,
+                "new": 2.95205874413212
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.08515657597953918,
+                "new": 0.07569092013928924
+              },
+              "te_vs_B0": {
+                "old": 0.01314572086266531,
+                "new": 0.0038737136874434494
+              },
+              "gap_bps": {
+                "old": 140.61851428151863,
+                "new": 44.81798109501778
+              },
+              "denied": {
+                "old": 3312,
+                "new": 0
+              },
+              "D1_drag_cut": {
+                "old": {
+                  "pass": false,
+                  "value": 0.15532508561426395
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.4849766182863703
+                },
+                "flipped": false
+              },
+              "D2_net_cagr_vs_B0": {
+                "old": {
+                  "pass": true,
+                  "value": 0.003985759814080003
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.0016524898814187505
+                },
+                "flipped": false
+              },
+              "D3_te_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": 0.01314572086266531
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.0038737136874434494
+                },
+                "flipped": true
+              },
+              "pass": {
+                "old": false,
+                "new": false,
+                "flipped": false
+              }
+            },
+            "B25": {
+              "fills": {
+                "old": 8943,
+                "new": 9110
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 4.697653111740668,
+                "new": 3.3854881778202452
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.08612148765005156,
+                "new": 0.07740612438520533
+              },
+              "te_vs_B0": {
+                "old": 0.014119753474246483,
+                "new": 0.004873161694696405
+              },
+              "gap_bps": {
+                "old": 142.3921904955594,
+                "new": 53.88744756138042
+              },
+              "denied": {
+                "old": 3214,
+                "new": 0
+              },
+              "D1_drag_cut": {
+                "old": {
+                  "pass": false,
+                  "value": 0.008755844232236298
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.40935946022134395
+                },
+                "flipped": false
+              },
+              "D2_net_cagr_vs_B0": {
+                "old": {
+                  "pass": true,
+                  "value": 0.004950671484592384
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.0033676941273348415
+                },
+                "flipped": false
+              },
+              "D3_te_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": 0.014119753474246483
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.004873161694696405
+                },
+                "flipped": true
+              },
+              "pass": {
+                "old": false,
+                "new": false,
+                "flipped": false
+              }
+            },
+            "B50": {
+              "fills": {
+                "old": 9053,
+                "new": 9215
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 5.032277627036757,
+                "new": 3.7450646426706
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.08493404235522384,
+                "new": 0.07727063544950052
+              },
+              "te_vs_B0": {
+                "old": 0.013910014081092274,
+                "new": 0.005230368144404046
+              },
+              "gap_bps": {
+                "old": 142.83795584439707,
+                "new": 64.89299784273595
+              },
+              "denied": {
+                "old": 3175,
+                "new": 0
+              },
+              "D1_drag_cut": {
+                "old": {
+                  "pass": false,
+                  "value": -0.06185273142757075
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.3466268715559019
+                },
+                "flipped": false
+              },
+              "D2_net_cagr_vs_B0": {
+                "old": {
+                  "pass": true,
+                  "value": 0.003763226189764657
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.003232205191630033
+                },
+                "flipped": false
+              },
+              "D3_te_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": 0.013910014081092274
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.005230368144404046
+                },
+                "flipped": true
+              },
+              "pass": {
+                "old": false,
+                "new": false,
+                "flipped": false
+              }
+            }
+          },
+          "verdict": {
+            "old": "REJECT",
+            "new": "REJECT"
+          },
+          "death_cause": {
+            "old": "B25 D1_drag_cut",
+            "new": "B25 D1_drag_cut"
+          },
+          "adopted_band": {
+            "old": null,
+            "new": null
+          }
+        },
+        "cheap500": {
+          "arms": {
+            "B0": {
+              "fills": {
+                "old": 38755,
+                "new": 44037
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 103.95026379288882,
+                "new": 118.26288969342437
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.032818888988091155,
+                "new": 0.03667861591411037
+              },
+              "te_vs_B0": {
+                "old": 0.0,
+                "new": 0.0
+              },
+              "gap_bps": {
+                "old": -63.153637946338215,
+                "new": -12.795558775466898
+              },
+              "denied": {
+                "old": 29502,
+                "new": 0
+              }
+            },
+            "B10": {
+              "fills": {
+                "old": 40220,
+                "new": 30797
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 106.3390100705617,
+                "new": 79.85275484605145
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.03767968806320332,
+                "new": 0.04109485341846986
+              },
+              "te_vs_B0": {
+                "old": 0.010528845041382585,
+                "new": 0.005629061165475922
+              },
+              "gap_bps": {
+                "old": 30.635747481024822,
+                "new": 39.21293971972162
+              },
+              "denied": {
+                "old": 12203,
+                "new": 0
+              },
+              "D1_drag_cut": {
+                "old": {
+                  "pass": false,
+                  "value": -0.02297970385560766
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.3247860334458629
+                },
+                "flipped": false
+              },
+              "D2_net_cagr_vs_B0": {
+                "old": {
+                  "pass": true,
+                  "value": 0.0048607990751121655
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.004416237504359488
+                },
+                "flipped": false
+              },
+              "D3_te_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": 0.010528845041382585
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.005629061165475922
+                },
+                "flipped": true
+              },
+              "pass": {
+                "old": false,
+                "new": false,
+                "flipped": false
+              }
+            },
+            "B25": {
+              "fills": {
+                "old": 34421,
+                "new": 23771
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 90.93570450595523,
+                "new": 60.94123839257297
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.037206656452666076,
+                "new": 0.0392350607424059
+              },
+              "te_vs_B0": {
+                "old": 0.014502145938447956,
+                "new": 0.01678073630203939
+              },
+              "gap_bps": {
+                "old": 63.82289183752832,
+                "new": 55.6059877923909
+              },
+              "denied": {
+                "old": 5586,
+                "new": 0
+              },
+              "D1_drag_cut": {
+                "old": {
+                  "pass": false,
+                  "value": 0.12519986782201808
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.48469686010081137
+                },
+                "flipped": false
+              },
+              "D2_net_cagr_vs_B0": {
+                "old": {
+                  "pass": true,
+                  "value": 0.004387767464574921
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.0025564448282955343
+                },
+                "flipped": false
+              },
+              "D3_te_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": 0.014502145938447956
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.01678073630203939
+                },
+                "flipped": false
+              },
+              "pass": {
+                "old": false,
+                "new": false,
+                "flipped": false
+              }
+            },
+            "B50": {
+              "fills": {
+                "old": 27672,
+                "new": 19113
+              },
+              "min_fee_drag_bps_yr": {
+                "old": 73.68108495920492,
+                "new": 49.111499945532344
+              },
+              "e2e_cagr_net_min_fee": {
+                "old": 0.03257085982867136,
+                "new": 0.03456790133075782
+              },
+              "te_vs_B0": {
+                "old": 0.03298634591473574,
+                "new": 0.03863092778647077
+              },
+              "gap_bps": {
+                "old": 60.73815589318521,
+                "new": 57.1260201733681
+              },
+              "denied": {
+                "old": 3085,
+                "new": 0
+              },
+              "D1_drag_cut": {
+                "old": {
+                  "pass": false,
+                  "value": 0.29118905262224637
+                },
+                "new": {
+                  "pass": true,
+                  "value": 0.5847260279801616
+                },
+                "flipped": true
+              },
+              "D2_net_cagr_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": -0.00024802915941979364
+                },
+                "new": {
+                  "pass": false,
+                  "value": -0.0021107145833525465
+                },
+                "flipped": false
+              },
+              "D3_te_vs_B0": {
+                "old": {
+                  "pass": false,
+                  "value": 0.03298634591473574
+                },
+                "new": {
+                  "pass": false,
+                  "value": 0.03863092778647077
+                },
+                "flipped": false
+              },
+              "pass": {
+                "old": false,
+                "new": false,
+                "flipped": false
+              }
+            }
+          },
+          "verdict": {
+            "old": "REJECT",
+            "new": "REJECT"
+          },
+          "death_cause": {
+            "old": "B25 D1_drag_cut",
+            "new": "B25 D1_drag_cut"
+          },
+          "adopted_band": {
+            "old": null,
+            "new": null
+          }
+        }
+      },
+      "seconds": 1872.2
+    },
+    "podI2": {
+      "pod": "podI2_lockup_v2",
+      "family": "cn_lockup_supply",
+      "label": "zz1000",
+      "fee_bps_floored_central": 23.044444444444444,
+      "capital_cny": 3600000.0,
+      "judged_variant": "current_main",
+      "research_gate_carried": "FAIL",
+      "research_death_cause_carried": "R1_dsr_excess: DSR on excess: Sharpe 0.86, P(real|86 trials)=0.35 (need 0.95) (breakeven Sharpe ~1.706 @86)",
+      "execution_gate_old": "FAIL",
+      "execution_gate_new": "PASS",
+      "verdict_old": "REJECT",
+      "verdict_new": "REJECT",
+      "verdict_flipped": false,
+      "criteria_old_vs_new": {
+        "E1_book_e2e_gap": {
+          "old": true,
+          "new": true,
+          "flipped": false,
+          "detail_new": "screen book gap -115.8 bps/yr (|gap| <= 200) [PROVISIONAL: vector-vs-Nautilus]"
+        },
+        "E2_paired_e2e_excess": {
+          "old": false,
+          "new": true,
+          "flipped": true,
+          "detail_new": "e2e excess CAGR +0.1442% (vector +0.2044%)"
+        }
+      },
+      "old_vs_new": {
+        "screen": {
+          "vector_cagr": {
+            "old": 0.04927750286281274,
+            "new": 0.04927750286281274
+          },
+          "e2e_cagr": {
+            "old": 0.04533240832670349,
+            "new": 0.03769517230041641
+          },
+          "gap_bps": {
+            "old": -39.45094536109251,
+            "new": -115.82330562396325
+          },
+          "verdict": {
+            "old": "ok",
+            "new": "ok"
+          },
+          "fills": {
+            "old": 51204,
+            "new": 61224
+          },
+          "e2e_sharpe": {
+            "old": 0.3204770589957691,
+            "new": 0.28306320404506297
+          },
+          "denied": {
+            "old": 54526,
+            "new": 0
+          }
+        },
+        "basket": {
+          "vector_cagr": {
+            "old": 0.04723307986745784,
+            "new": 0.04723307986745784
+          },
+          "e2e_cagr": {
+            "old": 0.04570944737251148,
+            "new": 0.036252752650028475
+          },
+          "gap_bps": {
+            "old": -15.236324949463587,
+            "new": -109.80327217429364
+          },
+          "verdict": {
+            "old": "ok",
+            "new": "ok"
+          },
+          "fills": {
+            "old": 50067,
+            "new": 60621
+          },
+          "e2e_sharpe": {
+            "old": 0.3229362972200542,
+            "new": 0.2764884456030474
+          },
+          "denied": {
+            "old": 54290,
+            "new": 0
+          }
+        },
+        "paired": {
+          "vector_excess_cagr": {
+            "old": 0.0020444229953549,
+            "new": 0.0020444229953549
+          },
+          "e2e_excess_cagr": {
+            "old": -0.00037703904580799197,
+            "new": 0.0014424196503879383
+          },
+          "e2e_excess_sharpe": {
+            "old": -0.0228309903592359,
+            "new": 0.5992476797921092
+          },
+          "retention": {
+            "old": -0.1844232072641798,
+            "new": 0.7055387528242621
+          }
+        }
+      },
+      "runs": {
+        "current_main": {
+          "window": [
+            "2020-09-08",
+            "2026-07-31"
+          ],
+          "starting_balance_cny": 3600000.0,
+          "fee_bps": 23.044444444444444,
+          "n_instruments": 1318,
+          "screen": {
+            "vector_cagr": 0.04927750286281274,
+            "e2e_cagr": 0.03769517230041641,
+            "gap_bps": -115.82330562396325,
+            "verdict": "ok",
+            "e2e_sharpe": 0.28306320404506297,
+            "e2e_max_dd": -0.32439798689735555,
+            "fills": 61224,
+            "skipped_by_reason": {
+              "price_limit": 9234
+            },
+            "constraints": {
+              "short_gross_clipped": 0.0,
+              "constrained_cells": 1614.0,
+              "lot_truncated_notional": 94600309.55493689
+            },
+            "min_fee_residual": {
+              "n_fills": 61224,
+              "median_fill_cny": 688.0,
+              "share_fills_below_floor": 0.9983666535998955,
+              "residual_cny": 255289.131,
+              "residual_bps_per_year_of_nav": 113.16250659305409
+            },
+            "seconds": 408.8,
+            "denied": 0
+          },
+          "basket": {
+            "vector_cagr": 0.04723307986745784,
+            "e2e_cagr": 0.036252752650028475,
+            "gap_bps": -109.80327217429364,
+            "verdict": "ok",
+            "e2e_sharpe": 0.2764884456030474,
+            "e2e_max_dd": -0.3275748489152934,
+            "fills": 60621,
+            "skipped_by_reason": {
+              "price_limit": 9097
+            },
+            "constraints": {
+              "short_gross_clipped": 0.0,
+              "constrained_cells": 1400.0,
+              "lot_truncated_notional": 94765725.67264873
+            },
+            "min_fee_residual": {
+              "n_fills": 60621,
+              "median_fill_cny": 686.0,
+              "share_fills_below_floor": 0.998696821233566,
+              "residual_cny": 254588.9436666667,
+              "residual_bps_per_year_of_nav": 113.47497103157436
+            },
+            "seconds": 406.8,
+            "denied": 0
+          },
+          "paired": {
+            "vector_excess_cagr": 0.0020444229953549,
+            "e2e_excess_cagr": 0.0014424196503879383,
+            "retention": 0.7055387528242621,
+            "min_fee_residual_delta_bps_per_year": -0.31246443852026573,
+            "e2e_excess_sharpe": 0.5992476797921092,
+            "e2e_excess_ann_vol": 0.00261379044577799
+          },
+          "criteria": {
+            "E1_book_e2e_gap": {
+              "pass": true,
+              "detail": "screen book gap -115.8 bps/yr (|gap| <= 200) [PROVISIONAL: vector-vs-Nautilus]"
+            },
+            "E2_paired_e2e_excess": {
+              "pass": true,
+              "detail": "e2e excess CAGR +0.1442% (vector +0.2044%)"
+            }
+          }
+        },
+        "m7rp_only_min_fee0": {
+          "window": [
+            "2020-09-08",
+            "2026-07-31"
+          ],
+          "starting_balance_cny": 3600000.0,
+          "fee_bps": 23.044444444444444,
+          "n_instruments": 1318,
+          "screen": {
+            "vector_cagr": 0.04927750286281274,
+            "e2e_cagr": 0.0462247886472944,
+            "gap_bps": -30.527142155183373,
+            "verdict": "ok",
+            "e2e_sharpe": 0.3225887789397198,
+            "e2e_max_dd": -0.3152034113009744,
+            "fills": 62200,
+            "skipped_by_reason": {
+              "price_limit": 9234
+            },
+            "constraints": {
+              "short_gross_clipped": 0.0,
+              "constrained_cells": 1614.0,
+              "lot_truncated_notional": 94543898.68799406
+            },
+            "min_fee_residual": {
+              "n_fills": 62200,
+              "median_fill_cny": 688.0,
+              "share_fills_below_floor": 0.9970739549839228,
+              "residual_cny": 258933.39050000004,
+              "residual_bps_per_year_of_nav": 111.43785150659485
+            },
+            "seconds": 404.2,
+            "denied": 0
+          },
+          "basket": {
+            "vector_cagr": 0.04723307986745784,
+            "e2e_cagr": 0.044513018748947975,
+            "gap_bps": -27.200611185098644,
+            "verdict": "ok",
+            "e2e_sharpe": 0.3147932970168764,
+            "e2e_max_dd": -0.3197090094756502,
+            "fills": 61677,
+            "skipped_by_reason": {
+              "price_limit": 9097
+            },
+            "constraints": {
+              "short_gross_clipped": 0.0,
+              "constrained_cells": 1400.0,
+              "lot_truncated_notional": 94039226.812131
+            },
+            "min_fee_residual": {
+              "n_fills": 61677,
+              "median_fill_cny": 686.0,
+              "share_fills_below_floor": 0.9978922450832564,
+              "residual_cny": 258696.78872222223,
+              "residual_bps_per_year_of_nav": 112.07139966525337
+            },
+            "seconds": 402.1,
+            "denied": 0
+          },
+          "paired": {
+            "vector_excess_cagr": 0.0020444229953549,
+            "e2e_excess_cagr": 0.001711769898346427,
+            "retention": 0.8372875389465445,
+            "min_fee_residual_delta_bps_per_year": -0.6335481586585132,
+            "e2e_excess_sharpe": 0.699606844908715,
+            "e2e_excess_ann_vol": 0.002515700696127883
+          },
+          "criteria": {
+            "E1_book_e2e_gap": {
+              "pass": true,
+              "detail": "screen book gap -30.5 bps/yr (|gap| <= 200) [PROVISIONAL: vector-vs-Nautilus]"
+            },
+            "E2_paired_e2e_excess": {
+              "pass": true,
+              "detail": "e2e excess CAGR +0.1712% (vector +0.2044%)"
+            }
+          }
+        }
+      },
+      "seconds": 1681.1
+    }
+  }
+}
