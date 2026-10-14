@@ -77,3 +77,44 @@ FORNAX_DIR=workspace/zc/pods-run-podAF scripts/pod_fleet.sh deploy
 FORNAX_DIR=workspace/zc/pods-run-podAF scripts/pod_fleet.sh run podAF_b0_order_count
 FORNAX_DIR=workspace/zc/pods-run-podAF scripts/pod_fleet.sh collect podAF_b0_order_count
 ```
+
+## Result — PASS
+
+Receipt: `results_zz1000.json` (fornax, commit `4b1b47ff`, 2026-10-14). The criterion is applied as
+written above.
+
+| criterion | before fix (podAA clean run) | after fix | threshold | |
+|---|---|---|---|---|
+| C1 cheap500 B0 \|drag_twin − drag_N\| | 15.1 bps/yr | **0.0 bps/yr** | ≤ 10 | ✓ |
+| C2 cheap500 B0 order diff | +11.7% (48,100 vs 43,051) | **0.00% (43,051 vs 43,051)** | ≤ 2% | ✓ |
+
+All cells, Nautilus / twin orders and the drag gap (the cheap500 B0 row is judged, the rest are
+only reported):
+
+| book | arm | before: orders N / twin (diff) · gap | after: orders N / twin · gap | drag N after |
+|---|---|---|---|---|
+| cheap500 | **B0** | 48,100 / 43,051 (+11.73%) · 15.08 | **43,051 / 43,051 · 0.00** | 117.4 |
+| cheap500 | L1 | 11,632 / 11,109 (+4.71%) · 1.42 | 11,109 / 11,109 · 0.00 | 23.9 |
+| cheap500 | T10k | 3,022 / 3,023 (−0.03%) · 0.01 | 3,023 / 3,023 · 0.00 | 2.9 |
+| sleeve | B0 | 10,413 / 10,219 (+1.90%) · 0.43 | 10,219 / 10,219 · 0.00 | 5.6 |
+| sleeve | L1 | 8,714 / 8,656 (+0.67%) · 0.11 | 8,656 / 8,656 · 0.00 | 1.8 |
+| sleeve | T10k | 7,820 / 7,817 (+0.04%) · 0.00 | 7,817 / 7,817 · 0.00 | 0.0 |
+
+**Reading.**
+
+* The twin's numbers did not move: they are identical to podAA's. Only the engine changed, and
+  it now lands **exactly** on the twin in every cell, order for order. So the per-bar NAV was the
+  whole of podAA's B0 gap. It was not a Nautilus matching or fee defect.
+* The pre-fix gap grew with the share of orders that are one-lot re-sizes: B0 cheap500 +11.7%,
+  L1 +4.7%, sleeve B0 +1.9%, and T10k about 0. That is the predicted signature: a NAV error of a
+  fraction of a lot only matters where an order is a lot or two.
+* Exact agreement on real data also shows that the residual sources a closer look could worry
+  about do not bind here: Nautilus tick rounding of re-based adjusted prices, fills split by thin
+  bar volume, and suspended days. Price-limit skips are unchanged (5,658 on cheap500, 1,355 on
+  the sleeve). Sleeve sub-lot skips go from 12 to 8–10, because the entries are now sized off
+  the same NAV as the twin.
+* Implication for podAA (this pod does not re-adjudicate it): on the fixed engine, P3 holds for
+  every arm. The cheap500 B0 Nautilus drag is now 117.4 bps/yr, not 132.5, so L1's cut is
+  1 − 23.9 / 117.4 = 79.6%. P2 (TE vs B0) was not re-measured here.
+
+**Trial charge: 0** (no `run_experiment`, no ledger row).
