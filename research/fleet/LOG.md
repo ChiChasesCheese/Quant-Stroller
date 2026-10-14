@@ -2,6 +2,32 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-14 · tick 6 (code 6c84d819 → main after #745; ledger_sync ok, CONFLICT 0 throughout)
+
+- Tick 5 left no entry (launched podAA/podAB, split qs-rdpm in two; ~110 docs edits left uncommitted) — resumed here.
+- **Freshness unblocked, qs-rdpm closed:** #749 wave A (72 pages) + #747 wave B (56), each page reviewed and
+  stamped; 0/145 projected FAIL on 11-15. Spin-off bug qs-yegh (docs-build scoreboard hook reads legacy
+  `research/ledger` → empty), probe #750.
+- Merge train: **#746 podAB REJECT unchanged (0 trials)** — union-calendar ppy fix (qs-p9ut): deep_country SR
+  0.287→0.303, p 0.670 @k12; deep_breadth 0.105→0.111, p 0.080→0.097 @k13; ppy-252 rows → `_superseded/`.
+  **#748 podAC research PASS** — pooled drift-signed month-end eq/bond US/UK/CA/DE, OOS 15.2y net SR 0.745, DSR p
+  0.981 @k=3, 2× 0.527, folds 1.45→0.45, ex-US 0.70; bond leg adds nothing over equity-only MTD reversal (30y
+  0.558 vs 0.561, disagreement months t 0.01) ⇒ labelled month-end reversal, rebalancing unproven.
+  **#751 podAD exec PASS ⇒ DM4 book CONFIRMED, ETF deployable book only** (SPY/IEF ISF/IGLS ZCN/XSB DBXD/EXHC):
+  E1 −24.3 / E2 −21.2 bps/yr, 0 denied; executed SR 0.657 vs breakeven 0.641 (knife-edge); index→ETF −60 bps
+  (bond duration); 2× cost 0.426; late folds 0.21/0.25 ⇒ size to ~0.2. Futures version untestable on fornax.
+  **#752 podAE ledger audit** — fixture-leak hypothesis falsified; under-charge real: 16 charge-only REJECT rows,
+  +158 trials (ipo_first_month 36, cn_call_auction 52, preannouncement 41, …). **#745 podAA FAIL** (as
+  pre-registered) — fixed qs-qhxw (min_fee) and **qs-m7rp** (Nautilus 100 orders/s denied 28,389 cheap500
+  orders); clean re-run L1 drag cut 80.9%, TE 0.48%, but B0 twin-vs-Nautilus gap 15.1 > 10 bps (P3: +11.7%
+  orders from per-name running NAV in the replay); sleeve arms REJECT on DSR (p≈0.05). Mirror 533 → 556 rows.
+- Admission: .15 ADMIT (0-trial exec), .17 ADMIT (audit), .16 PENDING (floor 0.542 @k=4 vs prior ~0.48).
+  Admission maths must use T/2: the harness scores only the back half of the panel.
+- Death causes: effect size (podAB), engine/twin agreement (podAA); podAD's hurdle is 2× cost. Follow-ups filed: qs-2ytu.15/.16/.17. Candidates in epic notes: B0 replay order-count probe; podS/podI2
+  re-check for denied orders (podS first); podAD decay watch; scratch-ledger charge policy (1012 unpromoted ids).
+- PM slip: one mirror refresh ran in the primary checkout (cwd reset); reverted before any commit.
+- Next tick: .16 data check; podS/podI2 m7rp re-check; qs-yegh; qs-2ytu.8 still needs its prior.
+
 ## 2026-10-13 · tick 4 (code 6ed3caa2 → 510371c8; ledger_sync ok, CONFLICT 0 throughout)
 
 - Tick 3 left no entry: it merged #732 podS REJECT, #736 podR exec, #737 podU REJECT and launched podV/podW.
