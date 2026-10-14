@@ -1,0 +1,1767 @@
+{
+ "ticket": "qs-2ytu.20",
+ "trials_charged": 0,
+ "source": "jqdata cn_stock zone via quant.data.cn_ashare.cn_root() (read-only)",
+ "price_end": "2026-07-31",
+ "q1_holdings_inventory": {
+  "synthetic": true,
+  "fund_side_stock_holdings_present": false
+ },
+ "q1_fund_portfolio_asset_allocation": {
+  "what_it_is": "jqdata finance.FUND_PORTFOLIO: per-fund asset allocation (no stock ids)",
+  "columns": [
+   "id",
+   "code",
+   "name",
+   "period_start",
+   "period_end",
+   "pub_date",
+   "report_type_id",
+   "report_type",
+   "stock_rate",
+   "stock_value",
+   "total_asset"
+  ],
+  "has_stock_identifier_column": false,
+  "rows": 2280,
+  "distinct_funds": 40,
+  "first_period_end": "2012-03-31",
+  "last_period_end": "2026-03-31",
+  "last_pub_date": "2026-04-25",
+  "pub_date_null_share": 0.0,
+  "pub_before_period_end_rows": 0,
+  "duplicate_code_period_type_rows": 0,
+  "by_report_type": {
+   "第一季度": {
+    "rows": 600,
+    "lag_days": {
+     "n": 600,
+     "min": 15.0,
+     "max": 25.0,
+     "p5": 15.0,
+     "p50": 20.0,
+     "p95": 25.0,
+     "p99": 25.0
+    }
+   },
+   "第三季度": {
+    "rows": 560,
+    "lag_days": {
+     "n": 560,
+     "min": 15.0,
+     "max": 25.0,
+     "p5": 15.0,
+     "p50": 20.0,
+     "p95": 25.0,
+     "p99": 25.0
+    }
+   },
+   "第二季度": {
+    "rows": 560,
+    "lag_days": {
+     "n": 560,
+     "min": 15.0,
+     "max": 25.0,
+     "p5": 15.0,
+     "p50": 20.0,
+     "p95": 25.0,
+     "p99": 25.0
+    }
+   },
+   "第四季度": {
+    "rows": 560,
+    "lag_days": {
+     "n": 560,
+     "min": 15.0,
+     "max": 25.0,
+     "p5": 15.0,
+     "p50": 20.0,
+     "p95": 25.0,
+     "p99": 25.0
+    }
+   }
+  },
+  "quarter_gaps": [],
+  "per_quarter": {
+   "2012Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 150.7
+   },
+   "2012Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 172.3
+   },
+   "2012Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 154.5
+   },
+   "2012Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 142.9
+   },
+   "2013Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 153.6
+   },
+   "2013Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 167.0
+   },
+   "2013Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 163.2
+   },
+   "2013Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 144.2
+   },
+   "2014Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 165.8
+   },
+   "2014Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 131.0
+   },
+   "2014Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 146.7
+   },
+   "2014Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 153.6
+   },
+   "2015Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 144.8
+   },
+   "2015Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 187.8
+   },
+   "2015Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 148.8
+   },
+   "2015Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 155.8
+   },
+   "2016Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 143.9
+   },
+   "2016Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 119.8
+   },
+   "2016Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 160.9
+   },
+   "2016Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 133.6
+   },
+   "2017Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 159.6
+   },
+   "2017Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 155.3
+   },
+   "2017Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 154.9
+   },
+   "2017Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 185.5
+   },
+   "2018Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 158.8
+   },
+   "2018Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 186.2
+   },
+   "2018Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 125.5
+   },
+   "2018Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 175.8
+   },
+   "2019Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 196.8
+   },
+   "2019Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 131.3
+   },
+   "2019Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 138.6
+   },
+   "2019Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 147.0
+   },
+   "2020Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 167.3
+   },
+   "2020Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 166.7
+   },
+   "2020Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 147.8
+   },
+   "2020Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 137.0
+   },
+   "2021Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 151.2
+   },
+   "2021Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 177.7
+   },
+   "2021Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 155.6
+   },
+   "2021Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 161.1
+   },
+   "2022Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 171.2
+   },
+   "2022Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 148.4
+   },
+   "2022Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 176.3
+   },
+   "2022Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 169.0
+   },
+   "2023Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 162.4
+   },
+   "2023Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 166.7
+   },
+   "2023Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 163.2
+   },
+   "2023Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 121.9
+   },
+   "2024Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 180.6
+   },
+   "2024Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 159.1
+   },
+   "2024Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 157.8
+   },
+   "2024Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 167.2
+   },
+   "2025Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 181.6
+   },
+   "2025Q2": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 193.5
+   },
+   "2025Q3": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 145.8
+   },
+   "2025Q4": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 129.5
+   },
+   "2026Q1": {
+    "funds": 40.0,
+    "equity_funds": 32.0,
+    "active_equity_funds": 31.0,
+    "active_equity_stock_value_cny_bn": 140.5
+   }
+  }
+ },
+ "q1_fund_nav": {
+  "scope": "exchange-listed funds + ETFs only (downloader iterates the listed-fund metas)",
+  "per_year": {
+   "2012": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2013": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2014": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2015": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2016": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2017": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2018": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2019": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2020": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2021": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2022": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2023": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2024": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2025": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   },
+   "2026": {
+    "rows": 10,
+    "codes": 10,
+    "codes_also_in_fund_portfolio": 10
+   }
+  },
+  "fund_portfolio_funds_total": 40
+ },
+ "q1_fund_meta": {
+  "synthetic": true
+ },
+ "q2_q3_stock_side_top10_proxy": {
+  "what_it_is": "stock-side 十大股东 (STK_SHAREHOLDER_TOP10) rows whose holder class is 证券投资基金 — a fund is visible only where it is a top-10 holder of the company",
+  "rows_public_fund": 26033,
+  "name_match_to_fund_portfolio": 1.0,
+  "passive_share": 0.026,
+  "active_equity_share": 0.772,
+  "pub_before_end_rows": 0,
+  "lag_lt15d_rows_since_2005": 0,
+  "active_equity_share_ratio_pct": {
+   "n": 20105,
+   "min": 0.5001465891504622,
+   "max": 4.9992941891320335,
+   "p25": 1.6500750714917678,
+   "p50": 2.7604594146553487,
+   "p75": 3.8714707556678105
+  },
+  "first_end_date": "2012-03-31",
+  "last_end_date": "2026-03-31",
+  "lag_days_by_quarter_of_year": {
+   "Q1": {
+    "n": 6738,
+    "min": 27.0,
+    "max": 27.0,
+    "p5": 27.0,
+    "p50": 27.0,
+    "p95": 27.0,
+    "p99": 27.0
+   },
+   "Q2": {
+    "n": 6495,
+    "min": 55.0,
+    "max": 55.0,
+    "p5": 55.0,
+    "p50": 55.0,
+    "p95": 55.0,
+    "p99": 55.0
+   },
+   "Q3": {
+    "n": 6386,
+    "min": 28.0,
+    "max": 28.0,
+    "p5": 28.0,
+    "p50": 28.0,
+    "p95": 28.0,
+    "p99": 28.0
+   },
+   "Q4": {
+    "n": 6414,
+    "min": 100.0,
+    "max": 100.0,
+    "p5": 100.0,
+    "p50": 100.0,
+    "p95": 100.0,
+    "p99": 100.0
+   }
+  },
+  "per_quarter": {
+   "2012Q1": {
+    "rows_public_fund": 482.0,
+    "stocks_public_fund": 482.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 375.0,
+    "stocks_active_equity": 375.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.75
+   },
+   "2012Q2": {
+    "rows_public_fund": 482.0,
+    "stocks_public_fund": 482.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 381.0,
+    "stocks_active_equity": 381.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.762
+   },
+   "2012Q3": {
+    "rows_public_fund": 448.0,
+    "stocks_public_fund": 448.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 351.0,
+    "stocks_active_equity": 351.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.702
+   },
+   "2012Q4": {
+    "rows_public_fund": 449.0,
+    "stocks_public_fund": 449.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 361.0,
+    "stocks_active_equity": 361.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.722
+   },
+   "2013Q1": {
+    "rows_public_fund": 428.0,
+    "stocks_public_fund": 428.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 332.0,
+    "stocks_active_equity": 332.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.664
+   },
+   "2013Q2": {
+    "rows_public_fund": 469.0,
+    "stocks_public_fund": 469.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 364.0,
+    "stocks_active_equity": 364.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.728
+   },
+   "2013Q3": {
+    "rows_public_fund": 442.0,
+    "stocks_public_fund": 442.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 343.0,
+    "stocks_active_equity": 343.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.686
+   },
+   "2013Q4": {
+    "rows_public_fund": 455.0,
+    "stocks_public_fund": 455.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 343.0,
+    "stocks_active_equity": 343.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.686
+   },
+   "2014Q1": {
+    "rows_public_fund": 426.0,
+    "stocks_public_fund": 426.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 334.0,
+    "stocks_active_equity": 334.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.668
+   },
+   "2014Q2": {
+    "rows_public_fund": 446.0,
+    "stocks_public_fund": 446.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 337.0,
+    "stocks_active_equity": 337.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.674
+   },
+   "2014Q3": {
+    "rows_public_fund": 495.0,
+    "stocks_public_fund": 495.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 370.0,
+    "stocks_active_equity": 370.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.74
+   },
+   "2014Q4": {
+    "rows_public_fund": 496.0,
+    "stocks_public_fund": 496.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 390.0,
+    "stocks_active_equity": 390.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.78
+   },
+   "2015Q1": {
+    "rows_public_fund": 435.0,
+    "stocks_public_fund": 435.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 353.0,
+    "stocks_active_equity": 353.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.706
+   },
+   "2015Q2": {
+    "rows_public_fund": 453.0,
+    "stocks_public_fund": 453.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 352.0,
+    "stocks_active_equity": 352.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.704
+   },
+   "2015Q3": {
+    "rows_public_fund": 469.0,
+    "stocks_public_fund": 469.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 370.0,
+    "stocks_active_equity": 370.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.74
+   },
+   "2015Q4": {
+    "rows_public_fund": 494.0,
+    "stocks_public_fund": 494.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 373.0,
+    "stocks_active_equity": 373.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.746
+   },
+   "2016Q1": {
+    "rows_public_fund": 439.0,
+    "stocks_public_fund": 439.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 337.0,
+    "stocks_active_equity": 337.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.674
+   },
+   "2016Q2": {
+    "rows_public_fund": 491.0,
+    "stocks_public_fund": 491.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 365.0,
+    "stocks_active_equity": 365.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.73
+   },
+   "2016Q3": {
+    "rows_public_fund": 460.0,
+    "stocks_public_fund": 460.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 348.0,
+    "stocks_active_equity": 348.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.696
+   },
+   "2016Q4": {
+    "rows_public_fund": 495.0,
+    "stocks_public_fund": 495.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 391.0,
+    "stocks_active_equity": 391.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.782
+   },
+   "2017Q1": {
+    "rows_public_fund": 448.0,
+    "stocks_public_fund": 448.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 331.0,
+    "stocks_active_equity": 331.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.662
+   },
+   "2017Q2": {
+    "rows_public_fund": 473.0,
+    "stocks_public_fund": 473.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 377.0,
+    "stocks_active_equity": 377.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.754
+   },
+   "2017Q3": {
+    "rows_public_fund": 448.0,
+    "stocks_public_fund": 448.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 321.0,
+    "stocks_active_equity": 321.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.642
+   },
+   "2017Q4": {
+    "rows_public_fund": 431.0,
+    "stocks_public_fund": 431.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 340.0,
+    "stocks_active_equity": 340.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.68
+   },
+   "2018Q1": {
+    "rows_public_fund": 481.0,
+    "stocks_public_fund": 481.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 375.0,
+    "stocks_active_equity": 375.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.75
+   },
+   "2018Q2": {
+    "rows_public_fund": 474.0,
+    "stocks_public_fund": 474.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 364.0,
+    "stocks_active_equity": 364.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.728
+   },
+   "2018Q3": {
+    "rows_public_fund": 451.0,
+    "stocks_public_fund": 451.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 353.0,
+    "stocks_active_equity": 353.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.706
+   },
+   "2018Q4": {
+    "rows_public_fund": 457.0,
+    "stocks_public_fund": 457.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 341.0,
+    "stocks_active_equity": 341.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.682
+   },
+   "2019Q1": {
+    "rows_public_fund": 480.0,
+    "stocks_public_fund": 480.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 358.0,
+    "stocks_active_equity": 358.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.716
+   },
+   "2019Q2": {
+    "rows_public_fund": 481.0,
+    "stocks_public_fund": 481.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 380.0,
+    "stocks_active_equity": 380.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.76
+   },
+   "2019Q3": {
+    "rows_public_fund": 428.0,
+    "stocks_public_fund": 428.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 324.0,
+    "stocks_active_equity": 324.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.648
+   },
+   "2019Q4": {
+    "rows_public_fund": 489.0,
+    "stocks_public_fund": 489.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 378.0,
+    "stocks_active_equity": 378.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.756
+   },
+   "2020Q1": {
+    "rows_public_fund": 433.0,
+    "stocks_public_fund": 433.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 336.0,
+    "stocks_active_equity": 336.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.672
+   },
+   "2020Q2": {
+    "rows_public_fund": 432.0,
+    "stocks_public_fund": 432.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 329.0,
+    "stocks_active_equity": 329.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.658
+   },
+   "2020Q3": {
+    "rows_public_fund": 497.0,
+    "stocks_public_fund": 497.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 379.0,
+    "stocks_active_equity": 379.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.758
+   },
+   "2020Q4": {
+    "rows_public_fund": 443.0,
+    "stocks_public_fund": 443.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 346.0,
+    "stocks_active_equity": 346.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.692
+   },
+   "2021Q1": {
+    "rows_public_fund": 423.0,
+    "stocks_public_fund": 423.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 327.0,
+    "stocks_active_equity": 327.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.654
+   },
+   "2021Q2": {
+    "rows_public_fund": 484.0,
+    "stocks_public_fund": 484.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 376.0,
+    "stocks_active_equity": 376.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.752
+   },
+   "2021Q3": {
+    "rows_public_fund": 435.0,
+    "stocks_public_fund": 435.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 349.0,
+    "stocks_active_equity": 349.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.698
+   },
+   "2021Q4": {
+    "rows_public_fund": 450.0,
+    "stocks_public_fund": 450.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 361.0,
+    "stocks_active_equity": 361.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.722
+   },
+   "2022Q1": {
+    "rows_public_fund": 459.0,
+    "stocks_public_fund": 459.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 344.0,
+    "stocks_active_equity": 344.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.688
+   },
+   "2022Q2": {
+    "rows_public_fund": 467.0,
+    "stocks_public_fund": 467.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 372.0,
+    "stocks_active_equity": 372.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.744
+   },
+   "2022Q3": {
+    "rows_public_fund": 423.0,
+    "stocks_public_fund": 423.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 343.0,
+    "stocks_active_equity": 343.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.686
+   },
+   "2022Q4": {
+    "rows_public_fund": 458.0,
+    "stocks_public_fund": 458.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 341.0,
+    "stocks_active_equity": 341.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.682
+   },
+   "2023Q1": {
+    "rows_public_fund": 430.0,
+    "stocks_public_fund": 430.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 313.0,
+    "stocks_active_equity": 313.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.626
+   },
+   "2023Q2": {
+    "rows_public_fund": 452.0,
+    "stocks_public_fund": 452.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 359.0,
+    "stocks_active_equity": 359.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.718
+   },
+   "2023Q3": {
+    "rows_public_fund": 450.0,
+    "stocks_public_fund": 450.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 345.0,
+    "stocks_active_equity": 345.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.69
+   },
+   "2023Q4": {
+    "rows_public_fund": 424.0,
+    "stocks_public_fund": 424.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 341.0,
+    "stocks_active_equity": 341.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.682
+   },
+   "2024Q1": {
+    "rows_public_fund": 477.0,
+    "stocks_public_fund": 477.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 366.0,
+    "stocks_active_equity": 366.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.732
+   },
+   "2024Q2": {
+    "rows_public_fund": 463.0,
+    "stocks_public_fund": 463.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 362.0,
+    "stocks_active_equity": 362.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.724
+   },
+   "2024Q3": {
+    "rows_public_fund": 499.0,
+    "stocks_public_fund": 499.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 379.0,
+    "stocks_active_equity": 379.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.758
+   },
+   "2024Q4": {
+    "rows_public_fund": 431.0,
+    "stocks_public_fund": 431.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 321.0,
+    "stocks_active_equity": 321.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.642
+   },
+   "2025Q1": {
+    "rows_public_fund": 423.0,
+    "stocks_public_fund": 423.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 332.0,
+    "stocks_active_equity": 332.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.664
+   },
+   "2025Q2": {
+    "rows_public_fund": 428.0,
+    "stocks_public_fund": 428.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 336.0,
+    "stocks_active_equity": 336.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.672
+   },
+   "2025Q3": {
+    "rows_public_fund": 441.0,
+    "stocks_public_fund": 441.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 330.0,
+    "stocks_active_equity": 330.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.66
+   },
+   "2025Q4": {
+    "rows_public_fund": 442.0,
+    "stocks_public_fund": 442.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 343.0,
+    "stocks_active_equity": 343.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.686
+   },
+   "2026Q1": {
+    "rows_public_fund": 474.0,
+    "stocks_public_fund": 474.0,
+    "funds_public": 40.0,
+    "rows_active_equity": 363.0,
+    "stocks_active_equity": 363.0,
+    "funds_active_equity": 31.0,
+    "listed_stocks": 500.0,
+    "active_equity_stock_coverage": 0.726
+   }
+  }
+ },
+ "q4_quarter_end_events_proxy": {
+  "rule": "active-equity fund visible in >= 300 companies' latest top-10 published before the event, snapshot <= 200d old",
+  "events": [
+   {
+    "event": "2005-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2005-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2005-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2005-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2006-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2006-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2006-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2006-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2007-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2007-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2007-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2007-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2008-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2008-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2008-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2008-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2009-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2009-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2009-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2009-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2010-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2010-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2010-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2010-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2011-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2011-06-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2011-09-30",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2011-12-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2012-03-31",
+    "stocks": 0,
+    "usable": false
+   },
+   {
+    "event": "2012-06-30",
+    "stocks": 375,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2012-09-30",
+    "stocks": 381,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2012-12-31",
+    "stocks": 378,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.929,
+    "usable": true
+   },
+   {
+    "event": "2013-03-31",
+    "stocks": 351,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2013-06-30",
+    "stocks": 350,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.949,
+    "usable": true
+   },
+   {
+    "event": "2013-09-30",
+    "stocks": 364,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2013-12-31",
+    "stocks": 360,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.953,
+    "usable": true
+   },
+   {
+    "event": "2014-03-31",
+    "stocks": 343,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2014-06-30",
+    "stocks": 355,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.941,
+    "usable": true
+   },
+   {
+    "event": "2014-09-30",
+    "stocks": 337,
+    "companies_with_a_report": 482,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2014-12-31",
+    "stocks": 370,
+    "companies_with_a_report": 495,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2015-03-31",
+    "stocks": 370,
+    "companies_with_a_report": 495,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2015-06-30",
+    "stocks": 404,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.874,
+    "usable": true
+   },
+   {
+    "event": "2015-09-30",
+    "stocks": 352,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2015-12-31",
+    "stocks": 370,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2016-03-31",
+    "stocks": 370,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 183.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2016-06-30",
+    "stocks": 383,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.88,
+    "usable": true
+   },
+   {
+    "event": "2016-09-30",
+    "stocks": 365,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2016-12-31",
+    "stocks": 369,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.943,
+    "usable": true
+   },
+   {
+    "event": "2017-03-31",
+    "stocks": 348,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2017-06-30",
+    "stocks": 365,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.907,
+    "usable": true
+   },
+   {
+    "event": "2017-09-30",
+    "stocks": 377,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2017-12-31",
+    "stocks": 341,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.941,
+    "usable": true
+   },
+   {
+    "event": "2018-03-31",
+    "stocks": 321,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2018-06-30",
+    "stocks": 375,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2018-09-30",
+    "stocks": 369,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.986,
+    "usable": true
+   },
+   {
+    "event": "2018-12-31",
+    "stocks": 371,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.951,
+    "usable": true
+   },
+   {
+    "event": "2019-03-31",
+    "stocks": 353,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2019-06-30",
+    "stocks": 358,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2019-09-30",
+    "stocks": 380,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2019-12-31",
+    "stocks": 366,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.885,
+    "usable": true
+   },
+   {
+    "event": "2020-03-31",
+    "stocks": 324,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 183.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2020-06-30",
+    "stocks": 383,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.877,
+    "usable": true
+   },
+   {
+    "event": "2020-09-30",
+    "stocks": 330,
+    "companies_with_a_report": 496,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.997,
+    "usable": true
+   },
+   {
+    "event": "2020-12-31",
+    "stocks": 379,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2021-03-31",
+    "stocks": 379,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2021-06-30",
+    "stocks": 343,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.953,
+    "usable": true
+   },
+   {
+    "event": "2021-09-30",
+    "stocks": 376,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2021-12-31",
+    "stocks": 392,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.89,
+    "usable": true
+   },
+   {
+    "event": "2022-03-31",
+    "stocks": 349,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2022-06-30",
+    "stocks": 344,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2022-09-30",
+    "stocks": 372,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2022-12-31",
+    "stocks": 379,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.905,
+    "usable": true
+   },
+   {
+    "event": "2023-03-31",
+    "stocks": 343,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2023-06-30",
+    "stocks": 336,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.932,
+    "usable": true
+   },
+   {
+    "event": "2023-09-30",
+    "stocks": 359,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2023-12-31",
+    "stocks": 345,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2024-03-31",
+    "stocks": 345,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 183.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2024-06-30",
+    "stocks": 366,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2024-09-30",
+    "stocks": 371,
+    "companies_with_a_report": 497,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 0.976,
+    "usable": true
+   },
+   {
+    "event": "2024-12-31",
+    "stocks": 379,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2025-03-31",
+    "stocks": 379,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2025-06-30",
+    "stocks": 338,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 0.982,
+    "usable": true
+   },
+   {
+    "event": "2025-09-30",
+    "stocks": 336,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2025-12-31",
+    "stocks": 330,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 92.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   },
+   {
+    "event": "2026-03-31",
+    "stocks": 330,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 182.0,
+    "one_quarter_old_share": 0.0,
+    "usable": true
+   },
+   {
+    "event": "2026-06-30",
+    "stocks": 363,
+    "companies_with_a_report": 499,
+    "median_staleness_days": 91.0,
+    "one_quarter_old_share": 1.0,
+    "usable": true
+   }
+  ],
+  "n_usable_events_total": 57,
+  "first_usable_event": "2012-06-30",
+  "unbroken_run_start": "2012-06-30",
+  "n_events_unbroken_run": 57,
+  "T_years_unbroken_run_to_price_end": 14.08
+ },
+ "admission_as_specified": {
+  "fund_side_holdings_present": false,
+  "T_years": null,
+  "note": "no FUND_PORTFOLIO_STOCK table on disk => T = 0 for the specified signal"
+ },
+ "admission_stock_side_proxy": {
+  "k": 1,
+  "T_years": 14.08,
+  "T_scored_years": 7.04,
+  "n_obs_scored": 1774,
+  "breakeven_sharpe": 0.816
+ },
+ "data_decision": "DATA-FAIL (fund-side holdings absent; stock-side top-10 proxy reported for a re-specified ticket)"
+}
