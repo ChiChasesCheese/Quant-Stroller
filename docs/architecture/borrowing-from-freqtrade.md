@@ -2,7 +2,7 @@
 
 > 这页用 [seam 词汇](seams.md)(深度 / 适配器 / 删除测试 / locality)把 freqtrade 的回测和我们的回测放在一起对照,挑出**值得复刻的**和**不该照搬的**。承接 [两个世界](data-flow.md) 和 [BacktestEngine 加深提案](advanced.md),不与它们冲突。
 >
-> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/backtest/test_trades.py`。
+> ✅ **本页主推的提案 ①(`trades_from_weights`)现已落地**:`backtest/trades.py`(`trades_from_weights` / `trade_stats`;`trades_from_weights` 的定义已迁至 `portfolio/core.py`,`backtest/trades.py` 原名 re-export,qs-2ql),并已接进 `run_experiment`(`experiment/harness.py` 每次实验自动派生逐笔 + 交易质量统计),测试 `tests/backtest/test_trades.py`。
 >
 > ✅ **提案 ③(ledger 多记交易质量列)现已落地**:`experiment/harness.py` 的 `ledger.record(...)` 现把 `trade_summary` 的每一列以 `trade_` 前缀写进 ledger row(`trade_n_trades` / `trade_win_rate` / `trade_profit_factor` / `trade_expectancy` / `trade_avg_bars` / `trade_best` / `trade_worst`),schema-tolerant(`ledger.load_ledger` 的 `union_by_name`)所以历史行不受影响。测试 `tests/experiment/test_experiment_harness.py::test_harness_writes_trade_stats_into_ledger`。**同一批**顺带把这套指标接到了 `NautilusEngine`(`backtest/nautilus_engine.py`):`run()` 现在从真实成交(fills)配对出同一 schema 的逐笔 DataFrame(`_trades_from_fills`)挂在 `BacktestResult.trades` 上——比向量化引擎的权重段近似更真实(真实成交价 + 真实手续费),同一个 `trade_stats()` 不改代码就能读,测试 `tests/backtest/test_nautilus_engine.py::test_round_trip_produces_one_trade_matching_trade_stats_schema` 等。提案 ②(显式成交假设)仍为设计草图。第 1、2、4 节里贴的我们这边的代码是**已验证的现有代码**(签名抄自源文件)。
 >
@@ -44,8 +44,10 @@ flowchart LR
 ```python
 # backtest/engine.py VectorEngine.oos_returns — 现有代码
 w = signal_fn(win).shift(1)...fillna(0.0)        # 权重面板 (dates × tickers)
-dw = w_test.diff().abs().fillna(0.0)             # 换手 = 权重变化
-cost = dw.sum(axis=1) * fee                       # 或 (dw * fee_panel).sum(axis=1)
+dw = w_test.diff()                                # 换手 = 权重变化
+dw.iloc[0] = w_test.iloc[0] - held               # fold 首 bar 对上一折收盘账本计费(qs-pbbj)
+dw = dw.abs().fillna(0.0)
+cost = model.cost(dw, win)                        # CostModel 缝:FlatCost / PanelCost / …
 port = (w_test * rets.loc[test]).sum(axis=1) - cost   # 组合日收益
 ```
 
@@ -98,14 +100,14 @@ freqtrade 在 "Assumptions made by backtesting" 里把成交规则写得很显�
 
 ## 3. 能借鉴 / 复刻的(具体提案)
 
-> 提案 ① **已实现**(代码 = 现有代码);提案 ②③ 仍是设计草图。
+> 提案 ①③ **已实现**(代码 = 现有代码);提案 ② 的 `CostModel` 缝已落地(qs-1yp.19),显式成交假设清单仍是设计草图。
 
 ### 提案 ①(主推,✅ 已落地):从权重矩阵派生一张"交易清单",解锁交易质量指标
 
 **这是本页最高杠杆的一件,已经做了。** 我们没有重写成事件驱动引擎,就拿到了 freqtrade 那批指标 —— 因为**一张交易清单可以从权重面板纯函数地派生出来**:某标的权重的**连续、同号、非零段 = 一笔隐含持仓**,变号或回零 = 平上一笔、可能开下一笔。落地为 `backtest/trades.py`:
 
 ```python
-# backtest/trades.py —— 现有代码(签名抄自源文件)
+# portfolio/core.py(经 backtest/trades.py re-export)+ backtest/trades.py —— 现有代码(签名抄自源文件)
 def trades_from_weights(weights: pd.DataFrame, returns: pd.DataFrame) -> pd.DataFrame:
     """把权重面板拆成逐笔:每 ticker 的连续同号非零段 = 一笔。
     对齐约定(测试固定):weights = 第 t 日*持有*的权重(已 shift 为因果),
@@ -118,7 +120,7 @@ def trade_stats(trades: pd.DataFrame) -> dict[str, float]:
     边界:无交易 => 全 0.0;有交易但无亏损笔 => profit_factor = +inf(哨兵)。"""
 ```
 
-**接在哪里(已接)**:`experiment/harness.py` 在 OOS 权重/收益算出后调 `trades = trades_from_weights(oos_weights, oos_asset_rets); trade_summary = trade_stats(trades)`,每次 `run_experiment` 自动附带这批交易质量统计;`BacktestResult.trades` 字段承接(见 `metrics.py:15`)。**没改任何回测逻辑、没碰闸门** —— 纯增量派生。测试 `tests/backtest/test_trades.py` 把"权重段 = 一笔"钉成 spec。
+**接在哪里(已接)**:`experiment/harness.py` 在 OOS 权重/收益算出后调 `trades = trades_from_weights(oos_weights, oos_asset_rets); trade_summary = trade_stats(trades)`,每次 `run_experiment` 自动附带这批交易质量统计;`BacktestResult.trades` 字段承接(见 `backtest/metrics.py` 的 `BacktestResult`)。**没改任何回测逻辑、没碰闸门** —— 纯增量派生。测试 `tests/backtest/test_trades.py` 把"权重段 = 一笔"钉成 spec。
 
 **为什么这是好缝(删除测试)**:删掉 `trades_from_weights`,胜率/盈亏比/期望就只能在每个研究脚本里手搓 group-by → 它把"权重→逐笔→质量指标"这段复杂度集中到一个窄接口背后。**locality 高、杠杆高。**
 
@@ -150,7 +152,7 @@ freqtrade 的回测报表把 equity 指标和交易质量指标并列展示。�
 
 **捎带的加厚**:`NautilusEngine.run()` 现在也从真实成交(fills)配对出同一 schema 的逐笔清单(`_trades_from_fills`),挂在返回的 `BacktestResult.trades` 上——freqtrade 那批指标不再只属于向量化研究引擎,e2e 执行真实性闸门上也能读到(而且比权重段近似更真实:真实成交价、真实手续费,不是"权重×收益"的会计近似)。同一个 `trade_stats()` 函数不用改代码就能吃两种引擎的输出。
 
-**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);②(显式成交假设清单 + CostModel Protocol)已完成(qs-1yp.19);③ 已完成(ledger 列 + NautilusEngine 加厚)。
+**工作量评估**:① 已完成(`backtest/trades.py` + `test_trades.py`,接进 harness);② 的 CostModel Protocol 已完成(qs-1yp.19),显式成交假设清单仍为草图;③ 已完成(ledger 列 + NautilusEngine 加厚)。
 
 ---
 

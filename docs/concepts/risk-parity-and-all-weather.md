@@ -38,10 +38,10 @@ All Weather 依赖"债券低波 + 加杠杆"和"股债在危机中此消彼长"�
 
 ## 本仓库怎么借鉴(两条落地路径)
 
-1. **ERC pod 权重**:`portfolio/allocation.py` 现在支持 **ERC(等风险贡献)**权重,`portfolio/erc_weights.py` 提供独立的 ERC 权重计算器,`portfolio/allocation.py` 的 `allocate(scheme="erc")` 把 pod 间按风险贡献配平——把风险平价的思想用在 alpha pod 之间,改动小、book 层直接受益。ERC/Sharpe 权重之上还有一层可选的 F4 容量上界缩放(`apply_capacity_bounds` / `allocate(..., capacity_usd=, firm_nav=)`,`qs-1yp.9`)——**上界缩放,不改变风险平价配权本身,也不是杀闸**,见 [Pod book](../architecture/citadel-pod-book.md)。
+1. **ERC pod 权重**:`portfolio/allocation.py` 现在支持 **ERC(等风险贡献)**权重,同文件的 `erc_weights` 提供独立的因果 ERC 权重计算器(用同文件自己的 `erc_from_cov` 求解,不调 `construction.risk_parity`),`allocate(scheme="erc")` 把 pod 间按风险贡献配平——把风险平价的思想用在 alpha pod 之间,改动小、book 层直接受益。ERC/Sharpe 权重之上还有一层可选的 F4 容量上界缩放(`apply_capacity_bounds` / `allocate(..., capacity_usd=, firm_nav=)`,`qs-1yp.9`)——**上界缩放,不改变风险平价配权本身,也不是杀闸**,见 [Pod book](../architecture/citadel-pod-book.md)。
 2. **跨资产风险平价 sleeve**:股/长债/黄金/商品 ETF 的风险平价底仓,定位是小资金 propshop **闲置资本的 beta 底仓**——容量无限、执行简单、与 alpha pods 低相关。作为 beta 它不按 alpha 的 OOS Sharpe ≥ 0.5 标准验收,但必须给出与现有 book 的相关性 + 危机段实测。
 
-两条中 ERC pod 权重已落地;跨资产风险平价 sleeve 的开放工作见 `bd ready`(搜 risk-parity / allweather),勿写 checkbox backlog。`portfolio/construction.py` 已有单 sleeve 内的风险平价权重原语(该文件里 Edge-style
+两条都已落地:跨资产 sleeve 实测见 `research/risk_parity_sleeve.md`(SPY/TLT/GLD/DBC 月频 ERC,2006–2026,`n_trials=1`,beta 定位 PASS;全样本 Sharpe +0.64 vs SPY +0.53,与 SPY 相关 +0.52;2008 −2.3% vs SPY −47.9%,**2022 −12.6%,全样本最大回撤正落在 2022 股债双杀**)。后续工作(如 vol-target 叠加)见 `bd ready`,勿写 checkbox backlog。`portfolio/construction.py` 已有单 sleeve 内的风险平价权重原语(该文件里 Edge-style
 `expectancy_weight` 的逐笔交易清单依赖已下沉到 `portfolio/core.py::trades_from_weights`,不再借道
 `backtest.trades` —— qs-2ql,与本页风险平价原语无关但同文件)。
 

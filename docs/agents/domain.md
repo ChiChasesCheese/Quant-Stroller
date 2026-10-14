@@ -11,7 +11,11 @@ codebase. This repo is **single-context**: one canonical glossary + one ADR log 
 - **`docs/adr/`** — read the ADRs that touch the area you're about to work in. Current log:
   `0001` strategy=stack-not-layer, `0002` data stages raw/bars/panel (not lake/L0–L2),
   `0003` embedded data platform (DuckDB+dbt sealed snapshots), `0004` experiment ledger =
-  event log, `0005` scout idea funnel.
+  event log, `0005` scout idea funnel, `0006` EODHD raw archive contract, `0007` research-loop
+  checkpoint/HITL wraps the CLI, `0008` live = event-driven Nautilus (not LEAN), `0009` canonical
+  ledger outside the worktree + git mirror, `0010` Nautilus hard dependency / retire parallel
+  abstractions, `0011` DecisionMoment unifies time (Cadence = constructor), `0012` findings carry
+  executable probes, `0013` deletion requires RETIRED/OUTDATED/DUPLICATE.
 
 If any of these don't exist for the area you're in, **proceed silently** — don't flag their
 absence or suggest creating them upfront. `/domain-modeling` creates terms and ADRs lazily,

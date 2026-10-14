@@ -1,6 +1,8 @@
 # 多空、中性、自融资:用 FX value 当例子讲清楚
 
-用项目里最好的策略([G10 FX value](../ideas/fx-value.md))当活例子讲透:多空、美元中性、自融资、为什么看 Sharpe 不看收益率、怎么和 SPY 比——以及为什么一个"年化才 6.6%"的策略在 quant 眼里是块宝。
+用项目里**曾经**的头号 lead([G10 FX value](../ideas/fx-value.md),后被长样本证伪,现已不是可部署 lead)当活例子讲透:多空、美元中性、自融资、为什么看 Sharpe 不看收益率、怎么和 SPY 比——以及为什么一个"年化才 6.6%"的策略在 quant 眼里是块宝。
+
+> (2026-10 注:FX value 已于 2026-06-29 被证伪 / REJECT——Fed H.10 长样本毛夏普仅 ~0.07–0.12,下文 0.61 / COVID +2.34 是旧 Yahoo 短窗 artifact,见 [G10 FX value](../ideas/fx-value.md)。本页仍用它讲多空/中性/自融资**概念**,数字勿当现行结论引用。)
 
 ## 1. 多头 vs 空头(long / short)
 

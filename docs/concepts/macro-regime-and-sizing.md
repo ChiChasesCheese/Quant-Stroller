@@ -47,6 +47,8 @@
 
 另外,`VRP>0`(方差风险溢价为正时持有,否则现金)是少数能用的单资产**降险** overlay:≈买入持有 Sharpe,但 MaxDD 大幅降低、2022 实测保护。它读的是"保险费",不是单纯波动水平。
 
+> (2026-10 注:把 `overlay_net_gain_gate` 真正接上(对裸基准判净增益,qs-9fp2)后,`macro_vol_target_SPX` / `macro_vol_target_momentum` / `vrp_timing` **重判均 REJECT**——不加 overlay 的 raw 腿 Sharpe(SPX 0.81 / 动量书 0.95)本身就不低于上表两臂,ΔSharpe ∈ [−0.09, +0.02],价值只在 ΔMaxDD(+7…+18pt)。即:它们是**降险工具,不是 Sharpe PASS**。见[研究总账](../research-log.md)「重判」一节与[多重检验 · 尾部主张](multiple-testing.md)。)
+
 ## 怎么用(代码)
 
 ```python

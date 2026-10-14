@@ -103,7 +103,7 @@ RTX 分拆日 ~6.2% 幻影亏损。这些发现最终促成 bars 基线**退役 
 archive → stage(panel) → mine(qlib) → sweep(公式因子+双闸门) → report
 ```
 
-- **stage**:`ohlcv_panels` 出 panel 面板 → qlib staging CSV → `.bin` bundle(US 走 `qlab stage-lake` 的 panel 分支)。
+- **stage**:`ohlcv_panels` 出 panel 面板 → qlib staging CSV → `.bin` bundle(US 走 `qlab stage-raw` 的 panel 分支)。
 - **mine**:qlib 表达式挖矿(rank IC 扫描)→ 幸存者进 `quant.vault`,`n_candidates` 记进元数据。
 - **sweep**:`research/alpha2026_sweep.py` 把网络搜集的 2026 新因子(`alpha2026_candidates.json`,
   逐条带来源/机制)经 `quant.alpha.formulaic` 编译闸(AST 允许列表 + **负 shift 前视拒绝** + 安全内建)
@@ -115,9 +115,9 @@ archive → stage(panel) → mine(qlib) → sweep(公式因子+双闸门) → re
 
 ### alpha 自动生成器(factory):把"测尽可能多的因子"变成诚实 routine
 
-`quant.alpha.generator.generate_formulas` 从 14 个文献机制族(反转/动量/低波/振幅/量能/
-彩票/偏度/非流动性/加速度/签名流…)× 窗口**模板化排列组合**出因子公式(默认 70 单窗口 +
-91 两两复合),全部经 `compile_formula` 保证 AST 安全、因果、higher=long,确定性(routine
+`quant.alpha.generator.generate_formulas` 从文献机制族(反转/动量/低波/振幅/量能/
+彩票/偏度/非流动性/加速度/签名流…;初版 14 族,2026-10 已扩到 43 族)× 窗口**模板化排列组合**出因子公式
+(当前 43 族 × 5 窗口 = 215 单窗口;`pairwise=True` 另加 903 两两复合,`alpha_factory.py` 默认开),全部经 `compile_formula` 保证 AST 安全、因果、higher=long,确定性(routine
 重跑同池)。`research/alpha_factory.py` 是两阶段漏斗:**生成池 ∪ 65 网络种子**(去重)→ rank-IC
 预筛 → 幸存者入 `quant.vault`(因子库,和 qlib 挖矿同一队列)→ `gate_vault_factor` 过双闸门 →
 ledger → 报告。
@@ -180,9 +180,9 @@ bars 数据已退役(`quant.data.provision` 之前曾有 `QUANT_DATA_MODE=commit
 默认且唯一的模式就是 remote 供给;`QUANT_LAKE_ROOT` 也被 `QUANT_RAW_ROOT` 替代,fornax raw
 store `~/workspace/zc/data_lake` 是唯一事实来源)。
 
-仍在路上的(开放状态只认 `bd ready`;`research/BACKLOG.md` / backlog md 仅叙事档案):逐行权价 IV
+仍在路上的(开放状态只认 `bd ready`;`research/backlog/*.md` 已退役):逐行权价 IV
 历史(真 US VRP)、分析师预期(真 SUE)、intraday 深度累积到可过 DSR、混合市场 book
-(per-symbol 约束 + 多币种账户,见 `qs-vfx`)。
+(per-symbol 约束 + 多币种账户,见 `qs-vfx`;2026-10 注:同币种 cn.futures+cn.stock 混合 book 已由 qs-k2rm 修通,多币种仍 deferred)。
 
 ---
 

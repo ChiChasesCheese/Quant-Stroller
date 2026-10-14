@@ -5,6 +5,12 @@
 **Trigger:** `/improve-architecture-design` — Citadel / Optiver / HRT 视角 + 开源主流 + 2026 agent 栈对标  
 **Owner loop:** autonomous architecture-refinement  
 
+!!! note "2026-10-13 票状态快照(下文是 2026-07-19 计划原文,标「新/open」的多数已关)"
+    `qs-1yp.1`–`qs-1yp.23` 除 **`qs-1yp.10`**(Phase-3 首个日内 alpha,open)外**全部 closed**;
+    related 票 `qs-av1`/`qs-lop`/`qs-2al`/`qs-2xm`/`qs-l5z`/`qs-tnc`/`qs-s9g`/`qs-lcp`/`qs-1xb`/`qs-9i7`/`qs-9hj`/`qs-p45`/`qs-9zt` 已关;
+    仍开:`qs-g6c`(RD-Agent 评估,open)、`qs-2f6` / `qs-w3l`(blocked)、`qs-r8d` / `qs-vfx`(deferred)。
+    现状一律以 `bd show <id>` 为准。
+
 > 完整执行版也落在仓库 `docs/superpowers/specs/2026-07-19-hf-ai-architecture-gap-plan.md`（mkdocs 排除目录；beads `--spec-id` 指向那边）。本页为文档站可读副本。
 
 ## 1. 定位（先钉死再开票）
@@ -94,7 +100,7 @@ scout harvest → triage (agent) → bd ticket → jungle/AlphaDef propose
 | G2.3 | 定时 triage agent（rubric→verdict→bd，带稳定 actor） | P1 | **新** |
 | G2.4 | 研究状态机（checkpoint / HITL / 回放），包现有 CLI 非重写 | P1 | **落地** `quant.experiment.research_loop` + `quant research-loop`（ADR-0007） |
 | G2.5 | 内部 Alpha League（vault 信号共享 + 低相关组合入口） | P2 | **落地** `quant.experiment.alpha_league`（qs-1yp.7） |
-| G2.6 | zoo battery + Prefect（算力入口） | P1 | `qs-1xb` — `compute_library(n_jobs=)` + `zoo_alphas`→`run_queue` + `alpha_queue_flow` |
+| G2.6 | zoo battery + Prefect（算力入口） | P1 | `qs-1xb` — `compute_library(n_jobs=)` + `zoo_alphas`→`run_queue` + `alpha_queue_flow`(2026-10 注:该 Prefect 包装已于 qs-6yyk.5 收拢删除) |
 
 ### G3 — Risk / capital ops
 
@@ -169,18 +175,18 @@ Children：
 
 | ID | Group | 标题 | P | 状态 |
 |---|---|---|---|---|
-| `qs-1yp.1` | live-honesty | honesty_report 默认接入 promote | 1 | open |
-| `qs-1yp.2` | live-honesty | DecayMonitor 日巡→notify | 1 | open |
-| `qs-1yp.3` | live-honesty | LiveEngine 心跳环 + Trade DB | 1 | open |
-| `qs-1yp.4` | ai-evolution | Jungle autoloop cron | 1 | open |
-| `qs-1yp.5` | ai-evolution | 定时 triage agent + 稳定 actor | 1 | open |
+| `qs-1yp.1` | live-honesty | honesty_report 默认接入 promote | 1 | closed(2026-10 核) |
+| `qs-1yp.2` | live-honesty | DecayMonitor 日巡→notify | 1 | closed(2026-10 核) |
+| `qs-1yp.3` | live-honesty | LiveEngine 心跳环 + Trade DB | 1 | closed(2026-10 核) |
+| `qs-1yp.4` | ai-evolution | Jungle autoloop cron | 1 | closed(2026-10 核) |
+| `qs-1yp.5` | ai-evolution | 定时 triage agent + 稳定 actor | 1 | closed(2026-10 核) |
 | `qs-1yp.6` | ai-evolution | 研究状态机 checkpoint/HITL | 1 | **落地**(ADR-0007;关票随 PR) |
-| `qs-1yp.7` | ai-evolution | Alpha League vault 共享 | 2 | open |
-| `qs-1yp.8` | risk-ops | predicted↔realized 风险校准巡逻 | 1 | open |
-| `qs-1yp.9` | risk-ops | 容量感知 CIO 资本分配 | 1 | open |
-| `qs-1yp.10` | data-plane | Phase-3 首个日内 alpha | 1 | open |
-| `qs-1yp.11` | data-plane | Tick/LOB 可选 DataSource 缝 | 2 | open |
-| `qs-1yp.12` | data-plane | 借券/HTB 数据轴 | 2 | open |
+| `qs-1yp.7` | ai-evolution | Alpha League vault 共享 | 2 | closed(2026-10 核) |
+| `qs-1yp.8` | risk-ops | predicted↔realized 风险校准巡逻 | 1 | closed(2026-10 核) |
+| `qs-1yp.9` | risk-ops | 容量感知 CIO 资本分配 | 1 | closed(2026-10 核) |
+| `qs-1yp.10` | data-plane | Phase-3 首个日内 alpha | 1 | open(2026-10 核) |
+| `qs-1yp.11` | data-plane | Tick/LOB 可选 DataSource 缝 | 2 | closed(2026-10 核) |
+| `qs-1yp.12` | data-plane | 借券/HTB 数据轴 | 2 | closed(2026-10 核) |
 | `qs-1yp.13` | ticket-hygiene | G0 agent actor + origin 对齐 | 1 | **closed**（本 PR） |
 
 Related（`bd dep relate`，不阻塞 ready）：`qs-av1` `qs-lop` `qs-2al` `qs-2xm` `qs-l5z` `qs-tnc` `qs-g6c` `qs-1xb` `qs-9i7` `qs-w3l` `qs-2f6` `qs-lcp`。

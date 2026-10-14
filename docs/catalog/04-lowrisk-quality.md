@@ -5,7 +5,7 @@
 ## 方向清单
 
 27. **低波动率(Low Volatility)** — 持有过去波动最小的一档股票。**教**:低波异象、彩票偏好、为什么"无聊"赚钱。**谁亏**:买彩票股的散户。**状态**:本项目美股/A股都测过,单独 Sharpe 0.78–0.79、**回撤显著低于大盘**,是 [多资产 book](../ideas/multi-asset-book.md) 的防御腿。
-28. **Betting Against Beta(BAB)** — 做多低 beta(加杠杆)、做空高 beta(减杠杆),赌低 beta 的更优风险回报。**教**:杠杆约束、beta 与杠杆的权衡(Frazzini-Pedersen)。**状态**:本项目测过 → [被拒](../ideas/betting-against-beta.md)(干净数据上证伪)。
+28. **Betting Against Beta(BAB)** — 做多低 beta(加杠杆)、做空高 beta(减杠杆),赌低 beta 的更优风险回报。**教**:杠杆约束、beta 与杠杆的权衡(Frazzini-Pedersen)。**状态**:本项目测过 → [被拒](../ideas/betting-against-beta.md)(REJECT weak-lead:正宗 F-P 腿加杠杆、beta 中性后信号真实但太弱,OOS +0.34、DSR 不过)。
 29. **质量 / 盈利能力(Profitability)** — 买高毛利率/高 ROE/低应计的公司。**教**:质量因子、应计异象、为什么"赚真钱"的公司被低估。**数据**:PIT 基本面。**状态**:本项目测 ROE → 大盘加宽即散、小盘负(ROE 是糟糕的杠杆放大代理)。
 30. **低 beta 而非低波** — 用对大盘的 beta(而非总波动)排序,剥离特质风险。**教**:beta vs 总波动的区别。
 31. **质量减垃圾(Quality minus Junk, QMJ)** — 综合盈利/成长/安全/分红打质量分,买高质量卖低质量。**教**:多维度质量合成、AQR QMJ。

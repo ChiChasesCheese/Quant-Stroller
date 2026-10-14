@@ -1,7 +1,7 @@
 # 多策略平台:很多小团队拼成一台机器(Citadel 式)
 
 !!! note "落地状态(与当前分支代码核对)"
-    **本页提到的代码都已落地:** `allocate` / `pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` 在 `quant.portfolio.allocation`;`beta_hedge` 在 `quant.portfolio.factor_risk`;`gate_book` 在 `quant.experiment.book`;`reconcile` 在 `quant.experiment.reconcile`;`stress_correlation` 在 `quant.portfolio.sleeves`。**唯一路线图项**是页末"诚实的局限"里点名的**换 pod 闭环**(被 kill 的 pod 目前永久 latch,连续上新 pod 顶替尚未做)。
+    **本页提到的代码都已落地:** `allocate` / `pod_stopout` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` 在 `quant.portfolio.allocation`;`beta_hedge` 在 `quant.portfolio.factor_risk`;`gate_book` 在 `quant.experiment.book`;`reconcile` 在 `quant.experiment.reconcile`;`stress_correlation` 在 `quant.portfolio.sleeves`。页末"诚实的局限"里的**换 pod 闭环**也已落地为可选项:`PodRiskLimits(relock=N)`(默认 `relock=0` 仍是永久 latch)。
 
 顶级量化基金(以 Citadel 为原型)怎么组织:为什么不押一个大策略,而是养**很多互不相关的小策略**,再用**中央风控** + **动态分配资金**拼成一台机器。对应本仓库 `quant.portfolio.allocation` / `factor_risk` / `experiment.book`。
 
@@ -20,7 +20,7 @@
 
 所以 Citadel 会刻意**制造去相关**(甚至把股票部门拆成 Surveyor / Ashler 等几个半独立小单元,就是为了降相关)。本仓库把这条做成了代码:[`correlation_penalty`](../architecture/citadel-pod-book.md)——一个和大盘书雷同的 pod 会被**降低资金权重**,资金流向真正能分散风险的 pod。
 
-> **实测(`research/citadel_book_e2e.py`,committed 美股数据 2008–2022,过框架自己的闸门):**
+> **实测(`research/citadel_book_e2e.py`,美股日线基线 2008–2022——当时为 committed `market_data/`,2026-07-11 起改为 gitignored `.baseline_cache/`;过框架自己的闸门):**
 > 3 个**互相相关**的股票 sleeve(低波/动量/反转)拼成的书 → `div_ratio` 1.01、Sharpe 0.55 →
 > **REJECT**(Deflated-Sharpe 没过)。**只加一个和股票几乎零相关的黄金趋势 sleeve**(单看最弱,
 > Sharpe 才 0.34、回撤 −34%)→ `div_ratio` 1.10、Sharpe 0.70 → **PASS**。最弱的 sleeve 反而把书
@@ -70,7 +70,7 @@ pod 不只是资金分配的单位,也可以是**研究组织**的单位:把自�
 
 ## 诚实的局限
 
-"关停"目前是**永久 latch**(被关的 pod 不再复活,对齐"pod terminated")。真实平台靠**持续上新 pod 顶替**被关掉的来维持,本仓库这个「换 pod」闭环还没做(见 beads epic `qs-1yp` / allocate 相关票,勿写 markdown checkbox)。所以长样本上一篮子高波动 pod 会逐个被关、把书跑空——研究时可调高 `kill_drawdown` 或缩短样本来隔离观察。
+"关停"默认是**永久 latch**(被关的 pod 不再复活,对齐"pod terminated")。真实平台靠**持续上新 pod 顶替**被关掉的来维持;本仓库的「换 pod」闭环是可选的 `PodRiskLimits.relock`:>0 时被关的槽位冷却 `relock` 根 bar 后重置高水位、视为新 pod 接替(默认 0 保持永久 latch)。所以默认参数下长样本里一篮子高波动 pod 会逐个被关、把书跑空——研究时可开 `relock`、调高 `kill_drawdown` 或缩短样本来隔离观察。
 
 ## 想动手 / 看细节
 

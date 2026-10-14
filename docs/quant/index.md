@@ -42,7 +42,7 @@ flowchart LR
 
 ## 闸门与验证检验
 
-`run_experiment` **强制**(任一 FAIL = REJECT):前瞻 · 数据质量 · Deflated Sharpe · trade_mode;拥挤度 WARN。PBO / CPCV / MinTRL 在验证阶段单独跑(`experiment/overfitting.py` · `splits.py` · `stats.py`),不在 harness 内杀闸。
+`run_experiment` **强制**(任一 FAIL = REJECT):前瞻 · 数据质量 · Deflated Sharpe(overlay 带 benchmark 时换成净增益闸;`overlay_claim="tail"` 走 `tail_gain_gate`)· trade_mode(传 `market=`)· 评分覆盖(声明 `target_events` 时);拥挤度 / realized beta / 融资披露只 WARN。PBO / CPCV / MinTRL 在验证阶段单独跑(`experiment/overfitting.py` · `splits.py` · `stats.py`),不在 harness 内杀闸。
 
 | 检验 | 抓什么 | 何时 |
 |---|---|---|
@@ -65,10 +65,11 @@ flowchart LR
 | 中央风控 | `portfolio/allocation.py` | Pod book:止损 + 按夏普分配 + 去相关 |
 | 风险/容量 | `risk/` · `experiment/capacity.py` | F1–F5;`quant factor-report` |
 
-## 诚实现状(2026-07)
+## 诚实现状(2026-10)
 
-- **无单因子可部署 lead**。FX value / BAB / 横截面价量 / Alpha-Fleet 多数 pod 均为 REJECT 或证伪。
-- **现行最强组合叙事**:[多资产 book](../ideas/multi-asset-book.md)(OOS ~1.0,**DSR 未认证**——勿当 confirmed)。
+- **无单因子可部署 alpha lead**。FX value / BAB / 横截面价量 / Alpha-Fleet 多数 pod 均为 REJECT 或证伪。
+- **最新双闸 confirmed**:[A股股指期货贴水 roll-down](../ideas/cn-index-futures-basis.md)(qs-2ytu.4,PM 2026-10-13 裁决,见 `research/fleet/LOG.md`)—— 仅「IC 整手 + 510500 ETF 剩余」可部署书口径;它是**增强 beta**,不是中性 alpha。
+- **现行最强组合叙事**:[多资产 book](../ideas/multi-asset-book.md)(OOS ~1.0,**DSR 未认证**——勿当 confirmed)。[跨资产趋势](../ideas/cross-asset-trend.md)研究闸 PASS 但未 confirmed,2010s 衰减,不进 dry-run。
 - **宏观**:用于 sizing(VRP/波动),不用于收益择时。细节见研究总账。
 
 ## 相关页面

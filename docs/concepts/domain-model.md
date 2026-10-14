@@ -49,7 +49,7 @@ alpha 就会误判"找到了 0.9 的策略"。实测教训两则:52 周高点择
 ## 核心对象地图(30 秒版)
 
 **数据侧**:`Symbol`(`<market>.<kind>.<code>` 全局键)→ `DataSource`(vendor 适配)→
-`BarStore`(存储)→ `UniversePanel` / panel 面板(PIT、生存者无偏)。宏观级数序走
+`BarStore`(存储)→ panel 面板(`ohlcv_panels` / `panel_view`;PIT、生存者无偏;旧 `UniversePanel` Protocol 已删)。宏观级数序走
 `quant.data.macro`。
 
 **alpha 生产侧**:`AlphaDef`(声明式工件:公式 + 数据需求)← 六路来源(生成器/网络调研/
@@ -62,10 +62,10 @@ qs-6yyk.5 起不再有 1:1 Prefect flow 包装)。加一条数据轴 = 加一个
 (EDGAR / FINRA / `macro_panel`);`resolve_bundle` 从 ohlcv ``close`` 推导 ``dates``/``codes``
 下传。
 
-**门禁侧**:`run_experiment` 五闸(数据质量/截断不变性/trade_mode/成本/DSR)→ `ledger`
+**门禁侧**:`run_experiment` 闸门(核心为数据质量/截断不变性/trade_mode/DSR,另有拥挤/评分覆盖/实现 beta 等;成本:命名 `market=` 时默认按该市场 `cost_profile` 计入,显式 `fee_bps` 优先,不给 market 则平 5 bps)→ `ledger`
 (append-only 判决,per-family 累计诚实 N)+ `vault`(因子值/净值对象)。**DecayMonitor**
 把衰减/对账/孵化收成 `DecayReport`;**TrackingSink** 只做 MLflow/W&B sidecar。开放工作单元
-(**ticket**)在 beads 票据库(`bd ready`/`--claim`),与 ledger、backlog 叙事档案三库
+(**ticket**)在 beads 票据库(`bd ready`/`--claim`),与 ledger(数字)、research-log/ideas(叙事)三库
 单向指针,见 `CONTEXT.md`「工作流」。**双闸**:研究闸
 (VectorEngine)AND 执行闸(NautilusEngine),`confirmed` = 两者皆真。
 

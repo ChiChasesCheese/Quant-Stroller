@@ -8,7 +8,7 @@
 | 根 `CLAUDE.md` | 命令 / 四 ABC / 数据硬规则 / 双闸 |
 | `CONTEXT.md` | 术语 SoT:**stack** · **raw/bars/panel** · **family** |
 | `docs/for-agents.md` | Agent 选题铁律与接票纪律 |
-| 本页 | 按模块编号的架构地图(本轮 2026-07-19 审计对齐) |
+| 本页 | 按模块编号的架构地图(2026-07-19 审计对齐;2026-10-13 按 qs-6yyk 收缩复核) |
 
 深入页按域编号,见侧栏「给工程师」导航。
 
@@ -148,9 +148,9 @@ flowchart TB
 |---|---|---|
 | `alpha/` | 特征/算子/公开库/jungle DSL | `features` · `operators` · `library` |
 | `strategy/` | Strategy / exits / adapter(`PortfolioStrategy` 迁 `research/strategies/`,qs-6yyk.14) | `strategy_signal_fn` |
-| `macro/` | 宏观指标 + 降险 overlay | `MacroVolTarget` |
+| `macro/` | 宏观指标(含原 `sentiment` 纯函数,qs-6yyk.13 并入 `macro.indicators`)+ 降险 overlay | `MacroVolTarget` |
 | `model/` | 弱信号集成 | `ic_weight` / ensemble |
-| `sentiment/` · `sit/` · `factortiming/` | 情绪轴 / 签名 Transformer / 因子择时 | 各包 `__init__` |
+| `factortiming/` | 因子择时(签名 Transformer `sit` 已迁 `research/sit_reproduction/`,qs-6yyk.13) | 包 `__init__` |
 
 ### 4.4 验证
 
@@ -172,7 +172,7 @@ flowchart TB
 
 | 包 | 职责 |
 |---|---|
-| `web/` · `app/` | React+FastAPI 研究台(主);Streamlit legacy |
+| `web/` · `reports/` | React+FastAPI 研究台(唯一 UI;Streamlit `app/` 已退役,qs-6yyk.6);`reports` 为其 UI 无关视图层 |
 | `scout/` · `review/` | 洞见漏斗 → `bd create`;Cloud Review 闭环 |
 | `scheduler/` | daily patrol:health + reconcile + decay |
 | `docsgov/` | 文档引用/ideas/freshness CI 闸 |
@@ -188,7 +188,7 @@ flowchart TB
 | 入口 | `engine_for("research")` | `engine_for("e2e")` | `book_e2e` |
 | 独有 | purged-CV / DSR / PBO | fills / commission | lot / 涨跌停 / 共享保证金 |
 
-`promote(..., require_honesty=True)`:诚实前置闸**默认开**(G1.3 / qs-1yp.1);显式 `require_honesty=False` 可关。衰减侧车:`DecayMonitor` + `TrackingSink` + daily decay patrol(2026-07-18)。
+`promote(..., require_honesty=True)`:诚实前置闸**默认开**(G1.3 / qs-1yp.1);显式 `require_honesty=False` 可关。衰减侧车:`DefaultDecayMonitor` + `TrackingSink` + daily decay patrol(2026-07-18)。
 
 ---
 
@@ -208,7 +208,7 @@ flowchart TB
 
 - `tests/strategy/test_*_contract.py` —— 因果截断不变性抓前瞻
 - `tests/broker/test_broker_adapters.py` —— mock,零网络
-- `tests/experiment/test_promotion.py` —— 双闸;`[nautilus]` 缺则 skip
+- `tests/experiment/test_promotion.py` —— 双闸(`nautilus_trader` 已是硬依赖,ADR-0010)
 - `tests/data/test_layer_discipline.py` —— raw 路径只许 data 碰
 
 工具链:`uv run`(禁裸 pip)。收工:`pytest`(scoped) + `ruff` + `mypy src`。改 adapter 先读其测试。
@@ -220,12 +220,13 @@ flowchart TB
 ```text
 git fetch → gh pr list → bd ready --json → bd update <id> --claim
 → 一票一 worktree 一 PR → CI 绿 → squash merge 自己的 PR
-→ bd close + bd dolt push + 刷新 research/backlog/tickets.jsonl
+→ bd close + bd dolt push
+(发布文档站前 scripts/refresh_ticket_mirror.sh 刷新 research/backlog/tickets.jsonl 回落镜像)
 ```
 
 WIP ≤ 3–5;文件域不交才并行。编排拓扑 = supervisor–worker。开放票看板见文档站「票据看板」钩子页;`bd ready` 是 SoT。
 
-本轮从退役 TODO 页迁出的工程票:`qs-tnc` · `qs-l5z` · `qs-2al` · `qs-2xm` · `qs-s9g` · `qs-lcp`;衰减闭环验收已并入 `qs-av1`。
+本轮从退役 TODO 页迁出的工程票:`qs-tnc` · `qs-l5z` · `qs-2al` · `qs-2xm` · `qs-s9g` · `qs-lcp`;衰减闭环验收已并入 `qs-av1`(2026-10 注:以上均已关闭)。
 
 ---
 

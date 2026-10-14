@@ -7,6 +7,12 @@
 > 0.5 出头,为整个搜索付费后 P(real) 全在 0.2 以下。**唯一真过闸的是组合层的多资产 book
 > (Sharpe 0.97),以及唯一一条"慢信息"单因子 lead:业绩预告 PEAD×动量 0.52。** 这不是挖矿
 > 失败,这是门禁在说真话:公开价量前沿是有效的,alpha 不在因子层、在组合层。
+>
+> (2026-10 注:「PEAD×动量 lead」已被推翻——业绩预告漂移经 pod F/F2/L 三刷后**永久 REJECT**
+> (fold-3 是符号翻转、尾部层修不了,累计 41 trials;见 [研究日志](../research-log.md) podL 结案、
+> [业绩预告漂移 · 三刷节](../ideas/cn-earnings-preannouncement.md))。risk_parity 当前 ledger 镜像行为
+> `risk_parity_sleeve` Sharpe 0.69 / DSR 0.953;此后另有非横截面单因子的过闸(CN 股指期货基差:
+> podR 研究闸 PASS、podX 执行闸通过后 confirmed),以 `research/ledger_snapshot.parquet` 为准。)
 
 这页是**全部因子挖矿战役的汇总**。想先懂"为什么多重检验必须付费"看
 [多重检验](../concepts/multiple-testing.md);想懂"alpha 为什么会消失"看
@@ -146,16 +152,17 @@ MaxDD 几乎没救(−0.53 → 最好 −0.49)。**止损是降险不是 alpha**
    数据/niche。
 3. **两条活的方向**:① 组合层——把已验证低相关的真源(PEAD / TSMOM / 低波 / value×动量)
    正确拼 book 再过衰减闸;② 慢信息——业绩预告 PEAD 硬化(真 SUE 标准化 + event-time
-   持仓)。价量穷举、情绪轴、更多止损都已证无路。
+   持仓)。价量穷举、情绪轴、更多止损都已证无路。(2026-10 注:② 已关——业绩预告漂移 podL 永久
+   REJECT,见页首注。)
 4. **小资金是优势不是约束**:真正还有 >0.5 净 Sharpe 的角落恰是拥挤大基金进不去的容量
    受限 niche(A股微盘月频、冷门横截面、guidance PEAD)——见资金规模约束。
 
 ## 去哪里看
 
-- **研究记分板**(web 控制台主界面,或 legacy Streamlit):记分板页 → "qlib 挖矿 vault" 区
-  (因子表 / 策略表 / OOS 净值曲线,离线跑在 committed 数据上)。
+- **研究记分板**(web 控制台;Streamlit 已退役):记分板页 → 「Vault · 已入库因子 / 已入库策略」卡片
+  (因子表 / 策略表 / OOS 净值曲线,离线读 `research/vault`)。
 - **报告**:`research/alpha_factory_report.md`(43 族穷举全表)、`research/alpha2026_report.md`
-  (网络调研因子)、`research/BACKLOG.md`(每轮 lead / 裁决的跨轮记忆)。
+  (网络调研因子);每轮 lead / 裁决的跨轮记忆 → `bd`(开放票)+ [研究日志](../research-log.md)(旧 research/BACKLOG.md 已退役)。
 - **代码**:`qlib_lab/`(实验室)、`quant.alpha.generator`(生成器)、`quant.alpha.providers`
   + `quant.experiment.alpha_queue`(解耦数据轴队列)、`quant.vault`(统一持久化)、
   `quant.experiment.vault_gate`(回灌门禁)、`research/xs_exits.py`(出场 overlay,qs-6yyk.10 自 `quant.backtest` 迁出)。

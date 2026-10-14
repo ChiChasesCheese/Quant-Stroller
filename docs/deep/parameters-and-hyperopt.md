@@ -107,7 +107,7 @@ $N_{\text{obs}}$ 是样本期数,$\gamma_3,\gamma_4$ 是收益的偏度/峰度(�
 
 3. **Deflated Sharpe 自动折扣。** `deflated_sharpe_gate`(`quant/experiment/gates.py`)默认要求 $P(\text{real}\mid N\text{ trials})\ge 0.95$,否则判 **FAIL**。它不看你嘴上说的,看 DSR 算出来的概率。
 
-4. **宁可诚实 REJECT。** 本仓库做了 ~10 个诚实实验,**几乎全部 REJECT**,正是因为 DSR 把"试了几次"算了进去。Demo 里横截面动量毛 Sharpe **0.54**,在 **10 次试验**下 $P(\text{real})=0.59 < 0.95$ → 被拒。注意:**它不是因为 Sharpe 太低被拒,是因为"0.54 撑不住对 10 次试验的 deflation"被拒。** 换 freqtrade 那套,你只会看到"最优 Sharpe 0.54",然后上线亏钱。
+4. **宁可诚实 REJECT。** 本仓库 ledger 里的诚实实验(早期 ~10 个,2026-10 已 500+ 行)**几乎全部 REJECT**,正是因为 DSR 把"试了几次"算了进去。Demo 里横截面动量毛 Sharpe **0.54**,在 **10 次试验**下 $P(\text{real})=0.59 < 0.95$ → 被拒。注意:**它不是因为 Sharpe 太低被拒,是因为"0.54 撑不住对 10 次试验的 deflation"被拒。** 换 freqtrade 那套,你只会看到"最优 Sharpe 0.54",然后上线亏钱。
 
 ### 实证:我们没有为了过线而调参
 
@@ -126,7 +126,7 @@ $N_{\text{obs}}$ 是样本期数,$\gamma_3,\gamma_4$ 是收益的偏度/峰度(�
 
 1. **样本外是神圣的(purged + embargo)。** 所有调参只在 in-sample 做;留一段**从没碰过**的 OOS 做最终检验。用 `purged_embargo_split`:剔除标签窗口跨界的样本,测试段前留禁运间隔(= 策略声明的 $\max(\text{lookback},\text{holding})$),防边界泄漏。见[验证方法论](../reference/validation-methodology.md)第 2 节。
 
-2. **参数稳定性:邻近参数 Sharpe 不能腰斩。** 试 ≥3 组邻近参数,最优 vs 邻近偏离 ≤ 30%。**lookback 从 20 改到 25 就 Sharpe 减半 = 你挑了个运气尖峰,样本外必崩。** 真 edge 应该是参数曲面上的一片**高原**,不是一根针。
+2. **参数稳定性:邻近参数 Sharpe 不能腰斩。** 试 ≥3 组邻近参数,最优 vs 邻近偏离 ≤ 30%。**lookback 从 20 改到 25 就 Sharpe 减半 = 你挑了个运气尖峰,样本外必崩。** 真 edge 应该是参数曲面上的一片**高原**,不是一根针。仓库现成实现:`quant.experiment.search.sweep` / `sweep_and_pbo`——每个组合都按网格规模计 `n_trials`,附 PBO,并算 `plateau_ratio`(最优格 Chebyshev-1 邻居均值 Sharpe / 最优 Sharpe,<0.5 报 WARN;仅诊断、不参与判决,写进 ledger 的 `plateau_ratio` / `gate_plateau` 列)。
 
 3. **嵌套交叉验证(nested CV)。** 内层 CV 调参、外层 CV 评估,**评估层永远不参与选参**——否则你又把"挑最优"的运气漏进了业绩里。
 

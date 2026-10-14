@@ -26,7 +26,7 @@
 
 | 字段 | 含义 |
 |---|---|
-| `id` / `family` / `origin` | 唯一键 / 研究方向(与 ledger 的 family 同义)/ 来源(九选一) |
+| `id` / `family` / `origin` | 唯一键 / 研究方向(与 ledger 的 family 同义)/ 来源(11 选一,见下) |
 | `formula` / `mechanism` / `inputs` | 公式原文(qlib 表达式原样保留)/ 机制一句话 / 需要的原始面板 |
 | `source` / `license` / `published` | 出处(实现库+论文)/ 许可证 / 发表时间 |
 | `tags` | 风格分面(momentum/reversal/volatility/…),确定性关键词映射 |
@@ -36,7 +36,7 @@
 `skipped_sources`,绝不静默少一截),**每个上过闸的族都可浏览**(手写研究轮只存在于
 ledger,就生成 `origin="ledger"` 行;`vault_<family>` 前缀被 join 看穿)。
 
-## 九个源,一个注册面
+## 多个源(现 11 个 origin),一个注册面
 
 | origin | 数量 | 接入方式 |
 |---|---|---|
@@ -48,9 +48,14 @@ ledger,就生成 `origin="ledger"` 行;`vault_<family>` 前缀被 join 看穿)�
 | scouted | 68 | 网络蒸馏种子(`research/alpha2026_candidates.json` + `alpha_seeds_*.json`) |
 | ledger | 55 | 手写研究轮的族(bab / fx_carry / capstone …) |
 
+> (2026-10 注:上表是 2026-07 首版计数。现状:ledger 行随研究增长到 **141**;表外还有 `vault`(5,vault 挖矿入库因子,
+> 2026-07-09 快照里已有)。后加的只有 `fundamental_cn`(**73** 个 A 股基本面因子,`quant.alpha.fundamental_cn`,
+> 首个非价量源):它由 `build_entries` 无条件枚举,但 committed 快照 `research/catalog/entries.csv`
+> 生成于 2026-07-09、尚未重导,读快照的路径(web / 文档站)暂时看不到它。合计 11 个 origin。)
+
 **不在上表:** Chen-Zimmermann OSAP(~212)——无一等公民 `load_osap` / catalog origin(票 `qs-aec` 确认暂不做;见 [公开 alpha 库](../reference/public-alpha-libraries.md))。
 
-加第十个源的成本:一个 loader(`quant.alpha.library.load_*`,缺依赖 raise
+再加一个源的成本:一个 loader(`quant.alpha.library.load_*`,缺依赖 raise
 ImportError 即可)或一个 JSON seam,catalog、API、前端全部自动收录。依赖判决也
 记录在案:pandas-ta 在 numpy>=2 上依赖不可解析(已否决),ta 0.11 / tsfresh 0.21.2
 实测兼容。
@@ -93,11 +98,14 @@ trials 诚实加价。
 
 - **实体**(公式/tags/出处)只在装齐 `alphas` extra 的主机上算一次,物化到
   `research/catalog/entries.csv` + `meta.json`(`research/export_catalog.py`,数据区,
-  可直推 main)。没装 extra 的主机直接读这份 committed 快照,拿到全量九源。
+  可直推 main)。没装 extra 的主机直接读这份 committed 快照,拿到快照时的全部实体源(`ledger` 行在读时 join 生成)。
 - **判决**(status/Sharpe/dsr_prob)绝不进快照——ledger 每天有新 battery 结果入账,
   焊进快照会让文档站显示几天前的过期结论。读者(web 端点、mkdocs 构建钩子)统一走
   `quant.alpha.catalog.load_or_build_entries_table`(优先读快照,缺快照才现算实体)
-  + `join_ledger_status`(永远现读 committed ledger),**每次读、每次现 join**。
+  + `join_ledger_status`(吃调用方注入的 ledger),**每次读、每次现 join**。ledger 从哪读由调用方
+  决定:web 端点走 `readable_ledger()`(先 canonical `$QUANT_LEDGER`,无则仓内快照
+  `research/ledger_snapshot.parquet`);mkdocs 构建钩子目前仍读旧 `research/ledger/`,新 checkout
+  上 join 为空(bd 票 qs-yegh)。
 
 一句话:重(依赖)而稳(结构不常变)的一半持久化,轻(依赖)而快(每天变)的一半
 永远现算——两种数据不同的更新频率决定了两种不同的物化策略。

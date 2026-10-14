@@ -32,7 +32,7 @@ flowchart TD
     DEC["DecayMonitor / TrackingSink"]
   end
   subgraph SIG["信号 stack"]
-    STR["Strategy / PortfolioStrategy"]
+    STR["Strategy"]
     FAC["Factor → features"]
     JUNG["jungle DSL / cross-modal"]
   end
@@ -75,12 +75,12 @@ flowchart TD
 
 | 缝 | 适配器 | 深度 | 诊断 |
 |---|---|---|---|
-| `DataSource` | yf/yahoo/ccxt/eodhd/cn/raw/… | 深 | 真缝;默认 raw 无静默回落 |
-| `BarStore` | duckdb/csv/parquet | 深 | 真缝 |
+| `DataSource` | yahoo/ccxt/eodhd/cn/raw/ib/… | 深 | 真缝;默认 raw 无静默回落 |
+| `BarStore` | duckdb/csv/intraday-parquet | 深 | 真缝 |
 | `FundamentalSource` | EDGAR(+OpenBB 桥) | 深 | 适配器仍偏少 |
 | `BacktestEngine` | Vector(+注入) | 深 | 已抽出 |
 | `Strategy` + adapter | 多 | 中 | 已桥进研究闸 |
-| `Factor` | 7(全在 src,`research/` 里 0) | 浅 | 新研究走 `AlphaDef`+`alpha_queue`;可退役 |
+| `Factor` | 7(src 6 + `research/pods/` 1,qs-6yyk 迁出) | 浅 | 新研究走 `AlphaDef`+`alpha_queue`;可退役 |
 | pod allocate / gate_book | 1 层 | 深 | 已接线 |
 | DecayMonitor | Default+sinks | 深 | 2026-07-18 侧车 |
 
@@ -94,7 +94,7 @@ flowchart TD
    新数据轴在 `alpha/providers.py`。**队列与闸不随新 alpha 或新数据轴改动。**
 3. `registry` 孤儿 → 已接 `default_source_for` / ingest。
 
-当前开放工程债见 `bd ready`(架构类 epic:`qs-9i7` import 契约;数据类 epic:`qs-m74` 跨源对账)。**禁止**在本目录维护勾选 TODO 页。
+当前开放工程债见 `bd ready`(曾经的架构类 epic `qs-9i7` import 契约、数据类 epic `qs-m74` 跨源对账均已关闭)。**禁止**在本目录维护勾选 TODO 页。
 
 下一页:[2 · 当前架构与数据流](data-flow.md)。
 

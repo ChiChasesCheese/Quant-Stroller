@@ -22,12 +22,16 @@
   单调订单状态机 / RiskEngine 已硬化(`qs-lve.3`/`.5`/`.4`),hermetic 组合于 `.16`。
 - **`LiveEngine.dry_run` 字段已删除**(`qs-v7m0`):它从不被 `tick()` 读,却让 4 个生产点看起来
   像在空跑。唯一开关就是 broker 身份;"这一 tick 什么都别提交" 写作 `risk.halt(...)`。
-- **频率**:横截面日频再平衡仍走 tick;**无**生产 TradingNode、无 Strategy 事件回调
-  (欠 `.9`/`.11`/`.17`)。实时 feed 的**纪律层**曾在 quant.data.feed(`qs-lve.10`,§5.1)落地,
+- **频率**:横截面日频再平衡仍走 tick;`Strategy.on_bar` + `supports_events()` 事件回调已落地
+  (`qs-lve.9`),tick→bar 聚合在 `quant.data.tick.aggregate`(`qs-lve.11`)。实时 feed 的**纪律层**曾在 quant.data.feed(`qs-lve.10`,§5.1)落地,
   但零 vendor transport、零 src 消费者,已退役 → Nautilus `DataClient`(ADR-0008; retired
   qs-6yyk.2),marks 仍由调用方注入。
 - Nautilus 在本仓已用 `BacktestEngine` 路径(`NautilusEngine` / book e2e)做确认闸;
-  **`TradingNode`(实盘节点)仍为零**——定案见 ADR-0008;`tick` 终态 deprecate 见
+  **`TradingNode` 已有组装件但无真钱 live 节点**:`execution/trading_node.py`(Nautilus
+  sandbox 执行 venue,`qs-lve.17` 仍 blocked 于真实 data client)、`execution/broker_exec_client.py`
+  (`BrokerExecutionClient`:BaseBroker→`LiveExecutionClient` 桥,`qs-lve.18`)、`execution/ib_node.py` +
+  `scripts/ib_overnight_node.py`(IBKR 原生适配器,paper 账户常驻节点,`qs-lve.19`)、
+  `papertrack/shadow.py`(sandbox 影子并跑,`qs-x7u0`)。定案见 ADR-0008;`tick` 终态 deprecate 见
   ADR 2026-07-24 addendum 与 [14 · 引擎搭配](vectorbt-nautilus-and-our-engines.md)。
 
 ## 2. 机构级交易引擎需求 · 逐项打分
@@ -35,6 +39,8 @@
 分级:**[NN]** 非可协商(错=亏钱/坏状态,与速度无关)· **[SCALE]** 生产成熟度(多策略/多账户需要)
 · **[LAT]** 延迟奢侈(仅逼近 HFT 才重要,propshop 可 defer)。打分:✅有 · 🟡部分/需接线 · ❌缺 · ⛔不适用。
 Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照。
+「现状」列最初按 `qs-lve.1`(2026-07)打分;P0 票 `.2`–`.6`/`.16` 关闭后,§2.2/§2.4/§2.6 中
+已落地的格已就地改写(2026-10 复核),其余格未逐一重打分。
 
 ### 2.1 市场数据面
 
@@ -51,11 +57,11 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
-| 显式订单状态机(含 in-flight 态) | [NN] | 🟡 PaperBroker 有基本态;live 未验 | ✅ INITIALIZED→…→FILLED + PENDING_UPDATE/CANCEL | ✅ |
-| client_order_id ≠ venue id(对账 join 键) | [NN] | ❌ | ✅ | ✅ |
+| 显式订单状态机(含 in-flight 态) | [NN] | 🟡 `broker/order_state.py` 显式生命周期(含 SUBMITTED in-flight)+ `TradeDB` 单调合并(`qs-lve.5`);live 未验 | ✅ INITIALIZED→…→FILLED + PENDING_UPDATE/CANCEL | ✅ |
+| client_order_id ≠ venue id(对账 join 键) | [NN] | ✅ `Order.client_id` 与 venue `Order.id` 分立 | ✅ | ✅ |
 | 幂等:每个 fill/trade_id 恰一次(重连去重) | [NN] | 🟡 TradeDB 幂等 submit;fill 去重未验 | ✅ LiveExecEngine 预过滤 | ✅ |
 | 部分成交 + overfill 处理 | [NN] | 🟡 | ✅ | ✅ |
-| amend/cancel + in-flight 守护 | [NN] | ❌ | ✅ | ✅ |
+| amend/cancel + in-flight 守护 | [NN] | 🟡 in-flight 期 cancel/modify 抛 `InFlightBarrierError`(`broker/order_state.py`) | ✅ | ✅ |
 | 父子/OCO/OTO/bracket | [SCALE] | ❌ | ✅ order list + contingency | ✅ |
 | 全订单类型(9 种)+ TIF + post/reduce-only | [SCALE] | 🟡 market/limit | ✅ 9 型 + 仿真缺失型 | ✅ |
 
@@ -73,12 +79,12 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
 | 盘前校验闸:不过则不达 venue | [NN] | 🟡 RiskManager 前单检(qs-243k 起按敞口方向双边生效,非仅 BUY) | ✅ RiskEngine → OrderDenied | ✅ |
-| 仓位/gross-net/名义上限 | [NN] | 🟡 部分 | ✅ max_notional_per_order + instrument max | ✅ |
-| fat-finger(价格 collar/最大单量) | [NN] | ❌ | ✅ 精度/量界/价校验 | ✅ |
-| 下单限速 | [NN] | ❌ | ✅ submit/modify 限速 | ✅ |
-| kill-switch / halt(全局+按策略) | [NN] | ❌ | ✅ TradingState ACTIVE/REDUCING/HALTED + ShutdownSystem | ✅ |
+| 仓位/gross-net/名义上限 | [NN] | ✅ `RiskManager` 单标的%/gross 上限(`qs-lve.4`) | ✅ max_notional_per_order + instrument max | ✅ |
+| fat-finger(价格 collar/最大单量) | [NN] | ✅ 名义额上限 + `price_band_pct`(`qs-lve.4`) | ✅ 精度/量界/价校验 | ✅ |
+| 下单限速 | [NN] | ✅ `max_orders_per_window`(`qs-lve.4`) | ✅ submit/modify 限速 | ✅ |
+| kill-switch / halt(全局+按策略) | [NN] | 🟡 全局 `TradingState` ACTIVE/REDUCING/HALTED + `quant kill`(`qs-lve.4`);按策略未做 | ✅ TradingState ACTIVE/REDUCING/HALTED + ShutdownSystem | ✅ |
 | 保证金/购买力检查 | [NN] | ❌ | ✅ 非保证金账户余额影响检查 | ✅ |
-| 回撤熔断 / 按 pod 风险预算 | [SCALE] | 🟡 book gate 离线 | 🟡 TradingState 可编排 | 🟡 |
+| 回撤熔断 / 按 pod 风险预算 | [SCALE] | 🟡 `max_intraday_drawdown_pct` 锁存熔断 + `MaxDrawdownStop`;按 pod 预算仍是离线 book gate | 🟡 TradingState 可编排 | 🟡 |
 
 ### 2.5 持仓 & PnL
 
@@ -94,8 +100,8 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
-| 开机对账 vs venue(拉单/仓/成交合并) | [NN] | ❌ | ✅ OrderStatus/Fill/PositionStatusReport + 合成缺失事件 | ✅ |
-| 孤儿单处理(成交了但会话掉线没收到) | [NN] | ❌ | ✅ 重连检出 + external_order_claims | ✅ |
+| 开机对账 vs venue(拉单/仓/成交合并) | [NN] | ✅ `execution/boot_reconcile.py` 漂移即 HALT,`LiveEngine` 必须持 `BootClearance`(`qs-lve.3`/`qs-e1nu.1`) | ✅ OrderStatus/Fill/PositionStatusReport + 合成缺失事件 | ✅ |
+| 孤儿单处理(成交了但会话掉线没收到) | [NN] | 🟡 boot 对账检出→HALT;修复是 operator 动作 | ✅ 重连检出 + external_order_claims | ✅ |
 | 事件溯源(durable 事件存储=真相,cache 是投影) | [NN] | 🟡 TradeDB 落盘;非事件溯源真相 | ✅ event store 为权威 | 🟡 |
 | crash-only:启动=崩溃恢复同一路径 | [NN] | ❌ | ✅ | 🟡 |
 | 幂等重放(每逻辑消息恰一条) | [NN] | 🟡 订单 `client_id` + 成交 `fill_id` 双层去重(qs-lve.5/.14);feed 序列去重欠 `.10` | ✅ 序列去重 | 🟡 |
@@ -106,7 +112,7 @@ Nautilus 列据其官方文档(`nautilustrader.io/docs`);LEAN 列为定性参照
 | 能力 | 级 | 现状 | Nautilus | LEAN |
 |---|---|---|---|---|
 | 每模块心跳 + 无响应重启 | [NN] | 🟡 LiveHeartbeat 有环无监控 | ✅ 组件 FSM + 心跳 | ✅ |
-| 监控/告警(对齐交易时段) | [SCALE] | 🟡 DecayMonitor/notify | 🟡 | 🟡 |
+| 监控/告警(对齐交易时段) | [SCALE] | 🟡 `DefaultDecayMonitor`/notify | 🟡 | 🟡 |
 | 延迟预算测量归因 | [LAT] | ⛔ defer | 🟡 | 🟡 |
 | HA/failover / 灾备 | [SCALE] | ❌(可接受手动重启) | 🟡 | ✅ |
 | 密钥管理(key 不进码) | [NN] | ✅ Settings/.env | ✅ | ✅ |
@@ -137,7 +143,8 @@ parallel keeper.
 ### 2.8 打分小结
 
 - **现状**:强在数据面 PIT/audit 与研究闸;实盘侧**几乎所有 [NN] correctness 件缺失或未接线**
-  ——这正是 0.6 P0 要补的(§7 的 `qs-lve.2–.6`、`.14`、`.16`)。
+  ——这正是 0.6 P0 要补的(§7 的 `qs-lve.2–.6`、`.14`、`.16`)。(2026-10 注:`.2`–`.6`/`.16`
+  已关,盘前闸/开机对账/订单状态机已落地,见上表;`.14` 常驻 PnL 对账仍 open。)
 - **Nautilus**:恰好在 propshop 的 [NN] 非可协商件上全绿(确定性单线程核 + parity、显式订单
   状态机、RiskEngine deny 闸、netting/hedging、四报告对账 + trade_id 去重、crash-only 事件溯源、
   fail-fast)。缺口都在 **[SCALE]** 档:VWAP/POV/IS、SOR、TCA、多币种/公司行动、HA/监控——是成熟度工作,
@@ -155,7 +162,7 @@ parallel keeper.
 | backtest-live parity | 🟡 同 tick 逻辑但非同引擎 | ✅ **一等特性**,同 Strategy 零改 | 🟡 |
 | event-driven | ❌ cron 轮询 | ✅ MessageBus 单线程确定性事件核 | ✅ |
 | 资产覆盖 | 股/币现货/永续/FX/CN/预测市场 | + 上市期货/期权(dated,BS greeks,≤4 腿) | + 期权/期货最成熟 |
-| venue adapter | CCXT/Alpaca(未接线) | IB(股/期/期权/FX)、Binance/Bybit/OKX/Deribit/dYdX/Hyperliquid/Polymarket/Databento… | 券商广 |
+| venue adapter | CCXT/Alpaca(经 `broker_factory` 的 `venue_mode` 接入,`qs-lve.2`) | IB(股/期/期权/FX)、Binance/Bybit/OKX/Deribit/dYdX/Hyperliquid/Polymarket/Databento… | 券商广 |
 | 反自欺闸 | 上游 VectorEngine | 上游 VectorEngine(不变) | 需自接,且重到扫不动 |
 | 接线成本 | — | 中(复用桥 + 补 correctness) | 高(引 C# runtime + IPC) |
 | 独占优势 | — | 已在栈内 + parity | 期权/期货 + SPAN 保证金 |
@@ -179,11 +186,14 @@ parallel keeper.
 代码入口:`quant.core.cadence`(`Cadence` / `EnginePath` / `CadencePlan.resolve(market, cadence=)`)。
 词表(合法档位 + 别名)住在 `quant.config_markets`(schema 模块),**行为**住在 `quant.core.cadence`
 ——反过来会闭合 `core → config → config_markets` 的导入环(import-linter `acyclic` 闸)。
+(后续:[ADR-0011](../adr/0011-decisionmoment-unifies-time-cadence-becomes-constructor.md) 定
+`DecisionMoment`(`strategy/contract.py`)为唯一时间原语声明层、`Cadence` 降为其构造器;
+`BookSpec.moments` 已是一等字段。)
 
 ### 4.1 config 与优先级
 
-`config/markets/<market>.yaml` 增顶层 `cadence:`(缺省 = `daily`,已在六个 market yaml 与
-`config/markets/resolved/` 快照里显式写死);`BookSpec.cadence` 可覆盖。
+`config/markets/<market>.yaml` 增顶层 `cadence:`(缺省 = `daily`,已在各 market yaml(`crypto_option`
+走缺省)与 `config/markets/resolved/` 快照里显式写死);`BookSpec.cadence` 可覆盖。
 **优先级(越具体越优先)**:`BookSpec.cadence` > market yaml `cadence:` > `daily`。
 市场声明的是「该 venue 的默认节奏」,book 允许比它更细(日频股票市场上挂一条日内 overlay),
 所以 book 有最终发言权。非法档位在**构造/校验期**就炸,不会带着错年化跑到指标里。
@@ -246,12 +256,14 @@ Nautilus 事件流(据官方文档),映射我们的 Strategy:
 ```
 
 对我们意味着:
-- **Strategy ABC 增事件回调**(`qs-lve.9`)`on_bar`/`on_tick`/`on_quote`,**保留** `signals(bars)
+- **Strategy ABC 增事件回调**(`qs-lve.9`,已落地 `on_bar` + `supports_events()`;`on_tick`/`on_quote`
+  未进 ABC),**保留** `signals(bars)
   →Signal` 批路径——truncation-invariance 闸依赖它,研究/回测语义不变。
 - **RiskEngine deny 闸**替我们把 §2.4 的 [NN] 件落到「不达 venue」的强位置。
 - **确定性单线程核**给回测-实盘 parity;网络 I/O/持久化在别的线程经 MessageBus 回灌。
 - 引擎路线(A 自扩 `LiveHeartbeat` 为 feed 事件驱动 / B 采用 `TradingNode`)由 `qs-lve.8` 在
-  `qs-lve.7` spike 证据上定夺,回写 ADR-0008 addendum——**不预设**、**不双开两套 live 引擎**。
+  `qs-lve.7` spike 证据上定夺,回写 ADR-0008 addendum——**不双开两套 live 引擎**。
+  已定案 = **B**(ADR-0008 Addendum 2026-07-22)。
 
 ### 5.1 实时行情 feed handler(`qs-lve.10`,已退役 → Nautilus `DataClient`)
 
@@ -302,6 +314,10 @@ blocks 依赖成图。血脉回指 `qs-1yp`;related `qs-jl1`/`qs-1kr`/`qs-av1`/`
 | `qs-lve.15` | 2 | ops | Live ops 加固:心跳监控/延迟埋点/重启 runbook/密钥轮换 | .5,.14 |
 | `qs-lve.16` | 0 | testing | Live/dry-run 测试计划:sandbox e2e + 幂等/对账/kill 单测 + parity | .3,.4,.5 |
 
+> **状态(2026-10-13,以 `bd` 为准)**:`.1`–`.12`、`.16` 已关;后增 `.17`(TradingNode 封装,blocked)、
+> `.18`(BaseBroker→ExecutionClient 桥,已关)、`.19`(IBKR 原生适配器,已关);`.13` blocked;
+> `.14`/`.15` open。
+
 **实施顺序**:
 
 ```
@@ -314,8 +330,8 @@ blocks 依赖成图。血脉回指 `qs-1yp`;related `qs-jl1`/`qs-1kr`/`qs-av1`/`
 并行域:`.10/.11`(数据面)与 `.7/.8/.9`(引擎路线)文件域基本不相交,可并行。
 `.2` 是全局阻塞——所有 live 票等它。
 
-> **ticket 落地**:云端无 beads 库,子票先写文档化回落镜像 `research/backlog/tickets.jsonl`;
-> bd 主机上按镜像 `import` 进 beads(SoT)后 `bd dolt push`。
+> **ticket 落地**:子票在 beads(`bd`,SoT);`research/backlog/tickets.jsonl` 只是无 bd 主机
+> (云端构建)的回落镜像,由 `scripts/refresh_ticket_mirror.sh` 从 bd 刷新。
 
 ## 相关页面
 
