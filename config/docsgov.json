@@ -208,7 +208,7 @@
    },
    {
     "path": "docs/reference/capabilities.md",
-    "last_reviewed": "2026-08-01",
+    "last_reviewed": "2026-10-14",
     "window_days": 45
    },
    {
@@ -469,31 +469,31 @@
    },
    {
     "path": "docs/guides/run-an-experiment.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/betting-against-beta.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/fx-value.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/high52w.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/index.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/multi-asset-book.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/residual-momentum.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/index.md",
@@ -509,47 +509,47 @@
    },
    {
     "path": "docs/reference/api.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/backtest-metrics.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/experiment-framework.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/factor-risk-model.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/glossary.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/intraday-strategy-report.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/metrics.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/public-alpha-libraries.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/signal-ensembling.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/strategy-families.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/validation-methodology.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/research-log.md",
@@ -565,11 +565,11 @@
    },
    {
     "path": "docs/guides/agent-ticket-workflow.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/guides/cloud-review-loop.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-futures-carry.md",
@@ -577,35 +577,35 @@
    },
    {
     "path": "docs/ideas/crypto-funding-carry.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/edgar-bulk-pead.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/finra-short-data.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/insider-form4.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/us-smallcap-universe.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/smallcap-lowrisk-combo.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/smallcap-orthogonal-evidence.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/smallcap-xaxis-combo.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/deep/forex-model-audit.md",
@@ -617,11 +617,11 @@
    },
    {
     "path": "docs/ideas/alpha-jungle-llm-mcts.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/sit-signature-transformer.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/deep/openbb-integration.md",
@@ -629,31 +629,31 @@
    },
    {
     "path": "docs/ideas/cn-option-vrp-overlay.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/index-reconstitution.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/relief-gated-rotation.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-margin-flow.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-dragon-tiger-flow.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-earnings-preannouncement.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-shareholder-count.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/agents/issue-tracker.md",
@@ -682,11 +682,11 @@
    },
    {
     "path": "docs/ideas/expiry-day-intraday.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/us-commodity-carry.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/milestones/2026-07-19-v0.3-week-review.md",
@@ -710,19 +710,19 @@
    },
    {
     "path": "docs/ideas/bull-top-detection.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/net-share-issuance.md",
-    "last_reviewed": "2026-07-20"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/alpha-league.md",
-    "last_reviewed": "2026-07-21"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/zz1000-index-futures-hedge.md",
-    "last_reviewed": "2026-07-22"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-lockup-expiry.md",
@@ -730,51 +730,51 @@
    },
    {
     "path": "docs/ideas/overnight-anomaly.md",
-    "last_reviewed": "2026-07-23"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-call-auction.md",
-    "last_reviewed": "2026-07-23"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-option-variance-harvest.md",
-    "last_reviewed": "2026-07-23"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cn-futures-member-flow.md",
-    "last_reviewed": "2026-07-23"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/xs-news-sentiment.md",
-    "last_reviewed": "2026-07-25"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/crossasset-factor-sleeve.md",
-    "last_reviewed": "2026-07-27"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/cross-asset-trend.md",
-    "last_reviewed": "2026-07-30"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/guides/research-campaign-playbook.md",
-    "last_reviewed": "2026-07-30"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/ibkr-data-capabilities.md",
-    "last_reviewed": "2026-07-31"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/cn-and-eodhd-data-inventory.md",
-    "last_reviewed": "2026-07-31"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/reference/fornax-environments.md",
-    "last_reviewed": "2026-08-14"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/ideas/post-ipo-first-month.md",
-    "last_reviewed": "2026-08-15"
+    "last_reviewed": "2026-10-14"
    },
    {
     "path": "docs/architecture/module-map.md",

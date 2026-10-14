@@ -59,6 +59,10 @@
 **结论:REJECT —— 而且理由很清楚:截面信号是真的,但它指向的那笔交易做不了。**
 死亡证明:`research/rejected/post_ipo_first_month.md`;脚本 `research/ipo_first_month_e2e.py`;
 family `ipo_first_month` / `ipo_first_month_naive`。
+(2026-10-13 对账:这几个 family(含 Round 2 的 `ipo_first_month_v3` 等)在本机 canonical ledger 和仓库镜像
+`research/ledger_snapshot.parquet` 里都查不到行,fornax 的 `~/.quant/ledger` 里也没有(同日 `ls` 核过)。
+累计 36 次计费没有入主账,下面的数字只在本页和被拒 note 里。脚本默认写 canonical ledger,行最后落到了哪里,
+现在已经查不到。重开这个方向的人要自己把这 36 次续记上,不能因为 ledger 里读到 0 就当没试过。)
 
 样本:2019-01 → 2026-08 的 1369 只**操作性公司**新股(含已退市,覆盖 93.5%),每天中位 12 只在窗口内。
 打分窗被 purged-CV 判在 **2022-10 之后**——2020-21 那波狂热在面板里,但不在被打分的那一段。

@@ -123,21 +123,22 @@ result = run_experiment(signal_fn, bundle, ..., construct=construct)
 
 ## 暴露构造器(设计矩阵从哪来)
 
-`FactorModel` 和 `factor_neutralize` 都要吃"暴露"`B`。`quant.risk.style_exposures` 从我们已有的数据(收盘价、可选成交量、可选市值)**因果**造出常用风格因子——默认五风格(momentum/short_reversal/volatility/beta/liquidity),加 `market=True` 加截距列、加 `size=True` 加 `ln(流通市值)` 列(需 `market_cap` 参数)。`sector_dummies` 把 `{代码: 行业}` 映射成 one-hot 行业暴露。完整 F1 暴露构造器现已支持:**五风格 + size + 非线性 size(CNE6 Mid-Cap) + 行业哑变量 + 市场截距**(见下方 API 段)。
+`FactorModel` 和 `factor_neutralize` 都要吃"暴露"`B`。`quant.risk.style_exposures` 从我们已有的数据(收盘价、可选成交量、可选市值)**因果**造出常用风格因子——默认五风格(momentum/short_reversal/volatility/beta/liquidity),加 `market_intercept=True` 加截距列、加 `size=True` 加 `ln(市值)` 列(需 `shares_outstanding` 参数,市值 = 股本 × 收盘)。`sector_dummies` 把 `{代码: 行业}` 映射成 one-hot 行业暴露。完整 F1 暴露构造器现已支持:**五风格 + size + 非线性 size(CNE6 Mid-Cap) + 行业哑变量 + 市场截距**(见下方 API 段)。
 
 ```python
 from quant.risk import style_exposures, sector_dummies, FactorModel, factor_neutralize
 
-ex = style_exposures(close, volume=volume, market=True, size=True, market_cap=mkt_cap)
+ex = style_exposures(close, volume=volume, market_intercept=True, size=True, shares_outstanding=shares)
 ex |= sector_dummies(sector_map, close.index, close.columns)   # CN 申万一级 PIT / US GICS
+# (或一步到位:style_exposures(..., sector=True, sector_map=sector_map);按市场 yaml 组装用 market_exposures(market, close, ...))
 
 fm = FactorModel.fit(close.pct_change(fill_method=None), ex)     # 用这些暴露拟合风险模型
 construct = factor_neutralize(ex)                                # 或直接拿去中性化
 ```
 
-- `style_exposures(close, *, volume=None, market=False, size=False, market_cap=None, standardize=True, mom_lookback=252, mom_gap=21, reversal_window=21, vol_window=60, beta_window=252, liquidity_window=60)`:
+- `style_exposures(close, *, volume=None, market=None, standardize=True, mom_lookback=252, mom_gap=21, reversal_window=21, vol_window=60, beta_window=252, liquidity_window=60, market_intercept=False, shares_outstanding=None, size=False, nonlinear_size=False, size_decile=False, n_size_deciles=10, sector_map=None, sector=False)`(注意 `market=` 是 beta 用的**市场收益序列**,缺省为等权横截面均值;截距列由 `market_intercept=` 开):
   - `momentum` = 12-1(`close.shift(21)/close.shift(252)-1`);`short_reversal` = 近 1 月反向;`volatility` = 收益滚动 std;`beta` = 对等权市场的滚动 beta;`liquidity` = log 滚动美元成交额(**给了 `volume` 才有**)。
-  - `market=True` 加全 1 暴露列(市场截距,让模型捕获普涨/普跌的共同水平);`size=True` 加 `ln(market_cap)` 列(需传 `market_cap` 参数,默认不加)。
+  - `market_intercept=True` 加全 1 的 `market` 暴露列(市场截距,让模型捕获普涨/普跌的共同水平;不做 z-score);`size=True` 加 `ln(shares_outstanding × close)` 列(需传静态 `shares_outstanding`,默认不加;只用横截面排序,故静态股本不引入前视)。`sector=True` + `sector_map` 追加 `sector_<s>` 哑变量(与 `market` 截距同开时设计矩阵秩亏,`lstsq` 取最小范数解,拟合值不受影响)。
   - 非线性 size(Barra CNE6 Mid-Cap):通过 `nonlinear_size=True` 激活(value 标准化 ln 市值 →
     winsorize → 立方 → 对模型 `size` 正交),捕捉线性斜率抓不住的曲率。
   - 非参 size-decile:`size_decile=True` 按日等计数分桶产出 `size_decile_0`…一热列(可选
@@ -221,13 +222,13 @@ if tf is not None:                                     # 噪声 → None(样本�
 - **数学核心已落地**:`fit` / `risk` / `decompose`,只依赖 numpy/pandas,已按合成因子 DGP 做 TDD(见 `tests/risk/test_factor_model.py`:能在采样误差内还原 `F` 与特异方差,`risk` 对得上解析事前波动,`decompose` 精确求和,缺失名字被丢弃而非崩溃,空 book → 零风险)。
 - **EIV 偏差与 GLS(已落地)**:用估计出的因子收益求样本协方差,带一个 `~ (B'B)⁻¹·特异方差` 的 EIV(errors-in-variables)上偏,量级 O(1/N)。`fit(..., method="gls")` 是 BARRA 的两遍拟合——先 OLS 估特异方差,再按 `1/特异方差` 加权重拟合(WLS),对**异方差**特异风险能显著降这个偏差(同方差下与 OLS 等价);已 TDD(`tests/risk/test_factor_model.py`:默认==OLS、同方差下等价、异方差下 GLS 的因子协方差更接近真值)。
 - **中性化已落地**:`neutralize_panel` / `factor_neutralize`(上面),已按"残差与因子正交 ⇒ `B'w=0`"做 TDD,并有接进 `run_experiment` 且不触发前瞻闸的 e2e 用例(`tests/risk/test_risk_neutralize.py`)。
-- **暴露构造器已落地**:完整 F1 暴露构造器支持:**五风格 + market 截距 + size(ln 市值) + 非线性 size(CNE6 Mid-Cap) + 行业哑变量(CN 申万一级 PIT / US GICS)**(PR #202/#203/#205)。`style_exposures` 因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、size 对得上 ln 市值、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。`factor_model_cov` 用因子模型结构化协方差(低秩因子+对角特异风险,name≈obs 时远比样本协方差良态),已 TDD。
+- **暴露构造器已落地**:完整 F1 暴露构造器支持:**五风格 + market 截距 + size(ln 市值) + 非线性 size(CNE6 Mid-Cap) + 行业哑变量(CN 申万一级 PIT / US GICS)**(PR #202/#203/#205)。`style_exposures` 因果 + z-score,已 TDD(动量对得上 12-1 公式、beta 还原已知载荷、size 对得上 ln 市值、截断不变、能喂进 `FactorModel`/`factor_neutralize`)。`quant.portfolio.covariance.factor_model_covariance` 用因子模型结构化协方差(低秩因子+对角特异风险,name≈obs 时远比样本协方差良态),已 TDD。
 - **约束优化器已落地**:`covariance` / `optimize_portfolio`(上面),已 TDD(无约束 == `inv(Σ)·alpha` 方向、因子/美元中性精确成立、gross 与单票上限被遵守、向高 alpha 倾斜)。**F1(PIT 因子风险模型 + 中性化 + 暴露 + 约束优化器)按 Citadel PRD 已完成。**
 - **PnL 归因已落地(F3)**:`attribute_pnl` / `PnlAttribution`(上面),复用 `B` + `factor_returns`,已 TDD(factor+specific 精确等于 total、by_factor 求和一致、纯因子世界 specific≈0、首日无前瞻)。
 - **瞬态因子已落地(F5)**:`propose_transient_factor` / `residual_returns`(上一节),样本内 PCA + 样本外确认,已 TDD(还原植入驱动、纯噪声不误报)。
-- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。两项后续精修都已处理:GLS 两遍拟合已落地;约束优化器的联合约束用依赖轻的 POCS(`iters=`)解决,真正的 cvxpy QP 是可选未来项。
-- **从 CLI 跑(已 rollout)**:`uv run quant factor-report [--fit ols|gls] [--lookback 252]` —— 在 committed us.stock 上建风险模型、把 12-1 动量 book 因子中性化,直接打印 归因(factor vs specific)+ 容量/换手/衰减 + 瞬态因子。F4 也已接进 promotion funnel(`promote()` 给每个 `PromotionResult` 附 `deployability`:换手/容量/衰减)。
-- **端到端示例**:`research/citadel_pipeline_demo.py`(committed US 数据、零网络)把 F1–F5 串起来跑——原始信号 → F2 集成 → F1 中性化(各过闸)→ F3 归因 → F4 容量/衰减 → F5 瞬态因子。诚实结论:大盘 L/S 原始信号净成本后很弱,但机器被验证(中性化后 book 的**因子 PnL≈0**,F5 admit 了一个 OOS 解释 47% 的残差 regime 驱动)。
+- **Citadel PRD 五大件全部落地**:F1 因子风险模型 + F2 弱信号集成([弱信号集成 API](signal-ensembling.md))+ F3 归因 + F4 容量·衰减([实验框架 API](experiment-framework.md))+ F5 瞬态因子,每件都有 TDD + 文档。完整路线见仓库内 `docs/superpowers/specs/2026-07-02-citadel-methodology-prd.md`。两项后续精修都已处理:GLS 两遍拟合已落地;约束优化器的联合约束用依赖轻的 POCS(`iters=`)解决;真正的 cvxpy QP 此后也已作为可选 `[opt]` extra 落地(`constrained_mean_variance`,见上「联合不等式 QP」)。
+- **从 CLI 跑(已 rollout)**:`uv run quant factor-report [--fit ols|gls] [--lookback 252] [--ensemble]` —— 在本地 us.stock 基线缓存(`CsvBarStore()` → `.baseline_cache/`,零网络;bars 不入库)上建风险模型、把 12-1 动量 book 因子中性化,直接打印 归因(factor vs specific)+ 容量/换手/衰减 + 瞬态因子;`--ensemble` 另跑 F2 动量+反转混合并打印约束优化器的因子/美元中性目标书。数值由 `quant.reports.factor_lab` / `ensemble_lab` 产出(与 web 同源)。F4 也已接进 promotion funnel(`promote()` 给每个 `PromotionResult` 附 `deployability`:换手/容量/衰减)。
+- **端到端示例**:`research/citadel_pipeline_demo.py`(US 日线基线缓存经 `CsvBarStore`、零网络;其 docstring 里的 `market_data/us/stock` 是旧路径)把 F1–F5 串起来跑——原始信号 → F2 集成 → F1 中性化(各过闸)→ F3 归因 → F4 容量/衰减 → F5 瞬态因子。诚实结论:大盘 L/S 原始信号净成本后很弱,但机器被验证(中性化后 book 的**因子 PnL≈0**,F5 admit 了一个 OOS 解释 47% 的残差 regime 驱动)。
 
 ## 相关页面
 

@@ -74,8 +74,10 @@ uv run python -m quant.review check-guard --pr 42 --timeout-minutes 10 --json
 1. `docs/superpowers/specs/*<pkg>*` 设计文档  
 2. `tests/test_<pkg>*.py`  
 3. `docs/` 下有页面提到该包,并进 `mkdocs.yml` nav  
-4. 同 PR 更新 `docs/changelog.md`(Web 控制台「更新日志」原样读此文件;硬闸见
-   `quant.docsgov.changelog`)  
+4. 同 PR 新增 `changelog.d/<票号或#PR>.md` 碎片(qs-t2s2 起不再直接编辑 `docs/changelog.md`;
+   聚合由 `scripts/changelog_compile.sh` 手动跑;硬闸见 `quant.docsgov.changelog`)。
+   注:`quant.review rubric` 的 changelog 项仍按旧口径匹配 `docs/changelog.md`,与硬闸不一致——以
+   docsgov 为准  
 5. 低耦合:包顶层不 import 其他 `quant.*`(注入 seam / stdlib-only)
 
 机器入口:`quant.review.rubric.check_rubric` / `python -m quant.review rubric`。
@@ -100,6 +102,10 @@ uv run python -m quant.review merge-gate --pr N --json   # 只看本仓 GitHub A
 
 ## 分支保护(main)—— 需要 repo-admin 手动执行(qs-cdk7 item 3)
 
+> **现状(2026-10-13 复核):已执行。** `GET .../branches/main/protection` 返回必需检查
+> `lint · type · test`、`strict=false`、`enforce_admins=false`、禁强推/删除——与下方推荐配置一致。
+> 本节以下保留为当时的诊断与 runbook。
+
 实测(2026-07-21):`main` **无分支保护**(`GET .../branches/main/protection` → 404
 Branch not protected;rulesets 0)。后果是 `gh pr merge --auto` 被 GitHub 拒绝 ——
 auto-merge 只在合并**被一个必需检查阻塞**时才可用,没有必需检查就没有东西可以
@@ -112,7 +118,7 @@ auto-merge 只在合并**被一个必需检查阻塞**时才可用,没有必需�
 |---|---|---|
 | 必需检查(context) | `lint · type · test` | 唯一真正门控质量的 job(见 `.github/workflows/ci.yml`);**不要**加 `Cursor Bugbot`(usage-based,会失联,见上一节) |
 | `strict` | `false` | **不要求分支与 main 保持最新**——严格模式会让 main 每前进一次,所有排队 PR 的「已通过检查」失效,反而**加剧**上面那种 rebase 抖动竞态,而不是解决它 |
-| `enforce_admins` | `false` | 保留紧急放行通道——本仓用 fornax self-hosted runner(会抖,偶发需要 `gh run rerun`),管理员需要能在 runner 卡死时不被自己的规则锁死 |
+| `enforce_admins` | `false` | 保留紧急放行通道——当时本仓用 fornax self-hosted runner(会抖,偶发需要 `gh run rerun`),管理员需要能在 runner 卡死时不被自己的规则锁死。(2026-10-11 起 CI 已迁到 GitHub-hosted `ubuntu-latest`,self-hosted 仅作 `scripts/fornax_gha_runner.sh` 回落;放行通道仍保留) |
 | 强制推送 / 删除分支 | 禁止 | 标准仓库卫生,防止历史被重写 |
 
 **开启后**:`gh pr merge --auto` 变得可用(不再报错),消除上面的竞态——squash-merge
@@ -182,8 +188,9 @@ JSON
 ## 和 docsgov / 网站的关系
 
 - **文档链接**:`quant.docsgov refs` 硬闸反引号引用  
-- **changelog**:`quant.docsgov.changelog` 硬闸同 PR 更新  
-- **Web 控制台**:「更新日志」tab = FastAPI 原样读 `docs/changelog.md`(随代码部署)  
+- **changelog**:`quant.docsgov.changelog` 硬闸:改 `src/quant/**/*.py` 的 PR 同 PR 新增 `changelog.d/` 碎片  
+- **Web 控制台**:「更新日志」tab = FastAPI 原样读 `docs/changelog.md`(随代码部署;碎片经
+  `scripts/changelog_compile.sh` 聚合进它后才可见)  
 - **文档站**:mkdocs + Cloudflare;本页与 changelog 进 main 后,需碰 `.cf-deploy-trigger`
   才会刷新线上文档站(用户明确要求发布时)。
 

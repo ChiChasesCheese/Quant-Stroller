@@ -6,7 +6,8 @@
 ## 一句话
 
 **买那批"提前预告净利润要大幅上升"的股票**,赌"好消息还没被完全消化,接下来会继续涨"。
-(实测:有真实但**偏弱**的正向边,扛得住成本,但没强到能过闸——是个待重试的 lead。)
+(实测:有真实但**偏弱**的正向边,扛得住成本,但没强到能过闸——一刷时记为待重试的 lead;
+**2026-07-23 三刷后已永久 REJECT、封存**,见下文「三刷」。)
 
 ## 背后的知识点(从零讲)
 
@@ -116,7 +117,8 @@ excess-over-EW **1.054**、2× 成本 **0.865**、参数稳定,**唯一血栓是
 `confirm_entry` 换成能同时保留漂移的构造),而不是"再试一个尾部层"。
 
 代码:`research/pods/podL_preannounce_tail/`(含 `earnings_preannouncement_tail.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);
-收据 `results_cn_preannounce.json`。
+收据 `results_cn_preannounce.json`。三轮(podF / podF2 / podL)的 `earnings_preannouncement*` 族判决都只在结果 JSON 和
+被拒 note 里,**未入主账**(ledger 镜像 0 行,票 qs-6yyk.25)。
 
 ## 延伸
 

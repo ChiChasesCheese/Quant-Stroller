@@ -1,6 +1,6 @@
 # 指标参考(公式 + 怎么读)
 
-> quant 评估一个策略用的所有数字,公式 + 直觉 + 怎么读。$r_t$ = 每期收益,$N$ = 期数,$P$ = 年化频率(日频 252,crypto 365)。代码在 `quant.backtest.metrics`。
+> quant 评估一个策略用的所有数字,公式 + 直觉 + 怎么读。$r_t$ = 每期收益,$N$ = 期数,$P$ = 年化频率(日频 252,crypto 365;传 `market=` / `cadence=` 时按真实交易日历推导,如美股分钟 97 740)。代码在 `quant.backtest.metrics`。
 
 ## 收益类
 
@@ -41,7 +41,7 @@
 
 **信息系数 (IC)** = 信号与未来收益的横截面相关(常用 Spearman rank)。IC=0.05 已算不错的因子。衡量"信号排序准不准"。
 
-**换手率 (Turnover)** = $\sum_i |w_{i,t} - w_{i,t-1}|$,每期权重变动绝对值之和。高换手 = 高成本。本框架成本 = 平 bps × turnover。
+**换手率 (Turnover)** = $\sum_i |w_{i,t} - w_{i,t-1}|$,每期权重变动绝对值之和。高换手 = 高成本。本框架成本 = 单边 bps × turnover(bps 默认取该市场 `cost_profile` 的实测档,见 `quant.core.cost_model`;也可传逐名 bps 面板)。
 
 **与现有书相关性 (Correlation)** = 在传统市场日收益上算。本框架"diversifier"标准要求 |corr| < 0.4 **且** standalone Sharpe ≥ 0.5(纯低相关+Sharpe≈0 不接受)。
 

@@ -51,6 +51,7 @@ uv sync --python 3.11 --extra dev --extra backtest --extra scheduler --extra nau
 
 `--extra` 要给全:只给一部分(例如只给 `--extra web`)会把 dev 依赖剪掉,
 `uv run pytest` 会静默退回系统 pytest 并报 "no tests collected"。
+(`--extra nautilus` 自 qs-jao4 起是空壳:`nautilus_trader[ib,docker]` 已在基础依赖里,保留只为旧命令不报错。)
 
 ## 其它「装了但不在 PATH」的东西
 
@@ -58,15 +59,20 @@ uv sync --python 3.11 --extra dev --extra backtest --extra scheduler --extra nau
 
 | 工具 | 实际位置 |
 | --- | --- |
-| `uv` | `~/.local/bin/uv` |
+| `uv` | `~/.local/bin/uv` **和** `~/workspace/zc/bin/uv`(两份都在) |
 | `bd` | `~/workspace/zc/bin/bd` |
+
+> 2026-10-13 复核(`ssh chi-chenheng ls` 实测):两份 `uv` 都存在 —— `scripts/fornax-qlab` 用
+> `~/.local/bin`(由 `scripts/fornax_qlib_setup` 装),`scripts/fornax_web` 用 `~/workspace/zc/bin/uv`。
+> `scripts/pod_fleet.sh` 注释里的「fornax has NO uv」不对,但不影响它:pod 直接调
+> `~/miniconda3/envs/zc/bin/python`,在 `~/workspace/zc/pods-run`(deploy 时才建)里跑。
 
 `command -v bd` 在非交互 shell 里返回空**不代表没装**——本页作者就因此误判过一次,
 以为 `qs-g2y` 记的「fornax AC PASS」失效了,实际它一直在 `~/workspace/zc/bin`。
 
 ## bd 的配置分两处,只看仓里那份会看漏
 
-- 仓内 `.beads/config.yaml` —— export/import 路径、sync.remote 之类。
+- 仓目录下的 `.beads/config.yaml`(`.beads/` 整个 gitignore,不入库)—— export/import 路径、sync.remote 之类。
 - **用户级 `~/.config/bd/config.yaml`** —— `bd config set` 写的是**这里**,且**不随仓库走、
   也不随 dolt 数据库重建而重置**。
 

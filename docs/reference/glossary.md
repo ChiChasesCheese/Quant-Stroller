@@ -84,7 +84,7 @@
 
 **Point-in-Time (PIT) 成分股** —— "某历史日期那天**实际**在指数里的名单",含后来退市的票。是幸存者偏差的解药。
 
-**ledger(实验台账)** —— append-only 的实验记录,一次运行一个 parquet 文件,可查询、可提交进 git,作跨轮记忆。
+**ledger(实验台账)** —— append-only 的实验记录,一次运行一个不可变 parquet 文件,可查询,作跨轮记忆。主账住在 git 仓**之外**(`$QUANT_LEDGER`,默认 `~/.quant/ledger`,ADR-0009),同机所有 worktree 共享;git 里只留派生快照 `research/ledger_snapshot.parquet` 供 web/docs 只读。
 
 ## 框架/代码
 
@@ -94,15 +94,15 @@
 
 **`load_bars`** —— 取数的统一入口,**缓存优先**:先读本地、只补缺口,重复回测零网络。
 
-**`run_experiment`** —— 强制关卡 / chokepoint。每个回测都穿过它,自动跑四道闸门并出判决。框架的心脏。
+**`run_experiment`** —— 强制关卡 / chokepoint。每个回测都穿过它,自动跑一组闸门(数据质量 / 截断不变 / trade_mode / Deflated Sharpe / 评分覆盖 …,见[验证方法论](validation-methodology.md))并出判决。框架的心脏。
 
 **artifact(数据制品)** —— 清洗过、带内容哈希版本号的数据快照。清洗在构建期做一次,所有实验只读同一版本 → 可复现。
 
 **闸门 (Gate)** —— 一个返回 OK/WARN/FAIL 的检查。blocking 闸门 FAIL → 整个实验 REJECT。
 
-**verdict(判决)** —— `run_experiment` 的结论:`PASS`(过了全部 blocking 闸门)或 `REJECT`。
+**verdict(判决)** —— `run_experiment` 的结论:`PASS`(过了全部 blocking 闸门)或 `REJECT`。PASS 只是过了 research 闸的候选;**confirmed** = research 闸 **且** execution 闸(NautilusEngine / `book_e2e`)都过(`promote`)。
 
-**family(家族标签)** —— 给策略归类(pairs / tsmom / 52wh…),用于查重和拥挤检测。
+**family(家族标签)** —— 给策略归类(pairs / tsmom / 52wh…),是多重检验记账的单元:同一方向的所有尝试共享一个 family 名,累计 `n_trials` / DSR 按它累加,也用于查重和拥挤检测。**一个方向只准一个名**(别名会漏记累计 N)。
 
 **DuckDBStore / CsvBarStore** —— 两种日线数据存储后端,都实现 `BarStore` 接口。CsvBarStore 对 git 友好(文本、可提交,CI 基线唯一后端);DuckDB 是本地查询库。日内 parquet 落盘归 `IntradayStore`(旧 `ParquetStore` 已于 qs-6yyk.1 删除)。
 

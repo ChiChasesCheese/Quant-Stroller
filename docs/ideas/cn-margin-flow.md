@@ -71,7 +71,8 @@
 
 **为什么值得记这一笔**:一个诚实的"被拒 + 反向 IC + 拿的是 beta",比含糊的"融资盘有情绪价值"
 有用得多。它给死亡地图补了一格:**融资流是情绪计,不是 alpha 源**。
-细节见被拒 note → [`research/rejected/margin_flow.md`](https://github.com/)(仓库内路径 `research/rejected/margin_flow.md`),票 qs-0ap。
+细节见被拒 note → [`research/rejected/margin_flow.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/rejected/margin_flow.md),票 qs-0ap。
+这些数字只在 note 里:`margin_flow_*` 族**未入主账**(ledger 镜像 0 行;仓库里 `research/pods/podD_margin_flow/` 只有合成冒烟结果,真跑只在 fornax;票 qs-6yyk.25)。
 
 ## 延伸
 

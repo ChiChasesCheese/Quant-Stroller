@@ -55,7 +55,7 @@
 
 ## 我们实测的结果
 
-完整记录 `research/multi_asset_book_e2e.py` + `research/BACKLOG.md`。
+完整记录 `research/multi_asset_book_e2e.py`(原 BACKLOG 叙事已随 #312 退役;开放工作只认 beads)。本 book 没有写入 ledger 行,也没跑过执行闸(Nautilus / `book_e2e`)。
 
 **第一步:相关矩阵(make-or-break 检验)—— 通过。** 跨市场两两相关 **0.00–0.27**,趋势腿对股票因子只有 0.10–0.14。分散的前提**实测成立**:
 
@@ -96,6 +96,11 @@ A动量          0.27   0.33   1.00  0.00  0.11
 
 - 5 种构造的 **[Deflated Sharpe](../concepts/multiple-testing.md) 稳定落在 0.76–0.85,无一到 0.95**。负偏是多头股票腿的**结构性**属性,不是某个 overlay 能擦掉的。
 - DSR 的 0.85 **不是"拒绝",是诚实的置信度**:"很可能真(85%),但在 21 年月频 + 肥尾下,达不到 95% 确定。" 很多真实基金跑的 book 就在这个置信水平。
+
+> **2026-10 更新(后续证据,book 本身未重跑,状态仍是"未认证")**
+>
+> - **功劳归趋势腿,不归宽度**(2026-07-26,family `crossasset_factor_sleeve`):同样跨资产、同样风险加权、分散比更高,但**不含 TSMOM 腿**的对照组净 Sharpe 只有 0.44,10 臂全 REJECT。见[跨资产因子组合](crossasset-factor-sleeve.md)。
+> - **趋势腿单独复裁**(family `multiasset_tsmom`,exp `deep_macro_trend_mop2012`,11 个市场、约 48 年样本外):经 #730 podQ / #738 podV / #742 podY(qs-5sph 年化口径修正)三轮,现行 ledger 行为**研究闸 PASS**:Sharpe 0.571、DSR p 0.9606(k=6)。但 2× 成本下 p 0.912 不过,也没有执行闸,所以**不是 confirmed**。来源:`research/pods/podY_annualise/README.md`,详见[跨资产趋势](cross-asset-trend.md)。
 
 ## 纪律:为什么停在这里(这点最重要)
 

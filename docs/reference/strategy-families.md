@@ -1,6 +1,6 @@
 # 策略家族图谱
 
-本仓库 50+ 次实验跑过的所有策略家族,每个给:**机制(含数学)→ 谁在另一边亏钱 → 实测判决 → 拥挤/陷阱**。
+本仓库早期 50+ 次实验跑过的主要策略家族(ledger 现已 500+ 行、百余 family,以 `research/ledger_snapshot.parquet` 为准;2026-10 增补见第 11 节),每个给:**机制(含数学)→ 谁在另一边亏钱 → 实测判决 → 拥挤/陷阱**。
 
 下面每个家族标了**拥挤度**(本仓库做过多少次)和**结论**。注意:标记的是"除非有突破性新机制否则别再做"。
 
@@ -55,7 +55,7 @@
 
 **谁在另一边亏**:流动性提供者赚的 —— 做市商对冲库存造成短期价格冲击,反转捕捉这个回补。**衰减极快**(天级),对成本敏感。
 
-**我们的判决**:在**连贯的科技股篮子**上 OOS Sharpe 能到 1.0-1.13(本仓库少数过线的之一,见 PR #56)。但需要 universe 有共同因子结构;在 sector-mixed 或 FX 上失败(残差被 sector beta / carry 主导)。
+**我们的判决**:在**连贯的科技股篮子**上 OOS Sharpe 能到 1.0-1.13(本仓库少数过线的之一,见 PR #56)。但需要 universe 有共同因子结构;在 sector-mixed 或 FX 上失败(残差被 sector beta / carry 主导)。(注:ledger 里 family `xs_reversal` 过 `run_experiment` 的两行均 **REJECT**(Sharpe 0.63 / 0.27,DSR 未过);上面 1.0-1.13 是 PR #56 时期未经 DSR 计费的数字。)
 
 ---
 
@@ -79,7 +79,7 @@
 
 **机制**:**隐含波动率系统性高于已实现波动率**(投资者为下行保险 overpay)。信号 = VIX² − 已实现方差;wedge 大时做多股票(你在收保险费)。Bollerslev-Tauchen-Zhou。
 
-**我们的判决**:VRP>0 ≈ 买入持有 Sharpe(0.82 vs 0.81),但 MaxDD −24% vs −34%、2022 −11% vs −18%。**edge 是降回撤,不是提收益。** 过 DSR/截断闸门。VRP 期限结构版(VRP>0 ∧ VIX3M/VIX>1) Sharpe 0.86,MaxDD −24% vs −45%(砍半)。多窗已实现波动率混合版 Sharpe 1.00(最优变体)。**结论:有效的降险 overlay,不是收益引擎;单独做择时不部署。**
+**我们的判决**:VRP>0 ≈ 买入持有 Sharpe(0.82 vs 0.81),但 MaxDD −24% vs −34%、2022 −11% vs −18%。**edge 是降回撤,不是提收益。** 过 DSR/截断闸门。VRP 期限结构版(VRP>0 ∧ VIX3M/VIX>1) Sharpe 0.86,MaxDD −24% vs −45%(砍半)。多窗已实现波动率混合版 Sharpe 1.00(最优变体)。**结论:有效的降险 overlay,不是收益引擎;单独做择时不部署。**(注:按 overlay stack 对裸买入持有基准重判后,ledger `vrp_timing` / `vrp_multihorizon_realvol` 各行均 **REJECT**(`overlay_net_gain` / DSR 未过)——降回撤属实,但过不了 overlay 净增益闸。)
 
 ---
 
@@ -109,6 +109,20 @@
 
 ---
 
+## 11. 2026-10 alpha fleet 增补(qs-2ytu)
+
+| 方向(ledger family) | 判决 | 要点 / 出处 |
+|---|---|---|
+| [CN 股指期货基差](../ideas/cn-index-futures-basis.md)(`cn_index_futures_basis`) | **confirmed — 仅可部署书口径** | 研究闸 PASS(#734);纯期货口径 execution E2 未过、confirmed 撤回;IC 手数 + 510500 残差的可部署书重过执行闸 PASS(#741,qs-2ytu.12) |
+| [跨资产深历史趋势](../ideas/cross-asset-trend.md)(`multiasset_tsmom`,exp `deep_macro_trend_mop2012`) | research PASS,**NOT confirmed** | podY #742 按实现 bar 率(280/年)重判:SR 0.571、DSR p 0.9606 @k=6;**2× 成本 FAIL**(p 0.912) |
+| [养老金月末再平衡](../ideas/pension-rebalancing.md)(`pension_rebal`,新 family) | **REJECT(刀刃)** | #743:OOS 净 Sharpe 0.5495 < 预注册 0.559;harness 闸本身 PASS(p 0.974 @k=2),ledger 行显示 PASS 但按预注册判拒 |
+| [CN 商品期限结构 carry 2006+](../ideas/cn-futures-carry.md)(`cn_fut_carry`) | **REJECT** | #737:OOS 0.81、DSR p 0.81 @k=15、最差 fold < 0 |
+| [预测 ST 剔除过滤](../ideas/cn-predicted-st-filter.md)(`cn_zz1000_futures_hedge`) | **REJECT** | #731:ΔSharpe ≈ 0、overlay 闸 FAIL、预测精度 0.45 |
+| [解禁回避 v2](../ideas/cn-lockup-expiry.md)(`cn_lockup_supply`) | **REJECT** | #729:500 只篮子超额 Sharpe 0.86 @86 trials,DSR P=0.35 |
+| [最低佣金不交易带](../ideas/zz1000-index-futures-hedge.md)(`cn_zz1000_futures_hedge`) | **REJECT** | #732:B25 D1 未过,一手残单吃掉 min-fee 节省 |
+
+---
+
 ## 一句话总览
 
 | 家族 | 机制一句话 | 拥挤 | 结论 |
@@ -123,6 +137,8 @@
 | BB-reversion | 触轨回归 | — | 已落地 |
 | BAB/残差动量/52wh | 横截面股票因子 | — | 干净数据全拒 |
 | FX value / FX carry | 汇率均值回归 / 高息买低息卖 | — | 均已 REJECT(value 为短窗 artifact) |
+| CN 股指期货基差 | 吃 IC 贴水 roll-down | — | confirmed(仅可部署书:IC + 510500) |
+| 养老金再平衡 / CN 商品 carry / ST 过滤 / 解禁 v2 / 最低佣金带 | 2026-10 fleet | — | 均 REJECT(见第 11 节) |
 
 ## 相关页面
 

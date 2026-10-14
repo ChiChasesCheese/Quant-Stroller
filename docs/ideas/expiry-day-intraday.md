@@ -18,7 +18,7 @@
 | long 臂 | **REJECT** Sharpe **+0.185** |
 | short 臂 | **REJECT** Sharpe **−0.449** |
 
-收据：`research/expiry_day_intraday_results.json`；ledger：`expiry_day_long/short.parquet`。
+收据：`research/expiry_day_intraday_results.json`；ledger：exp_id `expiry_day_long` / `expiry_day_short`（canonical ledger 在 `$QUANT_LEDGER`，ADR-0009；仓库内镜像 `research/ledger_snapshot.parquet`，两行 `n_trials` 2、DSR 0.36 / 0.19）。
 
 ---
 

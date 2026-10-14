@@ -75,6 +75,12 @@
 
 **复审的明确触发条件:只做 50ETF 期权(2015 年起,约 10 年样本)而不是取三标的交集**,并在样本里覆盖 2015 股灾和 2018 熊市完整周期。在那之前这条线保持 open。
 
+**2026-07-31 更新(#616,按当前闸门重跑):每个臂都更差。** fornax 同步到含融资计费/尾部闸的 main 后重跑,
+`putwrite_covered` 1.05 → **0.86**、`short_strangle_dh` −0.22 → **−0.68**、`short_strangle_tailhedged`
+−0.60 → **−1.43**、`vrp_conditional` +0.62 → **−0.19**、`long_vol` −0.46 → **−0.63**,判决仍 REJECT。上表是首跑数,
+收据 `results_cn_options.json`;重跑收据 `results_cn_options_current_gate.json`,主账 `cn_option_var_harvest`
+族 45 行记的是重跑后的数。50ETF-only 复审目前没有对应的 bd 票。
+
 代码:`research/pods/podH_cn_option_varharvest/`、`src/quant/alpha/cn_option_variance.py`;收据 `results_cn_options.json`。
 
 ## 延伸

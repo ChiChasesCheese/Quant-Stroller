@@ -38,7 +38,7 @@
 - 与 cs_momentum / SPY 相关性高 → 长多版主要是**裹糖衣的股票 beta**;真正 beta 中性的残差多空价差几乎零收益。
 - 诚实判决:理论上更稳的"特质动量",在流动大盘股上**没产生可货币化的离散度**(edge 被套利掉了)。`data_quality`、`truncation` 闸门都过,所以这是个干净、可信的拒绝。
 
-细节:`research/rejected/`、ledger 的 `clean_residual_momentum` 记录。
+细节:脚本 `research/rerun_cross_sectional.py`(n_trials=6)、ledger 的 `clean_residual_momentum` 记录。
 
 ## 延伸
 

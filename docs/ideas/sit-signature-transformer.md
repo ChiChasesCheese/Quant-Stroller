@@ -93,7 +93,8 @@ H×D 个 token 上做全注意力是 O((HD)²);SIT 拆成两步:先沿时间轴�
    与"发布的是较好的 RNG 流"一致——不是指控造假,官方就是单进程连跑 3 次,
    但这说明论文的超额对随机性极不稳健。
 2. **闸门判决**:PIT / lookahead / trade_mode 三闸全过(实现本身因果干净),
-   死在 deflated Sharpe:OOS Sharpe 0.44–0.67,五年日频下 P(real) ≈ 0.70 < 0.95,
+   死在 deflated Sharpe:OOS Sharpe 0.44–0.67,五年日频下 P(real) 0.56–0.68 < 0.95
+   (ledger `sit_pool30/40/50`),
    与运气不可区分——这还是在幸存者 universe + 零成本的**顺风**设定下。
 3. 训练是真的收敛快(GPU 上每 seed 6–38 秒,4–7 epoch 早停,lr 每 epoch 减半
    意味着实际只有前两三个 epoch 在学)——模型容量极小(d_model=8),

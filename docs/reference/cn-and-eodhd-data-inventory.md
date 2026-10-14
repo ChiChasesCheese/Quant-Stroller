@@ -17,6 +17,9 @@ ssh chi-chenheng '~/miniconda3/envs/zc/bin/python -' < research/jqdata_inventory
 ⚠️ **该 key 在一次异常消息里连同完整 URL 被打印出来,应当轮换。** `requests.HTTPError` 会把请求
 URL 原样带进消息,而 EODHD 用 query string 传 `api_token` —— 任何以 URL 传密钥的 vendor 都有这个
 问题,`raise_for_status()` 的调用方需要自己截断消息,不能假设异常是安全的。
+(本仓之后已在 qs-wm55 #637 / qs-e1nu.18 #661 统一脱敏:`quant.config.redact_secrets` /
+`redact_exception_chain` 覆盖整条异常链;key 是否已轮换在本机无法验证 —— 2026-08-30 的
+`research/data_recon/REPORT.md` 普查仍是 EODHD 23 条路由全 401。)
 
 **还剩什么**:本地基线缓存 `.baseline_cache/us/stock` —— **90 只美股 × 2004-01-02→2026-07-27
 (22.5 年,每只 5676 根)**,全部新鲜。所以既有研究不受影响,失去的是三件事:
@@ -49,6 +52,11 @@ URL 原样带进消息,而 EODHD 用 query string 传 `api_token` —— 任何�
 
 对照:IB 期货只有 2.85 年、闸 1.285。**这批 CN 数据的闸低一个量级**,瓶颈在这里不是长度。
 
+> 「状态」列是 2026-07-31 的快照。此后 pod 舰队已用上其中几层(`research/pods/`):
+> billboard → podE / podM(ledger `cn_billboard_screen`,REJECT)、mtss → podD、locked_shares →
+> podI / podI2(`cn_lockup_supply`,REJECT)、call_auction → podJ;`cn_futures/daily` 逐合约层经
+> `cn_futures_contracts` 成为期限结构入口(podT/podU)。
+
 ### 卖波:不是「没数据」,是**测过而且是负的**
 
 `cn_option_var_harvest`(`research/pods/podH_cn_option_varharvest`)已经在 11.4 年 CN 指数期权上
@@ -65,6 +73,8 @@ URL 原样带进消息,而 EODHD 用 query string 传 `api_token` —— 任何�
 
 ⚠️ 而且 pod H 的 **45 次搜索一行都没进 canonical ledger** —— 结果只活在 pod 的 JSON 里,家族累计
 试验数因此是 0,后来者会继承一个过低的闸(票 qs-4hvf 的同类问题)。
+**已补记**:`research/ledger_snapshot.parquet` 现有 `cn_option_var_harvest` 45 行(`n_trials=45`,全 REJECT)
++ `cn_option_var_harvest_bench` 1 行。
 
 ## 会员持仓:本轮首次使用 `member_rank`,预注册方向被证否
 

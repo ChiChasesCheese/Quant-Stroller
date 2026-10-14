@@ -7,10 +7,10 @@
 ```
 你写的:   一个函数  signal(价格表) → 权重表
 框架管的:  加载干净数据 → 切分(防泄漏) → 套成本 → 算指标
-          → 四道闸门 → 判决 PASS/REJECT → 写 ledger
+          → 闸门栈 → 判决 PASS/REJECT → 写 canonical ledger
 ```
 
-**信号函数的约定**:输入一张 `(日期 × 股票)` 的收盘价面板,输出同形状的**权重**面板(每行加起来 ≤ 1,代表当天每只股票投多少比例的钱;long-only)。**必须严格因果** —— 只能用过去的数据(否则截断闸门会抓你)。
+**信号函数的约定**:输入一个数据 bundle(`dict`,至少含 `"close"` —— 一张 `(日期 × 股票)` 的收盘价面板),输出同形状的**权重**面板(代表当天每只股票投多少比例的钱;本例 long-only、每行加起来 ≤ 1。L/S 也支持,但在不可做空的市场传 `market=` 后会被 `trade_mode` 闸抓)。**必须严格因果** —— 只能用过去的数据(否则截断闸门会抓你)。
 
 ## 一个完整例子:横截面动量
 
@@ -18,6 +18,7 @@
 import numpy as np
 import pandas as pd
 from quant.experiment.harness import run_experiment
+from quant.experiment.ledger import LedgerRoot
 
 
 def xs_momentum(bundle: dict[str, pd.DataFrame], *, lookback: int = 126, top_k: int = 40) -> pd.DataFrame:
@@ -38,7 +39,7 @@ result = run_experiment(
     lookback=126,           # 回看窗口(框架据此算 embargo)
     holding=21,             # 持有期
     n_trials=10,            # 你一共扫了几组参数 —— Deflated Sharpe 用它做多重检验校正
-    ledger_root="research/ledger",
+    ledger_root=LedgerRoot.canonical(),   # $QUANT_LEDGER,默认 ~/.quant/ledger(ADR-0009)
 )
 
 print(result.verdict)       # "PASS" 或 "REJECT"
@@ -60,16 +61,23 @@ close, membership, missing = sp500_close_panel(
 # close 已按每天实际成分掩码;missing = 价格已被清空的破产/并购票(诚实披露的缺口)
 ```
 
-## 读懂判决:四道闸门
+## 读懂判决:四道核心闸门
 
 | 闸门 | 它在查什么 | FAIL 意味着 |
 |---|---|---|
-| `data_quality` | 有没有残留的 >50% 腐坏日波动 | 数据没洗干净,结论不可信 |
+| `data_quality` | 有没有残留的单日 \|收益\| >100% 的腐坏 tick | 数据没洗干净,结论不可信 |
 | `truncation_invariance` | 你的信号有没有偷看未来 | 有前瞻偏差,实盘会崩 |
-| `deflated_sharpe` | Sharpe 经不经得起 N 次试验的稀释 | 可能只是参数挖掘的运气 |
+| `deflated_sharpe` | Sharpe 经不经得起 N 次试验的稀释(N 含该 family 在 ledger 里的**累计**试验,`use_ledger_trials=True` 默认) | 可能只是参数挖掘的运气 |
 | `crowding`(只 warn) | 这个家族之前试过多少次 | 提醒你额外打折,不强拦 |
 
+按参数还会挂上其它闸(见 `harness.py`):传 `market=` → `trade_mode`(不可做空市场做空即 FAIL);
+传 `benchmark=`(overlay)→ `overlay_net_gain` / `tail_gain` **取代** `deflated_sharpe`;
+传 `target_events=` → `scoring_coverage`(目标事件不在 OOS 评分窗即 FAIL);另有 WARN 级的
+`realized_beta`、`report_beta_dominated`、`financing_disclosure`、`decay`。
+
 **任何一道 blocking 闸门 FAIL → verdict = REJECT。** 一个诚实的拒绝比自欺的通过有价值。
+这里的 PASS 只是**研究闸**;`confirmed` 还要过执行闸(`quant.experiment.promotion.promote` /
+`quant.experiment.book_e2e`),见根 `CLAUDE.md`「双闸」。
 
 ## 可选:滚动重估 walk-forward(参数漂移)
 
@@ -91,7 +99,7 @@ result = run_experiment(
     lookback=126,
     holding=21,
     n_trials=6,                      # 诚实 = 网格大小
-    ledger_root="research/ledger",
+    ledger_root=LedgerRoot.canonical(),
     reestimate="rolling",            # 或 "once"(只在第一折训练窗拟合后冻结)
     signal_factory=make_mom,
     param_grid={"lookback": [63, 126, 252], "top": [20, 40]},
@@ -109,13 +117,16 @@ print(result.detail["param_drift"])  # 逐折所选参数 + IS/OOS Sharpe
 
 ## 结果存哪:ledger
 
-每次运行都被写进 `research/ledger/<exp_id>.parquet`(一条一文件,可提交进 git)。查询:
+每次运行都被写进 canonical ledger 的 `<exp_id>.parquet`(一条一文件;位置 `$QUANT_LEDGER`,默认
+`~/.quant/ledger`,**在 git 工作树之外**,本机所有 worktree 共享,ADR-0009)。仓内 `research/ledger/`
+已 gitignore(旧路径,传裸路径会被当成 scratch);git 只带派生快照 `research/ledger_snapshot.parquet`,
+由 `scripts/refresh_ledger_mirror.py` 刷新。查询:
 
 ```python
-from quant.experiment.ledger import load_ledger
-df = load_ledger("research/ledger")
+from quant.experiment.ledger import load_ledger, readable_ledger
+df = load_ledger(readable_ledger())   # 本机 canonical,否则回落 git 快照
 # 一句 SQL 的等价物:列出所有通过的、Sharpe>0.8 的实验
-print(df[(df.verdict == "PASS")][["exp_id", "family", "sharpe"]])
+print(df[(df.verdict == "PASS") & (df.sharpe > 0.8)][["exp_id", "family", "sharpe"]])
 ```
 
 ---

@@ -62,6 +62,16 @@ Frazzini-Pedersen (2014)。这个思路、背后的知识点、以及实测结�
 
 收据:`research/scout_gate_beta_neutral.py` · `research/scout_gate_qs5cu_results.json` · ledger `qs5cu_c7_bab_*`。
 
+### 2026-07-22 结案(qs-a0ek):weak-lead 清算为干净 REJECT
+
+按 weak-lead 复核协议,先修上面附注 (b) 的残差 beta:对冲 beta 换成**因果 Dimson / Scholes-Williams 估计**(加 lag-1
+市场项,丢掉需要前视的 lead 项)+ 显式残差对冲,实现 beta 从 +0.13 压到 **−0.034**;再重扫 lookback×frac 6 配置
+(附注 (c)),累计试验**续记** 62 → **69**。六配置全 REJECT,预注册选中的(beta 最接近零)那行 OOS Sharpe **0.317**、
+DSR p **0.0675**;网格全在 0.21–0.44 窄带内。qs-5cu 的 +0.338 有一部分就是残差 beta。另据 qs-mrf2(2026-07-27)补披露:
+`fp_bab` 构造上 beta 中性但**不是美元中性**(净敞口 Σw=+0.635),harness 以 `risk_free=0` 计 Sharpe,等于白拿了这部分
+资金的无风险利率;同信号做成美元 + beta 双中性(`cap_0.0`)只有 −0.06%/yr。收据 `research/scout_gate_c7_readjudicate.py`,
+ledger `qsa0ek_c7_fp_bab_dimson_*`(并入 `qsjms_c7_bab` 族)。
+
 ### 下面这段是更正前的旧结论(保留作痕迹)
 
 **~~结论:REJECT —— 而且"危机里能赚"的卖点被证伪。~~**(判决对,理由见上;"全样本 −0.06"这类数字同样来自未对冲 beta 的账本,读的时候要打折)
@@ -75,6 +85,8 @@ Frazzini-Pedersen (2014)。这个思路、背后的知识点、以及实测结�
 **为什么这次可信**:数据审计的 survivorship 标记从"警告"翻成"OK"(146 个名字中途退市,说明死票真的进来了)。所以这是个**诚实的拒绝**:不是数据偏差掩盖,是这个时代(零利率放松了杠杆约束)BAB 真的失效了。
 
 细节:ledger 里的 `bab` family 判决(`uv run quant scoreboard` 可查);当年的 rejected note 未落盘,结论以 ledger 为准。
+(2026-10 注:`bab` 族唯一一行 `clean_bab` 记的是 Sharpe **0.652**、REJECT(DSR 不过)—— 它来自
+`research/rerun_cross_sectional.py` 的**只做多低 beta 80 只**版本,没对冲 beta,和上面 −0.06 的多空数字不是同一个构造,别拿来对比。)
 
 ## 延伸
 

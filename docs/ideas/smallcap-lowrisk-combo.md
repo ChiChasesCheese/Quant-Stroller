@@ -51,7 +51,7 @@ off-diagonal |ρ|:median **0.60**、mean 0.63。**结构一眼可读:high52w / l
 | `smallcap_lowrisk_combo` | **逆波动率(预注册)** | 0.68 | 4.4% | −23.2% | **0.548** | 0.937 | 3.19 | REJECT |
 | `smallcap_lowrisk_combo_lowturn` | 逆波动 + 3 月持有 | 0.70 | 4.8% | −24.3% | 0.567 | 0.944 | **1.73** | REJECT |
 
-判决数字以 ledger 为准(`research/ledger/smallcap_lowrisk_combo*.parquet`)。
+判决数字以 ledger 为准(`smallcap_lowrisk_combo*` 行,仓库镜像 `research/ledger_snapshot.parquet`)。
 
 **读这张表的三件事:**
 
@@ -70,6 +70,8 @@ off-diagonal |ρ|:median **0.60**、mean 0.63。**结构一眼可读:high52w / l
 这一铲的信息增量,是给 [#238](us-smallcap-universe.md) 的"低风险簇符号转正"补了一个**关键的诚实注脚**:小盘低风险簇**本质是一根轴**(52w高点/低波/size 三皮一体),不是一个可以靠拼装放大的多因子篮子。这呼应了 [残差动量 / idiosyncratic 轴已证死](residual-momentum.md) 那条教训 —— **同一根轴换皮不产生广度**。
 
 下一步的方向因此很明确:**要过这道闸,需要一个和"低风险多头"正交的、价格之外的新证据源**(基本面质量的小盘复检、事件驱动的 PEAD 小盘对齐等),而**不是**在这 5 个高度相关的 sleeve 上继续调配权 —— 后者是 need-tuning-not-evidence 的死胡同。
+
+> **后续(2026-07-14,#243):** 正交证据找到了([小盘正交证据](smallcap-orthogonal-evidence.md):SUE-PEAD 与价量簇相关 −0.25),两轴组合也做了([小盘双轴 combo](smallcap-xaxis-combo.md)):两轴月度相关 −0.05,去相关是真的,但还是 **REJECT**。净 Sharpe 0.67 / 0.76,累计 DSR 0.41 / 0.52(n_trials=36)。这次的败因是两根轴强弱太悬殊。
 
 ## 延伸
 

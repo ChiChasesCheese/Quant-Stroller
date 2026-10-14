@@ -136,6 +136,10 @@ ledger 行实测:融资 1.42%/yr、信用 0.67%/yr、净拖累 0.74%/yr;`ts_alph
 (`~/workspace/zc/pods-run-podQ_carry_convention/research/carry_scratch_ledger/`)。判决是 UNDECIDED,
 在已知不完整的数据上把语料里唯一一条可复审的 PASS 翻成 REJECT 为时过早。等 1990 前 DTB3 和各腿
 股息率到位(后续票)后重跑,再一次性覆盖该行。在那之前,读主账这一行时请以本节为准。
+(2026-10 更新:该行已被覆盖两次 —— #738 podV 把旧毛口径 PASS 行移入 `_superseded/`,#742 podY
+再覆盖为现行 canonical 行:PASS、Sharpe 0.571、`dsr_prob` 0.9606、`n_trials_effective` 6、
+`periods_per_year` 280、`carry_convention` per_leg;见 `research/ledger_snapshot.parquet` 与
+`research/fleet/LOG.md` tick 4。)
 
 ### 数据补全重判(qs-2ytu.7,podV,2026-10-12,同一 exp_id,k = 6,0 个新 trial)
 
@@ -203,7 +207,8 @@ podV(Sharpe 0.541430、p 0.949521)。每个按腿 Sharpe 都恰好放大 `sqrt(2
 
 数字:`research/pods/podY_annualise/results_annualise.json`。scratch 行在 fornax
 `~/workspace/zc/pods-run-podY_annualise/research/pods/podY_annualise/ledger/`(PASS、
-`periods_per_year` 280)。canonical 行由 PM 覆盖。
+`periods_per_year` 280)。canonical 行已由 PM 用这一行覆盖(#742;主账镜像 Sharpe 0.5707、
+`dsr_prob` 0.9606)。
 
 **它同时解释了此前那次 REJECT。** `multiasset_tsmom` 在 ledger 里原有一行 Sharpe 0.139 的
 REJECT ——那次用的是 12 只 Yahoo ETF、2007–2025 共 19 年。而 19 年的窗口在 12 次搜索下要求

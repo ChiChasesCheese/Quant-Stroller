@@ -7,6 +7,10 @@
 
 已 confirmed 的 A股微盘选股 sleeve 是**只做多**的——想真正市场中性、赚纯 alpha,得**做空一个股指期货**把大盘涨跌抵消掉。这张票检验:加了真实期指对冲腿之后,它还站得住吗?
 
+> (2026-10 注:「confirmed」是这只 sleeve 当时的 promoted 身份。[研究总账](../research-log.md)早已把它下修为
+> regime 依赖的 size 赌注(2026-07-04 / 07-12),硬化执行环重跑后超额 Sharpe −0.37(2026-07-22);
+> 同一 family 下 podP / podS 用研究闸重跑这只 sleeve,OOS Sharpe 0.27、REJECT。今天不应再把它当 confirmed 引用。)
+
 ## 背后的知识点(从零讲)
 
 - **beta**:一个组合跟随大盘的程度。beta=1 = 大盘涨 1% 它涨 1%;beta=0 = 与大盘无关(市场中性)。
@@ -33,6 +37,14 @@
 - **数据硬约束**:IM8888(与 zz1000 最匹配的期指)真实历史仅 949 条(2022-07 起),样本短。
 
 **教训**:对冲修好了「构建」(beta 中性、执行干净),但**信号本身量级不够 + sweep 过拟合**——和 v0.4 的 BAB 一脉相承:能把组合做中性,不代表里面有能过闸的 alpha。与「贴水杀死中性版」及「size 溢价非选股」两条既有判决互证。
+
+## 后续 · pod P / pod R(2026-10)
+
+- **pod P(qs-2ytu.3,#731,REJECT)**:在这只 sleeve 上加「预测 ST 排除」过滤,ΔSR −0.0001,family 累计 n_trials 11。
+  见 [CN 预测 ST 排除过滤](cn-predicted-st-filter.md)。
+- **pod R(qs-2ytu.4,#734)给这堵墙定了价**:做空 IM 近月滚动每年约付 **9.7%** 基差(2023+ 9.5%)——
+  sleeve 的选股 alpha 先要跑赢这个数,中性版才有意义。同一个基差反过来做多(IC 替代中证500)是本仓 confirmed
+  的那本书,见 [CN 股指期货基差 roll-down](cn-index-futures-basis.md)。
 
 ## 后续 · pod S:最低佣金不交易带(qs-2ytu.9,REJECT)
 

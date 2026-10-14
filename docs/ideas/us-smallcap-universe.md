@@ -32,7 +32,7 @@
 
 ## universe 规模
 
-在 fornax EODHD lake 上实测(2005-02 → 2026-06,`research/smallcap_us_recheck_e2e.py`):
+在 fornax EODHD raw 上实测(2005-02 → 2026-06,`research/smallcap_us_recheck_e2e.py`):
 
 - 枚举挂牌普通股(NASDAQ/NYSE/ARCA/BATS/AMEX,含退市):**22,821 只**(其中约 19,185 只有价格序列)。
 - 经"排除 S&P 500 成员 + ADV 底 $500k + 价 ≥ $2 + 最不流动 50% 档",最终 universe:**11,787 只曾入选**,跨 5,385 个交易日。
@@ -54,14 +54,14 @@
 | `smallcap_reversal_1w` | 1 周反转 L/S | **−0.37** | 0.011 | REJECT | 负号(成本墙) |
 | `smallcap_reversal_1m` | 1 月反转 L/S | **−0.73** | 0.000 | REJECT | 负号(成本墙) |
 
-判决数字以 ledger 为准(`research/ledger/smallcap_*.parquet`;`uv run quant scoreboard` 可查)。
+判决数字以 ledger 为准(canonical 在 `$QUANT_LEDGER`,ADR-0009;仓库镜像 `research/ledger_snapshot.parquet` 的 `smallcap_*` 行;`uv run quant scoreboard` 可查)。
 
 **最关键的一句:没有任何因子从大盘的 REJECT 翻成小盘的 PASS。** 但符号讲了个清楚的故事(见下)。
 
 ## 有什么坑?
 
 - **成本墙**:小盘点差、冲击远比大盘贵。反转类高换手因子最容易死在这 —— 所以用 conservative 成本档、月频再平衡(不是日频)。
-- **手数粒度**:$0.5M 摊到几百只微盘,单票手数会限制分散度(小资金特有约束,见 BACKLOG 部署线)。
+- **手数粒度**:$0.5M 摊到几百只微盘,单票手数会限制分散度(小资金特有约束)。
 - **数据脏**:退市小票的 tick 最脏(假 $30000 价、翻倍又翻回),靠 `clean_panel` 先洗。
 - **capacity 只作上界**:F4 容量报告不作淘汰依据 —— propshop 教义,小容量本就是目标。
 
@@ -83,12 +83,13 @@
 
 - **ROE quality** 已有一次小盘一次性实验(`research/fundamentals_smallcap.py`,99 名 EDGAR 抽样):Sharpe **−0.51**,高 ROE 小盘反而跑输,暗示是**价值**(便宜/困境股跑赢)而非质量在小盘起作用。
 - **SUE-PEAD / 内部人净买入** 在本 survivorship-free 全集上的复检**标为下一波**:EDGAR/Form4 的 raw 在 fornax 尚未按本 universe 对齐归档,本轮不卡在数据接入上。
+  (2026-07 更新:已做完,两 family 全 REJECT —— SUE-PEAD 小盘 +0.55 / DSR 0.848,内部人净买入是 beta 打包;见[小盘正交证据](smallcap-orthogonal-evidence.md)与[小盘双轴 combo](smallcap-xaxis-combo.md)。)
 
 ## 延伸
 
 - 大盘上被拒的同族因子:[BAB](betting-against-beta.md)、[残差动量](residual-momentum.md)、[52 周高点](high52w.md) —— 本页是它们的小盘续集。
 - 相关概念:[为什么回测会撒谎 · 幸存者偏差](../concepts/why-backtests-lie.md)。
-- A 股的对照物是 [zz1000 微盘 sleeve](../reference/strategy-families.md)(小盘月频横截面在 A 股 confirmed)。
+- A 股的对照物是 [zz1000 微盘 sleeve](../reference/strategy-families.md)(小盘月频横截面在 A 股 confirmed)。(2026-10 注:该 sleeve 已被[研究总账](../research-log.md)下修为 regime 依赖的 size 赌注,研究闸重跑 OOS 0.27 REJECT,见 [zz1000 期指对冲](zz1000-index-futures-hedge.md),不再是 confirmed。)
 
 ## 相关页面
 

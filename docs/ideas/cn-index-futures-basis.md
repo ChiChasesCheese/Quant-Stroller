@@ -1,12 +1,12 @@
 # CN 股指期货基差 roll-down:用 IC/IM 替代中证500/1000
 
-> 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(PM tick 4,2026-10-13 修订):
-> **research PASS(#734),execution E2 FAIL ⇒ NOT confirmed**(2026-10-12 的 confirmed 已撤回)。
-> #736 报的 OOS gap −107 bps/年是把 OOS 权重配全历史 bars、按整段年化稀释出来的;按 OOS 窗口裁 bars 后
-> gap = **−224.7 bps/年 > 预注册 E2 阈值 200**(podW #739 逐位复现)。E1 全样本 −123.8 不受影响。
-> 重新过执行闸的路径(可部署书 = IC 整手 + 510500 ETF 剩余,阈值不变)见 `qs-2ytu.12`。
-> **重判结果(#741,podX_ic_regate)**:可部署书 E1 −132 / E2 −94 bps/年(≤ 200),E3 ✓ ⇒ execution PASS;
-> pod 建议重新 confirmed(可部署书口径),**待 PM 裁决**。详见下方「按可部署书重判执行闸」。
+> 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(PM tick 4,2026-10-13,见
+> `research/fleet/LOG.md`):**CONFIRMED —— 仅限可部署书**(IC 整手 + 510500 ETF 剩余):research PASS(#734)
+> + execution PASS(#741,podX_ic_regate:E1 −132 / E2 −94 bps/年 ≤ 200,E3 2–7 手 ✓)。
+> **纯期货书仍 NOT confirmed**:#736 报的 OOS gap −107 bps/年是把 OOS 权重配全历史 bars、按整段年化稀释出来的;
+> 按 OOS 窗口裁 bars 后 gap = **−224.7 bps/年 > 预注册 E2 阈值 200**(podW #739 逐位复现),2026-10-12 那次
+> confirmed 已撤回;重判走 `qs-2ytu.12`,阈值不变。确认附带的限定:约 CNY 1.2M 以下买不起 1 手(书退化为纯 ETF,
+> 没有基差超额);510500 按基金净值全收益计;CNY 5 最低佣金是事后补扣。详见下方「按可部署书重判执行闸」。
 > 原 honesty 前置闸(PSR 0.9994,MinTRL 1.47 年,Harvey-Liu 存活 Sharpe 1.27)只关研究闸,不受影响。
 > 收据 `research/pods/podR_ic_basis/`(README = 预注册 + 结果,`results_cn_index_futures.json` / `results_exec_e2e.json`)。
 
@@ -99,7 +99,7 @@ A 股个股几乎没法融券,所以所有要对冲 beta 的人 —— 量化中
   | E2 OOS 2020-12→2026-07 | +10.99% | +10.05% | **−94 bps** | ≤ 200 ✓ | 0.87% | 2–4 |
 
   E3(始终 ≥ 1 手)✓。⇒ **execution PASS**;连同研究 PASS 与 honesty 前置闸,pod 建议重新 confirmed(**被确认的是可部署书**,
-  不是纯期货书),由 PM 裁决。执行后隐含 OOS 年化超额 ≈ +7.15%。全样本比纯期货书还差 9 bps:OOS 之前 ETF 全收益 −1.9%/年
+  不是纯期货书);PM tick 4 据此裁定 **qs-2ytu.4 CONFIRMED(仅可部署书)**。执行后隐含 OOS 年化超额 ≈ +7.15%。全样本比纯期货书还差 9 bps:OOS 之前 ETF 全收益 −1.9%/年
   (2015 股灾段 −30%),剩余名义放 ETF 只换来 beta,补不回贴水。
 
 ## 延伸
