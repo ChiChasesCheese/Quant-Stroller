@@ -2,7 +2,8 @@
 
 > 票 `qs-2ytu.4`(fleet pod R)。family `cn_index_futures_basis`。判决(PM tick 4,2026-10-13,见
 > `research/fleet/LOG.md`):**CONFIRMED —— 仅限可部署书**(IC 整手 + 510500 ETF 剩余):research PASS(#734)
-> + execution PASS(#741,podX_ic_regate:E1 −132 / E2 −94 bps/年 ≤ 200,E3 2–7 手 ✓)。
+> + execution PASS(#741,podX_ic_regate:E1 −132.4 / E2 −94.1 bps/年 ≤ 200,E3 2–7 手 ✓;
+> 收据 `research/pods/podX_ic_regate/results_exec_regate.json`)。
 > **纯期货书仍 NOT confirmed**:#736 报的 OOS gap −107 bps/年是把 OOS 权重配全历史 bars、按整段年化稀释出来的;
 > 按 OOS 窗口裁 bars 后 gap = **−224.7 bps/年 > 预注册 E2 阈值 200**(podW #739 逐位复现),2026-10-12 那次
 > confirmed 已撤回;重判走 `qs-2ytu.12`,阈值不变。确认附带的限定:约 CNY 1.2M 以下买不起 1 手(书退化为纯 ETF,
