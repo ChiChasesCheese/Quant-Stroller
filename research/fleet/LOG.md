@@ -2,6 +2,32 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-14 · tick 7 (code f9f0258d → c42962d1; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
+
+- Start: no pods in flight, no open PRs; both queued tickets admission-pending.
+- **REJECT(admission) qs-2ytu.16** — floor 0.542 (breakeven 0.692 @k=4, 15.2y scored); sleeve prior capped at
+  0.36·√2 = 0.509 for any number of new markets (ρ 0.5); primary drift-minus-reversal claim prior t 0.01 / 99 months.
+- **REJECT(admission) qs-2ytu.8** — floor 0.934; year-clustered avoidance return from podP's 49 zz1000 events is
+  −3.3%/yr (2023/24 predicted-ST names +67%/+75%); no universe-wide year-clustered prior exists.
+- Launched 3 zero-trial pods (tick-6 candidates a/b + SCOUT #13 data check); all collected in-tick. Merge train:
+  **#756 podAH DATA-FAIL** — FUND_PORTFOLIO_STOCK absent on fornax (fund_portfolio = asset allocation only); PIT
+  stand-in via stock-side top-10 证券投资基金 holders: 19.1y / 77 events, breakeven 0.701 ⇒ window-dressing alpha
+  REJECT(admission): sell-timing prior SR ≈ 0.35 (tens of bps/event, 3 events/yr, 1–5d market beta) < 0.551.
+  **#755 podAF PASS (engine fix)** — `_BookReplay` sized each name off a running per-bar NAV; now one NAV per
+  rebalance ts: cheap500 B0 orders 48,100 → 43,051 (= twin), gap 15.08 → 0.00 bps/yr, every podAA arm exact;
+  probe red → green. **#754 podAG verdicts UNCHANGED** — originals lost podS 10–43% / podI2 ~52% of orders to
+  qs-m7rp denials. On #745+#755: podS sleeve D1 drag cut B10/B25/B50 48.5/40.9/34.7% (< 50%), D3 now passes, no
+  band passes all three. podI2 E2 paired excess −0.038 → +0.144%/yr (exec FAIL → PASS); still REJECT on R1 DSR
+  (0.84 vs 1.71 @k=86) ⇒ lockup screen's binding constraint is statistical, not execution.
+- PM process: podAG's first run predated #755; ruled that decision numbers need #745+#755 and it re-ran (pre-#755
+  results kept as `results_zz1000_pre755.json`).
+- Death causes: admission/effect size (.8, .16, .20 alpha), DSR (podI2), drag-cut criterion (podS).
+- Follow-ups filed: **qs-2ytu.21** podAA L1 re-judge on fixed engine (P3 was its only failure; L1 cut now 79.6%),
+  **qs-2ytu.22** denied-order sweep over all pre-#745 book_e2e verdicts (incl. confirmed podX/podAD books).
+- Queue has no admissible alpha ticket; SCOUT refresh due ≥ 10-19 (weekly). Still open from tick 6: (c) podAD decay
+  watch, (d) scratch-ledger charge policy (overlaps qs-e1nu.10 TrialCharge).
+- Next tick: launch .21 + .22; SCOUT refresh if the week has passed.
+
 ## 2026-10-14 · tick 6 (code 6c84d819 → main after #745; ledger_sync ok, CONFLICT 0 throughout)
 
 - Tick 5 left no entry (launched podAA/podAB, split qs-rdpm in two; ~110 docs edits left uncommitted) — resumed here.
