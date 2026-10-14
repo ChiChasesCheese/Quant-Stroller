@@ -14,12 +14,18 @@
 4. **执行 + 基差是真成本**。研究闸门之外,真实执行环(sizing/最小手数)+ A股股指期货**贴水**会再吃 edge。见 [PaperTrack 部署线](#papertrack-reconcile)。
 5. **活下来的都在窄缝里**,没有宽护城河——微盘/多资产分散,且都脆。
 
-## Confirmed / 存疑(仅 2 条,且都脆)
+## Confirmed / 存疑(仅 3 条,且都脆或附条件)
 
 | 方向 | 市场 | 数字 | 诚实现状 |
 |---|---|---|---|
+| **CN IC 股指期货基差 roll-down(可部署书)**(2026-10-13,qs-2ytu.4 / .12) | CN 期货(CFFEX)+ 510500 | 研究闸:多 IC 相对中证500 全收益超额 OOS Sharpe **1.37**(2× 成本 1.36,DSR p 0.997 @k=2);执行闸 book_e2e gap 全样本 −132 / OOS −94 bps/年(阈 200) | **双闸 confirmed,仅限「IC 整手 + 510500 剩余」这本书**;纯期货书未 confirmed;IC 1 手名义约 CNY 1.0–2.0M(随点位变化),资金不足 1 手即无法部署;ETF 按净值成交;CNY 5 最低佣金事后补扣(qs-qhxw 修复在 #745,未合入)。收据 `research/pods/podR_ic_basis/README.md`、`research/pods/podX_ic_regate/README.md` |
 | **多资产组合 book** | US+CN+商品+加密 | 样本外 Sharpe ~1.0,危机稳健(2008 −5% vs SPY −38%) | 本项目最强;**但 DSR 0.85 未认证**(结构性负偏),待新证据。见 [多资产 book](ideas/multi-asset-book.md) |
 | **zz1000 微盘月频 sleeve** | CN A股 | **全样本超额 ≈ 0;2017+ ≈ 0.9** | 注意:**1.39 是窗口 artifact**(见下"更正")——regime 依赖、崩盘尾、中性版被贴水杀 |
+
+> **2026-10 注(alpha fleet,qs-2ytu)**:2026-10-12/13 fleet tick 1–4 的其余逐 pod 判决 —— podI2 / P / S / U
+> REJECT、podW FAIL、podZ REJECT(harness PASS 但未过预注册 Sharpe 地板)、podQ / V UNDECIDED、podY
+> `deep_macro_trend_mop2012` 研究闸 PASS 但 2× 成本 FAIL(未 confirmed)—— 尚未逐条并入本页下方各表,
+> 以 `research/fleet/LOG.md`、`research/pods/` 各 pod README 与[研究记分板(自动)](live/scoreboard.md)为准。
 
 ### zz1000 的诚实更正(2026-07-04)
 
@@ -1584,7 +1590,7 @@ TLT~TLH 0.9634、IEF~IEI 仅 0.9424,长端 ETF 远没有第一轮说的那么吵
 
 ## 怎么维护这份账
 
-- **新方向出结论** → 在对应表加一行(诚实数字 + 死因/现状 + 脚本路径)。**不要**在本页手抄全量记分板——数字表体由 [研究记分板(自动)](live/scoreboard.md) 从 `research/ledger/*.parquet` 构建时生成。
+- **新方向出结论** → 在对应表加一行(诚实数字 + 死因/现状 + 脚本路径)。**不要**在本页手抄全量记分板——数字表体归 ledger(主账 `$QUANT_LEDGER`,默认 `~/.quant/ledger`,在 worktree 之外,ADR-0009;仓内只有派生快照 `research/ledger_snapshot.parquet`,`research/ledger/` 已 gitignore),由 `quant scoreboard` / web 记分板读取;[研究记分板(自动)](live/scoreboard.md) 的构建钩子目前仍读旧 `research/ledger/`,新 checkout 上为空(bd 票 qs-yegh)。
 - confirmed/lead/rejected 三态和 [研究生死地图(图)](ideas/index.md) 保持一致。
 - 量化明细走 ledger → 自动记分板;`quant scoreboard` / web `/reports/scoreboard` 同口径。待办和数据瓶颈走 `bd ready` / 票据看板。
 
@@ -1600,4 +1606,4 @@ TLT~TLH 0.9634、IEF~IEI 仅 0.9424,长端 ETF 远没有第一轮说的那么吵
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [为什么回测会撒谎](concepts/why-backtests-lie.md) · [给 AI Agent](for-agents.md)
-- **证据:** `research/ledger/*.parquet` · `uv run quant scoreboard` · [live/scoreboard.md](live/scoreboard.md)
+- **证据:** `research/ledger_snapshot.parquet`(主账 `$QUANT_LEDGER` 的派生快照)· `uv run quant scoreboard` · [live/scoreboard.md](live/scoreboard.md)

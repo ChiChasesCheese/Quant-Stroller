@@ -66,8 +66,8 @@ Baker-Wurgler 的核心实证:**情绪高涨后,"难估值/难套利"的股票(�
 关键洞察:**本仓库的 [macro 层](macro-regime-and-sizing.md)就是情绪采集层的"风险偏好"半边。** VIX、VRP、信用利差(HYG/LQD)、股债回报差、DXY —— 这些正是 CNN F&G 七分量里的五个、也是"期权隐含 + 资金/避险"两族的核心。所以:
 
 - **CNN Fear & Greed 在本仓库几乎可直接重建**:`macro_panel(["VIX","HYG","LQD",...])` + 价格动量/新高新低/put-call,等权 z 即成。缺的分量(put/call、52 周新高广度)是下一步数据活。
-- **一个 `SentimentSource` 家族** 已有初步实现:`data.sentiment` 中的 `SentimentStore`(cache-first CSV+PIT,与 `MacroStore` 同构)是 `MacroSource` 的孪生兄弟;同样的 `(series_id, date) -> value` 契约。五族中"调查/持仓"和"资金/杠杆"族已部分可接入(AAII/COT/融资余额有免费源);EODHD `sentiments` 在付费套餐可用(权限以仓库里程碑/contracts 为准),Crypto F&G 已实测。横截面新闻情绪(FinBERT/LLM)仍是 data-gated(需新闻源镜像)。
-- **横截面新闻情绪 → `alpha/cross_section` 因子**:用 FinBERT/LLM 给个股新闻打分,写成一列,和现有的低波、残差动量因子一样跑在 `UniversePanel` 上,过闸门。2025–2026 的实证(GDELT+FinBERT、FinBERT×Fama-French 五因子)显示这条有信号,但**半衰期短、且被大量基金消化**(见[家族 10 · 另类数据](../catalog/10-altdata-ml.md))。
+- **一个情绪数据源家族** 已有初步实现:`data.sentiment` 中的 `SentimentStore`(cache-first CSV+PIT,与 `MacroStore` 同构)是 `MacroSource` 的孪生兄弟;同样的 `(series_id, date) -> value` 契约。五族中"调查/持仓"和"资金/杠杆"族已部分可接入(AAII/COT/融资余额有免费源);EODHD `sentiments` 在付费套餐可用(权限以仓库里程碑/contracts 为准),Crypto F&G 已实测。横截面新闻情绪已不再 data-gated:EODHD `us.news_sentiment` raw → `SentimentProvider`(`quant.alpha.providers`,次日 PIT)。
+- **横截面新闻情绪 → 横截面因子**:给个股新闻打分,写成一列,和现有的低波、残差动量因子一样跑在 PIT panel(`ohlcv_panels`)上,过闸门。2025–2026 的外部实证(GDELT+FinBERT、FinBERT×Fama-French 五因子)显示这条有信号,但**半衰期短、且被大量基金消化**(见[家族 10 · 另类数据](../catalog/10-altdata-ml.md))。**本仓库实测(2026-07,票 qs-b4b,`research/xs_news_sentiment_e2e.py`):美股 501 名、2016–2026,极端反向/顺势对照 8 个预声明变体 8/8 REJECT**(最好 attention-gated reverse Sharpe +0.479),见 [XS 新闻情绪](../ideas/xs-news-sentiment.md)。
 
 **本仓库自己的证据,预言了情绪因子会长什么样。** 我们在四个市场对"宏观 risk-off 状态 → 前向结果"做过诚实条件检验(`research/macro_indicators.md`):
 
@@ -88,7 +88,7 @@ risk-off / 恐慌是**可靠的波动预测器、不可靠的收益择时器**�
 
 \* PASS 只是"没被 DSR 判为假",Sharpe 反而低于 buy-hold —— **不代表跑赢**。
 
-结论坐实:**作为独立 alpha,REJECT。** overlay 几乎就是 buy-hold(corr 0.92–0.98),在母市场 BTC 上反跑输且没削回撤(F&G 由价格/波动算出,**没法给它自己测的那次崩盘择时**);唯一价值是极端贪婪降险在 SPX 2022 / EEM 削了点危机回撤,但比 [VRP](../catalog/06-volatility-options.md) 更弱、更冗余。而 VRP 是本仓库测下来**唯一稳定有效的降险 overlay**(读"保费/恐慌定价")。反过来,朴素的 risk-on/off 择时叠在趋势 book 上是[帮倒忙的负结果](../ideas/multi-asset-book.md)。**一句话:情绪进横截面(新闻情绪打分)或当降险 overlay,别做单资产牛熊择时。**
+结论坐实:**作为独立 alpha,REJECT。** overlay 几乎就是 buy-hold(corr 0.92–0.98),在母市场 BTC 上反跑输且没削回撤(F&G 由价格/波动算出,**没法给它自己测的那次崩盘择时**);唯一价值是极端贪婪降险在 SPX 2022 / EEM 削了点危机回撤,但比 [VRP](../catalog/06-volatility-options.md) 更弱、更冗余。而 VRP 是本仓库测下来**少数稳定的降险 overlay 之一**(读"保费/恐慌定价";但作为 Sharpe 主张 `vrp_timing` 重判也是 REJECT,价值只在削回撤,见[宏观与 sizing](macro-regime-and-sizing.md))。反过来,朴素的 risk-on/off 择时叠在趋势 book 上是[帮倒忙的负结果](../ideas/multi-asset-book.md)。**一句话:情绪进横截面(新闻情绪打分)或当降险 overlay,别做单资产牛熊择时。**(2026-10 注:横截面新闻情绪的首轮实测 qs-b4b 也是 8/8 REJECT,见上节;"进横截面"是方向判断,不是已证实的 edge。)
 
 ## 五、坑(情绪因子特有)
 

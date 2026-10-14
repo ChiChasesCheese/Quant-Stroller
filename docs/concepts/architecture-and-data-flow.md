@@ -29,7 +29,7 @@ flowchart LR
 
 ## Symbol:全系统身份证
 
-`Symbol(market, kind, code)` 从 `<market>.<kind>.<code>` 解析;每层靠 `market` 前缀分流。加市场 = `config/markets/<m>.yaml` + 前缀。
+`Symbol(market, kind, code)` 从 `<market>.<kind>.<code>` 解析;每层靠 `market` 前缀分流。加市场 = `config/markets/<market>_<kind>.yaml`(如 `us.stock` → `us_stock.yaml`)+ 前缀。
 
 ## 数据面三件事
 

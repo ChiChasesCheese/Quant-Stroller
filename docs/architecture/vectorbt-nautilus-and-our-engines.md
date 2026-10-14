@@ -90,7 +90,7 @@ flowchart LR
 
 | Nautilus 能力 | 说明 | 本仓现状 |
 |---|---|---|
-| **`TradingNode`** | live DataClient + ExecutionClient + OMS 事件核 | ❌ 未封装；spike 只证了 BacktestEngine 上 incremental parity（`qs-lve.7`） |
+| **`TradingNode`** | live DataClient + ExecutionClient + OMS 事件核 | 🟡 已有组装件：sandbox 节点 `execution/trading_node.py`（`qs-lve.17` blocked 于真实 data client）、BaseBroker 桥 `broker_exec_client.py`（`qs-lve.18`）、IBKR paper 节点 `ib_node.py`（`qs-lve.19`）；无真钱 live 节点 |
 | **Portfolio + PortfolioAnalyzer** | PnL / 收益 / Sharpe / Profit Factor / Win Rate 等 | 回测可读；**live 报告未接 desk** |
 | **ReportProvider** | orders/fills/positions/account → DataFrame | 同左；开机对账计划复用四类 Report（ADR-0008） |
 | **RiskEngine / TradingState** | OrderDenied、ACTIVE/REDUCING/HALTED | 本仓先有自研 `RiskManager` + arming；Node 上可对齐 |
@@ -169,9 +169,9 @@ flowchart LR
 |---|---|---|
 | Node 链 + 首个日内 paper | `qs-lve.9`…`.17`→`.13` | 验收猪：隔夜动量的**日内执行腿**（钉 `qs-1yp.10`） |
 | overnight 真成本重裁 | `qs-z2m8` | 未重裁前 ≠ confirmed |
-| Clarabel 误诊洗净 | `qs-6d25` | 撤回 + 正确 γ 重跑 |
+| Clarabel 误诊洗净 | `qs-6d25` | 撤回 + 正确 γ 重跑（**已关**：#515，REJECT 不变） |
 | 非硬关闸 | `qs-kuuy`；`qs-y1na` | 批量并行；期权 **post-v0.6** |
-| 架构 deepening | 冻 | batch/neutralize/`dry_run` 死字段不抢 Node 带宽 |
+| 架构 deepening | 冻 | batch/neutralize 不抢 Node 带宽（`dry_run` 死字段已删，`qs-v7m0`） |
 
 ---
 
@@ -183,9 +183,9 @@ flowchart LR
 
 | 缺口 | 级 | 现状 | 备注 |
 |---|---|---|---|
-| TradingNode sandbox 真闭环 | [NN] | ❌ | `qs-lve.17` |
-| Strategy `on_bar`/`on_tick` | [NN] | ❌ | `qs-lve.9` |
-| live L1 feed + tick→bar | [NN] | ❌ | `qs-lve.10`/`.11` |
+| TradingNode sandbox 真闭环 | [NN] | 🟡 sandbox 节点配置已有，真实 data client 未接 | `qs-lve.17`（blocked） |
+| Strategy `on_bar`/`on_tick` | [NN] | 🟡 `on_bar` ✅；`on_tick` 未进 ABC | `qs-lve.9`（已关） |
+| live L1 feed + tick→bar | [NN] | 🟡 tick→bar ✅（`data/tick/aggregate.py`）；自建 feed 已退役 → Nautilus `DataClient` | `qs-lve.10`/`.11`（已关）；qs-6yyk.2 |
 | 实时 MtM/PnL → 告警/ledger 投影 | [NN] | ❌ | `qs-lve.14` |
 | amend/in-flight 守护（live 适配器） | [NN] | 🟡 | Node OMS 更完整 |
 | 父子单 / OCO / bracket | [SCALE] | ❌ | 非 v0.6 重点 |
@@ -197,9 +197,9 @@ flowchart LR
 | 缺口 | 级 | 现状 | 备注 |
 |---|---|---|---|
 | 唯一 promoted book 真成本重裁 | [NN]-诚实 | **`qs-z2m8` REJECT** | overnight_etf 0.76→0.40; DSR fail n_eff≈146 |
-| Clarabel 误诊叙事洗净 | [NN]-总账 | 开票 `qs-6d25` | 工程缩放已修；欠撤回+重跑 |
+| Clarabel 误诊叙事洗净 | [NN]-总账 | ✅ `qs-6d25` 已关 | 撤回 + 缩放重跑（#515），REJECT 不变 |
 | 微结构队列/成交量份额撮合 | [SCALE] | ❌ | 向量+Nautilus 皆浅 |
-| cvxpy 级完整不等式 QP | [SCALE] | 🟡 | 有约束优化；完整 QP 曾 defer |
+| cvxpy 级完整不等式 QP | [SCALE] | 🟡 | `risk/optimize.py` 的 `constrained_mean_variance`(换手约束 QP,`[opt]` extra,qs-l5z 已关);非通用 cvxpy 建模层 |
 | qlib 级 ML 训练库 | [SCALE] | 🟡 | `qlib_lab` 隔离；非主闸 |
 
 ### 5.3 已达到「够用 propshop」而不追的
@@ -221,7 +221,7 @@ flowchart LR
 | `qs-lve.9`→`.10`→`.11`→`.17`→`.13` | 事件回调 → feed → bar → TradingNode sandbox → 首个日内 paper |
 | `qs-1yp.10` | 首个 session_aware 日内 alpha（验收猪方向：隔夜动量的**日内执行腿**） |
 | `qs-z2m8` | overnight_etf 真成本双闸重裁 — **REJECT(已结)** |
-| `qs-6d25` | Clarabel 误诊撤回 + 正确 γ 重跑 |
+| `qs-6d25` | Clarabel 误诊撤回 + 正确 γ 重跑 — **已结** |
 
 并行不挡关：`qs-kuuy` / batch harness、crypto 期权 `qs-y1na`（历史 DATA-BLOCKED → **post-v0.6**）。
 
@@ -229,7 +229,7 @@ flowchart LR
 
 | 占位名 | 类型 | 意图 | 依赖 |
 |---|---|---|---|
-| `plan-nau-desk-projection` | eng | Nautilus PortfolioAnalyzer / ReportProvider → `DeskProjection` 旁路（只读，不进判决） | `.17` 绿 |
+| `plan-nau-desk-projection` | eng | Nautilus PortfolioAnalyzer / ReportProvider → `FileDeskProjection` 旁路（只读，不进判决） | `.17` 绿 |
 | `plan-nau-parity-golden` | eng | 日频 book：LiveEngine tick vs Node 封装 **parity 金样**（成交/净值容差） | `.17` + 日频 Node 路径 |
 | `plan-migrate-papertrack-node` | eng | `papertrack` / daily book flow 迁离 LiveEngine | parity 金样 |
 | `plan-deprecate-liveengine` | eng+docs | 删 `LiveEngine.tick` 生产路径；ADR-0008 addendum；改 data-flow「执行层」表述 | 上两项 |
@@ -238,7 +238,7 @@ flowchart LR
 | `plan-adr-0008-addendum-deprecate-tick` | docs | ~~把「tick 非永久、冻→parity→删」写入 ADR~~ → **已写入** ADR-0008 2026-07-24 addendum（本 PR） | — |
 | ~~`plan-reintroduce-vectorbt`~~ | — | **拒绝** | — |
 
-架构 deepening（batch 唯一入口、双 `factor_neutralize` 命名、`LiveEngine.dry_run` 死字段）在 v0.6 关键路径上 **冻结**；phase 后按 hygiene 票捡，不挡 Node。
+架构 deepening（batch 唯一入口、双 `factor_neutralize` 命名；`LiveEngine.dry_run` 死字段已于 `qs-v7m0` 删除）在 v0.6 关键路径上 **冻结**；phase 后按 hygiene 票捡，不挡 Node。
 
 ---
 
@@ -246,7 +246,7 @@ flowchart LR
 
 1. 研究采样 → **只** `VectorEngine`；要 Nautilus 细节 → 等 `promote` survivor 或单独 e2e 脚本。
 2. 不要为「报表好看」重装 vectorbt。
-3. dry-run/live → `venue_mode` + arming；不要复活第二语义开关而不先处理 `qs-v7m0`。
+3. dry-run/live → `venue_mode` + arming；`LiveEngine.dry_run` 已删（`qs-v7m0`），不要复活第二语义开关。
 4. TradingNode 未验收前，不宣称 live 监控「已机构级」。
 5. 开 §6.2 票之前，先关 §6.1 硬关闸。
 

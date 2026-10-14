@@ -19,16 +19,17 @@
 |---|---|---|
 | §3 实盘环 / LiveEngine("搭好零件没接环") | ✅ **已实现** | `execution/engine.py`(`LiveEngine` —— 一次 reconcile tick,dry-run=换 PaperBroker) |
 | §5 `registry` 孤儿(0 调用者) | ✅ 已接上 | `data/registry.py` 接进 `ingest.register_default_sources` |
+| §6 `CCXTBroker` 精度/最小下单量/限频 | ✅ 已实现(qs-1yp.17) | `broker/ccxt_broker.py`(`amount_to_precision`/`price_to_precision` + 最小量/最小名义校验 + ccxt `enableRateLimit`) |
 | §7 Pairlist 可组合管线 | ✅ **已实现** | `data/universe_pipeline.py`(`UniverseFilter` Protocol + Membership/Price/Age/Liquidity/TopN/Volatility filters + `build_universe`;底层 ADV 在 `data/liquidity.py`) |
-| §8 Protections("触发后锁定"状态机) | ✅ **已实现** | `execution/protections.py`(CooldownPeriod / MaxDrawdown / StoplossGuard) |
+| §8 Protections("触发后锁定"状态机) | ✅ **已实现** | `execution/protections.py`(CooldownPeriod / MaxDrawdownStop / StoplossGuard) |
 | §11 FreqAI / `Model` 缝(ML 沉淀) | ✅ 部分 | `model/combine.py`(IC 加权 / rolling ridge,OOS 因果) |
 | §12 Edge / PortfolioConstructor(按期望值定仓) | ✅ | `portfolio/construction.py`(含 `expectancy_weight`)+ `sizing.py` + `sleeves.py` |
-| §13 持久化 & Wallets(实盘记账) | ✅ Wallets 已实现 | `execution/wallets.py`(资金/按比例定仓);交易库仍按"实盘才需要"留 B 档 |
+| §13 持久化 & Wallets(实盘记账) | ✅ Wallets + 交易库已实现 | `execution/wallets.py`(资金/按比例定仓);`execution/trade_db.py`(`TradeDB`,sqlite 订单/成交日志,单调状态机,qs-lve.5) |
 | §14 RPC / 通知 | ✅ 通知已实现 | `notify.py`(NotificationManager + sinks,freqtrade rpc/webhook 类比) |
 
-**本页写完后还新增了几块研究侧能力(freqtrade 没有、属我们差异化加厚)**:反自欺工具链 `experiment.scoreboard` + `stats.breakeven_sharpe`/`max_trials`(把 DSR 闸门正反向都做成工具),组合层 `portfolio.risk_overlay`(回撤断路器)、`sleeves.stress_correlation`(危机相关性 breakdown 度量)、`sleeves.combine_sleeves(window=)`(因果组合权重)。
+**本页写完后还新增了几块研究侧能力(freqtrade 没有、属我们差异化加厚)**:反自欺工具链 `experiment.ledger.scoreboard` + `stats.breakeven_sharpe`/`max_trials`(把 DSR 闸门正反向都做成工具),组合层 `portfolio.risk_overlay`(回撤断路器)、`sleeves.stress_correlation`(危机相关性 breakdown 度量)、`sleeves.combine_sleeves(window=)`(因果组合权重)。
 
-**仍真开口的**:§6 交易所精度/最小下单量/限频(实盘细节,B)、§10 Hyperopt 的"loss 可换"缝(我们靠 DSR 闸门设防而非自动扫参,C)。
+**仍真开口的**:§10 Hyperopt 的"loss 可换"缝(我们靠 DSR 闸门设防而非自动扫参,C)。
 
 ---
 
@@ -106,7 +107,7 @@ freqtrade 的每个设计选择都从**"它要 7×24 实盘"**推出来:
 
 **我们(现状):** [`LiveEngine`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/engine.py) **已落地**——`tick()` 一拍:信号→风控→(dry/live)下单;`papertrack` 用同一路径重放。Prefect `scheduler/flows/daily.py` 仍是「跑一次」编排壳,不是 freqtrade 式常驻 `Worker while True`。`BrokerRouter` / `RiskManager` / `PaperBroker.set_mark` 齐。
 
-**仍薄(勿当已齐):** 与实盘共享进出场逻辑的「模拟钱包」深度、常驻 throttle 环、券商心跳——对照 [9 · vs 主流](vs-mainstream.md)。运维闭环(对账入 ledger 告警)见 beads `qs-av1`。
+**仍薄(勿当已齐):** 与实盘共享进出场逻辑的「模拟钱包」深度、常驻 throttle 环、券商心跳——对照 [9 · vs 主流](vs-mainstream.md)。运维闭环(incubation→reconcile 生命周期)已随 beads `qs-av1` 关闭;残余以 `bd ready` 为准。
 
 ---
 
@@ -136,7 +137,7 @@ freqtrade 的每个设计选择都从**"它要 7×24 实盘"**推出来:
 
 **freqtrade**:`Exchange` 把 ccxt 包成一层,统一处理 **精度(price/amount precision)、最小下单量/最小名义额、限频(rate limit)、市场元数据、手续费查询、dry-run 钱包、各交易所差异**(币安/OKX/Kraken 的怪癖)。这是实盘真正的脏活。
 
-**我们**:把它**拆成两条更干净的缝**——取价走 `DataSource`(`CCXTSource`,verified),下单走 `BaseBroker`/`CCXTBroker`(verified)。研究只需要取价,所以这个拆分对我们更合理。但 [borrowing 第 2 节](borrowing-from-freqtrade.md) 已提到 freqtrade 自己承认"历史限额/最小下单量未知会高估可交易性"——**我们连这层都还没有**:`CCXTBroker` 没有精度对齐/最小下单量/限频。
+**我们**:把它**拆成两条更干净的缝**——取价走 `DataSource`(`CCXTSource`,verified),下单走 `BaseBroker`/`CCXTBroker`(verified)。研究只需要取价,所以这个拆分对我们更合理。但 [borrowing 第 2 节](borrowing-from-freqtrade.md) 已提到 freqtrade 自己承认"历史限额/最小下单量未知会高估可交易性"——**我们连这层都还没有**:`CCXTBroker` 没有精度对齐/最小下单量/限频。(2026-10 注:已由 qs-1yp.17 补上,见顶部对账表。)
 
 **建议(B,实盘前)**:实盘走 ccxt 时,在 `CCXTBroker` 里补 `market_info()` 驱动的精度/最小下单量对齐与限频退避。**研究阶段不必做**——这是 §3 `LiveEngine` 的配套,同属"走向实盘"那一批。研究侧真正该补的"成交可行性"是**成本面板里的流动性约束**(我们已有 Corwin-Schultz + 平方根冲击,见 [costs](../deep/costs-and-prices.md)),那比 freqtrade 的零滑点假设更强。
 
@@ -272,8 +273,8 @@ freqtrade 的事件驱动逐笔清单 vs 我们的向量化权重,以及"从权�
 **freqtrade**:`plot-dataframe`/`plot-profit` 出**单标的 K 线 + 信号点 + 指标**的 plotly HTML;实盘画累计利润。
 
 **我们**:研究侧更关心横截面 IC/分层收益/换手,而非单标的 K 线打点——但 Web 控制台的数据工作台
-现在确有一个单标的 **K 线页**(klinecharts v10,K 线+成交量+技术指标,PR #137),Streamlit 看板(legacy)
-交互看权益/指标。
+现在确有一个单标的 **K 线页**(klinecharts v10,K 线+成交量+技术指标,PR #137);原 Streamlit
+legacy 看板已于 qs-6yyk.6 删除。
 
 **建议(小,A)**:若要快速看"某次实验的权益曲线 + 逐笔标记",在 K 线页基础上叠一层
 [borrowing ① `trades_from_weights`](borrowing-from-freqtrade.md) 的逐笔标记即可。不需要
@@ -285,7 +286,7 @@ freqtrade 那套单标的绘图 CLI。
 
 把上面散落的建议收敛成一张**可执行清单**。分三档:
 
-### 档 A —— 真该补(符合我们方向)—— **A1–A6 已全部落地,仅 A7 剩一半**
+### 档 A —— 真该补(符合我们方向)—— **A1–A7 已全部落地**
 
 > 状态以此列为准(和顶部对账表一致)。
 
@@ -303,10 +304,10 @@ freqtrade 那套单标的绘图 CLI。
 
 | # | 建议 | 来源 | 缝 |
 |---|---|---|---|
-| B1 | **`LiveEngine`**:把 `daily flow`+router+risk 接成可重复 tick,dry/live 共用 | 实盘环 | §3 |
-| B2 | **`Protection` 状态机**:冷却/止损守卫/最大回撤锁仓 | Protections | §8 |
-| B3 | **`Wallets` + 成交持久化**:可用资金、定仓、Trade/Order 表(断电恢复) | Wallets/Persistence | §13 |
-| B4 | **`CCXTBroker` 精度/最小下单量/限频** | Exchange | §6 |
+| B1 | **`LiveEngine`**:把 `daily flow`+router+risk 接成可重复 tick,dry/live 共用(✅ `execution/engine.py`) | 实盘环 | §3 |
+| B2 | **`Protection` 状态机**:冷却/止损守卫/最大回撤锁仓(✅ `execution/protections.py`) | Protections | §8 |
+| B3 | **`Wallets` + 成交持久化**:可用资金、定仓、Trade/Order 表(断电恢复)(✅ `wallets.py` + `trade_db.py`) | Wallets/Persistence | §13 |
+| B4 | **`CCXTBroker` 精度/最小下单量/限频**(✅ qs-1yp.17) | Exchange | §6 |
 | B5 | **`PortfolioConstructor` 缝已落地**(`run_experiment(construct=)` + `portfolio/construction.py`),**Edge 式期望值定仓**适配器已补(`construction.expectancy_weight`:按每只标的自己的历史 win_rate/risk_reward 因果地缩放原始信号权重的幅度,不碰方向;`tests/portfolio/test_construction.py`) | Edge | [候选 5](advanced.md) ✅ |
 
 ### 档 C —— 刻意不学(照搬会污染差异化)
@@ -331,7 +332,7 @@ flowchart LR
     A6["A6 出站通知 ✅"]
 ```
 
-**一句话**:freqtrade 那批"好结构"该借的都借了——逐笔清单(A1)、可组合过滤管线(A2)、特征/模型分层(A3/A5)、Resolver(A4)、出站通知(A6)、PortfolioConstructor(B5 缝,含 Edge 式期望值定仓)、ledger 交易质量列(A7,VectorEngine 权重段 + NautilusEngine 真实成交同款 `trade_stats`)全已落地,且装上了我们独有的料(PIT/去幸存者/因果内建/闸门把关)。**档 A 清单至此全部收口。** 剩下的是档 B 的实盘细节(§6 交易所精度、B2/B3 实盘 protections/wallets 的更实盘化打磨)——这些是"走向实盘"才痛的缺口,不是研究主战场的缺口,等真要实盘再开(见 §0/§2 的"两种灵魂"论证)。
+**一句话**:freqtrade 那批"好结构"该借的都借了——逐笔清单(A1)、可组合过滤管线(A2)、特征/模型分层(A3/A5)、Resolver(A4)、出站通知(A6)、PortfolioConstructor(B5 缝,含 Edge 式期望值定仓)、ledger 交易质量列(A7,VectorEngine 权重段 + NautilusEngine 真实成交同款 `trade_stats`)全已落地,且装上了我们独有的料(PIT/去幸存者/因果内建/闸门把关)。**档 A 清单至此全部收口。** 剩下的是档 B 的实盘细节(B2/B3 实盘 protections/wallets 的更实盘化打磨;§6 交易所精度已由 qs-1yp.17 补上)——这些是"走向实盘"才痛的缺口,不是研究主战场的缺口,等真要实盘再开(见 §0/§2 的"两种灵魂"论证)。
 
 ---
 

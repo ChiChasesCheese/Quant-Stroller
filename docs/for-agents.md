@@ -5,7 +5,7 @@
 ## 你的铁律(违反 = 工作作废)
 
 1. **取数走 `load_bars`,绝不裸抓**。缓存优先,只补缺口。bars 基线住 gitignored `.baseline_cache/`(EODHD 唯一源,`quant.data.provision` 供给,篮子定义在 `config/baseline_universe.yaml`);macro/reference 仍从 main 继承(`market_data/`)。
-2. **横截面股票策略必须用 PIT 成分股**(`sp500_close_panel`),绝不用今天的名单跑历史 —— 否则幸存者偏差判废。
+2. **横截面股票策略必须用 PIT 成分股**(canonical `ohlcv_panels("us.stock", …)`,fornax raw + SP500 PIT 掩码;离 fornax 走 `load_bars` 的是 `sp500_close_panel`),绝不用今天的名单跑历史 —— 否则幸存者偏差判废。
 3. **回测前先过数据审计**(`audit_bars` / `audit_universe`),FAIL 级数据判不可用,PR 里贴 JSON 收据。
 4. **严谨实验穿 `run_experiment`**,别自己写一次性 harness 各自 winsorize —— 那是碰运气。框架的闸门是机制,不靠自觉。
 5. **诚实接受/拒绝**。一个干净的 REJECT 比硬凑的 PASS 有价值。绝不 cherry-pick 时间窗/参数/标的。
@@ -15,11 +15,11 @@
 ```
 1. 读 routine.md / CLAUDE.md;bd ready --json(开放票,避免重复劳动)
 2. 选题(bd ready 顶项,或 scout → triage → ticket)
-3. 取数:load_bars(缓存优先) / sp500_close_panel(去偏差)
+3. 取数:load_bars(缓存优先) / ohlcv_panels 或 sp500_close_panel(PIT 去偏差)
 4. 写信号函数(严格因果)
 5. run_experiment(...) → 自动跑四道闸门 → verdict
-6. 达标 → 开 PR + 写 research note;不达标 → research/rejected/ + 不开 PR
-7. bd close + 刷新 tickets.jsonl;结果进 ledger
+6. 达标 → 开 PR + 写 research note;不达标 → 同样开 PR 落判决 + 报告(死亡证明进 research/rejected/ 或 pod README;REJECT 是交付物)
+7. bd close + bd dolt push;结果进 ledger($QUANT_LEDGER)
 8. **写一篇高密度思路讲解**(见下,硬性交付)
 ```
 
@@ -42,7 +42,9 @@
 | `data_quality` | 数据无残留 >50% 腐坏波动(用清洗过的 artifact) |
 | `truncation_invariance` | 信号严格因果,不偷看未来 |
 | `deflated_sharpe` | 诚实填 `n_trials`,Sharpe 扛得住多重检验 |
-| `crowding` | 留意家族是否已拥挤(50+ 历史实验在 ledger 里) |
+| `crowding` | 留意家族是否已拥挤(同 family 在 ledger 里已有 ≥5 条即 WARN,advisory) |
+
+四道是核心;`run_experiment` 还会挂 `trade_mode`(不可交易方向)、`scoring_coverage`、`realized_beta`、overlay 净增益(`overlay_claim="tail"` 时为尾部增益)等闸,以 verdict 的 gate 报告为准。
 
 ## Weak-lead 复核协议 {#weak-lead-protocol}
 
@@ -80,9 +82,9 @@ C7 FP-BAB)。复核一个 weak-lead 时,四条都不可少:
 
 ## 跨轮记忆在哪
 
-- `bd ready` / `research/backlog/tickets.jsonl` —— 开放票(唯一 SoT / 文档站快照)。
+- `bd ready` —— 开放票(唯一 SoT;文档站票据看板构建时直读 bd)。`research/backlog/tickets.jsonl` 只是无 bd 主机的回落镜像,`scripts/refresh_ticket_mirror.sh` 刷新。
 - `docs/research-log.md` + `docs/ideas/` —— 战役结论与思路讲解(**叙事**;勿手抄全量判决表)。
-- `research/ledger/*.parquet` —— 结构化判决 SoT;`mkdocs` 构建投影为 [研究记分板(自动)](live/scoreboard.md)(与 `quant scoreboard` 同口径)。**agent 禁止手维护记分板 markdown 表体**。
+- canonical ledger `$QUANT_LEDGER`(默认 `~/.quant/ledger`,在 worktree 之外,[ADR-0009](adr/0009-canonical-ledger-outside-worktree-git-mirror.md))—— 结构化判决 SoT。仓内只有派生快照 `research/ledger_snapshot.parquet`(`scripts/refresh_ledger_mirror.py` 刷新);旧 `research/ledger/` 已 gitignore。`quant scoreboard` 与 web 记分板经 `readable_ledger()` 按 canonical → 快照回落读取;`mkdocs` 构建投影为 [研究记分板(自动)](live/scoreboard.md)(注意:该构建钩子 `mkdocs_hooks/live_research.py` 目前仍读旧 `research/ledger/`,新 checkout 上投影为空,修复见 bd 票 qs-yegh)。**agent 禁止手维护记分板 markdown 表体**。
 - ~~`research/BACKLOG.md` / `backlog/*.md`~~ —— 已退役并 gitignore,勿再写。
 
 ## PR 开出之后:读 Cloud Reviewer
@@ -97,7 +99,7 @@ C7 FP-BAB)。复核一个 weak-lead 时,四条都不可少:
 - 经典横截面(BAB / 残差动量 / 52周高点)在 PIT universe 上曾被诚实 REJECT——别重复劳动,除非新机制;细节见研究总账/ideas。
 - 拥挤家族仍忌:pairs / tsmom / turn-of-month(以 `crowding_warn` + scoreboard 为准)。
 - **数据 SOT = fornax raw**;默认 `RawSource`,离主机 `RawUnavailableError`。CI/离线基线:`ensure_remote_baseline()` → `.baseline_cache/`。
-- 2026-07-18/19 已落地勿当缺口:DecayMonitor 侧车、jungle 跨模态、EODHD warehouse 监控/状态页、跨源对账引擎(`qs-m74*`)、beads 唯一开放票(#312)。
+- 2026-07-18/19 已落地勿当缺口:DecayMonitor 侧车(`DefaultDecayMonitor`,#314;多余的 Protocol 已于 qs-6yyk.3 删除)、jungle 跨模态、EODHD warehouse 监控/状态页、跨源对账引擎(`qs-m74*`)、beads 唯一开放票(#312)。
 - 横截面 artifact:`load_artifact("sp500_pit_adjusted", …)`(PIT + 分红复权 + robust_v2);重建见 `scripts/build_pit_artifact.py`。
 
 ## 可用能力

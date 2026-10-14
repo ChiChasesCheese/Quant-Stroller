@@ -18,7 +18,7 @@
 - **拆股(split)**:1 拆 4,股价从 400 变 100,但公司没变。不复权的话历史上会看到一根 -75% 的假暴跌。
 - **分红(dividend)**:派息当天股价掉一个红利,也是假跌。
 
-**前复权/后复权**把这些机械跳动抹平,让"价格变化"只反映真实涨跌。本仓库的 `YahooChartSource(adjusted=True)` 用 `adjclose/close` 比例把 OHLC 全部按复权调整。**用错复权 = 用错数据,后面所有分析都歪。**
+**前复权/后复权**把这些机械跳动抹平,让"价格变化"只反映真实涨跌。本仓库默认源 `RawSource`(fornax raw,EODHD)取 `adjusted_close` 作复权收盘(`config/markets/us_stock.yaml` 的 `adjusted: true`);opt-in 的 `YahooChartSource(adjusted=True)` 则用 `adjclose/close` 比例把 OHLC 全部按复权调整。**用错复权 = 用错数据,后面所有分析都歪。**
 
 ### 隔夜 vs 日内 —— 一个被忽视的金矿
 
@@ -152,7 +152,7 @@ run_experiment(signal, bundle, ..., fee_bps=cost)   # fee_bps 同时吃 float �
 
 > **cn 的费率坑**:裸 `instrument_spec("cn.stock").fee_bps` 只读到佣金 2.5bps,**漏掉了 5bps 卖出印花税**。cost_profile 把印花按往返摊销进单边(2.5 + 5/2 = **5.0**),重测脚本已用真实数据验证这个 5.0。这就是「单一 seam」的价值 —— 一处改对,处处用对。
 
-**产物是 committed + 可重测的:** 三元组存在 `market_data/reference/cost_profiles.csv`(每市场 3 行,含 provenance 和测量日期),随 main 被每个 session 继承。`scripts/seed_cost_profiles.py` 重新测量并**和记录值并排对比、标记漂移**(不盲目覆盖,因为价差 level 需要判断)。
+**产物是 committed + 可重测的:** 三元组存在 `market_data/reference/cost_profiles.csv`(每市场×cadence 3 行,含 provenance 和测量日期;上表是 `daily` 档,`us.stock` / `crypto.spot` 另有 `cadence=minute` 档,约为日线价差+冲击的 2×,`cost_profile(market, cadence="minute")` 读取,qs-uci7),随 main 被每个 session 继承。`scripts/seed_cost_profiles.py` 重新测量并**和记录值并排对比、标记漂移**(不盲目覆盖,因为价差 level 需要判断)。
 
 **实测 TCA 闭环(qs-lop):** PaperTrack / LiveEngine 每笔 fill 携带决策价 / 到达中间价 / 成交价三价(`Order.decision_price` / `arrival_price` / `avg_fill_price`,汇总为 `FillTCA`)。`aggregate_fills_to_profiles` 按 `market × scenario` 取中位 trading→`spread_bps`、非负 delay→`impact_bps`(fee 保留费率表),`write_cost_profiles` 合并回 CSV。这把成本从「文献先验 + 一次性标定」升级为「自有成交可回填」——小资金唯一免费的执行研究数据源。详见 [`quant.execution.tca`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/execution/tca.py)。
 
@@ -164,7 +164,7 @@ measured = aggregate_fills_to_profiles(track.fills, fee_from="market_data/refere
 write_cost_profiles("market_data/reference/cost_profiles.csv", measured, base="market_data/reference/cost_profiles.csv")
 ```
 
-**默认档在 config 里定(不是硬编码):** `config/base.yaml` 的 `cost.default_scenario`(全局)+ 每个 `config/markets/<m>.yaml` 的 `cost:` 块(可单独覆盖)。当前四个市场都定为 `central`。
+**默认档在 config 里定(不是硬编码):** `config/base.yaml` 的 `cost.default_scenario`(全局)+ 每个 `config/markets/<m>.yaml` 的 `cost:` 块(可单独覆盖)。当前所有带 `cost:` 块的市场都定为 `central`(不在 CSV 里的市场如 `cn.futures` / `crypto.option` 回落到 yaml 费率表)。
 
 **怎么用(全局同一套):**
 

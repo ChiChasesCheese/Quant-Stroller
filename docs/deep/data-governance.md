@@ -95,6 +95,10 @@ verdict 读起来和质量报告一模一样。
 29 个非模板契约,**全部抽样命中,大部分 OK**。建这套系统时它当场抓到 5 处真实错配并修掉(契约 path 指向了元数据表而非日频表、year-分区采样采到最早年份误报陈旧、commodities 的 date 是索引而非列)——这正是契约的价值:
 **声明与现实的偏差会立刻现形**,而不是等某个策略悄悄吃了脏数据。
 
+> (2026-10 注:上段是 07-13 首扫。最新快照 `research/data_status.md` asof 2026-09-14 已是
+> 66 个契约,**34/66 抽样**:17 OK · 3 WARN · 14 FAIL(多为 freshness 超 SLA)· 32 declared-only;
+> 以快照为准,不要引用上面的「大部分 OK」。)
+
 完整快照见 [`research/data_status.md`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/research/data_status.md)。冻结/特例值得知道:
 
 - `cn.northbound_hold` —— **冻结**:交易所 2024-08-16 停了陆股通每日实时披露,`end` 是定值不是 rolling。
@@ -125,4 +129,4 @@ verdict 读起来和质量报告一模一样。
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [能力速查](../reference/capabilities.md)
-- **源码:** [`data/contract/`](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/data/contract) · [`data/quality.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/quality.py) · `config/data_contracts/` · CLI `quant data-contracts`
+- **源码:** [`data/contract.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/contract.py) · [`data/quality.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/quality.py) · `config/data_contracts/` · CLI `quant data-contracts`

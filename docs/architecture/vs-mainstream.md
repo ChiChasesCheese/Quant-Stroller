@@ -17,8 +17,8 @@
 
 这些主流有、我们仍薄 —— 不是不能做,是还没做重:
 
-1. **实盘执行环**:LEAN/backtrader 有 `while True` 实时引擎、真实成交、券商心跳。我们 `LiveEngine` 仍是一次 reconcile tick;外环 while/cron + 成交持久化已由 `LiveHeartbeat` + `TradeDB` 补上(G1.5/`qs-1yp.3`,propshop 级 sqlite,非 LEAN 全栈)。
-2. **完整 QP 优化器**:有 dependency-light 优化(见下"我们有"),但**没有 cvxpy 式不等式约束联合 QP**;`risk/optimize.py` 用 POCS 交替投影近似"中性 + 仓位封顶"联解,代码里明说完整 QP 是 deferred。
+1. **实盘执行环**:LEAN/backtrader 有 `while True` 实时引擎、真实成交、券商心跳。我们 `LiveEngine` 仍是一次 reconcile tick;外环 while/cron + 成交持久化已由 `LiveHeartbeat` + `TradeDB` 补上(G1.5/`qs-1yp.3`,propshop 级 sqlite,非 LEAN 全栈)。事件驱动实盘路线走 Nautilus `TradingNode`(ADR-0008/0010):`execution/trading_node.py`(sandbox 撮合环)+ `execution/ib_node.py`(IBKR 原生适配器,经 `live_arming` 单一 fail-closed 门)——管线已在,但仍是 propshop 级,非 LEAN 全栈。
+2. **完整 QP 优化器**:默认 dependency-light——`risk/optimize.py` 的 `optimize_portfolio` 用 POCS 交替投影近似"中性 + 仓位封顶"联解;cvxpy 联合不等式 QP 只有 `constrained_mean_variance`(换手预算 / 因子暴露盒,挂可选 `[opt]` extra,`qs-l5z`),**不是**默认路径,也没有 LEAN/qlib 级通用约束优化框架。
 3. **逐笔成交微结构**:`NautilusEngine` 给事件驱动真实成交/滑点/佣金,向量引擎用 turnover×bps + Corwin-Schultz/sqrt-impact 成本;但都**没有 zipline/LEAN 的成交量份额 / 队列位置**撮合模型。
 4. **ML 模型库**:`model/combine.py` 有 IC 加权 / rolling ridge(CLI `factor-report` 驱动),但**没有 qlib 式 GBDT/NN 模型库 + 训练/推理 pipeline**。
 5. **多资产复杂度**:期权/期货/多腿、大规模公司行动、交易日历框架 —— LEAN/zipline 成熟,我们浅。
@@ -65,16 +65,16 @@ quadrantChart
 
 | 他们常见 | 我们已有 | 我们仍缺(有票) |
 |---|---|---|
-| LLM 编排研究对话 | scout→triage→bd;jungle LLM/mutation proposer | **无人值守** propose→gate→mutate(`run_autoloop` / `qs-1yp.4`) |
-| 状态机 / HITL | durable `research_loop` checkpoint(ADR-0007)+ beads lease | jungle/triage 无人值守挂载(`qs-1yp.4`/`qs-1yp.5`) |
+| LLM 编排研究对话 | scout→triage→bd;jungle LLM/mutation proposer | 无人值守 propose→gate→mutate 已落地(`run_autoloop`,`qs-1yp.4` 已关) |
+| 状态机 / HITL | durable `research_loop` checkpoint(ADR-0007)+ beads lease | jungle/triage 无人值守挂载已落地(`qs-1yp.4`/`qs-1yp.5` 已关) |
 | 内嵌助手 UI | desk DecayReport / insights 只读 | triage/jungle/promote 漏斗投影已落地(`/reports/research-os`,票 `qs-1yp.21`) |
-| qlib / RD-Agent 挖矿 | `qlib_lab` + `vault_gate`;`qs-g6c` | P3 无人值守进 ledger(`qs-1yp.22`) |
+| qlib / RD-Agent 挖矿 | `qlib_lab` + `vault_gate`;P3 无人值守进 ledger 已落地(`qs-1yp.22` 已关) | RD-Agent(Q) 接入评估(`qs-g6c`,open) |
 
 **铁律**:LLM/agent 只做提案与编排;PASS/REJECT 只认 `run_experiment` / ledger / promote。完整差距与分组票见 [HF×AI 架构差距总计划](hf-ai-gap-plan.md)(epic `qs-1yp`)。
 
 ## 这对"高级版本"意味着什么
 
-不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**继续加深已独特的线**:横截面研究路径已是深核(`strategy/adapter.py` 桥接)、`alpha/features.py`、风险模型/`construct=` 钩子、**pod `allocate` + `gate_book` + `reconcile`/`DecayMonitor` 已落地**。仍薄:常驻实时环、cvxpy 级 QP(`qs-l5z`)、qlib 级 ML 训练库、对账入 ledger 常态化(`qs-av1`)。见 [12 · 高级架构](advanced.md) · [8 · 蓝图 PRD](citadel-framework-prd.md)。
+不要去追 LEAN 的执行成熟度(那是另一个量级的工程,且不是我们的差异化)。**继续加深已独特的线**:横截面研究路径已是深核(`strategy/adapter.py` 桥接)、`alpha/features.py`、风险模型/`construct=` 钩子、**pod `allocate` + `gate_book` + `reconcile`/`DecayMonitor` 已落地**。仍薄:常驻实时环、qlib 级 ML 训练库。(cvxpy 换手约束 QP `qs-l5z`、incubation→reconcile 闭环常态化 `qs-av1` 均已关闭。)见 [12 · 高级架构](advanced.md) · [8 · 蓝图 PRD](citadel-framework-prd.md)。
 
 引擎怎么和本仓研究闸 / dry-run / live 分工、vectorbt 为何不回归、Nautilus 监控怎么挂——见
 [14 · vectorbt / Nautilus 与本仓引擎搭配](vectorbt-nautilus-and-our-engines.md)。

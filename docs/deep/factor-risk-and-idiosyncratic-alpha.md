@@ -22,7 +22,7 @@
 - `e`(**特异收益**):回归残差——扣掉所有因子后,剩下"就它自己"的部分。
 - `F = cov(f)`(因子协方差)、`D = diag(var(e))`(特异方差)→ 组合事前风险 `w'(BFB'+D)w`,还能拆成"多少风险是因子赌注、多少是选股"。
 
-这套就是 MSCI-Barra 几十年的东西。本仓库把它做成了 `quant.risk.FactorModel`,并按 BARRA 的两遍 GLS 拟合降了估计偏差。
+这套就是 MSCI-Barra 几十年的东西。本仓库把它做成了 `quant.risk.FactorModel`,并提供 BARRA 式两遍 GLS 拟合来降估计偏差(opt-in:`FactorModel.fit(..., method="gls")` / `quant factor-report --fit gls`;默认 `method="ols"`)。
 
 ## 四件事,顺着这套拆解长出来
 

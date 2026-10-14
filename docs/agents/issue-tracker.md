@@ -2,8 +2,9 @@
 
 Open work for this repo lives in **beads** — the CLI `bd`, this project's single source of
 truth for open tickets (status, claim, dependency graph). GitHub is used for **code review
-(PRs)**, not for issue tracking; the ledger (`research/ledger/`) holds numbers and
-research-log/ideas hold narrative. Never recreate markdown checkbox tickets under
+(PRs)**, not for issue tracking; the ledger (canonical `$QUANT_LEDGER`, default
+`~/.quant/ledger`, ADR-0009; the repo only carries the derived `research/ledger_snapshot.parquet`)
+holds numbers and research-log/ideas hold narrative. Never recreate markdown checkbox tickets under
 `research/backlog/*.md` — those are retired and gitignored.
 
 The matt-pocock engineering skills (`to-tickets`, `triage`, `to-spec`, `qa`, `wayfinder`)
@@ -11,21 +12,22 @@ map their generic issue-tracker operations onto `bd` as follows.
 
 ## Conventions
 
-- **Create an issue**: `bd create --title "..." --description "..." [--type task|bug|feature] [-p 0..3]`.
+- **Create an issue**: `bd create --title "..." --description "..." [--type task|bug|feature] [-p 0..4]`.
   For a quick capture that prints only the new id: `bd q "..."`.
 - **Read an issue**: `bd show <id>` (add `--json` for machine-readable output).
 - **List issues**: `bd list --status open --json`, or the frontier query `bd ready --json`
   (open, unblocked, unclaimed). Filter with `bd query` for richer selection.
 - **Comment on an issue**: `bd comment <id> "..."` (or `bd note <id> "..."` to append a note).
-- **Apply / remove labels**: `bd label add <id> <label>` / `bd label rm <id> <label>`
+- **Apply / remove labels**: `bd label add <id> <label>` / `bd label remove <id> <label>`
   (`bd tag <id> <label>` is the add shorthand). Triage roles are label strings — see
   `triage-labels.md`.
 - **Claim / assign**: `bd update <id> --claim` (assigns to the current worker) or
   `bd assign <id> <who>`.
 - **Close**: `bd close <id> --reason "..."`. Reopen with `bd reopen <id>`.
-- **After a state change others depend on**: `bd dolt push` to sync the shared graph, and
-  refresh the fallback mirror with `scripts/refresh_ticket_mirror.sh` (bd = status/claim SoT; the jsonl is a
-  read-only mirror for tooling).
+- **After a state change others depend on**: `bd dolt push` to sync the shared graph. Before
+  publishing the docs site, refresh the fallback mirror with `scripts/refresh_ticket_mirror.sh` (bd =
+  status/claim SoT and is read live at docs build time; `research/backlog/tickets.jsonl` is only the
+  read-only mirror for bd-less cloud builds).
 
 Issue ids in this repo are prefixed (e.g. `qs-v0j`, `qs-p45`). A bare number is not enough —
 use the full id.
@@ -82,8 +84,8 @@ map/child/blocking model maps directly onto the bead graph — no task-list emul
 - **Child ticket**: a bead linked to the map as a child. Record its type with a
   `wayfinder:<type>` label (`research` / `prototype` / `grilling` / `task`). On claim, assign
   it to the driving worker (`bd update <id> --claim`).
-- **Blocking**: use native dependencies — `bd link <child> --blocked-by <blocker>` (or
-  `bd dep add`). A bead is unblocked when every blocker is closed; `bd ready` already excludes
+- **Blocking**: use native dependencies — `bd link <child> <blocker>` (the second id blocks
+  the first; shorthand for `bd dep add <child> <blocker>`). A bead is unblocked when every blocker is closed; `bd ready` already excludes
   blocked beads, so it is the live gate.
 - **Frontier query**: `bd ready --json` scoped to the map's children — open, unblocked,
   unclaimed; first in map order wins.

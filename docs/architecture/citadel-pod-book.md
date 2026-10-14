@@ -2,7 +2,7 @@
 
 !!! note "落地状态（与当前分支代码核对）"
     **本页描述的 API 均已落地。** `PodRiskLimits` / `AllocationResult` / `pod_stopout` / `gross_exposure` / `net_exposure` / `cap_gross` / `rolling_sharpe_weights` / `correlation_penalty` / `apply_capacity_bounds` / `allocate` → [`quant.portfolio.allocation`](#api-ref)；`gate_book` / `book_diversification_gate` / `BookResult`（`.detail` 含 `var_95`/`es_95`；可选 `candidates=` 写入 `marginal_contributions` 报告层，非杀闸）→ `quant.experiment.book`；`reconcile` / `ReconcileResult` → `quant.experiment.reconcile`；`rolling_beta` / `beta_hedge` / `factor_exposures` → `quant.portfolio.factor_risk`（`cap_weights` 在 `construction`，`allocate` 复用）；增量持仓边际贡献 → `quant.portfolio.attribution`。
-    **仍是路线图：** 连续上新 pod 顶替 kill（`relock` 仅为单槽复活近似）；`reconcile → ledger` 自动告警（`qs-av1`，需 live/paper feed）；因子暴露预算 cap（`qs-2xm`）。
+    **仍是路线图：** 连续上新 pod 顶替 kill（`relock` 仅为单槽复活近似）。（2026-10 注：incubation→reconcile 闭环 `qs-av1`、因子暴露预算 cap `factor_budget_cap` / `qs-2xm` 均已关票落地。）
 
 > 把一堆独立 alpha **pod**（收益流）收成 Citadel 式 **book** 的层：同时跑两层风控并决定每 pod 资本——且严格因果，整本书可再过 `run_experiment`。模块：[`quant.portfolio.allocation`](#api-ref)。蓝图见 [8 · 框架蓝图 PRD](citadel-framework-prd.md)。
 
@@ -130,7 +130,7 @@ flowchart LR
 | 签名 | 返回 | 契约 |
 |---|---|---|
 | `book_diversification_gate(pod_returns, *, periods_per_year=252)` | `GateResult` | `div_ratio ≤ 1` → WARN（分散幻觉）；否则 OK |
-| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None, capacity_usd=None, firm_nav=None, family="book", ledger_root=None)` | `BookResult` | allocate → DSR + 分散度 → `PASS`/`REJECT`，携带完整 `AllocationResult`（+ `.detail` 尾部）；`capacity_usd`/`firm_nav` 原样转给 allocate（缩放权重，非杀闸）；`ledger_root` 时写入研究 ledger（scoreboard 可见） |
+| `gate_book(pod_returns, *, n_trials, window, limits=PodRiskLimits(), max_gross=1.0, periods_per_year=252, decorrelate=False, max_weight=None, capacity_usd=None, firm_nav=None, family="book", ledger_root=None, exp_id=None, candidates=None, test_weights=(0.05, 0.1, 0.2))` | `BookResult` | allocate → DSR + 分散度 → `PASS`/`REJECT`，携带完整 `AllocationResult`（+ `.detail` 尾部）；`capacity_usd`/`firm_nav` 原样转给 allocate（缩放权重，非杀闸）；`ledger_root` 时写入研究 ledger（scoreboard 可见） |
 
 ### 部署后 — sim vs live 对账
 

@@ -2,7 +2,7 @@
 
 > 一句话:Scout 是「不用人盯着,就能持续吐出新研究选题」的自动化前哨——它读
 > arXiv 论文、扫 GitHub 仓库活跃度,现在还听量化博主/机构的视频——把里面
-> **可操作的具体细节**过滤出来,自动分档、自动落进对应模块的 backlog,并且
+> **可操作的具体细节**过滤出来,自动分档、经 triage 漏斗落成 beads 票(旧 `research/backlog/*.md` 已退役),并且
 > **票据级标注来源是 Scout 挖的,不是人聊出来的**。
 
 ## 为什么需要这页
@@ -46,7 +46,7 @@ Scout 不是单一工具,是同一套「洞见分档 + backlog 落账」基础�
         ▼
 ④ 落地路由(三选一)
    a. 能直接测 → 开 experiment,判决进 ledger/scoreboard
-   b. 缺数据/缺框架特性 → 落对应模块 backlog(见下)
+   b. 缺数据/缺框架特性 → 建 beads 票(带 module: label,见下)
    c. 纯认知 → 洞见库或 docs 知识页(就是这页)
 ```
 
@@ -109,15 +109,15 @@ triage 会正确地 reject 成「工具而非可测 alpha」——GitHub 侦察�
 
 curated 洞见现在携带 `next_action`、`module`、`ticket_id` 三个字段。agent/人工蒸馏
 时用 `post_insight(..., next_action=..., module=...)` 写入 `research/insights/items/`;
-web「Scout 洞见」页只对 `origin=curated` 且有 `next_action` 的卡片展示「下一步」和
-「建票」按钮。点击后 `POST /api/reports/insights/ticket` 调用
-`quant.scout.backlog.file_ticket`,再用 `attach_ticket(insight_id, ticket_id)` 只回写
-对应 item JSON 的 `ticket_id`,所以重复点击不会重复建票。
+web「Scout 洞见」页**只读**展示这些字段(含已建好的 `ticket_id`)。
 
-`file_ticket` 是洞见变成待办的唯一入口:按标题幂等创建 beads ticket(label 含
-`origin:scout` + `module:<名>`)。**bd 缺席时硬失败**(HTTP 503 /
-`BeadsUnavailableError`)——`research/backlog/*.md` 叙事通道已于 2026-07-18 退役。
-云/cron 环境必须装 bd。此通道对视频/抖音/arXiv/GitHub 等子源通用。
+(注:web 控制台的「建票」按钮 / `POST /api/reports/insights/ticket` 端点由 #296(qs-frb)
+加入,2026-07-18 即被 #313 审计跟进退役。)**建票的唯一入口是上面的 ADR-0005 triage 漏斗**:`triage-apply` /
+`triage-run` → `quant.scout.triage.apply_verdict` → bd 票(带 `--external-ref` + write-once
+verdict 记录)。`quant.scout.backlog.file_ticket` 仍是按标题幂等建 beads 票的辅助函数
+(label 含 `origin:scout` + `module:<名>`),**bd 缺席时硬失败**(`BeadsUnavailableError`)
+——`research/backlog/*.md` 叙事通道已于 2026-07-18 退役。云/cron 环境必须装 bd。此通道对
+视频/抖音/arXiv/GitHub 等子源通用。
 
 ## 这一轮的真实数字(2026-07-10/11)
 
@@ -142,7 +142,7 @@ Cornell CFEM、QuantMinds + 种子五频道) |
 
 - [领域模型:两条分层轴](domain-model.md)——backlog 落账时挂到哪个 stack/layer,读这页先对齐术语
 - [多重检验](multiple-testing.md)——Scout 挖出的 family 候选进 `run_experiment` 后要过的门槛
-- 代码:`src/quant/scout/`(video/douyin/insights/backlog 四个模块)
+- 代码:`src/quant/scout/`(video/douyin/insights/backlog,以及漏斗的 triage/rubric/agent 等模块)
 
 ## 相关页面
 

@@ -6,7 +6,7 @@
 
 ```bash
 uv sync --extra dev --extra backtest --extra scheduler --extra nautilus   # 加 --extra ta 跑 freqtrade 策略
-uv run pytest -q          # ~30s,看到 "xxx passed"
+uv run pytest -q          # 全量 ~3min,看到 "xxx passed";日常跑 scoped 包(见 tests/README.md)
 uv run ruff check . && uv run mypy src                              # 规范 + 严格类型
 ```
 
@@ -14,12 +14,12 @@ uv run ruff check . && uv run mypy src                              # 规范 + �
 
 ```bash
 uv run quant ingest -s us.stock.AAPL --start 2020-01-01            # 美股
-uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01     # 加密(默认 okx)
+uv run quant ingest -s crypto.spot.BTC/USD --start 2020-01-01 --exchange coinbase   # 加密走 CCXT opt-in(okx 在当前 ccxt 有 keysort bug,勿用)
 uv run quant symbols                                               # 本地有哪些
 uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 ```
 
-**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);本地 `load_bars` 通过 `quant.data.provision` 增量供给 gitignored `.baseline_cache/`,多数任务不用自己 ingest。`quant ingest` 日线只落 DuckDB(旧 `--parquet` 归档开关已于 qs-6yyk.1 移除;日内 `-t 1m` 走 `IntradayStore` parquet)。详见 [当前架构与数据流](architecture/data-flow.md)。
+**数据供给是自动的**:fornax 上 raw store 是唯一事实来源(US/FX/crypto 由 EODHD 归档器自动维护,CN 由 jqdata 维护);us/fx/crypto 的默认源是 `RawSource`,离开 fornax 会抛 `RawUnavailableError`(不静默回落到 vendor),所以离开 fornax 时 `us.stock` 的 `ingest` 会直接报错 —— CLI 上它没有 opt-in 源(`--exchange` 只管 crypto),美股请改用基线缓存;crypto 可像上面那样显式 `--exchange <venue>` 走 CCXT。离线/CI 基线由 `ensure_remote_baseline()`(`quant.data.provision`,需 `EODHD_API_KEY`)增量供给 gitignored `.baseline_cache/`,`CsvBarStore()` 默认就读它,多数任务不用自己 ingest。`quant ingest` 日线只落 DuckDB(旧 `--parquet` 归档开关已于 qs-6yyk.1 移除;日内 `-t 1m` 走 `IntradayStore` parquet)。详见 [当前架构与数据流](architecture/data-flow.md)。
 
 ## 3. 回测(执行保真闸)
 
@@ -27,7 +27,7 @@ uv run quant show -s us.stock.AAPL -n 20                           # 看 K 线
 uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50        # 快慢均线,走 NautilusEngine
 ```
 
-打印 Sharpe / 回撤 / CAGR。默认走 `NautilusEngine`(真实撮合/滑点/佣金),缺 `[nautilus]` extra 会报安装指引。指标读不懂 → [绩效指标大全](reference/backtest-metrics.md)。
+打印 Sharpe / 回撤 / CAGR。默认走 `NautilusEngine`(真实撮合/滑点/佣金);`nautilus_trader` 已是核心硬依赖([ADR-0010](adr/0010-nautilus-as-hard-dependency-retire-parallel-abstractions.md)),`--extra nautilus` 只是保留的空壳。指标读不懂 → [绩效指标大全](reference/backtest-metrics.md)。
 
 ## 4. 带闸门的实验(正经研究入口)
 

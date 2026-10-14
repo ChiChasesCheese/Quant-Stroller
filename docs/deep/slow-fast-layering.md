@@ -59,16 +59,16 @@
 
 1. **快信号值得当独立 alpha**:小资金时快信号的预测力能覆盖交易成本(大机构被迫把它降级成执行,我们没这约束)。
 2. **务必保留方向围栏**:让慢策略([TSMOM](../concepts/crisis-convexity-vs-short-premium.md) / [FX value](../ideas/fx-value.md),月度~季度)输出**方向 + 风险预算**,快策略只在预算内做日内、**不准净反向**。这是选项 3 区别于选项 2 的关键,也是 hierarchical 的核心——降假信号、防快策略在慢策略不利方向上乱赌。
-3. **日内的防偷看标准要比慢策略严三倍**:日内快 alpha 对执行成本和延迟**极度敏感**。慢策略的 lookahead 吃掉几个点;日内的 lookahead(fill 假设过于乐观、用了未来 tick、没算真实点差和滑点)能让一个**根本不存在的策略看起来 Sharpe 5**。本仓库已反复印证"微结构 alpha 死在分辨率 + 成本墙"(见 `research/BACKLOG.md` 的 Directional Change 三市场全 REJECT、[交易成本与价格的真相](costs-and-prices.md))。
+3. **日内的防偷看标准要比慢策略严三倍**:日内快 alpha 对执行成本和延迟**极度敏感**。慢策略的 lookahead 吃掉几个点;日内的 lookahead(fill 假设过于乐观、用了未来 tick、没算真实点差和滑点)能让一个**根本不存在的策略看起来 Sharpe 5**。本仓库已反复印证"微结构 alpha 死在分辨率 + 成本墙"(见 Directional Change 三市场全 REJECT:`research/dc_equity_e2e.py` / `research/dc_fx_e2e.py` / `research/dc_crypto_e2e.py`,ledger `dc_*` 全 REJECT;[交易成本与价格的真相](costs-and-prices.md))。
 
 ## 落到本仓库:怎么把日内层挂到现有 sleeve 上
 
-这是一个**未来 feature**(见 `research/BACKLOG.md` 的"分层慢+快 overlay"条),骨架:
+这是一个**未来 feature**(bd 票 `qs-w3l`「慢定方向 + 快日内分层 overlay」,blocked),骨架:
 
 1. **慢层输出**:现有 TSMOM / FX value sleeve 每日产出 `{方向 sign, 风险预算 budget}`(per-symbol)。
 2. **快层信号**:在 `budget` 内、`sign` 方向上做日内信号(日内反转 / order-flow 代理),**硬约束** `|日内敞口| ≤ budget` 且 `sign(日内净敞口) == sign(慢层)`。
 3. **闸门**:日内回测必须扣**真实点差 + 滑点 + 2× 成本**仍为正,且过 [DSR](../reference/metrics.md);fill 假设写死成保守口径(不许用未来 tick)。
-4. **数据瓶颈**:intraday 历史深度是真瓶颈(免费源 Yahoo 1min 仅近 7 天、5min 近 60 天)→ 只能前向累积,落 R2(见 BACKLOG 的 intraday 持久化条)。**所以这是 data-gated 的中长期题,不是今天就能跑。**
+4. **数据瓶颈**:intraday 历史深度是真瓶颈(免费源 Yahoo 1min 仅近 7 天、5min 近 60 天)→ 只能前向累积,落 R2(bd 票 `qs-2f6`,blocked on R2 creds)。(2026-10 注:fornax 已有 EODHD intraday——1m/5m 是约 545 名、约 120 天深的快照,且自 2026-07-13 起停更(`data_status` 的 us.intraday 为 FAIL);共享 1h 镜像自 2020-10 起,见 `config/data_contracts/us_intraday.yaml` / `config/data_contracts/us_intraday_1h_shared.yaml`——及 IBKR forex 1h 约 21 年归档(`src/quant/data/raw_ib.py`);US 分钟级深度仍是瓶颈。)**所以这是 data-gated 的中长期题,不是今天就能跑。**
 
 ## 一句话总结
 
@@ -76,7 +76,7 @@
 
 ---
 
-**延伸**:[危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md)(慢层 lead 怎么选)· [交易成本与价格的真相](costs-and-prices.md)(为什么短周期信号死在成本墙)· [参数、超参与过拟合](parameters-and-hyperopt.md) · `research/BACKLOG.md`(分层 overlay 的 feature 条目)。
+**延伸**:[危机凸性 vs 做空溢价](../concepts/crisis-convexity-vs-short-premium.md)(慢层 lead 怎么选)· [交易成本与价格的真相](costs-and-prices.md)(为什么短周期信号死在成本墙)· [参数、超参与过拟合](parameters-and-hyperopt.md) · bd `qs-w3l`(分层 overlay 的 feature 票)。
 
 > _知识来源:与 Chi 关于"慢策略定方向 + 快策略日内交易是否合适、顶级机构最佳实践"的讨论(2026-06,doc-knowledge-maintenance 轮归档)。文献:arXiv 2502.04284 / 2112.02944 / 2508.02356 / 2411.12747;Almgren-Chriss optimal execution。_
 

@@ -29,7 +29,7 @@ def overnight_etf_book(market: str = "us.stock", universe=...) -> BookSpec:
 
 这份 `BookSpec` 会被 `certify_book`(`src/quant/papertrack/books.py:183`)铸成 `TradableToken`,
 之后**同一个 token** 分别喂给 `VectorEngine`、`BookNautilusEngine`、`BookStrategy`(Nautilus
-`TradingNode` 的通用策略类,`src/quant/strategy/book_strategy.py:164`)——这就是「一份定义多种执行」
+`TradingNode` 的通用策略类,`src/quant/strategy/book_strategy.py:165`)——这就是「一份定义多种执行」
 在代码里的样子,不是口号。
 
 ---
@@ -41,8 +41,8 @@ def overnight_etf_book(market: str = "us.stock", universe=...) -> BookSpec:
 | 段 | 是什么 | 物化状态 |
 |---|---|---|
 | **raw** | vendor 原始应答(逐 vendor 目录 `raw/<vendor>/`) | 唯一被物化的段 |
-| **bars** | `[ts,o,h,l,c,v]`,UTC 排序,`DataSource.fetch_bars` 的返回形状(`src/quant/data/base.py:47`) | schema-on-read |
-| **panel** | `Symbol -> DataFrame` 或 `field -> (day x code)` 的横截面视图(`ohlcv_panels`,`src/quant/data/panel.py:91`) | schema-on-read |
+| **bars** | `[ts,o,h,l,c,v]`,UTC 排序,`DataSource.fetch_bars` 的返回形状(`src/quant/data/base.py:129`) | schema-on-read |
+| **panel** | `Symbol -> DataFrame` 或 `field -> (day x code)` 的横截面视图(`ohlcv_panels`,`src/quant/data/panel.py:66`) | schema-on-read |
 
 **永远不要说 lake/L0/L1/L2**——ADR-0002 已弃用这套叫法,`CONTEXT.md` 是唯一 SoT。
 
@@ -68,11 +68,11 @@ uv run quant show -s us.stock.AAPL -n 20
 | `ccxt`(okx) | **开盘**标注(20s 间隔连续拉取抓到当根 bar 打在自己桶起点) | 已位移到收盘 |
 | `eodhd_intraday` | **开盘**标注(开盘集合竞价成交量尖峰落在哪根 bar 里实测) | 已位移到收盘 |
 | `yahoo_chart` | 开盘标注,自认矛盾 | **禁入**,从未是任何市场默认 |
-| `eodhd_eod`/`raw_src`/`cn.stock`/`akshare_cn`/`yfinance` | 纯日期字段(UTC 午夜),有意的自洽惯例 | 不算违规 |
+| `eodhd_eod`/`raw_src`/`cn.stock`/`akshare_cn`(原 `yfinance` 适配器已随 qs-6yyk.1 删除) | 纯日期字段(UTC 午夜),有意的自洽惯例 | 不算违规 |
 | tick 聚合 | 曾用桶起点(**left-labelled**) | 已修为桶终点/闭桶时刻 |
 
 **危险**(canary 测试钉死的类别):一旦面板索引与 bar 时间戳错位,`BookNautilusEngine`
-(`src/quant/backtest/book_engine.py:352` 键在 `bar.ts_event` 上的目标查找)会**静默把整本 book
+(`src/quant/backtest/book_engine.py:498` 键在 `bar.ts_event` 上的目标查找)会**静默把整本 book
 归零重仓为「从未成交」**,不报错不告警——见下方「事故博物馆」。
 
 ### 1.3 复权:因子只活在 raw/panel 两层
@@ -84,22 +84,22 @@ uv run quant show -s us.stock.AAPL -n 20
 
 ### 1.4 audit 闸:basis 一致性
 
-`audit_bars`(`src/quant/data/quality.py:124`)/ `audit_panels`(`:566`)是回测前的强制闸,
-`raise_if_failed()`(`:101`)FAIL 级即抛异常。其中 `ohlc_basis_consistency`
-(`_check_basis_consistency`,`:328`)是本轮新增的、**不可豁免**的一条:median close→open
+`audit_bars`(`src/quant/data/quality.py:144`)/ `audit_panels`(`:917`)是回测前的强制闸,
+`raise_if_failed()`(`:102`)FAIL 级即抛异常。其中 `ohlc_basis_consistency`
+(`_check_basis_consistency`,`:633`)是本轮新增的、**不可豁免**的一条:median close→open
 偏移 > 50bps/天即 FAIL——这条闸是被一次真实事故(见下「幽灵股息」)倒逼出来的,**它出现的
 原因就是它曾经没被抓到**。
 
 **你自己动手**:
 ```python
 from quant.data.quality import audit_bars
-report = audit_bars(bars_df, symbol=..., market="us.stock")
+report = audit_bars(bars_df, symbol=..., timeframe="1d")
 report.raise_if_failed()
 ```
 
 ### 1.5 baseline_cache 与 golden
 
-`ensure_remote_baseline()`(`src/quant/data/provision.py:54`)/ `load_bars(..., store=CsvBarStore())`
+`ensure_remote_baseline()`(`src/quant/data/provision.py:78`)/ `load_bars(..., store=CsvBarStore())`
 (`src/quant/data/storage/csv_store.py`)是 CI/离线的确定性来源——`.baseline_cache/` 目录**从不提交**
 (gitignored),CI 每次 checkout 后重建。`research/golden/decisions/{overnight_etf,us_diversified}.jsonl`
 是**已提交**的 committed golden 决策基线(qs-x8s7),二者不是一回事:baseline_cache 是「数据长什么样」
@@ -113,7 +113,7 @@ uv run quant replay-decisions --book overnight_etf --against golden
 
 ### 1.6 panel_view 与 cadence 不变性
 
-`panel_view(bars, moments, fields, *, adjustment_scale)`(`src/quant/data/panel.py:265`)是一个
+`panel_view(bars, moments, fields, *, adjustment_scale)`(`src/quant/data/panel_view.py:227`)是一个
 **纯函数**,同时服务批量 `VectorEngine` 窗口(传入全历史)和增量 `BookStrategy`/papertrack replay
 调用(传入「目前为止的全部」)——因为每个 cell 只依赖 `ts <= 自己的 moment 时刻` 的行,更长的
 `bars` 前缀只会在末尾**追加**行,不会改写已算出的行,批量与增量自动一致,不需要「两套实现 + 相等
@@ -160,12 +160,12 @@ uv run pytest tests/experiment/test_cadence_invariance.py -q
 
 | 形状 | 类 | 编译到 | `next_utc()` 有意义 | `VectorEngine` 能求值 |
 |---|---|---|---|---|
-| 定时器型 | `SessionMoment(anchor, inset)`(`contract.py:107`) | `Clock.set_timer`/`set_time_alert` | 是 | 是 |
-| 定时器型 | `PeriodicMoment(every, within)`(`contract.py:150`) | 同上,`within="session"` 用 `Clock.set_timer(stop_time=)` 原生裁剪 RTH,不自建遮罩 | 是 | 是 |
+| 定时器型 | `SessionMoment(anchor, inset)`(`contract.py:109`) | `Clock.set_timer`/`set_time_alert` | 是 | 是 |
+| 定时器型 | `PeriodicMoment(every, within)`(`contract.py:152`) | 同上,`within="session"` 用 `Clock.set_timer(stop_time=)` 原生裁剪 RTH,不自建遮罩 | 是 | 是 |
 | 反应型 | `EventMoment(on, throttle)`(设计已定,ADR-0011,尚待实现票落地) | 订阅(`on_quote_tick`/`on_trade_tick`)+ 节流回调 | 否 | 否(只能当 `PeriodicMoment(every=throttle)` 重采样近似;`throttle=None` 无法定价,故**必填**) |
 
 `Cadence`(`src/quant/core/cadence.py:72`)降为构造器,不是平行概念:
-`moments_from_cadence(cadence, market)`(`contract.py:306`)把 `daily`→`SessionMoment(CLOSE)`,
+`moments_from_cadence(cadence, market)`(`contract.py:308`)把 `daily`→`SessionMoment(CLOSE)`,
 `minute`/`second`→`PeriodicMoment(every=Δ)`,`tick` 显式拒绝(irregular arrivals 是 `EventMoment`
 的形状)。
 
@@ -208,11 +208,11 @@ flowchart TD
 |---|---|---|---|
 | **SignalFn 研究**(`run_experiment`) | 多重检验自欺、前视 | purged-CV OOS、DSR(用诚实 `n_trials`)、PBO | 挑窗口/参数调出假 Sharpe,`n_trials` 静默少记(见 v0.5→v0.7 ADR-0009 那次事故) |
 | **BookSpec**(`as_weight_fn`+`assert_causal`) | 信号被非因果地用在执行上 | `target_weights(panel, asof, field)` 只能读 `index <= asof` | 一本用了「今天收盘价」算「今天开盘」权重的 book 静默前视 |
-| **certify_book → TradableToken**(`contract.py:384`) | 一本没过 book/live 契约的 spec 被接入 live 节点 | 在 `BOOK_REGISTRY` 里 + 收真实成本 + moment 能被安上一只钟 | 不构成运行时身份检查失败,但也拿不到调度资格——不是编译期强制,是身份检查 + import-linter `protected` 契约 |
+| **certify_book → TradableToken**(`contract.py:386` `certify_tradable`) | 一本没过 book/live 契约的 spec 被接入 live 节点 | 在 `BOOK_REGISTRY` 里 + 收真实成本 + moment 能被安上一只钟 | 不构成运行时身份检查失败,但也拿不到调度资格——不是编译期强制,是身份检查 + import-linter `protected` 契约 |
 | **replay-decisions vs golden**(qs-x8s7) | 重构悄悄改变了行为 | 决策序列(时点,目标权重)**逐条相同**;`weight_atol=0.0` | 「测试全绿」掩盖真实行为变化——见 v0.5→v0.7 文档 set()/跨架构 float 两个战例 |
 | **dry-run 套件** | book 没走认证路径就被跑 | 遍历 `BOOK_REGISTRY` 经 `certify_book` 拿 token 再跑 | 绕过契约的合成探针可能给出误导性的「跑得动」假象 |
-| **book_e2e**(`gap_bps`,`experiment/book_e2e.py:79`) | 向量化研究闸的收益与真实撮合(`BookNautilusEngine`)的差距 | `abs(gap_bps) <= warn_gap_bps`(默认 200bps/年) | 研究闸过了,但真实成本/滑点吃掉全部超额 |
-| **papertrack run_track**(`papertrack/track.py:333`) | live 与 paper 的系统性漂移 | `reconcile()` 的 tracking error/mean drift/Sharpe decay + `drift_attribution`(delay/trading/fees/unfilled + residual 四桶,`execution/drift_attribution.py`) | 一本已经死掉(alpha decay)的策略靠着「还没被观测到」继续跑 |
+| **book_e2e**(`gap_bps`,`experiment/book_e2e.py:116` `book_e2e_check`) | 向量化研究闸的收益与真实撮合(`BookNautilusEngine`)的差距 | `abs(gap_bps) <= warn_gap_bps`(默认 200bps/年) | 研究闸过了,但真实成本/滑点吃掉全部超额 |
+| **papertrack run_track**(`papertrack/track.py:347`) | live 与 paper 的系统性漂移 | `reconcile()` 的 tracking error/mean drift/Sharpe decay + `drift_attribution`(delay/trading/fees/unfilled + residual 四桶,`execution/drift_attribution.py`) | 一本已经死掉(alpha decay)的策略靠着「还没被观测到」继续跑 |
 | **shadow**(qs-x7u0) | 实时流上的分歧,而不是等月末对账 | `diff_shadow_replay`(按 `(moment_utc, mark_field)` 键比对,默认 `weight_atol=1e-9`),报**分歧率**,从不当场判真假 | 分歧累积到月末才被发现,损失已经发生 |
 | **TradingNode 实盘**(`BookStrategy`) | 风控帽缺失、fat-finger | `RiskManager`/Nautilus `RiskEngine` 的 `max_position_pct`/`max_gross_exposure`/`max_notional_per_order`;`fail-closed` boot reconcile | 见「事故博物馆」SELL 绕帽 / fat-finger 帽形同虚设两条 |
 | **quant kill** | 事故响应时手忙脚乱、找不全挂单 | `BrokerRouter.cancel_all()`/`flatten_all()` 遍历全部已配置 broker,不依赖进程内字典 | 只能手动挨个 broker 处理,拖慢应急响应 |
@@ -225,8 +225,8 @@ flowchart TD
 ```bash
 uv run quant replay-decisions --book overnight_etf --against golden
 uv run quant replay-decisions --book us_diversified --against golden
-uv run quant shadow-diff --book overnight_etf --replay <jsonl>   # 分歧率报告,从不非零退出
-uv run quant kill --cancel-only --json                            # 干跑:只报告不撤单
+uv run quant shadow-diff --shadow <jsonl> --replay <jsonl>       # 分歧率报告,从不非零退出
+uv run quant kill --help   # 只看帮助:kill 没有干跑开关,真跑即撤销全部已配置 broker 的挂单
 ```
 
 ---
@@ -272,7 +272,7 @@ ADR-0008 的 SEC 15c3-5「市场准入」出发点本来就是「漂移即停,�
 
 | ABC | 文件:行 | 角色 |
 |---|---|---|
-| `DataSource` | `src/quant/data/base.py:16`(`fetch_bars` 在 `:47`) | `fetch_bars` → `[ts,ohlcv]` UTC 排序 |
+| `DataSource` | `src/quant/data/base.py:49`(`fetch_bars` 在 `:129`) | `fetch_bars` → `[ts,ohlcv]` UTC 排序 |
 | `Factor` | `src/quant/alpha/base.py:10` | 从 bars 出一列 |
 | `Strategy` | `src/quant/strategy/base.py:22` | entry/exit 信号(engine-agnostic) |
 | `BaseBroker` | `src/quant/broker/base.py:15` | submit/cancel/positions/account |
@@ -293,12 +293,12 @@ Nautilus 不建模这套市场分类,这也是 ADR-0010 判 `Symbol` 该留的�
 .as_construct()` 读,决定 T+1/涨跌停/做空规则;`cadence`/`session` 决定研究闸的年化因子与
 `moments_from_cadence` 的默认 moment。新市场 = 一份 yaml + 一个 `Symbol` 前缀,不改代码。
 
-### 5.4 import-linter 8 契约
+### 5.4 import-linter 9 契约
 
-`.importlinter`(8 个 `[contract:...]` 段):模块图分层(shell > research > signal > data)、
-tradable-seal 模块只能被 `quant.strategy.contract` 导入、`alpha` 不能导入 `execution`、
+`.importlinter`(9 个 `[importlinter:contract:...]` 段):模块图分层(shell > research > signal > data)、
+tradable-seal 模块禁止被 `execution`/`alpha`/`experiment` 直接导入(`forbidden` 契约;意图是只经 `quant.strategy.contract` 的 `certify_tradable` 这扇门)、`alpha` 不能导入 `execution`、
 `data` 不能导入 `experiment`、`alpha` 不能导入 `web`、battery-seal 模块只能被 `battery` 导入、
-`alpha`/`broker` 互不依赖、顶层子包无环。这是本仓阻止「平行抽象」偷偷长出反向依赖的机械闸门——
+boot-seal 模块只能被 `boot_reconcile` 导入、`alpha`/`broker` 互不依赖、顶层子包无环。这是本仓阻止「平行抽象」偷偷长出反向依赖的机械闸门——
 `replay_decisions` 用结构化 Protocol 而非具名类型正是为了不触犯其中一条(见
 `src/quant/experiment/replay_decisions.py:37-41` 的 module-graph note)。
 
@@ -322,7 +322,7 @@ rebase 换来的教训,细节见 `docs/onboarding/v05-to-v07-evolution.md` §三
 
 ### 5.7 四段食谱
 
-**加一个 vendor**:①`data/sources/<vendor>_source.py` 实现 `DataSource.fetch_bars`;
+**加一个 vendor**:①`data/sources/<vendor>_src.py` 实现 `DataSource.fetch_bars`;
 ②核实该 vendor 的时间戳惯例(开盘/收盘?),写进 `tests/data/test_bar_timestamp_convention.py`
 的参数化表(不确定就标 UNDOCUMENTED,不要猜);③`config/markets/<m>.yaml` 的 `data.source`
 接进 `_SOURCE_BUILDERS`;④跑 `uv run pytest tests/data -q`。
@@ -336,9 +336,10 @@ rebase 换来的教训,细节见 `docs/onboarding/v05-to-v07-evolution.md` §三
 `AlphaDef.content_id()` 幂等所以重复提交不会重复计 trial;④要**新数据轴**就在
 `alpha/providers.py` 加一个 provider——**队列和闸不动**。
 
-> **不要**为新研究实现 `Factor` ABC。那是旧的浅缝(src 里 7 个实现,`research/` 里 0 个),
+> **不要**为新研究实现 `Factor` ABC。那是旧的浅缝(src 里 6 个实现;第 7 个随 qs-6yyk.12(#698)迁到
+> `research/pods/podF_preannounce_drift/`),
 > 已在 `docs/architecture/index.md` 的 seam 健康地图上标为「可退役」。它不经过 alpha 队列,
-> 因此不自动过闸、不自动记 `n_trials`——这正是它被让位的原因。既有 7 个实现保持原样。
+> 因此不自动过闸、不自动记 `n_trials`——这正是它被让位的原因。既有实现保持原样。
 
 **加一个 book**:①在 `papertrack/books.py` 写一个返回 `BookSpec` 的函数,声明 `moments`/
 `universe`/`target_weights`(因果!)/风控旋钮;②注册进 `BOOK_REGISTRY`;③`certify_book` 生成
@@ -358,11 +359,11 @@ golden 决策序列(`research/golden/decisions/<name>.jsonl`);④过 dry-run 套
 
 | 陷阱 | 是什么 | 守卫 |
 |---|---|---|
-| **幽灵股息** | `.baseline_cache` 里 SPY/QQQ/IWM/DIA 的 open 停在 vendor 原始价、close 已按 adjusted_close 重标,4y 窗口均值 +1.2%~+3.3%/天。三层根因:①vendor 侧 bug(已上游修好)②`ensure_remote_baseline`/`load_bars` 只增量补 head/tail,修复前写入的历史行从未重写③彼时没有任何 audit 断言能抓到这个漂移 | `audit_bars` 的 `ohlc_basis_consistency`(`data/quality.py:328`,median close→open > 50bps/天即 FAIL);`docs/onboarding/v05-to-v07-evolution.md` §三.①战例二(qs-3qyx,#582) |
+| **幽灵股息** | `.baseline_cache` 里 SPY/QQQ/IWM/DIA 的 open 停在 vendor 原始价、close 已按 adjusted_close 重标,4y 窗口均值 +1.2%~+3.3%/天。三层根因:①vendor 侧 bug(已上游修好)②`ensure_remote_baseline`/`load_bars` 只增量补 head/tail,修复前写入的历史行从未重写③彼时没有任何 audit 断言能抓到这个漂移 | `audit_bars` 的 `ohlc_basis_consistency`(`data/quality.py:633`,median close→open > 50bps/天即 FAIL);`docs/onboarding/v05-to-v07-evolution.md` §三.①战例二(qs-3qyx,#582) |
 | **left-labelled** | `quant.data.tick.aggregate` 的 `time_bars`/`tick_bars`/`volume_bars` 曾用**桶起点**打时间戳,与「收盘,(start,end]」约定矛盾 | `tests/data/test_tick_aggregate.py` 三条显式守卫锁死 `ts == 收盘`,永不 `== 开盘`(qs-uupk,#580) |
-| **`set()` 迭代非确定性** | `us_diversified` 的 `_lowvol_momentum_blend` 迭代裸 `set`,浮点求和顺序随 `PYTHONHASHSEED` 漂移(~1e-17/权重),同进程内测试从未能看见(`PYTHONHASHSEED` 进程内恒定) | `quant replay-decisions` 的跨进程逐位比对(qs-x8s7,#572)当场抓到;修法 `sorted()` 遍历;`panel_view` 的 `_day_grid` 现在显式注明「day dedup 用 `set()` 但总在使用前排序」(`data/panel.py:286`) |
+| **`set()` 迭代非确定性** | `us_diversified` 的 `_lowvol_momentum_blend` 迭代裸 `set`,浮点求和顺序随 `PYTHONHASHSEED` 漂移(~1e-17/权重),同进程内测试从未能看见(`PYTHONHASHSEED` 进程内恒定) | `quant replay-decisions` 的跨进程逐位比对(qs-x8s7,#572)当场抓到;修法 `sorted()` 遍历;`panel_view` 的 `_day_grid` 现在显式注明「day dedup 用 `set()` 但总在使用前排序」(`data/panel_view.py:68` `_day_grid`) |
 | **跨架构 float 位差** | 同一段 CSV(sha256 验证逐字节相同),x86_64 Linux(fornax)与 ARM64 macOS 上 `pandas.read_csv` C 解析器对约 15% 的 open/high/low 解析出不同的最后一位 float64 比特 | `CsvBarStore._read_raw` 加 `float_precision="round_trip"`(委托给跨平台确定的 Python `float()`,qs-3qyx,#582) |
-| **惰性 import** | `broker_exec_client._client_class()`/`overnight_etf.build_strategy_class()` 函数体内 import,只为绕开「不在模块顶层 import Nautilus」——代价是 mypy 在执行层基本失明(`-> Any` 一路) | `qs-jao4`(#575)把 `nautilus_trader` 提为硬依赖后系统性清除;**仍有遗漏**——`backtest/nautilus_engine.py` 还有 7 处函数体内 import(`:92,137-144,404`),已记录未修,新代码不应再回潮 |
+| **惰性 import** | `broker_exec_client._client_class()`/`overnight_etf.build_strategy_class()` 函数体内 import,只为绕开「不在模块顶层 import Nautilus」——代价是 mypy 在执行层基本失明(`-> Any` 一路) | `qs-jao4`(#575)把 `nautilus_trader` 提为硬依赖后系统性清除;当时记录的遗漏(`backtest/nautilus_engine.py` 7 处函数体内 Nautilus import)现已清零(2026-10 注:该文件剩余函数体内 import 均非 Nautilus),新代码不应再回潮 |
 | **HALTED 冻出场** | 自动日内回撤断路器触发后 latch 到 `HALTED`——`HALTED` 拒绝一切,**连止损后的 reduce-only 平仓单都拒绝**,等于在最需要出场的时刻把仓位冻住了 | `TradingState` 改 latch 到 `REDUCING`(reduce-only 放行、加仓拒绝),`HALTED` 只保留给 `halt()` 的手动「停且冻」(qs-cyre,#591,核对 Nautilus `risk/engine.pyx` 实证) |
 | **SELL 绕帽** | `max_position_pct`/`max_gross_exposure` 原被 `order.side == BUY` 包着,任何 `SELL`(含无持仓开空)完全绕过两个上限——默认配置下做空敞口事实无上限 | 改按 `_exposure_split()` 的 `opening_qty`(是否新增 `|net position|`)门控,`BUY`/`SELL` 对称受限(qs-243k,#592) |
 | **决策匹配但从没成交** | v0.7 全流程验收 e2e(#594)的合成宇宙测试里,测试 book 声明的权重超过它自己声明的 `max_position_pct`,导致订单被**静默拒绝**、账本冻结——决策序列逐条看起来「对得上」,但从未真正成交 | 该测试新增显式断言防止「决策对得上但从没成交」的空转回归;这也是「比较决策序列而非收益」这条纪律本身的边界——决策相同不代表**执行**相同,还需要一层「决策是否真的落地成交」的断言 |
@@ -378,5 +379,5 @@ golden 决策序列(`research/golden/decisions/<name>.jsonl`);④过 dry-run 套
   parallel-abstraction-audit,moment-primitive-unification,cadence-invariant-panel-contract}.md`
 - 术语 SoT:`CONTEXT.md`
 - 关键源码:`src/quant/papertrack/books.py`、`src/quant/strategy/{contract,book_strategy}.py`、
-  `src/quant/data/panel.py`、`src/quant/experiment/{replay_decisions,book_e2e,drift_attribution}.py`、
-  `src/quant/execution/{engine,ib_node,risk}.py`
+  `src/quant/data/{panel,panel_view}.py`、`src/quant/experiment/{replay_decisions,book_e2e}.py`、
+  `src/quant/execution/{engine,ib_node,risk,drift_attribution}.py`

@@ -120,7 +120,7 @@ flowchart LR
 
 | 签名 | 返回 | 契约 |
 |---|---|---|
-| `probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0, skew=0, kurt=3)` | `float` | `P(真 Sharpe > 基准)` |
+| `probabilistic_sharpe_ratio(sr, n_obs, sr_benchmark=0, skew=0, kurt=3, *, periods_per_year=252)` | `float` | `P(真 Sharpe > 基准)` |
 | `expected_max_sharpe(n_trials, trials_sr_std)` | `float` | N 次零假设试验的期望最大 Sharpe |
 | `breakeven_sharpe(n_trials, n_obs, *, min_prob=0.95, periods_per_year=252)` | `float` | 过 DSR 闸门需要的原始 Sharpe;小样本不可达 → `inf` |
 | `max_trials(sr, n_obs, *, min_prob=0.95, periods_per_year=252, cap=100000)` | `int` | 一个 Sharpe 能扛几次试错 |
@@ -175,12 +175,13 @@ flowchart LR
 
 ## 真实数据实证(research 脚本)
 
-`research/grinold_pipeline_e2e.py`(`uv run python -m research.grinold_pipeline_e2e`)在 committed
-`market_data/` 上跑完整 alpha 流水线:横截面动量 score → `information_coefficient` →
+`research/grinold_pipeline_e2e.py`(`uv run python -m research.grinold_pipeline_e2e`)在 US 日线
+基线(`CsvBarStore` 默认根 = gitignored `.baseline_cache/`,由 `ensure_remote_baseline()` 从 EODHD 填;
+2026-07-11 起 bars 不再 commit 进 `market_data/`)上跑完整 alpha 流水线:横截面动量 score → `information_coefficient` →
 `grinold_forecast` → 因果多空书 → `fit_factor_risk_model`/`factor_risk_decomposition` →
 诚实闸门(`lo_annualized_sharpe` / PSR / `minimum_track_record_length` / `haircut_sharpe` /
 ulcer·martin)→ `amihud_illiquidity`。**结论:一个看着合理的真实动量策略被诚实地判为"证据不足"**
-(IC +0.014、PSR 0.74、MinTRL 需 95 年仅有 15 年、20 次试错折价 100%)——这正是框架该有的样子。
+(IC +0.014、PSR 0.74、MinTRL 需 95 年仅有 15 年、20 次试错折价 100%;数字为 2026-06-30 在旧 committed 基线上的结果)——这正是框架该有的样子。
 
 ## 一条线跑通(组合证明)
 

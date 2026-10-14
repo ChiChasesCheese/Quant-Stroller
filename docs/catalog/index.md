@@ -21,7 +21,7 @@
 3. **躲开[四大回测陷阱](../concepts/why-backtests-lie.md)** —— 前视、幸存者偏差、过拟合、成本幻觉。
 4. **[Deflated Sharpe / 多重检验](../concepts/multiple-testing.md)** —— 你试得越多,"碰巧好看"的越多;DSR 按试验次数打折,逼你诚实。**这是分辨真 edge 和运气的关键闸门。**
 5. **成本墙** —— 很多 gross 信号是真的,但净不抵交易成本就是死的。见 [交易成本与价格的真相](../deep/costs-and-prices.md)。
-6. **组合 > 单点** —— 单因子几乎都弱到过不了 DSR;真正的钱在**分散**里(把不相关的弱因子拼起来)。这是本项目最重要的实测结论,见 [多资产组合 book](../ideas/multi-asset-book.md)。
+6. **组合放大食材,不能无中生有** —— 单因子几乎都弱到过不了 DSR;分散能放大**本身有正期望**的腿,但拼一堆期望≈0 的弱因子没用:2026-07-26 跨资产因子 sleeve 对照实验 10 臂全 REJECT,[多资产组合 book](../ideas/multi-asset-book.md) 的收益主要来自趋势腿而非宽度(见 [研究总账](../research-log.md) 与 [跨资产因子组合](../ideas/crossasset-factor-sleeve.md))。
 
 把一个想法跑通这套闸门,用 `run_experiment`(见 [跑一个实验](../guides/run-an-experiment.md))。**一个诚实的"被拒"+ 原因,比一个含糊的"有潜力"值钱。**
 
@@ -61,7 +61,7 @@ uv run quant scout --source github --github-query "betting against beta"
 这 100 个里,**绝大多数单独都过不了我们的闸门** —— 这不是悲观,是经验:本项目系统性测过的单因子几乎全 REJECT(见各家族"我们的状态")。**正确的用法不是逐个去挖圣杯**,而是:
 
 - 用它们当**学习地图**(理解量化的全貌与方法论);
-- 从中挑**几个不相关、各自有微弱真信号**的,按 [组合方法](11-portfolio-risk.md) 拼成 book —— 这才是实测能赚钱的路(OOS Sharpe ~1.0 的 [多资产 book](../ideas/multi-asset-book.md) 就是这么来的);
+- 从中挑**几个不相关、各自单独就有正期望**(最好带正偏度,如趋势腿、结构性保费)的,按 [组合方法](11-portfolio-risk.md) 拼成 book(OOS Sharpe ~1.0 的 [多资产 book](../ideas/multi-asset-book.md) 就是这么来的 —— 但它 DSR 0.76–0.85,**未认证**,勿当 confirmed;跨资产拼弱因子的对照实验 10/10 REJECT);
 - 把 [危机凸性](../concepts/crisis-convexity-vs-short-premium.md)型(趋势/value/卖尾部保险)当 lead,其余当卫星。
 
 延伸:[策略与组合思路总纲](../playbook.md) · [策略家族图谱](../reference/strategy-families.md) · [术语表](../reference/glossary.md)。

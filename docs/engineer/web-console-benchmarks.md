@@ -9,7 +9,7 @@
   拉 Arrow 切片;服务端 virtual/WS 与 R2 下推仍属后续。
 - **C 已落地**:Scalar(`/api/docs`)+ mkdocstrings API ref + 架构页外链(文档站 /
   `module-graph` / DeepWiki)已有;**构建时从 import 图自动重生 mermaid** 也已落地
-  (#408 / `qs-80r`,父 epic `qs-9i7`;import-linter 契约闸仍开放 → `qs-gkh`)。
+  (#408 / `qs-80r`,父 epic `qs-9i7`;import-linter 契约闸亦已落地 → `qs-gkh`,`.importlinter`)。
 
 ## B · 数据探索工作台
 
@@ -24,9 +24,9 @@ jqdata、`~/workspace/zc/data_lake` EODHD raw 归档),浏览器经 SSH 隧道访
 | **DuckDB(+httpfs)** | MIT | 已在栈内(`DuckDBStore` 是 canonical 本地存储)。httpfs 谓词下推/分区裁剪远程查 parquet,是 beads「intraday → R2」类票的同款思路;fornax 上直接对 data_lake 分区 parquet 建只读视图,B 的后端就是"DuckDB SQL → Arrow → Perspective" |
 | **klinecharts** | Apache 2.0 | 金融 K 线/时序渲染(轻量、canvas 性能好)。B 的行情切片页选用它(替代原评估的 lightweight-charts);A 的组件套件加一个 `CandleChart` 即可 |
 | **marimo** | Apache 2.0 | git 友好的纯 `.py` 反应式 notebook,内建 SQL/DuckDB cell,可一键部署成 web app。研究员侧 ad-hoc 探索(现在散落在 `research/*.py` 冒烟脚本)的体面替代;与 B 的固定报表页互补,不冲突 |
-| **PyGWalker / Graphic Walker**(Kanaries) | Apache 2.0 | Tableau 式拖拽探索,React 组件可嵌 A 外壳、pandas DataFrame 直接喂。定位比 Perspective 轻(无流式),适合 L2 研究面板的一次性探索 |
+| **PyGWalker / Graphic Walker**(Kanaries) | Apache 2.0 | Tableau 式拖拽探索,React 组件可嵌 A 外壳、pandas DataFrame 直接喂。定位比 Perspective 轻(无流式),适合 panel 级研究面板的一次性探索 |
 | **D-Tale**(Man Group) | MIT | 给 DataFrame 一键起 web 探索界面,零集成成本——B 动工前的临时过渡工具(fornax 上 `dtale.show(df)` + 隧道即用) |
-| **ArcticDB**(Man Group) | BSL 1.1 | 带版本的时序面板存储标杆。暂不引入(CsvBarStore/DuckDB/parquet 够用),但它的 versioned time-series + 去重追加设计是 L1/L2 存储将来扩容时的参照;BSL 对内部使用无碍 |
+| **ArcticDB**(Man Group) | BSL 1.1 | 带版本的时序面板存储标杆。暂不引入(CsvBarStore/DuckDB/parquet 够用),但它的 versioned time-series + 去重追加设计是 bars/panel 存储将来扩容时的参照;BSL 对内部使用无碍 |
 
 ### 学习对象(闭源)
 
@@ -84,7 +84,7 @@ LLM/DeepWiki 图仅补充叙事,**不是**架构契约;确定性边以构建时�
 |---|---|
 | **A** | 已合 main(外壳 + 因子实验室) |
 | **B** | 已落地:Perspective client-mode + K 线页;`/api/data/*` Arrow 切片 |
-| **C** | 已落地 — Scalar / mkdocstrings / 架构外链 + 构建时自动 mermaid(#408);import 契约闸开放 → `qs-gkh` |
+| **C** | 已落地 — Scalar / mkdocstrings / 架构外链 + 构建时自动 mermaid(#408);import 契约闸已接 → `qs-gkh`(`uv run lint-imports`) |
 
 本页只归档选型依据,不承载实施细节。
 

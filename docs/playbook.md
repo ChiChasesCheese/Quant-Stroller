@@ -58,6 +58,11 @@ $$ S_\text{组合} = \sqrt{\textstyle\sum_i S_i^2} $$
 
 **关键**:分散化原料可以是真的,但**零相关不是充分条件** —— sleeve 还得够强,见[等质量前提](#equal-quality-premise)。旧叙事把 FX value 当唯一 lead,已被长样本打穿;勿再引用。
 
+> **2026-10 注**:alpha fleet 的 CN IC 股指期货基差 roll-down(family `cn_index_futures_basis`,qs-2ytu.4 / .12)
+> 已过双闸 confirmed —— 研究闸相对中证500 全收益的 OOS **超额** Sharpe 1.37(DSR p 0.997 @k=2),执行闸
+> book_e2e gap −132 / −94 bps/年。但被确认的**只是可部署书**(IC 整手 + 510500 剩余,纯期货书未 confirmed),
+> 书本身满仓持有中证500 名义敞口,不是上表意义上与股票零相关的 sleeve。收据 `research/pods/podX_ic_regate/README.md`。
+
 > 详见可复现脚本 `research/sleeves_e2e.py`、`research/multiasset_tsmom_e2e.py`;组合工具 `quant.portfolio.sleeves`(相关矩阵 / 组合 / 分散化比率)。
 
 ### 最大的软肋:危机时相关性会崩坏(correlation breakdown)
@@ -172,7 +177,7 @@ $$ S_\text{组合} = \sqrt{\textstyle\sum_i S_i^2} $$
 ## 一页纸总结
 
 - **不找圣杯,攒"质量相当且不相关"的 sleeve。** 等质量时组合 Sharpe ≈ 单个 × √N;不齐时 = √(ΣSᵢ²),弱的按平方被折扣到≈0,naive 加权还会把强的拖低。
-- **现行最强:[多资产 book](ideas/multi-asset-book.md)**(OOS ~1.0,DSR 未认证)。FX value / FX carry / 美股横截面单因子均已 REJECT 或证伪——**没有可部署单因子 lead**。
+- **现行最强:[多资产 book](ideas/multi-asset-book.md)**(OOS ~1.0,DSR 未认证)。FX value / FX carry / 美股横截面单因子均已 REJECT 或证伪——**没有可部署单因子 lead**(2026-10 唯一新增双闸 confirmed 的是 CN IC 基差超额 sleeve,见第二节注)。
 - **下一步**:找与 book 正交、强度够的新 sleeve(债券/商品 carry、国际质量等),每个诚实计 n_trials;勿复活短窗 artifact。
 - **天花板**:免费数据 + 中周期 → 组合 Sharpe ~1-1.5,~15-25%/年。HFT 的更高天花板对个人焊死。
 - **落地**:静态配置 + 波动目标,不择时;市场中性自融资可叠加。

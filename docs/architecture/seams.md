@@ -18,7 +18,7 @@ class DataSource(ABC):
 
 - **接口**:一方法,列 `[ts,open,high,low,close,volume]`,UTC 排序。
 - **深度**:Yahoo v8 复权对齐、CCXT 分页去重、`RawSource` 无静默回落(`RawUnavailableError`)——接口 1 行,实现几十行。
-- **适配器**:yfinance / yahoo-chart / ccxt / eodhd-eod / eodhd-intraday / cn-stock / raw / OpenBB 桥等。**真缝。**
+- **适配器**:yahoo-chart / ccxt / eodhd-eod / eodhd-intraday / cn-stock / cn-futures / raw / IB(股票 + forex)/ OpenBB 桥等(`yfinance` 源已于 qs-6yyk.1 作 DUPLICATE 删除)。**真缝。**
 - **删除测试**:删掉则选源逻辑散落调用点 → 复杂度被集中。
 
 默认分派:[`data/ingest.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/ingest.py) `default_source_for` ← yaml `data.source` → [`data/registry.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/data/registry.py)(已接线,非孤儿)。
@@ -35,7 +35,7 @@ class TickLobSource(ABC):
 ```
 
 - **定位**:与 OHLCV `DataSource` **并行**的 typed family(分笔/盘口),**不是** `raw→bars→panel` 的默认 SoT,也**不进** `ingest._SOURCE_BUILDERS` / 市场 yaml `data.source`。
-- **适配器**:`RecordedTickLobSource`(纸面/录制回放:内存 dict 或 `<root>/<symbol>/{ticks,lob}.parquet`)。活源(ITCH/交易所 WS)按需再加,不追 kdb。
+- **适配器**:`RecordedTickLobSource`(纸面/录制回放:内存 dict 或 `<root>/<symbol>/{ticks,lob}.parquet`)、`HistDataQuoteSource`(HistData FX bid/ask 月度 ZIP,cache-first)。活源(ITCH/交易所 WS)按需再加,不追 kdb。
 - **删除测试**:删掉则微结构读者各自发明 schema → 复杂度回散;有缝则 VPIN/Kyle 等(`qs-lcp`)有稳定入口。
 
 ## `BarStore` —— Protocol 真缝
@@ -49,7 +49,7 @@ class BarStore(Protocol):
     def write_bars(self, symbol, timeframe, df) -> int: ...
 ```
 
-DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache-first 补洞全靠这三方法。
+`DuckDBStore` / `CsvBarStore` / `IntradayStore`(日内 parquet)三后端,鸭子类型 + 静态检查(旧 `ParquetStore` 已于 qs-6yyk.1 删除)。`load_bars` cache-first 补洞全靠这三方法(另有 `fetched_envelope` / `record_fetch` 记录请求区间,缺省回落 `coverage`)。
 
 ## `FundamentalSource` —— 底座对、适配器仍偏少
 
@@ -71,7 +71,7 @@ DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache
 源码:[`src/quant/strategy/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/base.py) · 桥:[`adapter.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/strategy/adapter.py)
 
 - 单标的 `signals(bars)→Signal`;`NautilusEngine` 消费。**择时线健康。**
-- 横截面研究主路径走 `run_experiment(signal_fn)` / `PortfolioStrategy`;经 `strategy/adapter` 可桥回研究闸(历史「两世界」摩擦已关,见 [1 · 设计哲学](index.md))。
+- 横截面研究主路径走 `run_experiment(signal_fn)`(多资产 `PortfolioStrategy` 已随 qs-6yyk.14 迁至 `research/strategies/`);经 `strategy/adapter` 可桥回研究闸(历史「两世界」摩擦已关,见 [1 · 设计哲学](index.md))。
 
 ## `Factor` —— 浅壳;新研究走 `features`
 
@@ -90,7 +90,7 @@ DuckDB / CSV / Parquet 三后端,鸭子类型 + 静态检查。`load_bars` cache
 
 源码:[`src/quant/broker/base.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/broker/base.py)
 
-Paper / Alpaca / CCXT;`BrokerRouter.for_symbol`。实盘细节(精度/限频)仍薄——执行成熟度对照见 [9 · vs 主流](vs-mainstream.md)、[11 · freqtrade 全对照](freqtrade-full-comparison.md)。
+Paper / Alpaca / CCXT;`BrokerRouter.for_symbol`。CCXT 精度/最小下单量/限频已对齐(qs-1yp.17);执行成熟度其余差距——执行成熟度对照见 [9 · vs 主流](vs-mainstream.md)、[11 · freqtrade 全对照](freqtrade-full-comparison.md)。
 
 ## 总结
 

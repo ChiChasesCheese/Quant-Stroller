@@ -115,7 +115,7 @@ EW 市场的因果滚动实现 beta 是否在声明的中性阈值内(v0.4 教�
 1. **`run_experiment` 默认回读 ledger**:`effective_n = 本次 n_trials + ledger.family_history()` 里该 family 的历史累计(排除自身 exp_id,重跑不自我膨胀);`use_ledger_trials=False` 退回局部计数(学术对照用)。
 2. **存储语义**:每行记 `n_trials_effective`(写入时的全量计费),历史累计取该列 **max**(而非 sum)——对重跑、对共享同一预注册预算的 sweep 网格都幂等;老账本(无该列)回退为 sum(局部 `n_trials`)。`sweep()` 开跑前取一次 prior,每格点统一计 `grid + prior`。
 3. **`trials_sr_std` 用实测分布**:该方向历史 ≥3 次后,`deflated_sharpe_gate` 用**实测 Sharpe 标准差与解析零假设的较大者**(`max(realized, sqrt(ppy/n_obs))`)——DSR 原论文的 trial-dispersion 口径;实测离散度只能提高门槛、不能低于解析零假设;gate detail 的 `trials_sr_std_source` 标注用了哪个。
-4. **可见性**:`scoreboard`(CLI `quant scoreboard` / web 控制台记分板页,legacy Streamlit 同名 tab)新增 `cum_trials` + `dsr_prob` 列——每个方向的累计 N 与最佳 run 的 P(real) 一眼可见。
+4. **可见性**:`scoreboard`(CLI `quant scoreboard` / web 控制台记分板页)新增 `cum_trials` + `dsr_prob` 列——每个方向的累计 N 与最佳 run 的 P(real) 一眼可见。
 
 **留待进阶(ONC)**:150 个格点里很多参数组合收益高度相关,字面 N=150 会过度惩罚;López de Prado 建议对试验收益的相关矩阵聚类估**有效独立 N**。当前实现取保守侧(宁可多罚)。Harvey & Liu 甚至主张把文献中他人试过的因子也计入基线(其 t 值门槛 ≈3.0 即由此来);"自己试过的全算上"是本仓库已实现的底线。
 
@@ -150,7 +150,9 @@ DSR 折扣的数学对象是 `max over N trials` —— 惩罚存在的理由是
 
 即 **0.69–1.22 个 Sharpe**。解析近似已对账:n=1500 / charge=154 算出 `dsr_prob` 0.0761,
 ledger 实测 0.0766。**这也解释了我们自己的历史**:唯一 confirmed 的 zz1000 微盘 sleeve
-超额 Sharpe 1.39,恰好擦过 charge=154 的门槛 1.374 —— 是这个门槛在筛。
+超额 Sharpe 1.39,恰好擦过 charge=154 的门槛 1.374 —— 是这个门槛在筛。(2026-10 注:该 1.39
+早在 2026-07-04 已被更正为避开 2015 微盘崩盘的窗口 artifact,全样本超额 ≈ 0,不再算 confirmed;
+见[研究总账 · zz1000 更正](../research-log.md)。)
 
 落地在 `experiment/battery.py`:`charge_synthesis` / `SynthesisSpec` / `resolve_charge` /
 `synthesis_provenance`。**没有碰 DSR 数学,也没动 `_dsr_prob_detail` 的 never-loosen guard**
@@ -176,7 +178,7 @@ ledger 实测 0.0766。**这也解释了我们自己的历史**:唯一 confirmed
 
 这是关键的心态校正:**如果门槛正确地把 N 算进去了,那么大多数东西_必然_失败。**
 
-我们的 `quant scoreboard` 实测:**90 次运行、44 个 family → 只有 1 个过全闸门(2%)**,42 个全死于 `deflated_sharpe`。顶部 quality_roe(0.79)、bab(0.65)看着不错的,都被多重检验折扣掉。
+我们的 `quant scoreboard` 实测(2026-06-28 快照):**90 次运行、44 个 family → 只有 1 个过全闸门(2%)**,42 个全死于 `deflated_sharpe`。(2026-10 注:仓内 `research/ledger_snapshot.parquet` 镜像已是 533 行 / 150 个 family,PASS 18 行(约 3%),量级结论不变。)顶部 quality_roe(0.79)、bab(0.65)看着不错的,都被多重检验折扣掉。
 
 - **2% 的通过率不是"我们很差",是"闸门在工作"。** 真正该恐慌的是**高通过率**——那意味着门槛太松、你在自欺。
 - 真实世界的 base rate 就是这样:Harvey-Liu-Zhu 统计的上千个已发表因子,扣掉多重检验后**大半站不住**。我们一个免费数据的小框架捞到 1 个 borderline 真 lead,**完全符合甚至好于**这个 base rate。

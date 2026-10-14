@@ -22,19 +22,19 @@
 
 ## 3. 为什么「平时不相关是假象」
 
-相关性是 **regime-dependent**。危机一来,做空溢价型的隐含空头(流动性 / 避险情绪)同时引爆 → 相关→1。平静期估出的低相关是 backtest 幻觉。这也是研究总账纪律「低相关分散器不是免费过关券」的深层原因:机械低相关 ≠ alpha;危机相关跳 1 的「低相关」是陷阱。
+相关性是 **regime-dependent**。危机一来,做空溢价型的隐含空头(流动性 / 避险情绪)同时引爆 → 相关→1。平静期估出的低相关是 backtest 幻觉。这也是研究总账反复印证的一条纪律(低相关的分散器不是免费过关券)的深层原因:机械低相关 ≠ alpha;危机相关跳 1 的「低相关」是陷阱。
 
 ## 4. 对照本仓库真实数据(已更新)
 
 | 策略 | 类型(性质) | COVID-2020 | 2022 | **现行裁决** |
 |---|---|---|---|---|
 | [G10 FX value](../ideas/fx-value.md) | 危机凸性(性质) | 曾 +2.34 | 短窗抗住 | **证伪 / REJECT** — Fed H.10 长样本毛夏普 ~0.07–0.12;旧 Yahoo 短窗 0.61 是 artifact。性质故事仍成立,**强度不够当 lead** |
-| FX carry | 做空溢价 | -0.01 | **-0.22** | **REJECT**(危机崩,经典压路机) |
+| FX carry(旧 Yahoo 代理) | 做空溢价(名义) | -0.01 | **-0.22** | **REJECT,但证据力已撤回** —— 该代理测的是趋势而非利差(研究总账「FX carry proxy」行),且建在 Yahoo `=X` 上,2026-08-02 三源仲裁后判为不可用于收益研究 |
 
-- **FX carry**:平静期近零相关像 diversifier,2022 拖后腿——不配当 lead。
+- **FX carry**:上表数字来自已撤回证据力的 Yahoo 代理,只能当「做空溢价危机崩」的示意,不能当实测;真正的 FX 利差 carry 需在可信数据(HistData / EODHD + 实测点差)上重测。
 - **FX value**:凸性来自结构性多头波动暴露(便宜货币在危机里缺口更大),但干净长样本上 **edge 不够**。勿再写成「项目唯一 lead」。
 
-TSMOM 同属凸性性质、危机窗曾亮眼,全样本 standalone 弱——见 [playbook](../playbook.md)。**现行最强组合叙事**是 [多资产 book](../ideas/multi-asset-book.md)(OOS ~1.0,DSR 未认证),不是单因子 FX value。
+TSMOM 同属凸性性质、危机窗曾亮眼,全样本 standalone 弱——见 [playbook](../playbook.md)。(2026-10 注:MOP2012 式 TSMOM `deep_macro_trend_mop2012` 经 fleet podV/podY 重判,研究闸 PASS 但 2× 成本 FAIL,**未 confirmed**,见 `research/fleet/LOG.md`。)**现行最强组合叙事**是 [多资产 book](../ideas/multi-asset-book.md)(OOS ~1.0,DSR 未认证),不是单因子 FX value。
 
 ## 5. 为什么 TSMOM 与 value「性质互补」
 

@@ -218,7 +218,7 @@ Spark 的三个关键特性:
 | 中性化(剔除不想要的因子暴露) | `risk/neutralize.py`,作为 `construct=` 钩子接入闸门 |
 | 组合构建/优化器 | `portfolio/construction.py`(mean-variance/min-variance/risk_parity/risk_budget)+ `risk/optimize.py` |
 | Pod 式多策略拼组合、中央风控 | `quant.portfolio.allocation.allocate`(回撤止损 + 夏普加权 + 去相关 + 封顶)、`factor_risk.beta_hedge`,详见 [多策略平台](citadel-multi-pod-platform.md) |
-| 交易成本(spread/impact/commission) | `backtest/costs.py`(Corwin-Schultz 半价差 + sqrt 冲击模型)、`backtest/slippage.py`、`NautilusEngine(commission_bps=, prob_slippage=)` |
+| 交易成本(spread/impact/commission) | `backtest/costs.py`(`FlatCost` / `PanelCost` + `profile_cost()`;Corwin-Schultz 半价差 + sqrt 冲击模型)、`backtest/execution.py`(`ExecutionModel` maker/taker + `slippage_bps`;旧 `backtest/slippage.py` 已于 qs-6yyk.10 删除)、`NautilusEngine(commission_bps=, prob_slippage=)` |
 | 数据审计(供应商数据质量报警) | `quant.data.quality.audit_bars` / `audit_universe`——schema/OHLC 合理性/样本量/日历缺口/异常值/生存者偏差,FAIL 即拒绝下游使用 |
 | 数据的 cache-first 加载(只取缺口) | `data/ingest.py::load_bars`,类似"data loader 只拉增量"的思路,只是我们粒度更简单(单一 DataSource 而非多 vendor) |
 | Point-in-time 纪律 | `SP500Universe`(生存者无偏 PIT 成分股)、`cn_ashare.CnPanel.fundamental()`(pubDate 对齐);`truncation_invariance` 闸门机械检测前视偏差 |
@@ -241,14 +241,14 @@ Spark 的三个关键特性:
 以下模块视频里明确讲到、且是大型 propshop 多因子机器的标配,但在本仓库**当时完全没有对应实现**(部分此后已补——以 [能力速查](../reference/capabilities.md) / `bd ready` 为准)。候选方向只认 beads:
 
 1. **Security matching / 跨 vendor 实体解析**(ISIN/CUSIP/SEDOL/彭博 ID 的 point-in-time 映射,含并购导致的标识符变更)。
-2. **另类数据接入层**(社交媒体、供应链、信用卡交易、券商研报、新闻——目前只有传统 OHLCV + 宏观 + A 股基本面)。
+2. **另类数据接入层**(社交媒体、供应链、信用卡交易、券商研报、新闻——当时只有传统 OHLCV + 宏观 + A 股基本面;2026-10 注:此后已接 EODHD 新闻情绪、EDGAR 基本面、FINRA 空头、A 股两融/龙虎榜等,经 `quant.alpha.providers` 供面板,但社媒/供应链/信用卡仍空白)。
 3. **分布式计算引擎**(Apache Spark / 等价物——目前全部计算是单机 pandas/DuckDB,没有"15 年历史几千标的半天跑完"的分布式路径)。
 4. **带事务日志/版本化(time travel)的存储层**(Delta Lake 等价物——`DuckDBStore`/`CsvBarStore` 都没有 ACID 事务日志和按版本查询历史快照的能力)。
 5. **高性能内存时序数据库 + as-of join 一等公民**(KDB+/Q 等价物——目前没有低延迟 tick 级存储,`merge_asof` 式操作也不是框架里的一等能力)。
 6. **云基础设施迁移路径**(AWS EC2/S3/ECR、Databricks 式托管计算——目前只有一台 fornax 远程机器,没有弹性云算力/对象存储)。
 7. **网格作业调度器**(HTCondor 等价物——目前只有 Prefect 单机 flow,没有跨机器网格分发计算的能力)。
 8. **研究到生产的正式方法论交接文档规范**(视频里的"Word 文档",作为研究员/开发者/测试者协作的中枢——本仓库有 `research/` note 但没有统一的交接模板)。
-9. **按 vendor 独立的数据加载器框架**(每个数据源固定的接入频率/schema/转换 pipeline 抽象——目前 ingest 逻辑偏 ad hoc)。
+9. **按 vendor 独立的数据加载器框架**(每个数据源固定的接入频率/schema/转换 pipeline 抽象——当时 ingest 逻辑偏 ad hoc;2026-10 注:此后已有 `raw → bars → panel` 契约,新 vendor = `raw/<vendor>/` 归档 + adapter,见 [ADR-0002](../adr/0002-data-stages-raw-bars-panel-not-lake-layers.md) / [ADR-0006](../adr/0006-eodhd-raw-archive-contract.md))。
 
 这些条目性质偏工程基础设施而非 alpha 挖掘,验收标准也和策略类选题("OOS Sharpe ≥ 0.5")不同——应开 beads 票(`type:eng` / `module:architecture`),勿与研究选题混写 checkbox 墓碑。
 

@@ -256,7 +256,7 @@ Epic **`qs-p45`** OpenBB × data warehouse — **CLOSED**(子票 1–7 随 PR #3
 | `qs-p45.6` | CLI `quant openbb probe` | 已合 |
 | `qs-p45.7` | MCP 侦察接线文档 | 已合 |
 
-开放工程债另走 beads(跨源对账=`qs-m74` 等);**禁止**把 OpenBB 改成默认 `data.source: raw` 的替代。
+开放工程债另走 beads(跨源对账 epic `qs-m74` 亦已关);**禁止**把 OpenBB 改成默认 `data.source: raw` 的替代。
 
 后续:`qs-oie` 已把 yfinance **5m** 接进 `OpenBBSource` + `openbb.equity_5m` 契约(深度 ~60d
 文档化);研究票(如 expiry-day)可显式构造 `OpenBBSource(provider="yfinance")` 取 5m,无需

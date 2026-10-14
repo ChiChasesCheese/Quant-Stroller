@@ -9,7 +9,7 @@
 |---|---|---|---|
 | **raw** | vendor 原样归档,`<root>/raw/<vendor>/…`,只进不改 | **唯一物化实体**(真 parquet) | `scripts/eodhd_archive.py` 写;`data/raw.py` 读(EODHD) |
 | **bars** | 单标的规范复权序列 `[ts,ohlcv]`,UTC、去重 | 逻辑视图(读时现算) | `raw_bars` / 各 vendor 的 `DataSource.fetch_bars` |
-| **panel** | 对齐 date×code 横截面 + PIT 掩码 + 清洗 | 逻辑视图(读时现算) | `ohlcv_panels(market, …)` / `UniversePanel` |
+| **panel** | 对齐 date×code 横截面 + PIT 掩码 + 清洗 | 逻辑视图(读时现算) | `ohlcv_panels(market, …)`;cadence 通用原语 `panel_view`(旧 `UniversePanel` 已删) |
 
 - **raw 是实体,bars/panel 是它的读时视图**(schema-on-read,不落盘)。改复权/掩码逻辑立刻对全历史生效,不存两份漂移数据。
 - **bars 是 vendor-agnostic 汇合点**:过了它,下游不再关心数据来自哪家 vendor。
@@ -23,9 +23,14 @@ fornax 是唯一 source of truth;每个 vendor 是一个 **raw 后端**:
 ```
 market → vendor 后端 (raw 分区 + adapter)
   us/fx/crypto → eodhd  (raw/eodhd/…,  data/raw.py + sources/raw_src.py)
-  cn.stock     → jqdata (~/dataset/cn_stock, sources/cn_stock_src.py + cn_ashare.py)
+  cn.stock     → jqdata (~/dataset/cn_stock, sources/cn_stock_src.py + data/cn_ashare.py)
+  cn.futures   → jqdata_futures (fornax cn_futures/daily, CFFEX 合约)
   crypto.perp  → ccxt   (无 raw 现货序列)
+  polymarket   → polymarket (data/polymarket/)
 ```
+
+另有非默认 raw 后端:IBKR forex(`raw/ib/forex/…`,`data/raw_ib.py` 读,`sources/ib_fx_source.py` 包成 `DataSource`),
+同一 raw 契约,但不是任何 market yaml 的默认 `data.source`。
 
 **加一个新 vendor / 数据轴**(期货、期权、北向……)三步:
 
@@ -54,7 +59,7 @@ market → vendor 后端 (raw 分区 + adapter)
 | sources/lake_src.py | `sources/raw_src.py` |
 | `QUANT_LAKE_ROOT`(env) | `QUANT_RAW_ROOT` |
 | `data.source: lake`(yaml) / `_SOURCE_BUILDERS["lake"]` | `data.source: raw` / `_SOURCE_BUILDERS["raw"]` |
-| polymarket `lake_markets` / `lake_prices`(polymarket/lake.py) | `raw_markets` / `raw_prices`(`polymarket/raw.py`) |
+| polymarket `lake_markets` / `lake_prices`(polymarket/lake.py) | `raw_markets` / `raw_prices`(`data/polymarket/raw.py`) |
 | 术语 "L0 / L1 / L2 / layer / lake" | "raw / bars / panel" |
 
 **物理目录 `~/workspace/zc/data_lake` 暂不改名**:fornax 上有实时 archiver 在写 + 已落 raw 数据,改目录是一条需在 fornax 协调的 ops 步骤(改目录 + archiver 默认根),不在代码内。env 变量已改为 `QUANT_RAW_ROOT`(旧变量此前未在任何主机设置,默认路径照旧,零破坏)。

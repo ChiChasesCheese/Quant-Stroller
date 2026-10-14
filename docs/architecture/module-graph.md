@@ -18,16 +18,16 @@
 **strategy ↛ backtest**、**backtest.engine ↛ experiment**。`trades_from_weights` 已下沉
 `quant.portfolio.core`(qs-2ql),`quant.backtest.trades` 仅 re-export——**portfolio ↛
 backtest**;`backtest → portfolio` 仍是允许的单向边(`backtest.regime` 消费
-`portfolio.risk_metrics`)。仍保留的单向边:`backtest → strategy`(`ExitPolicy` /
-`NautilusEngine` 消费 Strategy ABC)。双向边若仍出现在生成图中,是真实 import 耦合,不是
+`portfolio.risk_metrics`)。仍保留的单向边:`backtest → strategy`(`backtest/nautilus_engine.py` 消费 Strategy ABC,
+`backtest/commands.py` 的 CLI 用 `SmaCrossover`)。双向边若仍出现在生成图中,是真实 import 耦合,不是
 画错。
 
 <!-- AUTOGEN:MODULE_GRAPH:BEGIN -->
 <!-- edges injected at mkdocs build — do not hand-edit -->
 <!-- AUTOGEN:MODULE_GRAPH:END -->
 
-旁路 / 专项轴若出现在生成图的 `side` 子图中(`sentiment` / `sit` / `factortiming` /
-`docsgov` / `app` / `cli` / `notify` 等),表示源码里确有跨包 import;未出现则当时无边。
+旁路 / 专项轴若出现在生成图的 `side` 子图中(`factortiming` / `macroflow` /
+`docsgov` / `probes` / `cli` / `notify` / `config_markets` 等),表示源码里确有跨包 import;未出现则当时无边。
 
 ## 模块 → 职责 → 源码
 
@@ -41,14 +41,14 @@ backtest**;`backtest → portfolio` 仍是允许的单向边(`backtest.regime` �
 | `strategy` | Strategy ABC(引擎无关信号)+ 出场管理 ExitPolicy | [src/quant/strategy](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/strategy) | [四大扩展点](seams.md) |
 | `macro` | 宏观派生指标(term spread/VRP)+ regime overlay | [src/quant/macro](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/macro) | [宏观与 sizing](../concepts/macro-regime-and-sizing.md) |
 | `backtest` | VectorEngine(研究闸)+ NautilusEngine(执行闸)+ 成本模型 | [src/quant/backtest](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/backtest) | [回测引擎](vs-mainstream.md) |
-| `experiment` | run_experiment + ledger + promote + DecayMonitor | [src/quant/experiment](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/experiment) | [实验框架 API](../reference/experiment-framework.md) |
+| `experiment` | run_experiment + ledger + promote + book_e2e + DefaultDecayMonitor | [src/quant/experiment](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/experiment) | [实验框架 API](../reference/experiment-framework.md) |
 | `papertrack` | 前推纸面轨迹(BookSpec / run_track) | [src/quant/papertrack](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/papertrack) | — |
 | `risk` | 因子风险模型 F1-F5 | [src/quant/risk](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/risk) | [5 · 风险层](risk-layer.md) |
 | `model` | 弱信号集成 | [src/quant/model](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/model) | [信号集成 API](../reference/signal-ensembling.md) |
 | `portfolio` | 协方差/构造/pod allocate;纯变换 `core.trades_from_weights` | [src/quant/portfolio](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/portfolio) | [6 · Pod book](citadel-pod-book.md) |
-| `execution` | LiveEngine.tick | [src/quant/execution](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/execution) | — |
-| `broker` | BaseBroker + Router + RiskManager | [src/quant/broker](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/broker) | [3 · 扩展缝](seams.md) |
-| `reports` | UI 无关报表 | [src/quant/reports.py](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/reports.py) | [API reference](../reference/api.md) |
+| `execution` | LiveEngine.tick + BrokerRouter + RiskManager + Nautilus 实盘节点 | [src/quant/execution](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/execution) | — |
+| `broker` | BaseBroker + Paper/Alpaca/CCXT 适配器 + order_state 状态机 | [src/quant/broker](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/broker) | [3 · 扩展缝](seams.md) |
+| `reports` | UI 无关报表 | [src/quant/reports](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/reports) | [API reference](../reference/api.md) |
 | `web` | FastAPI + React 研究台 | [src/quant/web](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/web) | [13 · Web 标杆](../engineer/web-console-benchmarks.md) |
 | `scout` | 洞见采集 → triage → bd | [src/quant/scout](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/scout) | [Scout 管线](../concepts/video-scout-pipeline.md) |
 | `scheduler` | daily health/reconcile/decay patrol | [src/quant/scheduler](https://github.com/ChiChasesCheese/Quant-Stroller/tree/main/src/quant/scheduler) | — |
