@@ -20,6 +20,12 @@ tolerance, and failed podAA's P3.
 engine sends the same orders as the twin: order count within 2%, and at least 98% of the
 (day, name) traded quantities identical.
 
+**Fixed (qs-2ytu.18)**: ``_BookReplay`` now marks the book once per rebalance timestamp, at the
+first bar of that timestamp and before any of its orders, at every name's close at that
+timestamp (carried forward over missing bars). That is the twin's NAV. Red on main (order-count
+gap 5.7%), now exact (0 differing trades). The ``xfail`` is removed, so this is a permanent
+regression guard.
+
 **Positive control**: the same comparator, given two twin ledgers that really disagree (the
 same book sized off a NAV 1% apart), must report the disagreement. That shows a green claim
 means "the engines agree", not "the comparator cannot see a difference".
@@ -29,7 +35,6 @@ from __future__ import annotations
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.backtest.book_engine import BookNautilusEngine, ShareLedger, share_ledger
 
@@ -93,10 +98,6 @@ def _agreement(a: pd.DataFrame, b: pd.DataFrame) -> tuple[float, float]:
     return abs(n_a - n_b) / max(n_b, 1), same
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-2ytu.18: _BookReplay sizes each name off a running per-bar NAV, not one NAV",
-)
 def test_event_engine_sends_the_twins_orders_on_a_correlated_cheap_book() -> None:
     bars, w, sched = _book()
     eng = BookNautilusEngine(starting_balance=CAPITAL, commission_bps=FEE_BPS).run(

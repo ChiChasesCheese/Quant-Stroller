@@ -672,6 +672,19 @@ class BookNautilusEngine:
             for c in codes:
                 targets[c][ns] = float(row[c])
 
+        # one NAV per rebalance timestamp (qs-2ytu.18). Nautilus delivers the bars of one
+        # timestamp one instrument at a time, so a NAV recomputed per bar would mark names
+        # whose bar has not arrived yet at the PREVIOUS close and would already include the
+        # fees of names sized earlier on that bar -- each name of one rebalance sized off a
+        # different NAV, and every flipped lot rounding an extra order (+11.7% orders on
+        # podAA's cheap500 B0). Instead the book is marked once, at the first bar of the
+        # rebalance timestamp, before any of its orders, at every name's close AT that
+        # timestamp (all printed at the same instant -- no look-ahead), carried forward over
+        # a name's missing bars: exactly the twin's (``share_ledger``) per-row NAV.
+        marks = pd.DataFrame({c: bars_clean[c]["close"] for c in codes}).sort_index().ffill()
+        mark_ns = pd.DatetimeIndex(marks.index).as_unit("ns").asi8
+        mark_px = marks.to_numpy(dtype=float)
+
         blocked = limit_blocked or {}
         cash = [self.starting_balance]  # single-cell holders so the closure can mutate
         pos: dict[str, float] = dict.fromkeys(codes, 0.0)
@@ -682,6 +695,20 @@ class BookNautilusEngine:
         starting = self.starting_balance
         order_traded: dict[str, float] = {}  # client order id -> notional already filled
         rule = self.order_rule
+        snap_ns, snap_nav = [-1], [0.0]  # the current rebalance's timestamp and frozen NAV
+
+        def _rebalance_nav(ns: int) -> float:
+            """The NAV every name of the rebalance at ``ns`` is sized off (see above)."""
+            if snap_ns[0] != ns:
+                i = int(np.searchsorted(mark_ns, ns, side="right")) - 1
+                nav = cash[0]
+                for j, c in enumerate(codes):
+                    q = pos[c]
+                    if q:
+                        m = float(mark_px[i, j]) if i >= 0 else float("nan")
+                        nav += q * (m if m == m else last_close.get(c, 0.0))
+                snap_ns[0], snap_nav[0] = ns, nav
+            return snap_nav[0]
 
         class _BookConfig(StrategyConfig, frozen=True):  # type: ignore[call-arg,misc]
             pass
@@ -711,7 +738,7 @@ class BookNautilusEngine:
                     )
                     return
                 lot = lots[code]
-                nav = cash[0] + sum(q * last_close[c] for c, q in pos.items() if q)
+                nav = _rebalance_nav(int(bar.ts_event))
                 tgt = target_shares(nav, target_w, px, lot=lot)
                 raw = nav * target_w / px
                 if abs(raw - tgt) > tol:

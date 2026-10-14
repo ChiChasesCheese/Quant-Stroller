@@ -1,0 +1,108 @@
+{
+  "pod": "podAF_b0_order_count",
+  "ticket": "qs-2ytu.18",
+  "follows": "qs-2ytu.10 (podAA, #745)",
+  "family": "cn_ew_bench",
+  "market": "cn.stock",
+  "label": "synthetic",
+  "commit": "08f9c18a",
+  "verdict": "PASS",
+  "death_cause": null,
+  "C1_drag_gap": {
+    "pass": true,
+    "value_bps_yr": 0.045993228752585935
+  },
+  "C2_order_diff": {
+    "pass": true,
+    "value": -0.0011037527593818985
+  },
+  "n_trials": 0,
+  "trial_accounting": "0: engine-fidelity fix + measurement; no run_experiment, no ledger row",
+  "capital_cny": 432000.0,
+  "cost": {
+    "fee_bps_in_engine": 5.0,
+    "min_fee_cny_in_engine": 5.0,
+    "spread_impact_bps_post_fill": 16.1
+  },
+  "criteria": {
+    "judged": [
+      "cheap500",
+      "B0"
+    ],
+    "C1_max_drag_gap_bps_yr": 10.0,
+    "C2_max_order_diff": 0.02
+  },
+  "books": {
+    "cheap500": {
+      "n_instruments_e2e": 81,
+      "arms": {
+        "B0": {
+          "orders_twin": 906,
+          "orders_nautilus": 905,
+          "order_diff": -0.0011037527593818985,
+          "drag_twin_bps_yr": 38.00343321796254,
+          "drag_nautilus_bps_yr": 37.95743998920995,
+          "gap_bps_yr": 0.045993228752585935,
+          "skipped_by_reason": {},
+          "seconds": 0.7
+        },
+        "L1": {
+          "orders_twin": 427,
+          "orders_nautilus": 425,
+          "order_diff": -0.00468384074941452,
+          "drag_twin_bps_yr": 14.130057022076409,
+          "drag_nautilus_bps_yr": 14.033793084806767,
+          "gap_bps_yr": 0.09626393726964189,
+          "skipped_by_reason": {},
+          "seconds": 0.4
+        },
+        "T10k": {
+          "orders_twin": 180,
+          "orders_nautilus": 180,
+          "order_diff": 0.0,
+          "drag_twin_bps_yr": 2.7231043760051197,
+          "drag_nautilus_bps_yr": 2.725251837433334,
+          "gap_bps_yr": 0.0021474614282142035,
+          "skipped_by_reason": {},
+          "seconds": 0.4
+        }
+      }
+    },
+    "sleeve": {
+      "n_instruments_e2e": 31,
+      "arms": {
+        "B0": {
+          "orders_twin": 344,
+          "orders_nautilus": 345,
+          "order_diff": 0.0029069767441860465,
+          "drag_twin_bps_yr": 10.335807563912212,
+          "drag_nautilus_bps_yr": 10.37669179817286,
+          "gap_bps_yr": 0.040884234260648356,
+          "skipped_by_reason": {},
+          "seconds": 0.2
+        },
+        "L1": {
+          "orders_twin": 207,
+          "orders_nautilus": 207,
+          "order_diff": 0.0,
+          "drag_twin_bps_yr": 3.9593653109430695,
+          "drag_nautilus_bps_yr": 3.95921235593667,
+          "gap_bps_yr": 0.00015295500639966875,
+          "skipped_by_reason": {},
+          "seconds": 0.1
+        },
+        "T10k": {
+          "orders_twin": 107,
+          "orders_nautilus": 107,
+          "order_diff": 0.0,
+          "drag_twin_bps_yr": 0.0,
+          "drag_nautilus_bps_yr": 0.0,
+          "gap_bps_yr": 0.0,
+          "skipped_by_reason": {},
+          "seconds": 0.1
+        }
+      }
+    }
+  },
+  "before_fix_podAA": {}
+}
