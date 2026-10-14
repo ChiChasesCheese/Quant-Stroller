@@ -1,0 +1,394 @@
+{
+  "pod": "podAB_union_annualise",
+  "ticket": "qs-2ytu.13",
+  "bug": "qs-p9ut",
+  "family": "xs_momentum",
+  "verdict": {
+    "deep_country_xs_mom_12_1": "REJECT",
+    "deep_breadth_xs_mom_3block": "REJECT"
+  },
+  "n_trials_new": 0,
+  "studies": {
+    "deep_country_xs_mom_12_1": {
+      "exp_id": "deep_country_xs_mom_12_1",
+      "script": "research/deep_country_xs_momentum_e2e.py",
+      "verdict": "REJECT",
+      "verdict_reason": "harness verdict at the realised rate; DSR p 0.67033",
+      "ledger_verdict": {
+        "old_252": "REJECT",
+        "new_realised": "REJECT"
+      },
+      "n_trials": {
+        "new_this_pod": 0,
+        "as_of_rows": [
+          "demo_xs_momentum_pit",
+          "e2e_regime_benchmark"
+        ],
+        "prior": 11,
+        "effective": 12,
+        "trials_sr_std": null,
+        "use_ledger_trials": true
+      },
+      "annualisation": {
+        "old": {
+          "convention": "252",
+          "periods_per_year": 252,
+          "scored_bars_per_year": 279.61912033337137
+        },
+        "new": {
+          "convention": "realised",
+          "periods_per_year": 280,
+          "scored_bars_per_year": 279.61912033337137
+        }
+      },
+      "checks": {
+        "expected_sharpe_scale": 1.0540925533894598,
+        "canonical_row": {
+          "sharpe": 0.28695831443043157,
+          "dsr_prob": 0.6703251858491355,
+          "verdict": "REJECT",
+          "oos_n_bars": 13412,
+          "oos_start": "1978-07-20",
+          "oos_end": "2026-07-06",
+          "n_trials_effective": 12,
+          "periods_per_year": 252
+        },
+        "reproduces_canonical": true,
+        "charge_unchanged": true,
+        "headline_scale_rel_dev": 2.220446049250313e-16,
+        "fold_scale_max_rel_dev": 2.220446049250313e-16,
+        "only_convention_changed": true
+      },
+      "sharpe": {
+        "old_252": 0.28695831443043157,
+        "new_realised": 0.30248062237430906,
+        "ratio": 1.0540925533894596
+      },
+      "dsr_prob": {
+        "old_252": 0.6703251858491355,
+        "new_realised": 0.6703251858491355,
+        "ratio": 1.0
+      },
+      "required_sharpe": {
+        "old_252": 0.45372181284399965,
+        "new_realised": 0.4782647842292262,
+        "ratio": 1.0540925533894598
+      },
+      "gate_deflated_sharpe": {
+        "old_252": "fail",
+        "new_realised": "fail"
+      },
+      "max_dd": -0.22355462543840965,
+      "fold_sharpes": {
+        "old_252": [
+          0.19641961283234458,
+          0.38573838941010324,
+          0.5094484549515367,
+          0.1909411548798708,
+          0.10643869162340117
+        ],
+        "new_realised": [
+          0.2070444512262152,
+          0.40660396383363345,
+          0.5370058227001805,
+          0.2012696494944553,
+          0.11219623223274423
+        ]
+      },
+      "worst_fold": {
+        "old_252": {
+          "idx": 4,
+          "sharpe": 0.10643869162340117
+        },
+        "new_realised": {
+          "idx": 4,
+          "sharpe": 0.11219623223274423
+        }
+      },
+      "cost_2x": {
+        "old_252": {
+          "fee_bps": 6.0,
+          "sharpe": 0.1270330142938243,
+          "dsr_prob": 0.23047507591356503,
+          "gate": "fail"
+        },
+        "new_realised": {
+          "fee_bps": 6.0,
+          "sharpe": 0.13390455440173699,
+          "dsr_prob": 0.23047507591356503,
+          "gate": "fail"
+        }
+      },
+      "decades": {
+        "old_252": [
+          {
+            "decade": "1970s",
+            "n_days": 452,
+            "sharpe": -0.31741331986245586,
+            "total_return": -0.034691645132684856
+          },
+          {
+            "decade": "1980s",
+            "n_days": 3108,
+            "sharpe": 0.49761222582747017,
+            "total_return": 0.36739471387617684
+          },
+          {
+            "decade": "1990s",
+            "n_days": 2862,
+            "sharpe": 0.6068703410715025,
+            "total_return": 0.4403718022462271
+          },
+          {
+            "decade": "2000s",
+            "n_days": 2617,
+            "sharpe": 0.11055456943030606,
+            "total_return": 0.054005587989056636
+          },
+          {
+            "decade": "2010s",
+            "n_days": 2617,
+            "sharpe": -0.07695098175228968,
+            "total_return": -0.043977009937953504
+          },
+          {
+            "decade": "2020s",
+            "n_days": 1756,
+            "sharpe": 0.33165619758573434,
+            "total_return": 0.11461998216869485
+          }
+        ],
+        "new_realised": [
+          {
+            "decade": "1970s",
+            "n_days": 452,
+            "sharpe": -0.3345830168136414,
+            "total_return": -0.034691645132684856
+          },
+          {
+            "decade": "1980s",
+            "n_days": 3108,
+            "sharpe": 0.5245293417202905,
+            "total_return": 0.36739471387617684
+          },
+          {
+            "decade": "1990s",
+            "n_days": 2862,
+            "sharpe": 0.6396975073963924,
+            "total_return": 0.4403718022462271
+          },
+          {
+            "decade": "2000s",
+            "n_days": 2617,
+            "sharpe": 0.11653474837966363,
+            "total_return": 0.054005587989056636
+          },
+          {
+            "decade": "2010s",
+            "n_days": 2617,
+            "sharpe": -0.08111345684109675,
+            "total_return": -0.043977009937953504
+          },
+          {
+            "decade": "2020s",
+            "n_days": 1756,
+            "sharpe": 0.3495963281605859,
+            "total_return": 0.11461998216869485
+          }
+        ]
+      },
+      "oos": {
+        "start": "1978-07-20",
+        "end": "2026-07-06",
+        "n_bars": 13412
+      }
+    },
+    "deep_breadth_xs_mom_3block": {
+      "exp_id": "deep_breadth_xs_mom_3block",
+      "script": "research/deep_breadth_xs_momentum_e2e.py",
+      "verdict": "REJECT",
+      "verdict_reason": "harness verdict at the realised rate; DSR p 0.09677",
+      "ledger_verdict": {
+        "old_252": "REJECT",
+        "new_realised": "REJECT"
+      },
+      "n_trials": {
+        "new_this_pod": 0,
+        "as_of_rows": [
+          "demo_xs_momentum_pit",
+          "e2e_regime_benchmark",
+          "deep_country_xs_mom_12_1"
+        ],
+        "prior": 12,
+        "effective": 13,
+        "trials_sr_std": 0.17493406622604396,
+        "use_ledger_trials": true
+      },
+      "annualisation": {
+        "old": {
+          "convention": "252",
+          "periods_per_year": 252,
+          "scored_bars_per_year": 278.40064942463255
+        },
+        "new": {
+          "convention": "realised",
+          "periods_per_year": 278,
+          "scored_bars_per_year": 278.40064942463255
+        }
+      },
+      "checks": {
+        "expected_sharpe_scale": 1.0503211904815608,
+        "canonical_row": {
+          "sharpe": 0.1051867406417351,
+          "dsr_prob": 0.08013173532132489,
+          "verdict": "REJECT",
+          "oos_n_bars": 13381,
+          "oos_start": "1978-06-14",
+          "oos_end": "2026-07-06",
+          "n_trials_effective": 13,
+          "periods_per_year": 252
+        },
+        "reproduces_canonical": true,
+        "charge_unchanged": true,
+        "headline_scale_rel_dev": 2.220446049250313e-16,
+        "fold_scale_max_rel_dev": 2.220446049250313e-16,
+        "only_convention_changed": true
+      },
+      "sharpe": {
+        "old_252": 0.1051867406417351,
+        "new_realised": 0.11047986265370237,
+        "ratio": 1.0503211904815606
+      },
+      "dsr_prob": {
+        "old_252": 0.08013173532132489,
+        "new_realised": 0.09677188778751455,
+        "ratio": 1.2076599539428836
+      },
+      "required_sharpe": {
+        "old_252": 0.4595347697486949,
+        "new_realised": 0.48265910643011917,
+        "ratio": 1.0503211904815608
+      },
+      "gate_deflated_sharpe": {
+        "old_252": "fail",
+        "new_realised": "fail"
+      },
+      "max_dd": -0.3025892559050838,
+      "fold_sharpes": {
+        "old_252": [
+          -0.44402152124171546,
+          0.6764562842871139,
+          0.5499402339431749,
+          -0.017981779204315325,
+          -0.3236519145050384
+        ],
+        "new_realised": [
+          -0.4663652127900322,
+          0.7104963698211745,
+          0.5776138812089036,
+          -0.018886643740853044,
+          -0.3399384641445682
+        ]
+      },
+      "worst_fold": {
+        "old_252": {
+          "idx": 0,
+          "sharpe": -0.44402152124171546
+        },
+        "new_realised": {
+          "idx": 0,
+          "sharpe": -0.4663652127900322
+        }
+      },
+      "cost_2x": {
+        "old_252": {
+          "fee_bps": 6.0,
+          "sharpe": -0.08511356462822832,
+          "dsr_prob": 0.0026239616402990904,
+          "gate": "fail"
+        },
+        "new_realised": {
+          "fee_bps": 6.0,
+          "sharpe": -0.08939658052645003,
+          "dsr_prob": 0.0036006974960246744,
+          "gate": "fail"
+        }
+      },
+      "decades": {
+        "old_252": [
+          {
+            "decade": "1970s",
+            "n_days": 483,
+            "sharpe": -0.8281160459911723
+          },
+          {
+            "decade": "1980s",
+            "n_days": 3108,
+            "sharpe": 0.10876238996838951
+          },
+          {
+            "decade": "1990s",
+            "n_days": 2862,
+            "sharpe": 0.9384846174315743
+          },
+          {
+            "decade": "2000s",
+            "n_days": 2617,
+            "sharpe": 0.05552157197995297
+          },
+          {
+            "decade": "2010s",
+            "n_days": 2617,
+            "sharpe": -0.4123198608216224
+          },
+          {
+            "decade": "2020s",
+            "n_days": 1694,
+            "sharpe": -0.032816573553843736
+          }
+        ],
+        "new_realised": [
+          {
+            "decade": "1970s",
+            "n_days": 483,
+            "sharpe": -0.869787831282331
+          },
+          {
+            "decade": "1980s",
+            "n_days": 3108,
+            "sharpe": 0.11423544291121862
+          },
+          {
+            "decade": "1990s",
+            "n_days": 2862,
+            "sharpe": 0.9857102806293632
+          },
+          {
+            "decade": "2000s",
+            "n_days": 2617,
+            "sharpe": 0.05831548357939187
+          },
+          {
+            "decade": "2010s",
+            "n_days": 2617,
+            "sharpe": -0.43306828707735784
+          },
+          {
+            "decade": "2020s",
+            "n_days": 1694,
+            "sharpe": -0.034467942602598854
+          }
+        ]
+      },
+      "oos": {
+        "start": "1978-06-14",
+        "end": "2026-07-06",
+        "n_bars": 13381
+      }
+    }
+  },
+  "not_affected": {
+    "tradable_tsmom_daily_drift / tradable_tsmom_true_monthly": "single exchange (US): 4207 OOS bars 2009-10-09 -> 2026-07-02 = 251.4 bars/yr vs 252 recorded; not re-run (guard: tests/probes/test_qs_2ytu_13.py)"
+  },
+  "scratch_ledger": "/home/chenheng/workspace/zc/pods-run-podAB/research/pods/podAB_union_annualise/ledger"
+}

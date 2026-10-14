@@ -262,6 +262,32 @@ alpha 不是伪装的市场暴露。它缺的只是**效应量**。
 面板上**动量类信号共有的**,指向一个共同成因(2000s–2010s 跨市场离散度的塌缩),而不是某一个
 构造的失效。
 
+### 年化口径重判(qs-p9ut,podAB,2026-10-13,同一 exp_id,同一数据,0 个新 trial)
+
+qs-5sph 的同一个缺陷也在两个兄弟脚本里:`research/deep_country_xs_momentum_e2e.py`
+(`deep_country_xs_mom_12_1`)和 `research/deep_breadth_xs_momentum_e2e.py`
+(`deep_breadth_xs_mom_3block`)。它们打分的都是 `cross_market_close_panel` 的并集日历,
+却按 252 年化。口径与 podY 相同(先写进 `research/pods/podAB_union_annualise/README.md`
+再跑):按打分窗口的实测 bar 频率,经 `quant.core.clock.realized_periods_per_year`。
+`--annualise 252` 在同一次运行里逐位复现了两条 canonical 行(Sharpe、DSR p、OOS bar 数,
+以及按写入时族内行重建的收费 k = 12 / 13)。每个 Sharpe 都恰好放大 `sqrt(ppy/252)`(偏差 2e-16)。
+
+| exp_id | ppy | Sharpe 252 → 实测 | DSR p 252 → 实测 | 门槛 | k | 判决 |
+| --- | --- | --- | --- | --- | --- | --- |
+| `deep_country_xs_mom_12_1` | 252 → **280** | 0.287 → **0.302** | 0.6703 → **0.6703** | 0.454 → 0.478 | 12 | REJECT → **REJECT** |
+| `deep_breadth_xs_mom_3block` | 252 → **278** | 0.105 → **0.110** | 0.0801 → **0.0968** | 0.460 → 0.483 | 13 | REJECT → **REJECT** |
+
+两条预注册预测都成立。country 的收费是解析零假设:按 bar 计,Sharpe 和基准都与 ppy 无关,
+所以 p **恰好不变**,门槛和 Sharpe 同步上移。breadth 的收费是族内实测离散度(0.175/年),
+换到更多的 bar/年,每 bar 基准变小,p 小幅上升,但离 0.95 很远。2× 成本(6 bps)两条都 FAIL
+(country 0.134 / p 0.230;breadth −0.089 / p 0.004)。最差折:country 2016–26 +0.11,
+breadth 首折 −0.47。
+
+**判决不变:都是 REJECT。** 这次 5% 的 Sharpe 低估是**测量**误差,不是死因。死因照旧:country
+缺效应量,breadth 没有边际且有衰减。代码已修,探针 `tests/probes/test_qs_p9ut.py` 已转为常驻
+回归守卫。数字:`research/pods/podAB_union_annualise/results_annualise.json`;scratch 行在 fornax
+`~/workspace/zc/pods-run-podAB/research/pods/podAB_union_annualise/ledger/`,canonical 行由 PM 覆盖。
+
 ## 延伸
 
 - 研究笔记与逐年数字:`research/deep_macro_trend_e2e.py` / `research/deep_macro_trend_results.json`
