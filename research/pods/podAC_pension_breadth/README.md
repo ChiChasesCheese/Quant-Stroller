@@ -172,4 +172,91 @@ FORNAX_DIR=workspace/zc/pods-run-podAC scripts/pod_fleet.sh collect podAC_pensio
 
 ## Run log (appended after pre-registration)
 
-## Results
+- **run 1 (2026-10-13, fornax @71a24e71, tmux `pod_podAC_pension_breadth`, finished)**. This
+  is the only run. It came after the pre-registration commit 71a24e71 and took about 1 minute.
+  Run dir `~/workspace/zc/pods-run-podAC`, log `research/logs/pod_podAC_pension_breadth.log`.
+  Panel: 7,825 union rows, 1996-03-18 → 2026-07-02, realised 258 bars/yr. One scratch-ledger
+  row, `research/pods/podAC_pension_breadth/ledger/podAC_pooled_eqbond_me5_sign_dm4_dm4_pooled.parquet`
+  (family `pension_rebal`, `n_trials = 3`). No parameter was touched after the run, and there
+  was no re-run. The admission study re-ran in the deploy dir and reproduced
+  `results_correlation_study.json` byte for byte.
+
+## Results (run 1, `results_dm4_pooled.json`)
+
+**Verdict: research PASS on all nine pre-registered checks. NOT confirmed: the execution
+gate was not run.** It is a better result than the prior. The OOS net Sharpe of **0.745**
+beats the central prior (0.452) and the optimistic one (0.685), and clears the binding DSR
+bar (0.642 @ k=3, 15.2y) with P(real) **0.981**. **One caveat matters most, and it is
+written first: the rebalancing-vs-reversal question is NOT settled** (see P7 below).
+
+| # | check | value | pass |
+|---|---|---|---|
+| P1 | harness verdict (DSR @ k=3, OOS 2011-05-10 → 2026-07-02, 3,913 bars = 15.2y, breakeven 0.642) | **PASS**, DSR p **0.981** | ✓ |
+| P2 | OOS net Sharpe ≥ 0.454 | **0.745** (4.6%/yr at 6.2% vol) | ✓ |
+| P3 | worst fold ≥ −0.5 | **+0.27** (all 5 folds > 0) | ✓ |
+| P4 | 2× cost (5.6 bp) ≥ 0.304 | **0.527** | ✓ |
+| P5 | sign, not calendar: cov > 0, share ≥ 0.5 | cov **+50.6 bp**/event, share **1.08** | ✓ |
+| P6 | full-path net, 1996–2007 > 0 and 2008–end > 0 | **0.29 / 0.72** | ✓ |
+| P7a | drift book on the 99 drift-vs-equity disagreement market-months (full path, gross) > 0 | **+0.33 bp, t = 0.01** | ✓ (knife edge) |
+| P7b | OOS net: drift book > equity-only control | **0.745 vs 0.624** | ✓ |
+| P8 | ex-US pool (UK/CA/DE) OOS net > 0 | **0.704** | ✓ |
+
+Folds (OOS, net): 2011-05→2014-05 **1.45** · 2014-05→2017-05 **0.85** · 2017-05→2020-06
+**0.56** · 2020-06→2023-06 **0.27** · 2023-06→2026-07 **0.45**. Gross OOS 0.96. OOS max DD
+−10.9%. Correlation to EW equities +0.01, realized β −0.01, alpha Sharpe +0.72. Turnover 48
+sides/yr. Exposure 25% of rows. Full path 1996→2026: net 0.56, gross 0.73.
+
+**Breadth worked as the study predicted.** Per-market net Sharpe (report-only):
+
+| market | OOS 2011→ | full path 1996→ | pre-2008 | 2008→ | gross bp/event (full) |
+|---|---|---|---|---|---|
+| US | 0.62 | 0.44 | 0.27 | 0.54 | 49.0 |
+| UK | 0.34 | 0.44 | 0.43 | 0.44 | 48.0 |
+| CA | 0.74 | 0.59 | 0.41 | 0.71 | 51.9 |
+| DE | 0.57 | 0.29 | −0.17 | 0.62 | 37.7 |
+| **pool** | **0.745** | **0.56** | **0.29** | **0.72** | 46.7 |
+
+The mean single-market OOS Sharpe is 0.565, and the pool's 0.745 is **×1.32** that. On the
+full path the ratio is ×1.27. The study predicted ×1.25 from ρ̄ = 0.524. All four markets
+are positive on the full path. The three new markets alone give 0.70 OOS (P8), so the result
+is not the seen US re-scored. Germany pre-2008 (−0.17) is the only negative cell, and German
+balanced-fund AUM was the smallest a priori.
+
+**The caveat: rebalancing vs reversal is not separated.** Over the full path the
+equity-only reversal control earns the same as the drift book: 46.6 vs 46.65 bp per event
+gross, net Sharpe **0.561 vs 0.558**. On the 99 market-months where the two signals
+disagree, the drift book earns **+0.33 bp (t 0.01)**. That is a pass by the letter of P7a
+and nothing by its spirit. The separation is in the scored half only. In the OOS window the
+drift book makes +48 bp on 47 disagreement events (t 1.74) and beats the control 0.745 to
+0.624. Before 2011 the control was the better book. So the bond leg's information is a
+2011+ phenomenon, on 47 events. It fits the growth of balanced/TDF AUM and the negative
+stock-bond correlation, but it is not proof. The honest summary: **a robust, cost-surviving,
+breadth-confirmed month-end equity/bond reversal, whose "rebalancing" label rests on a
+low-power OOS split.**
+
+**Other honest notes.**
+* Fold Sharpe declines through the OOS (1.45 → 0.85 → 0.56 → 0.27 → 0.45). That is
+  consistent with crowding or decay since the 2011–2014 peak. A live book should size to
+  the later folds (~0.4), not the mean.
+* The pooled window spread is still convex in the drift: the most bond-led quintile pays
+  +158 bp, and q1–q4 pay −4 to −45 bp (the book is short there). This is podZ's pattern, now in
+  four markets. The size variant (`w ∝ drift`) remains a new, charged trial.
+* `audit_bars` WARN: `UK_EQ` (EWU×USDGBP) lag-1 autocorrelation −0.13 and 6 stale closes;
+  `US_EQ` −0.09. The signal is read one session before entry (k = 6 vs k = 5), so a one-day
+  print bounce cannot leak into the book's P&L. UK is also the weakest sleeve OOS (0.34),
+  which is the opposite of what a feed artefact would produce.
+* Cost is 2.8 bp/leg one-way on all eight legs, conservative for the futures implementation.
+  The 2× cost case still clears the floor (0.527).
+
+**Death cause:** none (research PASS). **Status:** research PASS, NOT confirmed. Confirmed
+needs `book_e2e` on the futures legs (ES/ZN, Z/gilt, SXF/CGF, FDAX/FGBM, plus the EWU/FX path
+for UK pre-futures).
+
+### Next (each a NEW, charged trial in `pension_rebal` unless noted)
+
+* **Execution gate** (not a trial): `book_e2e` on the four futures pairs with real
+  contract multipliers and roll. This is what turns research PASS into confirmed.
+* **Separate rebalancing from reversal with power**: 99 disagreement events cannot do it.
+  Options are a flow-size proxy (balanced-fund/TDF AUM × drift) or more markets with
+  low equity-sign overlap (AU, NL, CH, SE). Each is a new trial (k = 4).
+* **Size instead of sign**: the quintile convexity is now visible in four markets (k = 4).
