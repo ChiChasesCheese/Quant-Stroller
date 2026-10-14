@@ -114,3 +114,65 @@ uv run pytest tests/probes/test_qs_p9ut.py tests/probes/test_qs_2ytu_13.py
 
 _(filled in after the rerun. Nothing below this line existed when the pre-registration above was
 committed.)_
+
+### Verdict: both rows stay **REJECT**. No verdict flips, and neither row is near the knife edge
+
+Fornax run dir `~/workspace/zc/pods-run-podAB` (tmux `pod_podAB_union_annualise`, finished in about
+1 min), log `research/logs/pod_podAB_union_annualise.log`. Numbers are in `results_annualise.json`.
+**Scratch ledger rows for the PM:** `~/workspace/zc/pods-run-podAB/research/pods/podAB_union_annualise/ledger/`
+holds `deep_country_xs_mom_12_1.parquet` (ppy 280) and `deep_breadth_xs_mom_3block.parquet` (ppy 278).
+Both are REJECT, with `n_trials_effective` 12 / 13 (`family-union`).
+
+| exp_id | ppy (scored bars/yr) | Sharpe 252 → realised | DSR p 252 → realised | bar (required Sharpe) | k | verdict 252 → realised |
+|---|---|---|---|---|---|---|
+| `deep_country_xs_mom_12_1` | 252 → **280** (279.62) | 0.2870 → **0.3025** | 0.67033 → **0.67033** | 0.454 → 0.478 | 12 | REJECT → **REJECT** |
+| `deep_breadth_xs_mom_3block` | 252 → **278** (278.40) | 0.1052 → **0.1105** | 0.08013 → **0.09677** | 0.460 → 0.483 | 13 | REJECT → **REJECT** |
+| `tradable_tsmom_*` | 252 (251.4) | not re-run | n/a | n/a | n/a | not affected (negative) |
+
+Both DSR p values are far outside the ±0.005 band around 0.95.
+
+**Only the convention changed (checks run in the same job, both exp_ids):**
+
+* `--annualise 252` reproduced the canonical row to 1e-6: Sharpe, DSR p, `oos_n_bars` 13,412 / 13,381
+  and `n_trials_effective` 12 / 13. **This also proves the as-of charge reconstruction.**
+  * country: prior 11, analytic null;
+  * breadth: prior 12, realised SR std 0.174934 over {demo, e2e_regime, the original country row}.
+* Charge identical between the two runs. 0 new trials.
+* Headline and every fold Sharpe scale by exactly `sqrt(ppy/252)` (max relative deviation 2e-16).
+  The OOS windows are identical.
+
+**Both pre-registered predictions held:**
+
+* Country's DSR p is exactly invariant (ratio 1.0). Its charge is the analytic null, and per bar
+  both the Sharpe and the benchmark are independent of `ppy`. The bar rises in step with the
+  Sharpe (0.454 → 0.478), so the "miss" is unchanged. Re-annualising does not rescue it.
+* Breadth's p rises 0.080 → 0.097. The fixed annual realised dispersion now maps to a smaller per-bar
+  benchmark. It is still nowhere near 0.95.
+
+Report-only, at the realised rate:
+
+| | country (280) | breadth (278) |
+|---|---|---|
+| folds | +0.207 / +0.407 / +0.537 / +0.201 / **+0.112 (worst, 2016-26)** | **−0.466 (worst, first)** / +0.710 / +0.578 / −0.019 / −0.340 |
+| 2x cost (6 bps) Sharpe / p | 0.134 / 0.230 FAIL | −0.089 / 0.004 FAIL |
+| decades | 70s −0.34 · 80s 0.53 · 90s 0.64 · 00s 0.12 · **10s −0.08** · 20s 0.35 | 70s −0.87 · 80s 0.11 · 90s 0.99 · 00s 0.06 · **10s −0.43** · 20s −0.03 |
+| max DD | −22.4% | −30.3% |
+
+**Trial charge:** 0 new trials. Each row is re-judged at the k it was written with: 12 and 13, via
+the harness's own `family_history` over the as-of-write family rows.
+
+### Read next to the verdict
+
+* The ±5% Sharpe understatement was real and is fixed in code. A guard is in place
+  (`tests/probes/test_qs_p9ut.py`). For these two rows, though, it was a **measurement** error, not
+  the death cause. The death cause stands: effect size (country) and no edge plus decay (breadth).
+* Today's `xs_momentum` charge is higher than the as-of charge (prior 19). It includes two rows
+  dated 2026-10-12 (`full_report_e2e` 4, `report_e2e` 4) with no `source_script` and no
+  `ledger_scope`. They look like test-fixture names on the canonical ledger. That is not judged
+  here, and both rows would only fall further under it.
+
+### Not done (next)
+
+* Other research scripts that score a multi-calendar union panel **without** `cross_market_close_panel`
+  (hand-built unions, or FX/crypto mixed with equities) can carry the same defect. This pod's grep
+  scope was the panel builder only.
