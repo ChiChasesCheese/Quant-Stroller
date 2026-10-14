@@ -351,6 +351,19 @@ def _podi2_criteria(e2e: dict[str, Any], warn_gap_bps: float) -> dict[str, Any]:
 RUNNERS: dict[str, Callable[[bool], dict[str, Any]]] = {"podS": rerun_pods, "podI2": rerun_podi2}
 
 
+def _git_head() -> str:
+    try:
+        return subprocess.run(
+            ["git", "rev-parse", "--short", "HEAD"],
+            cwd=HERE,
+            capture_output=True,
+            text=True,
+            check=True,
+        ).stdout.strip()
+    except (OSError, subprocess.CalledProcessError):
+        return "unknown"
+
+
 def _partial(pod: str, label: str) -> Path:
     return HERE / f"partial_{pod}_{label}.json"
 
@@ -402,10 +415,10 @@ def main() -> None:
             "carried over unchanged"
         ),
         "exit_codes": codes,
+        "engine_commit": _git_head(),
         "caveat": (
-            "Sibling pod podAF (qs-2ytu.18) may change _BookReplay per-bar NAV sizing. Decision "
-            "numbers (podS D1-D3, podI2 E2) are Nautilus-vs-Nautilus and share that path; "
-            "vector-vs-Nautilus numbers (podI2 E1, gap_bps) are provisional."
+            "Decision numbers require an engine with both #745 (qs-m7rp/qs-qhxw) and #755 "
+            "(podAF, qs-2ytu.18: one NAV snapshot per rebalance in _BookReplay); see engine_commit."
         ),
         "pods": parts,
     }

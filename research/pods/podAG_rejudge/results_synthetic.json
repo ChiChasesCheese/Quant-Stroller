@@ -16,7 +16,8 @@
     "podS": 0,
     "podI2": 0
   },
-  "caveat": "Sibling pod podAF (qs-2ytu.18) may change _BookReplay per-bar NAV sizing. Decision numbers (podS D1-D3, podI2 E2) are Nautilus-vs-Nautilus and share that path; vector-vs-Nautilus numbers (podI2 E1, gap_bps) are provisional.",
+  "engine_commit": "e4762962",
+  "caveat": "Decision numbers require an engine with both #745 (qs-m7rp/qs-qhxw) and #755 (podAF, qs-2ytu.18: one NAV snapshot per rebalance in _BookReplay); see engine_commit.",
   "pods": {
     "podS": {
       "pod": "podS_mincomm_band",
@@ -51,7 +52,7 @@
                 "prop_cost_drag_bps_yr": 71.42579886595531,
                 "skipped_by_reason": {},
                 "lot_truncated_notional": 512869.50875331654,
-                "seconds": 0.5,
+                "seconds": 0.9,
                 "denied": 0,
                 "te_vs_B0": 0.0
               }
@@ -792,7 +793,7 @@
           }
         }
       },
-      "seconds": 3.0
+      "seconds": 3.6
     },
     "podI2": {
       "pod": "podI2_lockup_v2",
@@ -932,7 +933,7 @@
               "residual_cny": 1954.042027777778,
               "residual_bps_per_year_of_nav": 35.79485136266943
             },
-            "seconds": 0.6,
+            "seconds": 0.8,
             "denied": 0
           },
           "basket": {
@@ -1054,7 +1055,7 @@
           }
         }
       },
-      "seconds": 1.9
+      "seconds": 2.4
     }
   }
 }

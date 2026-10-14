@@ -59,7 +59,7 @@ every order, symmetrically across screen and basket, on both books of its paired
 
 `eval.py` imports `podS_mincomm_band/eval.py` and `podI2_lockup_v2/eval.py` (it does not edit
 them). It rebuilds the same books from the same loaders and windows and calls the pods' own
-Nautilus and judging functions on current main:
+Nautilus and judging functions on current main (#745 + #755; see the caveat below):
 
 * **podS** (run first; headline): both books (`sleeve` headline, `cheap500` reported under the same
   rule) × `B0/B10/B25/B50` through `podS.nautilus_view`, then TE vs B0, then `podS.judge_book`.
@@ -94,13 +94,23 @@ E1/E2 show. Only its execution-gate status can change.
 **Trial charge: 0.** These are re-evaluations of configs that were already charged, on a fixed
 engine. `run_experiment` is not invoked, and no rows are written to a ledger.
 
-### Caveat — podAF (qs-2ytu.18)
+### Caveat — podAF (qs-2ytu.18, #755)
 
-Sibling pod podAF may change `_BookReplay`'s per-bar NAV sizing (the source of podAA's +11.7% B0
-order-count gap vs the `share_ledger` twin). The **decision numbers** here are Nautilus vs Nautilus
-(podS D1–D3 compare arms against B0 inside the same engine; podI2 E2 compares screen against basket
-inside the same engine). Both sides share that sizing path. **Vector-vs-Nautilus numbers** (podI2
-E1, every `gap_bps`) are **provisional** until podAF lands.
+Sibling pod podAF changes `_BookReplay`'s sizing. Instead of a running per-bar NAV, it takes **one
+NAV snapshot per rebalance timestamp**. That was the source of podAA's +11.7% B0 order-count gap vs
+the `share_ledger` twin. podAF measured that the change moves Nautilus order counts and drag, and
+that the effect does **not** cancel between arms (cheap500 B0 orders 48,100 → 43,051; sleeve B0
++1.9%). **PM rule (added 2026-10-14, before any decision numbers were seen):** decision numbers
+must come from an engine with **both** #745 (qs-m7rp + qs-qhxw) **and** #755.
+
+* `results_zz1000.json` is the **judged** run: current main with #745 + #755.
+* `results_zz1000_pre755.json` is the first run (#745 only, launched before #755 merged; fornax
+  commit `e4762962` = origin/main `f9f0258d` + this pod's pre-registration). It is kept as a
+  receipt and as a decomposition: the denial fix alone vs the denial fix plus the sizing fix. It is
+  **not judged**.
+
+The arms, criteria, accounting and windows are identical in both runs. Only the engine commit
+differs.
 
 ## Run
 
