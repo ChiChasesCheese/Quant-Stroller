@@ -204,23 +204,10 @@ def _mirror_family_index() -> pd.DataFrame:
 #: both podF2 and podL, a deliberate same-family weak-lead continuation per their own module
 #: docstrings) that never independently reached the mirror either.
 _MISSING_FROM_MIRROR: frozenset[tuple[str, str]] = frozenset(
-    {
-        ("podA_cn_vrp", "cn_vrp_overlay"),
-        ("podD_margin_flow", "margin_flow_long"),
-        ("podD_margin_flow", "margin_flow_ls"),
-        ("podD_margin_flow", "margin_flow_naked_long"),
-        ("podE_billboard_flow", "billboard_flow"),
-        ("podF_preannounce_drift", "earnings_preannouncement"),
-        ("podF2_preannounce_neutral", "earnings_preannounce_neutral"),
-        ("podJ_call_auction", "cn_call_auction"),
-        ("podK_futures_member", "cn_fut_tsmom_control"),
-        ("podK_futures_member", "cn_futures_member"),
-        ("podL_preannounce_tail", "earnings_preannounce_neutral"),
-        # qs-2ytu.1 merge train (2026-10-12): the PM promoted podI2's 8 rows (4 cn_lockup_supply
-        # at n_trials=86, which carries podI's inherited 84; 4 cn_ew_bench benchmark rows) into
-        # canonical and the mirror. This check is family-granular, so that cleared every
-        # (pod, "cn_ew_bench") entry (podF/F2/I/J/L/M) and both cn_lockup_supply entries.
-    }
+    # qs-2ytu.17 (podAE, #752, 2026-10-13): the PM promoted 16 charge-only back-fill rows
+    # (podA/D/E/F/F2/J/K/L + ipo_first_month) into canonical and the mirror; every former
+    # entry here XPASSed and was removed. qs-2ytu.1 earlier cleared the cn_ew_bench /
+    # cn_lockup_supply entries. The set may only stay empty or shrink.
 )
 
 

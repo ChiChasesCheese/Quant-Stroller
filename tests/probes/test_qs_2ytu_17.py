@@ -37,7 +37,6 @@ from pathlib import Path
 from types import ModuleType
 
 import pandas as pd
-import pytest
 
 from quant.experiment.family_aliases import canonical_family, names_for_family
 from quant.experiment.ledger import (
@@ -95,11 +94,6 @@ def _backfill_module() -> ModuleType:
     return mod
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-2ytu.17: documented searches (ipo_first_month 36, podA/D/E/F/F2/J/K/L) have no "
-    "ledger rows in the committed mirror, so family_history reads prior=0 for them",
-)
 def test_every_documented_search_is_charged_in_the_mirror() -> None:
     mirror = load_ledger(_REPO / MIRROR_SNAPSHOT)
     assert _shortfalls(mirror) == {}

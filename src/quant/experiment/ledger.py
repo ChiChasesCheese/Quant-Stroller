@@ -496,9 +496,6 @@ LEGACY_UNCHARGED_PODS = frozenset(
         "podE_billboard_flow",
         "podF_preannounce_drift",
         "podG_shareholder_count",
-        "podJ_call_auction",
-        "podK_futures_member",
-        "podL_preannounce_tail",
     }
 )
 
