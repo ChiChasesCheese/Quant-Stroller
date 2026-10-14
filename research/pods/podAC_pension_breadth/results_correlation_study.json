@@ -1,0 +1,345 @@
+{
+  "pod": "podAC_pension_breadth",
+  "ticket": "qs-2ytu.14",
+  "step": "admission step 1 \u2014 correlation study (no gate run; no intl Sharpe computed)",
+  "family": "pension_rebal",
+  "markets_primary": [
+    "US",
+    "UK",
+    "CA",
+    "DE"
+  ],
+  "data": {
+    "US": {
+      "equity": "INDX/SP500TR",
+      "bond": "FRED/DGS10",
+      "yield_cleaning": {
+        "rows_in": 16178,
+        "note": "FRED H.15, no cleaning needed (podZ)"
+      },
+      "calendar": "XNYS",
+      "span": [
+        "1996-03-01",
+        "2026-07-06"
+      ],
+      "n_sessions": 7634,
+      "sessions_without_equity_print": 0,
+      "sessions_without_bond_print": 57
+    },
+    "UK": {
+      "equity": "US/EWU",
+      "bond": "GBOND/UK5Y",
+      "fx": "FOREX/USDGBP",
+      "yield_cleaning": {
+        "rows_in": 10956,
+        "weekend_dropped": 823,
+        "exact_zero_dropped": 0,
+        "spike_reversals_dropped": [],
+        "rows_out": 10133,
+        "largest_abs_dy_after_pp": {
+          "1992-05-05": 1.346,
+          "1991-11-05": 1.32,
+          "1992-09-04": 1.115
+        }
+      },
+      "calendar": "XLON",
+      "span": [
+        "1996-03-18",
+        "2026-07-02"
+      ],
+      "n_sessions": 7653,
+      "sessions_without_equity_print": 229,
+      "sessions_without_bond_print": 0
+    },
+    "CA": {
+      "equity": "INDX/TRGSPTSE",
+      "bond": "GBOND/CA5Y",
+      "yield_cleaning": {
+        "rows_in": 8512,
+        "weekend_dropped": 178,
+        "exact_zero_dropped": 12,
+        "spike_reversals_dropped": [
+          "1997-08-07",
+          "1999-05-26"
+        ],
+        "rows_out": 8320,
+        "largest_abs_dy_after_pp": {
+          "1994-03-15": 1.552,
+          "1994-04-04": 0.609,
+          "1994-04-05": 0.45
+        }
+      },
+      "calendar": "XTSE",
+      "span": [
+        "1996-03-01",
+        "2026-07-03"
+      ],
+      "n_sessions": 7622,
+      "sessions_without_equity_print": 3,
+      "sessions_without_bond_print": 29
+    },
+    "DE": {
+      "equity": "INDX/GDAXI",
+      "bond": "GBOND/DE5Y",
+      "yield_cleaning": {
+        "rows_in": 8900,
+        "weekend_dropped": 521,
+        "exact_zero_dropped": 0,
+        "spike_reversals_dropped": [
+          "1997-07-08"
+        ],
+        "rows_out": 8378,
+        "largest_abs_dy_after_pp": {
+          "1998-03-27": 0.491,
+          "1996-06-04": 0.438,
+          "1998-04-17": 0.425
+        }
+      },
+      "calendar": "XETR",
+      "span": [
+        "1996-03-01",
+        "2026-07-06"
+      ],
+      "n_sessions": 7708,
+      "sessions_without_equity_print": 1,
+      "sessions_without_bond_print": 4
+    },
+    "panel": {
+      "span": [
+        "1996-03-18",
+        "2026-07-02"
+      ],
+      "n_rows": 7825,
+      "years": 30.29
+    }
+  },
+  "signals_and_pnl_correlation": {
+    "months_common": 363,
+    "months_span": [
+      "1996-04",
+      "2026-06"
+    ],
+    "rho_drift_level": {
+      "US-UK": 0.856,
+      "US-CA": 0.853,
+      "US-DE": 0.829,
+      "UK-CA": 0.819,
+      "UK-DE": 0.844,
+      "CA-DE": 0.779
+    },
+    "rho_drift_level_mean": 0.83,
+    "rho_drift_sign": {
+      "US-UK": 0.592,
+      "US-CA": 0.691,
+      "US-DE": 0.618,
+      "UK-CA": 0.58,
+      "UK-DE": 0.601,
+      "CA-DE": 0.607
+    },
+    "rho_drift_sign_mean": 0.615,
+    "sign_agreement": {
+      "US-UK": 0.807,
+      "US-CA": 0.857,
+      "US-DE": 0.821,
+      "UK-CA": 0.802,
+      "UK-DE": 0.81,
+      "CA-DE": 0.815
+    },
+    "rho_monthly_strategy_pnl_gross": {
+      "US-UK": 0.508,
+      "US-CA": 0.686,
+      "US-DE": 0.55,
+      "UK-CA": 0.48,
+      "UK-DE": 0.513,
+      "CA-DE": 0.408
+    },
+    "rho_bar_monthly_strategy_pnl": 0.524,
+    "breadth_multiplier_unequal_vol": 1.246,
+    "monthly_pnl_vol_bp": {
+      "US": 265.2,
+      "UK": 230.6,
+      "CA": 221.4,
+      "DE": 301.2
+    }
+  },
+  "daily": {
+    "rho_daily_strategy_gross": {
+      "US-UK": 0.494,
+      "US-CA": 0.576,
+      "US-DE": 0.43,
+      "UK-CA": 0.439,
+      "UK-DE": 0.403,
+      "CA-DE": 0.356
+    },
+    "rho_bar_daily": 0.45
+  },
+  "control_overlap_equity_only_mtd": {
+    "US": {
+      "months": 363,
+      "share_sign_drift_eq_sign_eq_mtd": 0.909,
+      "disagreement_months": 33,
+      "rho_drift_vs_eq_mtd": 0.942,
+      "rho_pnl_drift_book_vs_eq_only_book": 0.846
+    },
+    "UK": {
+      "months": 363,
+      "share_sign_drift_eq_sign_eq_mtd": 0.926,
+      "disagreement_months": 27,
+      "rho_drift_vs_eq_mtd": 0.98,
+      "rho_pnl_drift_book_vs_eq_only_book": 0.81
+    },
+    "CA": {
+      "months": 363,
+      "share_sign_drift_eq_sign_eq_mtd": 0.939,
+      "disagreement_months": 22,
+      "rho_drift_vs_eq_mtd": 0.98,
+      "rho_pnl_drift_book_vs_eq_only_book": 0.891
+    },
+    "DE": {
+      "months": 363,
+      "share_sign_drift_eq_sign_eq_mtd": 0.953,
+      "disagreement_months": 17,
+      "rho_drift_vs_eq_mtd": 0.991,
+      "rho_pnl_drift_book_vs_eq_only_book": 0.92
+    },
+    "pooled_disagreement_months": 99
+  },
+  "pooled_prior": {
+    "N": 4,
+    "rho_bar": 0.524,
+    "sqrt_N_over_1_plus_Nm1_rho": 1.247,
+    "breadth_multiplier_unequal_vol": 1.246,
+    "pooled_prior_formula": {
+      "central_us_full_path_net_1988_2026": 0.452,
+      "optimistic_us_oos_net_2007_2026": 0.685,
+      "pessimistic_us_pre2008_net": 0.2
+    },
+    "pooled_prior_unequal_vol": {
+      "central_us_full_path_net_1988_2026": 0.452,
+      "optimistic_us_oos_net_2007_2026": 0.685,
+      "pessimistic_us_pre2008_net": 0.2
+    }
+  },
+  "decision_sr_single": "central_us_full_path_net_1988_2026",
+  "decision_pooled_prior": 0.452,
+  "bars": {
+    "panel_rows": 7825,
+    "panel_years_calendar": 30.29,
+    "harness_oos_rows_back_half": 3913,
+    "harness_oos_years": 15.53,
+    "note_breakeven_k3_30.3y": 0.454,
+    "note_floor_k3_30.3y": 0.304,
+    "verify_breakeven_k3_30.3y": 0.454,
+    "verify_breakeven_k3_15.8y": 0.629,
+    "harness_binding_breakeven_k3_oos_half": 0.634,
+    "harness_binding_floor_k3_oos_half": 0.484,
+    "alt_design_2010_oos_years": 7.9,
+    "alt_design_2010_breakeven_k3_oos_half": 0.889,
+    "min_gate_years_k3_at_prior": {
+      "central_us_full_path_net_1988_2026": 30.5,
+      "optimistic_us_oos_net_2007_2026": 13.3,
+      "pessimistic_us_pre2008_net": 156.0
+    }
+  },
+  "admit_vs_note_floor_0.304": true,
+  "admit_vs_harness_binding_floor": false,
+  "jp_study_only_2007": {
+    "panel": {
+      "span": [
+        "2007-06-01",
+        "2026-07-02"
+      ],
+      "n_rows": 4966,
+      "years": 19.09
+    },
+    "JP_data": {
+      "equity": "US/EWJ",
+      "bond": "GBOND/JP10Y",
+      "fx": "FOREX/USDJPY",
+      "yield_cleaning": {
+        "rows_in": 4846,
+        "weekend_dropped": 415,
+        "exact_zero_dropped": 9,
+        "spike_reversals_dropped": [],
+        "rows_out": 4422,
+        "largest_abs_dy_after_pp": {
+          "2008-04-01": 0.339,
+          "2024-08-05": 0.192,
+          "2007-08-01": 0.184
+        }
+      },
+      "calendar": "XTKS",
+      "span": [
+        "2007-06-01",
+        "2026-07-02"
+      ],
+      "n_sessions": 4668,
+      "sessions_without_equity_print": 159,
+      "sessions_without_bond_print": 348
+    },
+    "months_common": 228,
+    "months_span": [
+      "2007-07",
+      "2026-06"
+    ],
+    "rho_drift_level": {
+      "US-UK": 0.864,
+      "US-CA": 0.878,
+      "US-DE": 0.852,
+      "US-JP": 0.756,
+      "UK-CA": 0.874,
+      "UK-DE": 0.871,
+      "UK-JP": 0.735,
+      "CA-DE": 0.8,
+      "CA-JP": 0.673,
+      "DE-JP": 0.76
+    },
+    "rho_drift_level_mean": 0.806,
+    "rho_drift_sign": {
+      "US-UK": 0.552,
+      "US-CA": 0.727,
+      "US-DE": 0.614,
+      "US-JP": 0.604,
+      "UK-CA": 0.62,
+      "UK-DE": 0.62,
+      "UK-JP": 0.606,
+      "CA-DE": 0.608,
+      "CA-JP": 0.54,
+      "DE-JP": 0.614
+    },
+    "rho_drift_sign_mean": 0.61,
+    "sign_agreement": {
+      "US-UK": 0.789,
+      "US-CA": 0.873,
+      "US-DE": 0.82,
+      "US-JP": 0.811,
+      "UK-CA": 0.82,
+      "UK-DE": 0.82,
+      "UK-JP": 0.811,
+      "CA-DE": 0.816,
+      "CA-JP": 0.781,
+      "DE-JP": 0.816
+    },
+    "rho_monthly_strategy_pnl_gross": {
+      "US-UK": 0.555,
+      "US-CA": 0.739,
+      "US-DE": 0.552,
+      "US-JP": 0.608,
+      "UK-CA": 0.543,
+      "UK-DE": 0.518,
+      "UK-JP": 0.549,
+      "CA-DE": 0.481,
+      "CA-JP": 0.534,
+      "DE-JP": 0.557
+    },
+    "rho_bar_monthly_strategy_pnl": 0.564,
+    "breadth_multiplier_unequal_vol": 1.239,
+    "monthly_pnl_vol_bp": {
+      "US": 266.9,
+      "UK": 230.9,
+      "CA": 214.4,
+      "DE": 289.2,
+      "JP": 290.1
+    }
+  }
+}

@@ -179,7 +179,7 @@ nav:
       - CN 期权卖方波动率收割: ideas/cn-option-variance-harvest.md
       - "CN 商品期货席位持仓流(+carry 复核)": ideas/cn-futures-member-flow.md
       - "线性回归斜率(跨市场跨频率 · REJECT)": ideas/linear-regression-slope.md
-      - "养老金月末再平衡(股债漂移 · REJECT 刀刃)": ideas/pension-rebalancing.md
+      - "养老金月末再平衡(股债漂移 · 四国广度 研究 PASS)": ideas/pension-rebalancing.md
   - 跳槽教科书:
       - "0 · 导读与全书地图": interview/index.md
       - "1 · 岗位地图:JD 拆解与定级信号": interview/01-role-map.md
