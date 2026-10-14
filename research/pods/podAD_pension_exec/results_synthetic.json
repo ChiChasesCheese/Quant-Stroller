@@ -1,0 +1,284 @@
+{
+  "pod": "podAD_pension_exec",
+  "ticket": "qs-2ytu.15",
+  "research_ticket": "qs-2ytu.14",
+  "family": "pension_rebal",
+  "n_trials": 3,
+  "n_trials_new_this_pod": 0,
+  "trial_accounting": "execution measurement on podAC's research-PASS weights; 0 new trials (same weights, no re-fit, no new arm); no ledger row",
+  "pre_registration": "research/pods/podAD_pension_exec/README.md",
+  "instrument_study": "research/pods/podAD_pension_exec/results_instrument_study.json",
+  "instruments": {
+    "US_EQ": "US/SPY",
+    "US_BOND": "US/IEF",
+    "UK_EQ": "LSE/ISF",
+    "UK_BOND": "LSE/IGLS",
+    "CA_EQ": "TO/ZCN",
+    "CA_BOND": "TO/XSB",
+    "DE_EQ": "XETRA/DBXD",
+    "DE_BOND": "XETRA/EXHC"
+  },
+  "market": "us.stock",
+  "fee_bps": 2.8,
+  "thresholds": {
+    "E1_E2_abs_gap_bps": 200.0,
+    "E3_oos_e2e_net_sharpe": 0.304,
+    "V2_max_stale_fill_share": 0.01
+  },
+  "controls": {
+    "positive_control_same": {
+      "judgement": {
+        "execution_verdict": "PASS",
+        "checks": {
+          "E1_full_abs_gap_le_200": true,
+          "E2_oos_abs_gap_le_200": true,
+          "E3_oos_e2e_net_sharpe_ge_0.304": true,
+          "E4_account_holds_book": true
+        },
+        "validity": {
+          "V1_no_audit_fail": true,
+          "V2_stale_fill_share_le_1pct": true
+        },
+        "failed": [],
+        "e1_gap_bps": 1.2219917702593897,
+        "e2_gap_bps": 1.1546126699735204,
+        "e3_oos_e2e_sharpe": 2.0353272658305572,
+        "denied_or_rejected_headline": 0,
+        "recommendation": "research PASS (#748) + execution PASS => PM may mark qs-2ytu.14 confirmed (the confirmed book is the ETF implementation, sized to late-fold SR ~0.4)"
+      },
+      "full": {
+        "headline_usd_500k": {
+          "span": [
+            "2008-01-02",
+            "2026-06-30"
+          ],
+          "periods_per_year": 258,
+          "capital_usd": 500000.0,
+          "fee_bps": 2.8,
+          "leverage": 2.0,
+          "vector_cagr": 0.11752938151396641,
+          "e2e_cagr": 0.11765158069099235,
+          "gap_bps": 1.2219917702593897,
+          "book_e2e_verdict": "ok",
+          "vector_tradable": {
+            "sharpe": 1.9981169390054252,
+            "cagr": 0.11752938151396641,
+            "ann_vol": 0.05642456675252134,
+            "years": 18.515503875968992
+          },
+          "e2e": {
+            "sharpe": 2.0054445210600558,
+            "cagr": 0.11767761031335389,
+            "ann_vol": 0.056280513401366805,
+            "years": 18.511627906976745
+          },
+          "te_e2e_vs_vector": 0.0010015720839081181,
+          "n_fills": 3929,
+          "fills_per_year": 212.20054427464936,
+          "median_fill_notional_usd": 335159.25,
+          "min_fill_notional_usd": 45.09,
+          "skipped_by_reason": {},
+          "denied_or_rejected": 0,
+          "risk_denied": 0,
+          "lot_skips": 0,
+          "stale_fills": 13,
+          "stale_fill_share": 0.003308729956731993,
+          "constraints": {
+            "constrained_cells": 0.0,
+            "lot_truncated_notional": 173048.62004155788
+          },
+          "max_dd_e2e": -0.056575688413137315,
+          "seconds": 1.0,
+          "research_vector_index_legs": {
+            "sharpe": 1.9981169390054234,
+            "cagr": 0.11752938151396619,
+            "ann_vol": 0.056424566752521346,
+            "years": 18.515503875968992
+          },
+          "instrument_basis_gap_bps": 2.220446049250313e-12
+        }
+      },
+      "oos": {
+        "headline_usd_500k": {
+          "span": [
+            "2011-05-10",
+            "2026-06-30"
+          ],
+          "periods_per_year": 258,
+          "capital_usd": 500000.0,
+          "fee_bps": 2.8,
+          "leverage": 2.0,
+          "vector_cagr": 0.11790857407359079,
+          "e2e_cagr": 0.11802403534058814,
+          "gap_bps": 1.1546126699735204,
+          "book_e2e_verdict": "ok",
+          "vector_tradable": {
+            "sharpe": 2.0257346624507706,
+            "cagr": 0.11790857407359079,
+            "ann_vol": 0.05580709806941529,
+            "years": 15.15891472868217
+          },
+          "e2e": {
+            "sharpe": 2.0353272658305572,
+            "cagr": 0.11805593604466558,
+            "ann_vol": 0.05560330351612163,
+            "years": 15.155038759689923
+          },
+          "te_e2e_vs_vector": 0.0009962237353624878,
+          "n_fills": 3212,
+          "fills_per_year": 211.88851956021477,
+          "median_fill_notional_usd": 266058.54000000004,
+          "min_fill_notional_usd": 74.17,
+          "skipped_by_reason": {},
+          "denied_or_rejected": 0,
+          "risk_denied": 0,
+          "lot_skips": 0,
+          "stale_fills": 5,
+          "stale_fill_share": 0.001556662515566625,
+          "constraints": {
+            "constrained_cells": 0.0,
+            "lot_truncated_notional": 166071.38362845615
+          },
+          "max_dd_e2e": -0.05656209499290532,
+          "seconds": 0.5,
+          "research_vector_index_legs": {
+            "sharpe": 2.0257346624507693,
+            "cagr": 0.11790857407359079,
+            "ann_vol": 0.05580709806941529,
+            "years": 15.15891472868217
+          },
+          "instrument_basis_gap_bps": 0.0
+        }
+      }
+    },
+    "negative_control_noise": {
+      "judgement": {
+        "execution_verdict": "FAIL",
+        "checks": {
+          "E1_full_abs_gap_le_200": true,
+          "E2_oos_abs_gap_le_200": true,
+          "E3_oos_e2e_net_sharpe_ge_0.304": false,
+          "E4_account_holds_book": true
+        },
+        "validity": {
+          "V1_no_audit_fail": true,
+          "V2_stale_fill_share_le_1pct": true
+        },
+        "failed": [
+          "E3_oos_e2e_net_sharpe_ge_0.304"
+        ],
+        "e1_gap_bps": -1.425935777691345,
+        "e2_gap_bps": -1.9249677747379401,
+        "e3_oos_e2e_sharpe": -0.42412431619222535,
+        "denied_or_rejected_headline": 0,
+        "recommendation": "execution FAIL (E3_oos_e2e_net_sharpe_ge_0.304) => NOT confirmed"
+      },
+      "full": {
+        "headline_usd_500k": {
+          "span": [
+            "2008-01-02",
+            "2026-06-30"
+          ],
+          "periods_per_year": 258,
+          "capital_usd": 500000.0,
+          "fee_bps": 2.8,
+          "leverage": 2.0,
+          "vector_cagr": -0.020896846060289076,
+          "e2e_cagr": -0.02103943963805821,
+          "gap_bps": -1.425935777691345,
+          "book_e2e_verdict": "ok",
+          "vector_tradable": {
+            "sharpe": -0.44111555976595734,
+            "cagr": -0.020896846060289076,
+            "ann_vol": 0.04552713423504009,
+            "years": 18.515503875968992
+          },
+          "e2e": {
+            "sharpe": -0.44423195639133606,
+            "cagr": -0.02104379820077551,
+            "ann_vol": 0.04554392894601754,
+            "years": 18.511627906976745
+          },
+          "te_e2e_vs_vector": 0.0007712694452704852,
+          "n_fills": 3930,
+          "fills_per_year": 212.2545530667783,
+          "median_fill_notional_usd": 85479.84,
+          "min_fill_notional_usd": 17.44,
+          "skipped_by_reason": {},
+          "denied_or_rejected": 0,
+          "risk_denied": 0,
+          "lot_skips": 0,
+          "stale_fills": 13,
+          "stale_fill_share": 0.0033078880407124683,
+          "constraints": {
+            "constrained_cells": 0.0,
+            "lot_truncated_notional": 47578.821195058874
+          },
+          "max_dd_e2e": -0.42749750274272036,
+          "seconds": 0.7,
+          "research_vector_index_legs": {
+            "sharpe": 1.9981169390054234,
+            "cagr": 0.11752938151396619,
+            "ann_vol": 0.056424566752521346,
+            "years": 18.515503875968992
+          },
+          "instrument_basis_gap_bps": -1384.2622757425527
+        }
+      },
+      "oos": {
+        "headline_usd_500k": {
+          "span": [
+            "2011-05-10",
+            "2026-06-30"
+          ],
+          "periods_per_year": 258,
+          "capital_usd": 500000.0,
+          "fee_bps": 2.8,
+          "leverage": 2.0,
+          "vector_cagr": -0.019967616816187972,
+          "e2e_cagr": -0.020160113593661766,
+          "gap_bps": -1.9249677747379401,
+          "book_e2e_verdict": "ok",
+          "vector_tradable": {
+            "sharpe": -0.4198976359789554,
+            "cagr": -0.019967616816187972,
+            "ann_vol": 0.045565648333701504,
+            "years": 15.15891472868217
+          },
+          "e2e": {
+            "sharpe": -0.42412431619222535,
+            "cagr": -0.020165217293658277,
+            "ann_vol": 0.045584924072205525,
+            "years": 15.155038759689923
+          },
+          "te_e2e_vs_vector": 0.0007706890757821944,
+          "n_fills": 3211,
+          "fills_per_year": 211.8225517770391,
+          "median_fill_notional_usd": 91762.3,
+          "min_fill_notional_usd": 17.44,
+          "skipped_by_reason": {},
+          "denied_or_rejected": 0,
+          "risk_denied": 0,
+          "lot_skips": 0,
+          "stale_fills": 2,
+          "stale_fill_share": 0.0006228589224540642,
+          "constraints": {
+            "constrained_cells": 0.0,
+            "lot_truncated_notional": 38476.70488289949
+          },
+          "max_dd_e2e": -0.37419596468990923,
+          "seconds": 0.6,
+          "research_vector_index_legs": {
+            "sharpe": 2.0257346624507693,
+            "cagr": 0.11790857407359079,
+            "ann_vol": 0.05580709806941529,
+            "years": 15.15891472868217
+          },
+          "instrument_basis_gap_bps": -1378.7619088977876
+        }
+      }
+    }
+  },
+  "controls_ok": true,
+  "verdict": "SYNTHETIC (controls only -- not evidence)"
+}
