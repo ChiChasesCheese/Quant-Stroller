@@ -115,9 +115,7 @@ differs.
 ## Run
 
 ```bash
-# local synthetic smoke (both pods' own offline panels). Positive control: with no denials on the
-# small synthetic books, podS (min_fee=0) and podI2's min_fee=0 run reproduce the old engine
-# bit-for-bit -> results_synthetic.json
+# local synthetic smoke (both pods' own offline panels) -> results_synthetic.json
 uv run python research/pods/podAG_rejudge/eval.py --synthetic
 
 # fornax (podS and podI2 run as two parallel subprocesses; zz1000 score cache symlinked into the
@@ -126,3 +124,10 @@ FORNAX_DIR=workspace/zc/pods-run-podAG scripts/pod_fleet.sh deploy
 FORNAX_DIR=workspace/zc/pods-run-podAG scripts/pod_fleet.sh run podAG_rejudge
 FORNAX_DIR=workspace/zc/pods-run-podAG scripts/pod_fleet.sh collect podAG_rejudge
 ```
+
+**Synthetic positive control.** The small synthetic books have no denials. On the #745-only engine,
+podS (`min_fee=0`) and podI2's `min_fee=0` run reproduced the old engine **bit-for-bit**. That shows
+the wrapper changes nothing except the engine. On #745 + #755 the numbers move, because of the
+sizing fix alone (cheap500 B0 912 → 903 fills, drag 38.3 → 37.8 bps/yr). The band still cuts the
+synthetic drag (cheap500 B25 9.3 bps/yr). Both pods' synthetic verdicts are unchanged (podS ADOPT,
+podI2 CONFIRMED on the planted drag).
