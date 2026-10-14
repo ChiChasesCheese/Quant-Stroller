@@ -12,6 +12,7 @@ import pandas as pd
 import pytest
 
 from quant.backtest.book_engine import (
+    fill_commission,
     rebalance_dates,
     reconstruct_book_equity,
     target_shares,
@@ -146,6 +147,45 @@ class TestReconstructBookEquity:
         assert eq.iloc[1] == 10_000.0  # not yet booked at day1 close
         # day2: cash = 10k - 1150, MTM = 100*12 -> 10k + 100*(12-11.5) = 10_050
         assert eq.iloc[2] == pytest.approx(10_050.0)
+
+    def test_min_fee_floors_each_order_not_each_fill(self) -> None:
+        # qs-qhxw: two ¥550 fills. As two orders each pays max(5, 0.1375) = 5 -> 10; as two
+        # pieces of ONE order (shared `order` id) the order pays max(5, 0.275) = 5 once.
+        close = self._close()
+        idx = close.index
+        rows = [
+            {"ts": idx[1], "code": "AAA", "qty": 50.0, "px": 11.0, "order": "o1"},
+            {"ts": idx[1], "code": "AAA", "qty": 50.0, "px": 11.0, "order": "o1"},
+        ]
+        free = reconstruct_book_equity(close, pd.DataFrame(rows), starting_balance=10_000.0)
+        one = reconstruct_book_equity(
+            close, pd.DataFrame(rows), starting_balance=10_000.0, commission_bps=2.5, min_fee=5.0
+        )
+        two = reconstruct_book_equity(
+            close,
+            pd.DataFrame(rows).drop(columns="order"),
+            starting_balance=10_000.0,
+            commission_bps=2.5,
+            min_fee={"AAA": 5.0},
+        )
+        assert free.iloc[3] - one.iloc[3] == pytest.approx(5.0)
+        assert free.iloc[3] - two.iloc[3] == pytest.approx(10.0)
+
+
+class TestFillCommission:
+    def test_single_fill_order_pays_max_of_floor_and_rate(self) -> None:
+        assert fill_commission(0.0, 1_000.0, rate_bps=2.5, min_fee=5.0) == pytest.approx(5.0)
+        assert fill_commission(0.0, 1_000_000.0, rate_bps=2.5, min_fee=5.0) == pytest.approx(250.0)
+        assert fill_commission(0.0, 1_000.0, rate_bps=2.5) == pytest.approx(0.25)
+
+    def test_partial_fills_sum_to_the_order_total(self) -> None:
+        # three pieces of a ¥30k order: total = max(5, 30k x 2.5bps = 7.5) = 7.5
+        pieces = [10_000.0, 10_000.0, 10_000.0]
+        prior, paid = 0.0, 0.0
+        for p in pieces:
+            paid += fill_commission(prior, p, rate_bps=2.5, min_fee=5.0)
+            prior += p
+        assert paid == pytest.approx(7.5)
 
 
 # ---------------------------------------------------------------------------
@@ -499,7 +539,7 @@ class TestCnStockConstraints:
         n = 40
         bars = {"600000.XSHG": _bars(n, 37.0, 40.0)}
         w = _panel(bars, {"600000.XSHG": [1.0] * n})
-        free = self._engine(starting_balance=500_000.0, commission_bps=0.0).run(
+        free = self._engine(starting_balance=500_000.0, commission_bps=0.0, min_fee=0.0).run(
             w, bars, market="cn.stock"
         )
         priced = self._engine(starting_balance=500_000.0).run(w, bars, market="cn.stock")
@@ -507,6 +547,35 @@ class TestCnStockConstraints:
         # one deployment buy of ~500k at cn taker_bps=2.5 -> ~¥125 commission drag
         notional = float((priced.fills["qty"] * priced.fills["px"]).abs().sum())
         assert drag == pytest.approx(notional * 2.5 / 1e4, rel=0.05)
+
+    def test_min_fee_is_per_order_even_when_the_order_fills_in_pieces(self) -> None:
+        # qs-qhxw: a thin bar (volume 300) makes Nautilus split ONE order into several fills;
+        # the 5-CNY floor is per order, so the whole ¥50k buy pays max(5, 0) = 5 once, not 5
+        # per fill. Flat closes: the NAV drop is the commission plus the remainder's walk past
+        # the close (Nautilus fills the leftover a tick away).
+        n = 6
+        idx = pd.date_range("2024-01-02", periods=n, freq="B", tz="UTC")
+        px = np.full(n, 10.0)
+        bars = {
+            "600000.XSHG": pd.DataFrame(
+                {"ts": idx, "open": px, "high": px, "low": px, "close": px, "volume": 300.0}
+            )
+        }
+        w = pd.DataFrame({"600000.XSHG": [0.5] * n}, index=idx.tz_localize(None))
+        res = self._engine(starting_balance=100_000.0, commission_bps=0.0).run(
+            w, bars, market="cn.stock"
+        )
+        assert len(res.fills) >= 2  # precondition: the order really was split
+        assert res.fills["order"].nunique() == 1
+        walk = float((res.fills["qty"] * (res.fills["px"] - 10.0)).sum())
+        assert 100_000.0 - float(res.equity.iloc[-1]) - walk == pytest.approx(5.0)
+
+    def test_min_fee_zero_switches_the_floor_off(self) -> None:
+        n = 10
+        bars = {"600000.XSHG": _bars(n, 10.0, 10.0)}
+        w = _panel(bars, {"600000.XSHG": [0.01] * n})  # 1% of 100k = one ¥1,000 lot
+        res = self._engine(starting_balance=100_000.0, min_fee=0.0).run(w, bars, market="cn.stock")
+        assert 100_000.0 - float(res.equity.iloc[-1]) == pytest.approx(1_000.0 * 2.5 / 1e4)
 
 
 class TestCnFuturesContracts:
@@ -664,3 +733,138 @@ def test_book_engine_lot_matches_nautilus_instrument_lot(market: str, code: str)
     spec = instrument_spec(market)
     ins = _instrument_for(f"{market}.{code}")
     assert float(ins.lot_size) == spec.lot_size
+
+
+# ---------------------------------------------------------------------------
+# Share-space order rule (qs-2ytu.10): one OrderRule, applied by the event engine AND by its
+# close-fill twin share_ledger (the vectorised side / research-gate construct hook)
+# ---------------------------------------------------------------------------
+
+
+def _drifting_cn_book(
+    n: int = 120,
+) -> tuple[dict[str, pd.DataFrame], pd.DataFrame, pd.DatetimeIndex]:
+    """Three cheap A-shares random-walking ~1%/day, EW, rebalanced every 20 sessions: each
+    rebalance trades a few lots of drift back -- the one-lot residue the rule targets."""
+    rng = np.random.default_rng(7)
+    idx = pd.date_range("2024-01-02", periods=n, freq="B", tz="UTC")
+    bars: dict[str, pd.DataFrame] = {}
+    for k, code in enumerate(("600000.XSHG", "600001.XSHG", "000002.XSHE")):
+        px = np.round((5.0 + k) * np.exp(np.cumsum(rng.normal(0.0, 0.01, n))), 2)
+        bars[code] = pd.DataFrame(
+            {"ts": idx, "open": px, "high": px, "low": px, "close": px, "volume": 1e8}
+        )
+    w = pd.DataFrame(1.0 / 3.0, index=idx.tz_localize(None), columns=list(bars))
+    return bars, w, pd.DatetimeIndex(w.index[::20])
+
+
+def _close_panel(bars: dict[str, pd.DataFrame]) -> pd.DataFrame:
+    return pd.DataFrame(
+        {
+            c: pd.Series(b["close"].to_numpy(), index=pd.DatetimeIndex(b["ts"]).tz_localize(None))
+            for c, b in bars.items()
+        }
+    )
+
+
+class TestShareLedger:
+    def test_band_rule_removes_only_small_resizes(self) -> None:
+        from quant.backtest.book_engine import share_ledger
+        from quant.portfolio.sizing import OrderRule
+
+        bars, w, sched = _drifting_cn_book()
+        close = _close_panel(bars)
+        base = share_ledger(w, close, starting_balance=60_000.0, lot=100.0, rebalance_on=sched)
+        band = share_ledger(
+            w,
+            close,
+            starting_balance=60_000.0,
+            lot=100.0,
+            rebalance_on=sched,
+            order_rule=OrderRule(band_lots=1.0),
+        )
+        assert len(base.fills) > 3  # three entries plus drift resizes
+        assert len(band.fills) < len(base.fills)
+        resizes = band.fills.iloc[3:]
+        assert (resizes["qty"].abs() > 100.0).all()  # every surviving resize is > 1 lot
+        assert (base.holdings.to_numpy() % 100 == 0).all()
+
+    def test_min_fee_charged_per_order(self) -> None:
+        from quant.backtest.book_engine import share_ledger
+
+        # flat ¥10 prices, 1% each of ¥100k = one ¥1,000 lot per name: 3 orders x max(5, 0.25)
+        idx = pd.date_range("2024-01-02", periods=5, freq="B")
+        close = pd.DataFrame(10.0, index=idx, columns=["A", "B", "C"])
+        w = pd.DataFrame(0.01, index=idx, columns=["A", "B", "C"])
+        led = share_ledger(
+            w, close, starting_balance=100_000.0, lot=100.0, commission_bps=2.5, min_fee=5.0
+        )
+        assert len(led.fills) == 3
+        assert 100_000.0 - float(led.equity.iloc[-1]) == pytest.approx(15.0)
+
+    def test_construct_hook_emits_held_weights_carried_between_rebalances(self) -> None:
+        from quant.backtest.book_engine import share_ledger_construct
+        from quant.portfolio.sizing import OrderRule
+
+        bars, w, _ = _drifting_cn_book()
+        close = _close_panel(bars)
+        # a panel that really changes every 20 rows (its own rebalance schedule)
+        tilt = np.where((np.arange(len(w)) // 20) % 2 == 0, 1.0 / 3.0, 0.30)
+        panel = w.copy()
+        panel.iloc[:, 0] = tilt
+        hook = share_ledger_construct(OrderRule(band_lots=1.0), capital=60_000.0, market="cn.stock")
+        out = hook(panel, {"close": close})
+        assert out.shape == panel.shape
+        # held, lot-rounded weights near the target (a kept name may sit up to a lot above it)
+        assert ((out - panel).abs().to_numpy() < 0.05).all()
+        reb = (panel.diff().abs() > 1e-12).any(axis=1)
+        reb.iloc[0] = True
+        segments = out.groupby(reb.cumsum().to_numpy())
+        assert (segments.nunique() <= 1).all().all()  # constant between rebalance rows
+
+
+class TestOrderRuleEngineAgreement:
+    @pytest.fixture(autouse=True)
+    def _need_nautilus(self) -> None:
+        pytest.importorskip("nautilus_trader")
+
+    @pytest.mark.parametrize("band_lots", [0.0, 1.0])
+    def test_event_engine_and_close_fill_twin_agree(self, band_lots: float) -> None:
+        from quant.backtest.book_engine import BookNautilusEngine, share_ledger
+        from quant.portfolio.sizing import OrderRule
+
+        bars, w, sched = _drifting_cn_book()
+        rule = OrderRule(band_lots=band_lots)
+        eng = BookNautilusEngine(starting_balance=60_000.0, order_rule=rule).run(
+            w, bars, market="cn.stock", rebalance_on=sched
+        )
+        twin = share_ledger(
+            w,
+            _close_panel(bars),
+            starting_balance=60_000.0,
+            lot=100.0,
+            commission_bps=2.5,
+            min_fee=5.0,
+            order_rule=rule,
+            price_limit_pct=0.10,
+            rebalance_on=sched,
+        )
+        # same orders up to knife-edge lot rounding: the event engine sizes each name off a NAV
+        # that still marks names whose bar it has not processed yet at the previous close
+        assert abs(len(eng.fills) - len(twin.fills)) <= 1
+        assert float(eng.equity.iloc[-1]) == pytest.approx(float(twin.equity.iloc[-1]), rel=1e-3)
+
+    def test_band_rule_cuts_orders_in_the_event_engine(self) -> None:
+        from quant.backtest.book_engine import BookNautilusEngine
+        from quant.portfolio.sizing import OrderRule
+
+        bars, w, sched = _drifting_cn_book()
+        n_fills = {
+            b: len(
+                BookNautilusEngine(starting_balance=60_000.0, order_rule=OrderRule(band_lots=b))
+                .run(w, bars, market="cn.stock", rebalance_on=sched)
+                .fills
+            )
+            for b in (0.0, 1.0)
+        }
+        assert n_fills[1.0] < n_fills[0.0]
