@@ -50,8 +50,18 @@
 - **广度是真的**:单市场样本外均值 0.565,合起来 0.745,放大 1.32 倍(相关性预测 1.25 倍);去掉已经看过的美国，英加德三国样本外仍有 **0.70**。
 - **但"再平衡还是反转"没分清**:全样本里，"只看股票月内涨跌"的对照书和漂移书几乎一样(净 Sharpe 0.561 vs 0.558);两个信号方向相反的 99 个"市场-月"上，漂移书只赚 +0.33 bp(t = 0.01)。区别只出现在 2011 年后的样本外(47 个事件 +48 bp,t = 1.74;Sharpe 0.745 vs 0.624)。诚实的说法是：**一个扛得住成本、在四国都成立的月末股债反转，"再平衡"这个解释还缺统计功效。**
 
+### 第三轮：执行闸(podAD,qs-2ytu.15)
+
+把 podAC **原封不动的权重**整本送进 `BookNautilusEngine`(`quant.experiment.book_e2e.book_e2e_check`),用真实能买到的 ETF、一个美元账户、$0.5M。不算 trial(仍是 k = 3),不写 ledger。预注册与数字：`research/pods/podAD_pension_exec/README.md`,`research/pods/podAD_pension_exec/results_exec_gate.json`。
+
+- **数据检查**:fornax 上没有任何海外股指/国债期货，所以期货实现测不了。raw SOT 里也没有在美国上市的英、加、德单一国家国债 ETF。本地上市的 ETF(LSE/TO/XETRA)只在 fornax 的 EODHD 归档里，这是**声明过的数据面偏离**,每只都过了 `audit_bars`。8 条腿都有可交易工具，所以是完整的书。
+- **工具**(规则先定、只看价格：同一 sleeve 两条腿在本国交易所上市，取与研究腿周跟踪误差最小的那只):美 SPY/IEF · 英 ISF/IGLS · 加 ZCN/XSB · 德 DBXD/EXHC。
+- **判定：执行闸 PASS**。全样本(2009-06 → 2026-07)CAGR 差距 **−24 bps/年**,样本外 **−21 bps/年**(门槛 200);样本外执行后净 Sharpe **0.657**(门槛 0.304);**0 笔被拒订单**,0 次整手跳过。连同研究闸 PASS ⇒ 建议 PM 标记 confirmed,被确认的是这本 ETF 书。
+- **钱丢在哪**:研究书 4.50%/年 → 换成 ETF **−60 bps**(债券 ETF 久期比研究用的 5 年/10 年恒定期限短)→ 真实成交再 **−21 bps**。后者几乎全是加拿大、德国小 ETF 的成交量不够：Nautilus 把一根日线按 1/4 成交量分档成交，单子大了就离开收盘价。$100k 时只有 −5,$10M 时 −83。
+- **仓位要按衰减定**:执行后最后两个 fold 的 Sharpe 只有 **0.21 / 0.25**(2× 成本下为负)。实盘应该按 ~0.2 定仓位并盯衰减，而不是按 0.66。
+
 ## 延伸
 
-- 下一步(每一步都是新的 trial):① 执行闸 `book_e2e`(四对股指/国债期货;不算 trial);② 用资金流规模代理(平衡型/目标日期基金 AUM × 漂移)或加入股票符号重合度更低的市场，有功效地区分再平衡与反转;③ 用漂移的**大小**代替符号;④ FX 定盘价变体。
+- 下一步(每一步都是新的 trial):① ~~执行闸 `book_e2e`~~ 已过(podAD,ETF 实现;期货实现缺数据);② 用资金流规模代理(平衡型/目标日期基金 AUM × 漂移)或加入股票符号重合度更低的市场，有功效地区分再平衡与反转;③ 用漂移的**大小**代替符号;④ FX 定盘价变体。
 - 相关：[美股隔夜异象](overnight-anomaly.md)(另一个"谁在什么时候被迫交易"的日历结构)· [多重检验](../concepts/multiple-testing.md) · [为什么回测会撒谎](../concepts/why-backtests-lie.md)。
 - 文献:Harvey, Mazzoleni & Melone (2025), *The Unintended Consequences of Rebalancing*, NBER w33554;Etula, Rinne, Suominen & Vaittinen (2020), *Dash for Cash: Monthly Market Impact of Institutional Liquidity Needs*;Melvin & Prins (2015), *Equity Hedging and Exchange Rates at the London 4 p.m. Fix*。
