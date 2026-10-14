@@ -228,3 +228,14 @@ PIT-membership spans, expected for single names).
 2. **Fewer, larger tickets by construction** — a breadth cap so every ticket clears CNY 10k at
    CNY 3.6M (≤ ~300 names), e.g. cheap500 → a cheap-150 basket; that changes holdings and must be
    charged to its book's family.
+
+## Re-judgement (qs-2ytu.19, 2026-10-14) — verdict unchanged: REJECT (`B25 D1_drag_cut`)
+
+The Nautilus arms above ran on a `BookNautilusEngine` that silently **denied** every order past
+100/s (qs-m7rp, fixed in #745): 3,175–3,733 denied orders per sleeve arm and 3,085–29,502 per
+cheap500 arm (B0 lost 43%). podAG re-ran only the pre-registered arms (same books, widths, window,
+capital, and post-hoc floor accounting; 0 trials) on #745 + #755 (#755 = one NAV per rebalance).
+**No width passes D1–D3 on either book, and the death cause is unchanged.** Flipped criteria: sleeve D3 at
+every width (TE 1.3–1.4% → 0.4–0.5%), cheap500 B10 D3, and cheap500 B50 D1. D1 for sleeve B25 is
+now a 40.9% cut (it was 0.9%), still below 50%. The decision above stands as pre-registered. Full
+old-vs-new tables: `research/pods/podAG_rejudge/README.md`.
