@@ -73,7 +73,7 @@
 
 ## 延伸
 
-- 同方向已多次 PASS 的宏观条件 overlay:[多资产组合 book](multi-asset-book.md)(VRP / 宏观降险 overlay 是其中一块)。
+- 另一次宏观条件化的实测:[多资产组合 book](multi-asset-book.md) 里的宏观 regime 降险 overlay 同样没帮上忙(DSR 0.78→0.76)。ledger 里 `macro_overlay` / `vrp_timing` 两个 family 的 overlay 行也全是 REJECT。
 - 机制对照:这跟已 REJECT 的"隔夜 vs 日内时序异象"是**不同**机制——那个赌时段效应,这个赌宏观领导权切换。
 - 术语点[术语表](../reference/glossary.md);回测陷阱见[为什么回测会骗你](../concepts/why-backtests-lie.md)。
 

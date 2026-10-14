@@ -49,6 +49,8 @@
 
 **判决:DEMOTE(建议撤销 promoted 身份)。** 这是 ledger 里唯一 c0-promoted 的 book,票 qs-z2m8。
 
+> **2026-07-25 更新:建议已执行。** PR #522(qs-z2m8 已关)在真实 `cost_profile` 下重跑双闸:研究闸 aggressive 档 Sharpe +1.04、central 档 −0.00,有效试验约 146 次,两档都死在 deflated_sharpe;执行闸 live Sharpe 0.40、漂移 −2.09%/年。**confirmed / promoted 身份已撤销**,ledger 里 `overnight_anom_ts_etf` 现在全部行都是 REJECT。收据:`research/overnight_etf_truecost_results.json`。
+
 fornax 权威 raw 源(EODHD,2000-05 → 2026-07,6563 bars,累计 n_trials=176):
 
 | 臂 | Sharpe | 最差 fold | 2× 成本 | 与买入持有相关 | 单边次数/年 | 盈亏平衡 | 判决 |

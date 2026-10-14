@@ -82,7 +82,10 @@ A 股散户圈有个流行信念:**筹码集中先于上涨**——当户数在*
 它给死亡地图补一格:**股东户数变化在 A 股不是 alpha 源;低频滞后的筹码披露信息含量约等于零。**
 细节见被拒 note → 仓库内路径 `research/rejected/shareholder_count.md`,票 qs-h4s。
 正式 ledger(2026-07-19,票 qs-07y / [#353](https://github.com/ChiChasesCheese/Quant-Stroller/pull/353)):
-`research/ledger/podG_{resid,raw,resid2x,frac15}_cn_shareholder.parquet`。
+exp_id `podG_{resid,raw,resid2x,frac15}_cn_shareholder`,family `shareholder_count`。
+(2026-10 更新:当时写入的 `research/ledger/` 已不在仓库里(gitignored);canonical ledger 在
+`$QUANT_LEDGER`(默认 `~/.quant/ledger`,ADR-0009),仓库只带派生镜像
+`research/ledger_snapshot.parquet`,四行数字与上表一致,`n_trials_effective` 累计到 24。)
 
 ## 延伸
 
@@ -111,7 +114,7 @@ A 股散户圈有个流行信念:**筹码集中先于上涨**——当户数在*
 
 ### 4. Ledger 落盘的意义(qs-07y)
 
-ideas/rejected 叙事可以先写；**scoreboard / docsgov 认的是 ledger parquet**。qs-07y 把 fornax 真跑结果焊进 `research/ledger/podG_*`，避免「口头 REJECT、记分板空白」——后续 agent 不会因找不到行而重测同一 family。
+ideas/rejected 叙事可以先写；**scoreboard / docsgov 认的是 ledger parquet**。qs-07y 把 fornax 真跑结果焊进 ledger 的 `podG_*` 行(现以 `research/ledger_snapshot.parquet` 镜像)，避免「口头 REJECT、记分板空白」——后续 agent 不会因找不到行而重测同一 family。
 ## 相关页面
 
 | 方向 | 页面 |

@@ -33,7 +33,8 @@
 
 ## 报表模块(quant.reports)
 
-Streamlit、CLI 与 web 后端共用的 UI 无关报表函数(A 轮从旧 `app.views` 迁来,原模块已删)。
+CLI 与 web 后端(`quant.web`)共用的 UI 无关报表函数(A 轮从旧 `app.views` 迁来,原模块已删;
+曾共用本层的 Streamlit 看板已于 qs-6yyk.6 退役)。
 
 ::: quant.reports
     options:

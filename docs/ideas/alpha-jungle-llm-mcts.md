@@ -55,7 +55,7 @@
 ### ③ 自建 LLM+MCTS 挖矿器真跑 CN:它挖出了 size 因子
 
 150 条搜索 × 2 臂(FSA 开/关),挖出的 top 条 **\|rankIC\| 0.043–0.049 —— 就是论文量级**。
-**但 10 条全 REJECT**(Sharpe −0.09~+0.32)。原因是我们让 **DSR 按 `n_trials=150` 整场搜索付账** ——
+**但 10 条全 REJECT**(Sharpe −0.09~+0.32;修正轮重跑后主账 `ajmine_*` 现存 10 行为 −0.09~+0.21)。原因是我们让 **DSR 按 `n_trials=150` 整场搜索付账** ——
 论文搜 1000–3000 条只报最好的那条,从不付这笔账。
 
 **关键发现:挖矿器挖出来的是 size / 流动性代理换了身公式的皮。**
@@ -97,7 +97,7 @@ deepseek-chat 约 \$0.05/150 次)。挖矿产出不变:top 条仍是反转/size/
 FSA 消融曲线,亮暗双模式,悬停可读全部数字)。
 
 脚本 `research/alpha_jungle_e2e.py`(种子)、`research/alpha_jungle_mine_e2e.py`(挖矿),
-ledger `aj_*` / `ajmine_*`;模块 `quant.alpha.jungle`(102 测试,`Proposer` 是 seam:
+ledger `aj_*` / `ajmine_*`;模块 `quant.alpha.jungle`(写作时 102 测试,2026-10 连同 crossmodal/autoloop 约 150 条;`Proposer` 是 seam:
 离线 `MutationProposer` / `ClaudeProposer` / `OpenAICompatProposer`)。
 来源:Shi et al., *Navigating the Alpha Jungle*, AAAI2026, [arXiv:2505.11122](https://arxiv.org/abs/2505.11122)。
 

@@ -50,7 +50,7 @@
 
 对照组说明了门槛在哪:又笨又便宜的 MA200 和波动率目标分别削减了 15.6% 和 18.1% 的回撤,而三个注意力信号是 0.0%~1.4%。它们能赢是**机械的** —— 它们由价格路径本身算出,天然覆盖回撤日。外生的注意力计要跨过这条线,必须带来价格里没有的信息。
 
-详细叙事:`research/rejected/top_attention_flow_overlay.md`;里程碑:`research/top_detection_milestone.md`;数字在 `research/ledger/top_*.parquet`。
+详细叙事:`research/rejected/top_attention_flow_overlay.md`;里程碑:`research/top_detection_milestone.md`;数字在主账 `top_*` 各族(主账在 `$QUANT_LEDGER`,默认 `~/.quant/ledger`,ADR-0009;仓库里只有派生镜像 `research/ledger_snapshot.parquet`)。
 
 ## 诚实重判(2026-08-09,qs-hbo7)
 
@@ -140,6 +140,12 @@ overlay    us.stock    top_issuance_supply 0.559676  REJECT          39        0
 范围外的相邻族 `top_cn_issuance` 是同一种病:唯二 PASS(`base_voltarget` 0.447 /
 `guard_nearhigh` 0.494)也都是对照臂,`arm` 为空,`control_sharpe` 因此读不出来(NaN),
 需要同法重跑(同样归入 qs-e1nu.23)。
+
+**2026-08-10 更新(qs-e1nu.23 已关,PR #662):投影侧修好了,主账那两行还在。** 记分板现在把 `arm` 为空的行按
+「未申报」处理:`top_overlay_rig` 与 `top_cn_issuance` 两族在 `quant scoreboard` 里读作 **UNDECLARED**(arm 列
+`undeclared`,Sharpe 不再显示),1.010 的 oracle 不再挂在榜首;全库 PASS 头条 7 → 4,累计试验数一位不变。
+但主账本身一字节没动 —— `top_overlay_rig_derisk_0.5` / `_derisk_1` 两行(PASS、arm 为空、market 为空)今天仍在
+主账与仓库镜像里,去留仍是账本 owner 的裁决;`top_cn_issuance` 也还没按 arm 纪律重跑。
 
 ## 延伸
 

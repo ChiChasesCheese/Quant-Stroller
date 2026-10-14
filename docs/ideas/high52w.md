@@ -57,6 +57,8 @@
 ## 延伸
 
 - 52wh 的真 edge(若有)在小盘 + 高信息不确定性票上,需要更宽的 universe + 行业中性。
+  (后续:survivorship-free 小盘已测 —— `smallcap_high52w` OOS **+0.66**、累计 DSR 0.887,仍 REJECT;
+  符号在小盘翻正但未过闸,见[美股小盘 universe](us-smallcap-universe.md)。行业中性版未测。)
 - 对比[残差动量](residual-momentum.md)、[BAB](betting-against-beta.md)、[策略家族图谱](../reference/strategy-families.md)。
 
 ## 相关页面

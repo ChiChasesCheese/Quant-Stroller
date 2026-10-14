@@ -26,10 +26,13 @@
 
 | 腿 | 状态 | 证据 |
 | --- | --- | --- |
-| CN 商品期货 carry | 已跑闸（见 ledger `cnfutcarry*`） | `research/cn_fut_strats.py` |
-| US/全球商品 carry | **DATA_GATED** | `research/us_commodity_carry_data_gate.json` |
+| CN 商品期货 carry | 已跑闸，三轮全 REJECT（ledger `cnfutcarry*` / `cnfut2*` / `podU_*`） | [CN 商品期货 carry](cn-futures-carry.md) |
+| US/全球商品 carry | **DATA_GATED**（2026-07-19） | `research/us_commodity_carry_data_gate.json` |
+| 全球期货截面 carry（IB 逐合约，17 品种，2.85 年） | REJECT（2026-07-31，ledger `futures_xs_carry`） | [全球期货截面 carry](global-futures-carry.md) |
 
 fornax 上商品区只有现货 `value`；EODHD `FUT*.parquet` 是单标的序列，没有多到期曲线。**禁止伪造 PASS**。复活条件：归档 CME/ICE 多到期或 front/back 连续价差到 raw 后再开 `us_commodity_carry` family。
+
+（2026-10 更新：两处后续。① IB 到期合约档案给了 17 品种逐合约数据，但只有 2.85 年深度；净 0.675 拆开是能源赌注（能源占 137%），REJECT，见[全球期货截面 carry](global-futures-carry.md)。US/全球腿的**长历史**多到期面板仍然缺，本页 DATA_GATED 对长样本仍成立。② 上面 CN 腿用的 8888 vs 9999 定义后来被证实大半是主力连续换月跳空假象（1.15 → 0.318，见 [CN 席位持仓流](cn-futures-member-flow.md)）；三轮改用逐合约结算价重做，OOS 0.81、DSR p 0.807 @k=15，仍 REJECT。）
 
 ---
 

@@ -15,10 +15,12 @@ run_experiment(
     lookback: int,       # 回看窗口(决定 embargo 大小)
     holding: int,        # 持有期(决定 embargo 大小;qs-owbg 起也驱动 truncation_invariance_gate 的扫描宽度)
     n_trials: int,       # 扫了几组参数(Deflated Sharpe 用作多重检验分母)
-    ledger_root: Path,
+    ledger_root: Path,       # 接受 LedgerRoot | Path:裸 Path 视为 scratch;正典库用 LedgerRoot.canonical()
+                             # ($QUANT_LEDGER,默认 ~/.quant/ledger,ADR-0009)
     periods_per_year=None,   # None → 由 market= 的交易日历推断(否则回落 252)
     fee_bps=None,            # None -> resolve_fee_bps(market/cost_scenario);学术回退 5.0
     cost_scenario=None,      # 命名成本档(cost_profiles.csv 的实测三档)
+    cost_model=None,         # 可选 CostModel(qs-1yp.19);显式给出时优先于 fee_bps/cost_scenario
     n_folds=5, exp_id=None,
     construct=None,          # 可选:权重后处理钩子,或一叠钩子(Sequence,左到右施加)。
                              # 它**不是** market 的槽位:market= 非空时市场自身的强制永远
@@ -26,9 +28,15 @@ run_experiment(
     engine=VectorEngine(),   # BacktestEngine(默认向量化研究引擎)
     market=None, declared_mode=None, hedge_cols=(),  # 市场结构感知(trade_mode 闸门 + 自动年化)
     beta_window=126, beta_threshold=0.15,  # realized_beta_gate 的因果滚动窗口 / 中性阈值(qs-d847)
-    stack="alpha",           # "alpha" | "overlay" | "book"(ledger 分段;影响闸门路由)
+    use_ledger_trials=True,  # 累计 DSR 计费(family_history);False 关闭
+    stack=None,              # "alpha" | "overlay" | "book"(ledger 分段;影响闸门路由);None → ledger.infer_stack(family)
+    arm="strategy",          # "strategy" | "control"(qs-armc);overlay 栈非 control 臂必须传 benchmark=,否则 ValueError
+    financing_rate=None,     # 净敞口融资利率;None → 时变 UST3M(qs-be5w),0.0 = 显式且入账的豁免
+    carry=None,              # CarryConvention:逐腿 carry(qs-kuuy.9,见下)
+    risk_report=False,       # True → F1 拟合 + F3 归因挂 detail(需 market=)
     benchmark=None,          # overlay 专用:裸基准 SignalFn 或已对齐的 OOS 收益 Series
     min_delta_sharpe=0.0,    # overlay+benchmark 时 ΔSharpe 门槛(默认只要不输基准即可)
+    overlay_claim="sharpe",  # "sharpe" | "tail":tail → 用 tail_gain_gate 判尾部而非 ΔSharpe(qs-32gd)
     reestimate="none",       # "none" | "once" | "rolling" — 滚动重估 walk-forward(qs-rp0)
     signal_factory=None,     # reestimate 时必填:(**params) -> SignalFn
     param_grid=None,         # reestimate 时必填;冻结路径(reestimate="none")选填 ——
@@ -258,7 +266,14 @@ truncation_invariance_gate(signal_fn, bundle, *, truncate=20, tol=1e-9, holding=
     # 单一固定边界对月频再平衡+ffill 的组合按日历相位撞运气(审计复现仅 ~1/holding 命中率),
     # 扫描后与相位无关。holding=1(默认)字节级不变。
 data_quality_gate(close, *, max_abs_return=1.0)          # blocking:单日 |return|>100%(价格翻倍)判残留腐坏
-deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252)  # blocking
+deflated_sharpe_gate(returns, n_trials, *, min_prob=0.95, periods_per_year=252,
+                     trials_sr_std=None)                # blocking;trials_sr_std 来自 family_history
+trade_mode_gate(weights, market, *, declared=None, hedge_cols=(), tol=1e-9)
+    # blocking:约束前的意图方向是否合市场(禁空市场的 L/S 开跑前就 FAIL);market 是 MarketStructure
+overlay_net_gain_gate(returns, benchmark_returns, *, min_delta_sharpe=0.0, periods_per_year=252,
+                      n_trials=None, min_prob=0.95, trials_sr_std=None)   # overlay+benchmark 的研究闸
+tail_gain_gate(strategy_returns, benchmark_returns, exposure, *, n_trials=1, min_prob=0.95,
+               n_draws=1000, seed=0)   # overlay_claim="tail" 时代替 ΔSharpe 判尾部(qs-32gd)
 crowding_warn(family_tag, *, root, threshold=5)          # advisory:家族拥挤
 scoring_coverage_gate(oos_index, *, target_events, data_index=None, min_scored_bars=1)
     # 声明式 blocking(qs-qqk):危机/顶部类研究声明目标事件,守卫验证它确实落在 OOS 半区。
@@ -372,8 +387,11 @@ reconstruct_cpcv_paths(index, splits, oos_by_split) -> list[pd.Series]
 ## `quant.experiment.ledger`
 
 ```python
-record(row: dict, *, root: Path) -> Path        # 写 root/<exp_id>.parquet(一条一文件)
-load_ledger(root: Path) -> DataFrame            # DuckDB 只读 glob,可查询
+# root: LedgerRoot | Path | str —— LedgerRoot.canonical()($QUANT_LEDGER,默认 ~/.quant/ledger,ADR-0009)
+# 或 LedgerRoot.scratch(path);裸 Path 一律按 scratch 处理。仓内只有派生镜像
+# research/ledger_snapshot.parquet(scripts/refresh_ledger_mirror.py 刷新),research/ledger/ 已 gitignore。
+record(row: dict, *, root) -> Path             # 写 root/<exp_id>.parquet(一条一文件)
+load_ledger(root, *, tolerate_unreadable=False) -> DataFrame   # 目录或快照 parquet;默认读坏文件即抛
 
 family_history(root, family, *, exclude_exp_id=None) -> (prior_trials, realized_sr_std)
 #   累计 DSR 的输入端:该方向历史累计试验数 + 历史 Sharpe 的实测离散度(≥3 次才给,否则 None)。
@@ -401,7 +419,8 @@ emit_tracking(row, *, artifacts=None, sink=None) -> None   # fire-once,失败吞
 ## `quant.data.artifacts`
 
 ```python
-clean_panel(close, *, hard_return=1.0, max_hard_per_ticker=2, max_abs_return=0.5, reversal_tol=0.5) -> (DataFrame, int, list[str])  # 清洗后的面板 + 修正单元格数 + 受影响标的
+clean_panel(close, *, hard_return=1.0, max_hard_per_ticker=2, max_abs_return=0.5, reversal_tol=0.5,
+            volume=None, real_volume_spike=3.0, volume_window=60) -> (DataFrame, int, list[str])  # 清洗后的面板 + 修正单元格数 + 受影响标的
 build_artifact(close, *, name, root, extra=None) -> dict   # 清洗 + 内容哈希 + 写 manifest
 load_artifact(name, version, *, root) -> DataFrame
 ```

@@ -139,6 +139,11 @@ there" produces a confident inventory of things that are actually available.
   Same lesson as the ETFs: check the per-pair first bar (USDNOK has 4741 daily bars over the same
   span in which USDSEK has 5176 — IB skips days for it), never the panel's.
 
+  `--universe config/ib_forex_universe.csv` widens the tier to the 114 pairs IB lists as tradable
+  on IDEALPRO (run one worker, phased `--whats MIDPOINT --bars both` → `--whats BID,ASK --bars 1d`
+  → `--bars 1h`; IB serves big hourly pages essentially serially). The validation below ran on
+  that wider set.
+
   **Validated 2026-08-20** (one-off e2e script, since dropped): 224 series through `audit_bars` — zero
   quality FAILs; BID<=MID<=ASK holds (worst neg-spread share 3%, on EUROMR, listed 2025). Against
   EODHD FOREX: 12m trend-sign agreement median 0.994 across 111 pairs, and every large divergence

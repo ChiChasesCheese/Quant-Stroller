@@ -3,6 +3,12 @@
 > 这一页是 2026-07-29 那轮战役的复盘沉淀:**先给研究工具做体检,再用它重判历史,最后才做新
 > 实验**。它写成可复用的流程,是未来 skill 化的蓝本。适合的场景是「手上有一本几百条判决的
 > ledger,想知道下一铲往哪挖」——不适合「从零开始第一个策略」。
+>
+> **后续(2026-10):** 本页的「先算门槛再动手」(§0 / §6c / 清单第 2 步)已在 **alpha fleet** 里机械化为
+> 每个 pod 开跑前的 admission 闸(`breakeven_sharpe` / `minimum_gate_length`,先验净 Sharpe 低于
+> breakeven − 0.15 即 `REJECT(admission)`)。常驻跑批走 fleet:`research/fleet/CHARTER.md` ·
+> `research/fleet/POD_BRIEF.md` · `research/fleet/LOG.md` · `scripts/fleet_tick.sh` / `scripts/pod_fleet.sh`。
+> 本页仍是这套判据的由来与单轮手工战役的流程。
 
 ## 0 · 为什么顺序是这个顺序
 

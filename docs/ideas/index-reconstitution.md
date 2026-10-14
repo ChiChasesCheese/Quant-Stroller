@@ -58,7 +58,14 @@
 3. **脆**:持有窗从 10 天放到 30 天,Sharpe 从 0.22 塌到 **0.0001**——放宽一个旋钮就蒸发的信号从来不稳。
 4. **过不了机器闸**:`data_quality` 和 `deflated_sharpe` 双双 FAIL,不是边界擦过,是在地板以下。
 
-细节与数字表见 rejected note `research/rejected/index_reconstitution.md`(仓库内,非站点);票号 qs-wkf;脚本 `research/pods/podB_index_recon/eval.py` + `results.json`。
+细节与数字表见 rejected note `research/rejected/index_reconstitution.md`(仓库内,非站点);票号 qs-wkf;脚本 `research/pods/podB_index_recon/eval.py` + `results.json`(fornax 产物,gitignored,不在仓库里)。
+
+> **2026-10 对账注记:ledger 行与上表对不上。** 主账镜像 `research/ledger_snapshot.parquet` 里
+> `podB_index_recon_cn`(family `index_reconstitution`)记的是 Sharpe **0.978**、DSR p **0.80**、
+> `n_trials` 8,`data_quality` **ok**、只有 `deflated_sharpe` FAIL。上表(与 rejected note、
+> `research/pods/BATCH_REPORT.md` 同源)是 harness Sharpe 0.065、`data_quality` FAIL。两者来自哪两次
+> 运行,仓库里没有可对账的产物(`results.json` 未入库)。**REJECT 判决两边一致**(DSR 都没过);
+> 但引用数字时请注明出处,别把两套混用。
 
 **什么条件下值得重试**:① 拿到某个机构 universe 的**真实融券可借名单**,在可借子集上重测**双侧**压力腿(机制真正活的地方);② 用 IF/IC/IM **股指期货对冲**掉那 0.79 的市场 beta,隔离纳入侧残余 alpha(但对冲不能恢复单票做空腿,且 IM 贴水是真成本);③ **别**把 L/S 压力腿诊断当结果引用——它需要 A 股不允许的单票做空。
 

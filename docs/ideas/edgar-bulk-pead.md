@@ -45,7 +45,7 @@
 
 - Ball & Brown (1968) — 财报后漂移的发现之作;Foster, Olsen & Shevlin (1984) — 本文用的 SUE 定义
 - 数据面:[数据治理](../deep/data-governance.md)、[数据管线](../deep/data-pipeline.md)(raw→bars→panel 与本 family 的 raw zip→records→PIT mart 同构)
-- 相关思路:`sue_pead`(早期三行业小样本 family)、PR #187 的可部署市场中性 PEAD 线(不同 family)
+- 相关思路:`sue_pead`(早期三行业小样本 family)、PR #187 的可部署市场中性 PEAD 线(不同 family;2026-07-19 **未合并即关闭** —— 探针直读 raw、破 layer-discipline 闸,且结论与 main 矛盾,见 `docs/milestones/2026-07-18-alpha-fleet.md`)
 - [术语表](../reference/glossary.md)
 
 ## 相关页面

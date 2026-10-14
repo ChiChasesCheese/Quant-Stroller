@@ -41,7 +41,7 @@
 
 诚实读法：反向臂略优于顺势对照，但最好一格仍过不了净 Sharpe / DSR 闸——情绪极端反向在本数据与成本下**不可部署**。刷新归档（qs-554v）若重跑，应开新票并重新付 `n_trials`，勿翻案本 ledger。
 
-收据：`research/xs_news_sentiment_e2e.py`、`research/xs_news_sentiment_e2e.json`；ledger `research/ledger/qs_b4b_*.parquet`。
+收据：`research/xs_news_sentiment_e2e.py`、`research/xs_news_sentiment_e2e.json`；ledger `qs_b4b_*` 行(canonical `$QUANT_LEDGER`,仓库镜像 `research/ledger_snapshot.parquet`)。
 
 ## 相关页面
 

@@ -6,15 +6,15 @@
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `data.base` / `sources/` | 多数据源(yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/raw;`yfinance_src` 于 qs-6yyk.1 作为 `yahoo_chart` 的重复实现删除) | `DataSource.fetch_bars` |
+| `data.base` / `sources/` | 多数据源(yahoo-chart/ccxt/eodhd-eod/eodhd-intraday/cn-stock/cn-futures(`jqdata_futures`,#736)/raw;`yfinance_src` 于 qs-6yyk.1 作为 `yahoo_chart` 的重复实现删除) | `DataSource.fetch_bars` |
 | `data.tick` | **Tick/LOB 可选微结构缝**(**非 SoT**;不进默认 ingest)。纸面/录制回放适配器。**tick→bar 聚合**(qs-lve.11):时间(分/秒)/tick/volume bar,输出即**规范 bars 契约**(`[ts,ohlcv]` UTC 升序),两条诚实规则——`drop_partial` 默认不发未完成 bar(live 侧等价于防前视)、无成交的区间**不造**合成 bar | `TickLobSource` / `RecordedTickLobSource` / `fetch_ticks` / `fetch_lob` / `time_bars` / `tick_bars` / `volume_bars` |
 | `data.feed` | **已退役**(qs-6yyk.2):零 vendor transport、零 src 消费者。L1 feed handler 归 Nautilus `DataClient`(ADR-0008)原生,不再是自建包 | — |
 | `data.registry` | ingest 分派的 backing lookup(**非**第二套公开 API;bars 仅经 yaml→`_SOURCE_BUILDERS`) | `source_for`(由 `ingest` 填充) |
 | `data.ingest` | cache-first 取数 + 单轨默认源分派 | `default_source_for` / `load_bars` |
 | `data.storage` | 两个日线后端(DuckDB/CSV)+ 日内 `IntradayStore`(parquet),`BarStore` Protocol;旧 `ParquetStore` 与 `quant ingest --parquet` 已于 qs-6yyk.1 删除 | `read_bars` / `write_bars` |
-| `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_store` |
-| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密;**读 npz 的那三个——全球股票/FX/加密——宇宙是 vendor 当前在市快照,不是 PIT 名单**,退市/下架的名字不在 `pairs.txt` 里 ⇒ 幸存者偏差进入任何横截面结果,契约 `pit: false`,见 `NpzMatrixSource`)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿)+ **逐合约日线**(`cn_futures_contracts`:`cn_futures/daily/`,2005-01-04 起,剔 8888/9999 拼接、settle = 次日 pre_close、改码 lineage 已串 —— 期限结构/carry 的唯一入口,qs-2ytu.2;`cn_futures_panel` 默认全档案,不再静默截到 2016)+ **会员持仓排名**(交易所每日公布的上榜会员多空持仓,聚成净持仓占比,21.5 年)。归档根经 `cn_ashare.cn_archive_root()` 按调用求值(qs-6yyk.8,原模块级 `DS` 常量 import 时读一次、不可 monkeypatch) | `futures_panel` / `option_iv_panel` / `commodity_panel` / `cn_futures_continuous` / `cn_futures_contracts` / `cn_futures_member_positions` |
-| `data.funding` | **加密资金费率数据轴**(ccxt funding rate history,30+ 永续合约) | `load_funding` / `funding_panel` |
+| `data.raw` | EODHD raw 归档的唯一读端(raw 永久留底,adjusted_close) | `raw_bars` / `raw_ohlcv_panels` / `raw_root` |
+| `data.crossasset` | **fornax 跨资产 panel loaders**(期货/期权IV/商品/全球股票/FX/加密;**读 npz 的那三个——全球股票/FX/加密——宇宙是 vendor 当前在市快照,不是 PIT 名单**,退市/下架的名字不在 `pairs.txt` 里 ⇒ 幸存者偏差进入任何横截面结果,契约 `pit: false`,见 `NpzMatrixSource`)+ 单合约连续价读端(股指期货 IF/IC/IM 主力连续,`~/dataset/cn_futures/continuous/`,用作 A股市场中性对冲腿)+ **逐合约日线**(`cn_futures_contracts`:`cn_futures/daily/`,2005-01-04 起,剔 8888/9999 拼接、settle = 次日 pre_close、改码 lineage 已串 —— 期限结构/carry 的唯一入口,qs-2ytu.2;`cn_futures_panel` 默认全档案,不再静默截到 2016)+ **会员持仓排名**(交易所每日公布的上榜会员多空持仓,聚成净持仓占比,21.5 年)。归档根经 `cn_ashare.cn_archive_root()` 按调用求值(qs-6yyk.8,原模块级 `DS` 常量 import 时读一次、不可 monkeypatch) | `cn_futures_panel` / `cn_options_iv_panel` / `commodities_panel` / `global_equity_panel` / `fx_panel` / `crypto_panel` / `cn_futures_continuous` / `cn_futures_contracts` / `cn_futures_member_positions` |
+| `data.funding` | **加密资金费率数据轴**(Binance Vision 原始 zip 归档,`scripts/funding_archive.py`,30 个永续合约;schema-on-read,Deribit 作对账源;契约 `config/data_contracts/crypto_funding.yaml`) | `load_funding` / `daily_funding_sum` / `annualized_funding` / `reconcile_funding` |
 | `data.fundamentals` | **PIT 基本面**(EDGAR companyfacts,as-reported + 备案日) | `EdgarFundamentalSource` / `as_of_panel` / `first_announced` / `load_fundamentals` |
 | `data.quality` / `fundamentals.quality` | 数据审计(schema/OHLC/PIT 完整性/staleness) | `audit_bars` / `audit_fundamentals` |
 | `data.universe` | 去幸存者偏差 PIT S&P 500 | `sp500_close_panel` |
@@ -26,6 +26,8 @@
 | `data.sources.akshare_cn_src` + `data.sources.spliced_cn_src` + `data.cn_splice` | **CN 存量解冻**:AkShare 免费增量(hfq 日线 East-money→Sina 兜底 + 业绩预告→fin_forecast schema)拼接冻结的 jqdata 骨架。**单一 DataSource-级 seam**(消费者透明,禁止研究脚本各自 concat);收益空间标量 rebase → 拼接边界无跳空。两侧按 `ts` 去重后再取 rebase 锚点(qs-e1nu.21:重复的锚点日曾让 `.loc` 回 Series、`float()` 抛 `TypeError`,直穿每一个 CN 消费方);域外 symbol 在本层就抛 `ValueError`,不落进 AkShare 腿的 best-effort `try` 被洗成「增量不可用」。`CN_DATASET` 只经 `cn_ashare.cn_root()` 读一次(qs-6yyk.8,不再各 adapter 重复 `os.environ.get`) | `SplicedCnSource.fetch_bars` / `cn_spliced_close_panel` / `cn_spliced_guidance` |
 | `core.clock` | 交易日历/会话:`is_session` + **日内 ppy/会话掩码**;US `extended=True` 含盘前盘后(默认 RTH 字节不变)。`trading_minutes_per_year` 数日历**真实可交易分钟**(含午休/半日市:XNYS 2024=97 740、XSHG=58 080),供日内年化 | `bars_per_year` / `trading_minutes_per_year` / `daily_periods_per_year` / `session_mask` / `is_session(..., extended=)` |
 | `core.cadence` | **频率阶梯轴**(qs-lve.12,日→分→秒→tick):一个 config 字段同时驱动 ①live 引擎路径(daily=cron reconcile-tick 不动;分/秒/tick=event-driven `Strategy.on_bar`)②年化因子(**从真实日历导出**;`tick` 无诚实因子→raise)③session 边界(复用 `clock.session_mask`)。优先级 `BookSpec.cadence` > market yaml `cadence:` > `daily` | `Cadence` / `EnginePath` / `CadencePlan.resolve` / `periods_per_year` / `cadence_session_mask` |
+| `core.market_structure` | **市场结构层**:把「想要的」权重变成「可成交的」——A 股禁空 / ±10% 涨跌停 / T+1、期权保证金与合约寿命,规则读 `config/markets/<m>.yaml` 的 `trading:`;作 `construct=` 钩子接入,截断闸自动验因果 | `MarketStructure.from_market(m).as_construct()` / `TradeMode` / `compose_constructs` |
+| `core.financing` | **净敞口融资费**(qs-be5w,默认计入而非 WARN)+ **逐腿 carry 约定**(qs-kuuy.9,#730):每列按自身资产类别计 carry(`price` / `total_return` / `equity_price` / `commodity_spot` / `excess_return` / `fx_spot`),按日历时间 ACT/365.25 计提;ledger 落 `carry_convention` / `carry_legs` / `carry_credit_ann` | `financing_charge` / `CarryConvention` / `run_experiment(financing_rate=, carry=)` |
 
 ### 数据源可达性(实测,不是设计意图)
 
@@ -65,6 +67,7 @@
 | `alpha.forecast` | **Grinold 预测精化**("alpha = vol · IC · score"):把原始信号变成可喂给优化器的预期收益 —— 信号→预测→组合的桥(IC=0 则视图为平) | `grinold_forecast` |
 | `alpha.orthogonalize` | **信号正交化**(组合前去相关,免重复下注同一笔):对称(Löwdin/ZCA,顺序无关、最贴近原信号)+ Gram-Schmidt(逐个残差化,顺序相关)。区别于 `correlation_penalty`(只降权,不变换信号本身) | `symmetric_orthogonalize` / `gram_schmidt_orthogonalize` |
 | `alpha.decay` | **alpha 衰减估计**:OU/AR(1) 半衰期(信号自身持久度,`mean_reversion_speed`=`-ln(rho)` 正是 G-P 要的 `phi`)+ **IC 衰减曲线**(预测力随持有期 h 的衰减 → 自然持有期),区别于信号自相关 | `half_life` / `mean_reversion_speed` / `ic_decay_profile` |
+| `alpha.fundamental_cn` / `alpha.fundamental_us` | **基本面因子库**(#703,JKP 分类):A 股 73 个(jqdata,`pubDate` asof + 单季化 + TTM + 过期剔除一处收口);US 侧复用同一 `FundamentalPanels` 接 EDGAR 记录。不做按回测挑因子(选择要计费) | `fundamental_cn_specs.all_specs` / `compute_all` / `FundamentalPanels` / `build_us_panels` |
 | `model.combine` | 把多个特征 OOS-因果组合成一个分数(横截面) | `equal_weight` / `ic_weight` / `rolling_ridge` |
 | `macro.indicators` | **宏观指标**(时序、因果),可复用为风险/条件 feature | `term_spread` / `variance_risk_premium` / `credit_spread_proxy` / `macro_risk_state` / `macro_vol_forecast` |
 
@@ -114,8 +117,8 @@ import(jao4/#575 清单遗漏)已提到模块顶层(qs-6y5a,纯形态迁移,零�
 
 | 模块 | 用途 | 关键入口 |
 |---|---|---|
-| `experiment.harness` | **强制 chokepoint** + 4 道闸门 + construct 钩子 + 可换引擎;可选 **滚动重估**(`reestimate=`) | `run_experiment` |
-| `experiment.gates` | 截断(前瞻)/ 数据质量 / **Deflated Sharpe** / 拥挤 | `truncation_invariance_gate` / `deflated_sharpe_gate` |
+| `experiment.harness` | **强制 chokepoint** + 闸门组(数据质量 / 截断 / trade_mode / 计分覆盖 / Deflated Sharpe / 拥挤 / realized-beta / 融资披露 等,ledger `gate_*` 列)+ construct 钩子 + 可换引擎;可选 **滚动重估**(`reestimate=`) | `run_experiment` |
+| `experiment.gates` | 截断(前瞻)/ 数据质量 / **Deflated Sharpe** / 拥挤 / 计分覆盖 / trade_mode / realized-beta / overlay 净增益 | `truncation_invariance_gate` / `deflated_sharpe_gate` / `scoring_coverage_gate` / `realized_beta_gate` / `crowding_warn` |
 | `experiment.splits` | purged + embargo 交叉验证(单条 walk-forward,SoT 在 `core.research`,此处 re-export)+ **CPCV 组合式 purged CV**(`C(N,k)` 切分 → `C(N-1,k-1)` 条回测路径分布,喂 PBO/DSR) | `purged_embargo_split` / `combinatorial_purged_split` / `n_backtest_paths` |
 | `experiment.walk_forward` | **滚动重估 WF**(qs-rp0):逐 purged 训练窗选参、OOS 拼接、`param_drift` 曲线 | `reestimate_oos_returns` / `select_params` |
 | `experiment.stats` | DSR 底层统计 + **反推门槛三条腿**(给定其余两轴反解第三轴:过闸需多少 Sharpe / 一个 Sharpe 能扛几次试错 / 试 N 次后需多少年回测)+ **Harvey-Liu Sharpe 折价**(逐检验 Bonferroni p 校正,非线性折价) | `probabilistic_sharpe_ratio` / `expected_max_sharpe` / `breakeven_sharpe` / `max_trials` / `minimum_backtest_length` / `haircut_sharpe` |
@@ -126,8 +129,8 @@ import(jao4/#575 清单遗漏)已提到模块顶层(qs-6y5a,纯形态迁移,零�
 | `experiment.alpha_league`(G2.5 / qs-1yp.7) | **内部 Alpha League**:vault meta 信号目录 → 相关矩阵 → 一键喂 `ensemble_signals` / `gate_book`(低相关过滤) | `signal_catalog` / `strategy_corr_matrix` / `feed_ensemble` / `feed_gate_book` |
 | `experiment.book_e2e`(2026-07-10) | **组合级执行闸(唯一)**:向量书 vs 整书事件回测的年化 CAGR gap 一个数 + verdict(取代已删的抽样代理 sampled_e2e) | `book_e2e_check` / `BookE2E`(`market=` 同样接受逐列映射,qs-k2rm) |
 | `experiment.reconcile` | **实盘 vs 纸面对账**(tracking error / 成本拖累 drift / Sharpe 衰减 / 命中率) | `reconcile` / `ReconcileResult` |
-| `experiment.decay_monitor` | **衰减侧车**(2026-07-18;qs-1yp.2 告警通道):`DecayMonitor` + `alert_decay_sink`(JSONL 全量 + 超阈 notify);daily patrol 常开 `promoted-decay`;desk 健康条读 `decay_alerts.jsonl` | `DefaultDecayMonitor` / `alert_decay_sink` / `evaluate_promoted_decay` |
-| `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖窄 `DeskProjection` | `FileDeskProjection` / `DeskProjection` |
+| `experiment.decay_monitor` | **衰减侧车**(2026-07-18;qs-1yp.2 告警通道):`DefaultDecayMonitor`(原 `DecayMonitor` Protocol 已于 qs-6yyk.3 并入)+ `alert_decay_sink`(JSONL 全量 + 超阈 notify);daily patrol 常开 `promoted-decay`;desk 健康条读 `decay_alerts.jsonl` | `DefaultDecayMonitor` / `alert_decay_sink` / `scheduler.flows.daily.evaluate_promoted_decay` |
+| `experiment.desk_projection` | **研究台只读投影**(2026-07-20):收拢 decay/routine JSONL + ledger → 健康条 / DecayEvidence / ReportCard;web/desk 只依赖 `FileDeskProjection`(`DeskProjection` Protocol 已于 qs-6yyk.3 并入唯一适配器) | `FileDeskProjection` |
 | `experiment.alpha_queue` | **数据无关测试队列**:`AlphaDef` → resolve providers → `run_experiment` → ledger;批 `n_trials` 诚实;`run_queue(n_jobs>1)`(qs-u201)把 `run_experiment` 的段 A(OOS 收益+非账本闸)丢进 worker 池,段 B(family_history 计费+DSR 闸+落账)在主进程按队列序串行——同 family 批次并行也不再少计 | `run_alpha` / `run_queue` |
 | `experiment.jungle_autoloop` | **Jungle 无人值守环**(2026-07-20 / G2.2):proposer → `run_queue` → ledger → REJECT 变异再提;可 `--dry-run`;不绕过闸门 | `run_autoloop` / `quant jungle-autoloop` |
 | `data.reconcile` | **跨源对账引擎**(2026-07-19):canonical × N 独立 corroborator;warehouse monitor 交叉验证节 | `reconcile_domain` / `cross_source_reconcile` |
@@ -137,7 +140,7 @@ import(jao4/#575 清单遗漏)已提到模块顶层(qs-6y5a,纯形态迁移,零�
 | `papertrack` | **前推纸面轨迹**:promoted book 过 LiveEngine,幂等重放 + 对账。US `us_diversified`/`overnight_etf` + CN `cn_pead_neutral`。可选 `BookSpec.wallets`(`WalletsConfig` / yaml)在 tick 前 compose `Wallets.size_targets`(只收缩、不杠杆放大)。`BookSpec.cadence`(qs-lve.12)选频率档,`run_track` 是**日频** reconcile-tick 重放——非 daily book 直接 `NotImplementedError` 而不是错年化 | `run_track` / `BookSpec` / `BookSpec.cadence_plan` / `WalletsConfig` / `cn_pead_neutral_book` |
 | `execution.router`(qs-nl2f,2026-07-29) | **跨 broker 聚合 kill 入口**:`cancel_all()` 遍历每个已配置 broker 的 `open_orders()`(不依赖进程内 `_order_broker`,重启/新进程也能发现挂单)逐笔撤;`flatten_all()` 先撤单再复用 `RiskManager.flatten_orders()` 对持仓所在 broker 直接提交 reduce-only 市价单,**绕开 `RiskManager.check`/`LiveEngine`**(出场闸永远敞开,qs-cyre)。两者都是**尽力而为的 python 循环,非原子跨 venue 事务**——一 broker 出错不挡其余,逐单成功/失败结构化报出(`BrokerActionResult`)。Nautilus TradingNode/IBKR 壳是独立进程/message-bus,够不到,`quant kill` 报告里显式列为未覆盖 venue | `BrokerRouter.cancel_all` / `BrokerRouter.flatten_all` / `execution.broker_factory.build_kill_router` |
 
-`run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)。
+`run_experiment` 现在把全部诊断放进 `ExperimentResult.detail`:`max_dd` / `metrics`(完整指标)/ `trades`(交易质量)/ `family` / **`oos_returns`**(可直接喂给 regime/benchmark 分析)/ `turnover_ann` / `financing`(含逐腿 carry)/ `folds`(qs-shaj)。
 
 ## 接口
 
@@ -158,6 +161,7 @@ import(jao4/#575 清单遗漏)已提到模块顶层(qs-6y5a,纯形态迁移,零�
 | `quant eodhd-health` | data warehouse 治理的 cron 半边(`quant.data.archive_health`):按契约审计归档器 `_state` 的新鲜度/完整性/覆盖漂移 + failures,`--apply-repairs` 做幂等修复(删坏 parquet+清 done key 重抓)。摄取归 orchestrator 长跑 |
 | `quant.reports`(qs-zadr,2026-08-02) | **每个前端唯一的数字来源**:CLI 与 web 后端都是薄渲染壳(Streamlit 面板已随 qs-6yyk 收缩退役),`factor_lab`(F1/F3/F4/F5)与 `ensemble_lab`(F2)产出全部数值。`factor_lab` 的 `exposures` **可注入** —— CLI 传 `market_exposures("us.stock", …)`(真实市值 + 行业,#202),web 默认 style-only,两者共用同一条计算链而不互相降级。此前 `cli.factor_report` 内联重写了约 110 行并已与 web 分叉,「这个数字从哪来」有两个答案 | `reports.factor_lab` / `reports.ensemble_lab` |
 | `uvicorn quant.web.app:app` + `cd frontend && npm run dev` | **Web 控制台(唯一看板)**:研究台中栏(`/reports/desk` — DecayReport 三字段 + 24h `decay`/`routine` 健康条 + ReportCard)/研究 OS 漏斗(`/reports/research-os` — triage 队列深度 + jungle/`aq_*` 最近跑 + promote 漏斗计数;**只读**,不调用 `promote`/`triage-apply`/`run_queue`)/行情回测与数据健康/因子风险实验室/因子库/Scout 洞见(`load_insights` 读 `research/insights/items/` + legacy 日文件;**只读**——curated `next_action` 与已建 `ticket_id` 展示,建票只走 agent/CLI 的 triage 漏斗)/信号集成优化器/研究记分板/宏观层/**全球流动性**(`/reports/macroflow` — 流动性特征多选图 + 样本外指标矩阵(波动率对照行单独标记) + 最新读数,60 秒轮询;快照来自 `quant macroflow train`)/研究结论/更新日志 + 数据工作台(Perspective)/K 线(klinecharts)/架构页(迁移前的 Streamlit legacy 备用界面已在 qs-6yyk.6 删除) |
+| `scripts/pod_fleet.sh` / `scripts/fleet_tick.sh` + `research/fleet/` | **Alpha 研究舰队**:`pod_fleet.sh deploy\|run\|status\|wait\|collect\|all` 把 `research/pods/<pod>/eval.py` 推到 fornax 跑、回收 `results.json`;`fleet_tick.sh` 是 PM 的一次 headless tick(锁 + 同步代码/票/canonical ledger + 禁全部 MCP 启 Claude),状态机见 `research/fleet/CHARTER.md`,流水在 `research/fleet/LOG.md` |
 | `quant.scout` | 实时 arXiv/GitHub 思路采集 |
 | `quant.scout.triage` | 想法漏斗:raw idea 事件日志 + agent 复审 → bd 票/reject(ADR-0005) |
 | `quant.review` | PR 评审回流任意 coding agent(Bugbot ↔ Cloud/本地/fornax) |

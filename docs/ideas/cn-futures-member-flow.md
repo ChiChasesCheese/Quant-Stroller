@@ -59,11 +59,15 @@ carry 那一侧的经济故事很扎实:**另一边是需要套期保值的产�
 **两条实质结论:**
 
 1. **`cn_fut_carry` 之前 ledger 里的 Sharpe 1.15 大部分是拼接跳空造成的假象。** 用正确的单合约回溯调整重跑,carry 掉到 **0.318**。这是一次 weak-lead 复核,按协议续记累计试验、先修已知测量偏差再重新验证 —— 结论是**向下修正**。
+   (2026-10 更新:podU / qs-2ytu.2 用同样的单合约展期、但从 2006 年起、月频按曲线形状三分位多空重建 carry,
+   OOS 净 Sharpe **0.81**、2× 成本 0.67,仍 **REJECT**(DSR p 0.81 @k=15,最差 fold −0.33)。所以 0.318 是本
+   pod 这一构造的数字,不宜读成「carry 本身只有 0.3」。见 `research/pods/podU_cn_fut_carry06/README.md`、
+   [中国商品期货 carry](cn-futures-carry.md)。)
 2. **席位持仓信号是负的**(net_tilt −0.495、flow_change −1.083),和 [龙虎榜](cn-dragon-tiger-flow.md) 是**同一个模式**:跟着公布的"大户持仓"走 = 接盘。这在期货上重演,说明这不是 A 股股票特有的现象。
 
 拦截理由:5f-OOS 0.32 < 1.0、最差 fold −0.48 < 0、16 次记账试验下 deflated Sharpe 不过(p=0.20)。
 
-代码:`research/pods/podK_futures_member/`(含 `cn_futures_member.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);收据 `results_cn_futures.json`。
+代码:`research/pods/podK_futures_member/`(含 `cn_futures_member.py`,2026-08 qs-6yyk.12 从 `src/quant/alpha` 迁出);收据 `results_cn_futures.json`。席位臂(`cn_futures_member` 族)的判决只在这份 JSON 里,**未入主账**(ledger 镜像 0 行,票 qs-6yyk.25)。
 
 ## 延伸
 

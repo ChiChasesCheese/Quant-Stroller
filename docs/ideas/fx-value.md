@@ -42,6 +42,11 @@
 
 **结论(现行):REJECT / 证伪。** 旧 Yahoo 短窗上的 borderline PASS **不复现**;Fed H.10 长样本(1975→,OOS 2000-2026)毛夏普 ~0.07–0.12。参数扫描(`fx_value_sweep`,lookback × holding 九格)亦**全部 REJECT**(Sharpe 0.39–0.61,无隐藏甜点)。详见页首 2026-06-29 更新。
 
+> **读 ledger 时注意(2026-10-13 对账)**:Fed H.10 长样本重测**没有写 ledger 行**,数字只在本页和
+> [playbook](../playbook.md)。ledger 里仍留着旧 Yahoo 窗的 `fx_value_full_nt2`,判决 **PASS**(Sharpe 0.609,
+> `n_trials` 2)。同一构造按 `n_trials` 3 记的 `fx_value_full_nt3` 是 REJECT。`quant scoreboard` 会把那行 PASS 显示出来,
+> 但它就是下文「历史记录」里那次 borderline,已被证伪,别当现行判决引用。
+
 ### 历史记录(为何曾被当成 lead)
 
 旧构造(Yahoo 2003-2025,G10 9 货币)曾穿过 `run_experiment`:

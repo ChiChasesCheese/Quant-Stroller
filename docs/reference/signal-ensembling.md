@@ -58,7 +58,8 @@ book = ensemble_signals(
 - 已 TDD(`tests/model/test_ensemble.py`):三种 scheme 的权重数学、`min_variance` 对高相关冗余信号降权、`signal_returns` 滞后、等权==信号均值、windowed 版截断不变、**两个独立信号合成后 PnL 波动低于任一单腿**(分散化本身)。
 - 相关性在压力期会崩(risk-off 时一起跌);合成前建议看 `portfolio.sleeves.stress_correlation` 的压力期相关性,别只信平均相关性。
 - **从 vault 一键喂入**:见 [内部 Alpha League](alpha-league.md)(`feed_ensemble` / `feed_gate_book`)——目录 + 相关矩阵 + 低相关过滤后再调本页 API。
-- 后续(PRD):F4 容量·换手·衰减 promotion、F5 瞬态因子。
+- 逐日合成权重(集成内部状态)可用 `blend_weights(...)` 直接取(同参数,返回 日期 × 信号)。
+- PRD 后续项已落地:F4 容量·换手·衰减(`quant.experiment.capacity`:`deployability_metrics` / `decay_gate`)、F5 瞬态因子(`quant.risk.transient`);两者与本页 F2 一起在 `quant.reports` 的 `factor_lab` / `ensemble_lab` 呈现。
 
 ## 相关页面
 
@@ -72,4 +73,4 @@ book = ensemble_signals(
 ## 深入阅读 / 学习 / 拓展
 
 - **站内:** [验证方法论](validation-methodology.md) · [公开 alpha 库](public-alpha-libraries.md)
-- **源码:** [`model/combine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/model/combine.py)
+- **源码:** [`model/ensemble.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/model/ensemble.py)(本页)· [`model/combine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/model/combine.py)(打分合成)

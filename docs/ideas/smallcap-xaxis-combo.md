@@ -50,7 +50,7 @@
 | `smallcap_xaxis_combo_ew` | 朴素等权(对照) | **0.76** | 5.6% | −21.2% | 0.517 | 0.942 | 4.88 | 0.75 | REJECT |
 | `smallcap_xaxis_combo` | **逆波动率(预注册)** | 0.67 | 3.6% | −15.2% | **0.415** | 0.913 | 5.23 | 0.51 | REJECT |
 
-判决数字以 ledger 为准(`research/ledger/smallcap_xaxis_combo*.parquet`);唯一失败闸门都是 `deflated_sharpe`(`data_quality`/`truncation`/`trade_mode` 全过)。
+判决数字以 ledger 为准(canonical 在 `$QUANT_LEDGER`,ADR-0009;仓库镜像 `research/ledger_snapshot.parquet` 的 `smallcap_xaxis_combo*` 行);唯一失败闸门都是 `deflated_sharpe`(`data_quality`/`truncation`/`trade_mode` 全过)。
 
 **读这张表的四件事:**
 
@@ -63,7 +63,7 @@
 
 这一铲是整条美股小盘弧线([#238 复检](us-smallcap-universe.md) → [#240 簇内 combo](smallcap-lowrisk-combo.md) → [#242 正交证据](smallcap-orthogonal-evidence.md) → 本铲双轴 combo)的**诚实收口**。它排除了最后一个乐观假设:"只要找到真正交的第二根轴,组合就能把差一口气的单腿补过闸。" 实测是:**找到了真正交的轴(ρ=−0.05),组合还是没过**——因为 √广度只放大**等强**的独立信号,而这两根小盘轴强弱太悬殊(0.79 vs 0.30),拼起来是稀释;而且孤立天花板(0.91~0.94)本身就 < 0.95,原始 edge 就是不够。**这不是失败,是本项目核心命题的又一次兑现**:诚实的四闸 + 累计多重检验下,美股小盘这几根轴——无论单打还是双轴组合——都还差一口气,美股侧**尚无可部署的 lead**。
 
-下一步的方向因此不是"再拼一根轴",而是要么**找一根同样强(Sharpe≈0.7+)且正交的新证据**(等强才有干净的 √2),要么承认美股小盘这一支的 edge 上限就在认证线下,把资源转向已 confirmed 的 [zz1000 微盘 sleeve](../reference/strategy-families.md) 等 A 股方向。
+下一步的方向因此不是"再拼一根轴",而是要么**找一根同样强(Sharpe≈0.7+)且正交的新证据**(等强才有干净的 √2),要么承认美股小盘这一支的 edge 上限就在认证线下,把资源转向已 confirmed 的 [zz1000 微盘 sleeve](../reference/strategy-families.md) 等 A 股方向。(2026-10 注:那只 sleeve 后来不再算 confirmed —— 下修为 regime 依赖的 size 赌注,研究闸重跑 OOS 0.27 REJECT,见 [zz1000 期指对冲](zz1000-index-futures-hedge.md);A 股侧现行 confirmed 的是 [IC 基差 roll-down 可部署书](cn-index-futures-basis.md)。)
 
 ## 有什么坑?
 

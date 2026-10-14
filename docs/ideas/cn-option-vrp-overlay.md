@@ -62,13 +62,16 @@
 
 **经济含义**:在 A 股**指数**期权上,VRP 作为**收益择时 / 降险开关**无效——**溢价存在,但无法交易化为对多头指数仓的增量**。踩刹车不如不踩。
 
-细节与完整数字表见 rejected note `research/rejected/cn_vrp_overlay.md`(仓库内,非站点);票号 qs-v0j;脚本 `research/pods/podA_cn_vrp/eval.py` + `results.json`。
+细节与完整数字表见 rejected note `research/rejected/cn_vrp_overlay.md`(仓库内,非站点);票号 qs-v0j;脚本 `research/pods/podA_cn_vrp/eval.py`(真跑输出 `results.json` 只在 fornax,仓库里只有合成冒烟 `results_synthetic.json`)。
+这些数字**未入主账**:`cn_vrp_overlay` 族在 ledger 镜像里 0 行(票 qs-6yyk.25,`tests/experiment/test_pod_verdicts_reach_the_ledger.py` 记着这笔债),以 rejected note 为准。
 
 **什么条件下值得重试**:VRP 是**卖方**溢价,该由**卖波动**的人(卖跨式 / variance swap)去收,而不是拿它给多头择时。若有真正的**期权卖方 venue + delta 对冲**做一个 short-variance sleeve(且把 2015/2016 波动尖峰的短 gamma 尾险建模进去),才是它的正确形态——但那不是 overlay,是另一条线。
+(2026-07 更新:这条线已由 podH 实测——[CN 期权卖方波动率收割](cn-option-variance-harvest.md),REJECT:买方对照臂
+爆仓证实溢价方向,但 delta 中性卖跨式被买卖价差吃光,按当前闸门重跑中枢档 OOS −0.68。)
 
 ## 延伸
 
-- 同方向**已 PASS** 的宏观降险 overlay 参照:[多资产组合 book](multi-asset-book.md)(VRP / 宏观降险是其中一块,但那是在组合层、跨资产做的,不是单市场指数择时)。
+- 同方向**研究闸 PASS(未 confirmed)**的宏观降险 overlay 参照:[多资产组合 book](multi-asset-book.md)(VRP / 宏观降险是其中一块,但那是在组合层、跨资产做的,不是单市场指数择时)。
 - 机制对照:[Relief-Gated 相对轮动](relief-gated-rotation.md)——另一个"宏观信号做 overlay / 门控"却被证伪是噪音的案例,教训一致:**不是所有 conditioning 都有增量**。
 - 术语点[术语表](../reference/glossary.md);回测陷阱见[为什么回测会骗你](../concepts/why-backtests-lie.md)。
 

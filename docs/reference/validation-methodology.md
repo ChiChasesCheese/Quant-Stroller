@@ -36,11 +36,11 @@
 
 ## 4. 成本稳健性:2× 成本下重跑
 
-交易成本:**US 股 5bps、外汇 2bps、crypto 10bps,双边**。然后在 **2× 成本**下重跑,边际必须仍存活 —— 不能成本一翻倍就归零。短周期/高换手策略(反转)对此尤其脆弱。
+交易成本:按市场取**实测** `cost_profile`(`quant.core.cost_model`,`market_data/reference/cost_profiles.csv`;单边 aggressive/central/conservative,us ≈1/3/10、cn ≈10/20/45、crypto ≈3/12/20、fx ≈1/2/5 bps),`run_experiment(market=...)` 默认收市场 yaml 的 `default_scenario`(现均为 central);未给 market 才回落学术口径 5bps。然后在 **2× 成本**下重跑,边际必须仍存活 —— 不能成本一翻倍就归零。短周期/高换手策略(反转)对此尤其脆弱。2× 成本是研究协议,**不是** `run_experiment` 内置闸门:由研究者以 `fee_bps=` / `cost_scenario=` 另跑一行入账。
 
 ## 5. 参数稳定性
 
-试 **≥3 组邻近参数**,最优 vs 邻近的 Sharpe 偏离 **≤ 30%**。如果 lookback 从 20 改到 25 Sharpe 就腰斩,说明你挑了个运气尖峰,样本外必崩。
+试 **≥3 组邻近参数**,最优 vs 邻近的 Sharpe 偏离 **≤ 30%**。如果 lookback 从 20 改到 25 Sharpe 就腰斩,说明你挑了个运气尖峰,样本外必崩。网格扫参(`quant.experiment.search`)会附一个 **`plateau`** 诊断闸(最优格 Chebyshev-1 邻居平均 Sharpe ÷ 最优 Sharpe,< 0.5 记 WARN,只报告不参与判决,入 ledger `gate_plateau`)。
 
 ## 6. Regime 分解(分时期看)
 
@@ -98,7 +98,7 @@
 
 ---
 
-这套协议在 `run_experiment` 里是**自动强制**的 —— 你只写信号函数,框架替你跑完上面这些。详见 [跑一个实验](../guides/run-an-experiment.md) 和 [实验框架 API](experiment-framework.md)。
+这套协议的**机械部分**在 `run_experiment` 里是自动强制的 —— 你只写信号函数,框架替你跑:可 FAIL 的闸门 `data_quality` / `truncation_invariance` / `trade_mode` / `scoring_coverage` / `deflated_sharpe`(overlay stack 带裸基准时换成 `overlay_net_gain`,声明尾部主张时换成 `tail_gain`),以及只报告(最多 WARN)的 `crowding` / `realized_beta` / `report_beta_dominated` / `financing_disclosure`(结果写进 ledger 的 `gate_*` 列;闸门实现在 `quant.experiment.gates` / `tearsheet`)。**2× 成本、参数稳定、regime 分解、最差 fold、相关性 < 0.4** 等接受标准仍由研究者按协议跑并报告,不是单次 `run_experiment` 的内置闸门。双闸 confirmed 还需 execution 闸(`promote`)。详见 [跑一个实验](../guides/run-an-experiment.md) 和 [实验框架 API](experiment-framework.md)。
 
 ## 相关页面
 

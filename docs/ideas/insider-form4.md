@@ -48,11 +48,11 @@
 
 **结论:首轮 3 条预注册路径全部 REJECT(90 只 mega cap,2006–2026)。**
 
-数据:SEC 季度数据集 81 季(2006q1→2026q1)、296,385 行归一化交易、74 只有内部人记录;成本用 us.stock central 实测档;累计 DSR 按 family 记账(`research/insider_form4_e2e.py`,ledger `research/ledger/insider_form4_*.parquet`):
+数据:SEC 季度数据集 81 季(2006q1→2026q1)、296,385 行归一化交易、74 只有内部人记录;成本用 us.stock central 实测档;累计 DSR 按 family 记账(`research/insider_form4_e2e.py`,ledger 行 `insider_form4_*`,仓库镜像 `research/ledger_snapshot.parquet`):
 
 | 路径 | OOS Sharpe | 判决 | 卡在哪 |
 |---|---|---|---|
-| L/S + CMP routine 过滤(主注册) | −0.10 | REJECT | DSR 0.04 |
+| L/S + CMP routine 过滤(主注册) | −0.09 | REJECT | DSR 0.04 |
 | 长仓-only + CMP 过滤 | **0.69** | REJECT | DSR 0.80 < 0.95 |
 | L/S 不过滤(诊断) | −0.06 | REJECT | DSR 0.04 |
 
@@ -61,7 +61,7 @@
 - **长仓版的 0.69 是假象**:它与等权大盘的相关是 **0.76** —— "买有内部人净买入的 mega cap"约等于"买大盘",赚的是 beta;累计 DSR 按 3 次尝试的夏普离散度把它压回 REJECT,正是这道闸存在的意义。
 - **routine 过滤剔掉了 27.5% 的 P/S 行,但信号面板相关仍 0.92** —— 在 mega cap 上过滤与否都没有横截面 edge,说明问题不在噪音清洗,而在这个 universe 里根本没剩下可赚的信息差。
 
-**下一步(不算新 trial,是换 universe)**:等 survivorship-free S&P 500 全集(~1200 名,PR #204)落地后在中小盘复检 —— 那才是文献说 alpha 所在的地方,也与本项目"小资金优先小容量 alpha"的约束一致。
+**下一步(不算新 trial,是换 universe)**:等 survivorship-free S&P 500 全集(~1200 名,PR #204)落地后在中小盘复检 —— 那才是文献说 alpha 所在的地方,也与本项目"小资金优先小容量 alpha"的约束一致。(2026-07-14 更新:复检最终改在 survivorship-free 小盘 universe 上做,同样 REJECT——见页首与[小盘正交证据](smallcap-orthogonal-evidence.md)。)
 
 ## 延伸
 

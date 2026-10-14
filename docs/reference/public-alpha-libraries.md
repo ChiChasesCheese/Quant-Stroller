@@ -13,6 +13,7 @@
 | **qlib Alpha158 / Alpha360** | 158 / 360 | 滚动价量特征 | **已接入(设计复用)** [`alpha/systematic.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/systematic.py) + [`alpha/catalog.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/catalog.py)(JSON 表达式集);纯价量,CN/US 可算 | github.com/microsoft/qlib, MIT |
 | **社区 `ta` 指标** | 动量/趋势/波动/量能枚举 | OHLCV | **已接入** `load_ta()`(同 `library.py`) | ta(bukosabino, MIT) |
 | **Chen-Zimmermann OSAP** | ~212 已发表异象 | 价量 + 基本面(PIT) | **未接入;暂不做**(票 `qs-aec`,见下节)。jungle 种子仅引用命名,≠ zoo loader | openassetpricing.com;Chen & Zimmermann 2022, *Critical Finance Review* |
+| **A 股基本面因子(JKP 簇)** | 73 | jqdata PIT 三表 + 市值 | **已接入 catalog**(origin `fundamental_cn`,[`alpha/fundamental_cn_specs.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/fundamental_cn_specs.py),qs-v6mg #703);仅 `cn.stock`,catalog 首个非价量 origin。≠ OSAP zoo | 定义:Jensen-Kelly-Pedersen, *JF* 2023(github.com/bkelly-lab/jkp-data);A 股实现自研 |
 | **学术因子集**(FF5+mom / AQR / q5) | 5–10 | 基本面 + 价量 | **部分在仓**(BAB/value/mom 等已按 family 实测;多数 REJECT)。无统一「学术 zoo」loader | Ken French · AQR · global-q.org |
 
 **开源纪律**:实现任何一套时,在因子 `tag`/docstring 注明**来源 + 论文/研报 + 原始许可**;我们的实现是「按公开公式的独立复现」,不搬运受限代码。
@@ -24,7 +25,7 @@
 | 调查项 | 事实 |
 |---|---|
 | 代码入口 | `library.py` 仅有 `load_alpha101` / `load_alpha191` / `load_ta` / `load_tsfresh`;**无** `load_osap` |
-| catalog | `catalog.py` origins 不含 OSAP;`compute_library` 只解析 OHLCV(+vwap/returns/amount/advN),缺 industry/cap/benchmark/FF 即 skip |
+| catalog | `catalog.py` origins 不含 OSAP(2026-08 起有 A 股 `fundamental_cn`,JKP 定义,非 OSAP);`compute_library` 只解析 OHLCV(+vwap/returns/amount/advN),缺 industry/cap/benchmark/FF 即 skip |
 | jungle 种子 | `seeds_crossmodal.py` ~6 条跨模态先验,**引用** Chen-Zimmermann / Basu / FF / Novy-Marx **命名与公开定义**;不是 ~212 异象 zoo,也不走 `FactorSpec` |
 | PIT 输入 | CN:`FundamentalProvider`→jqdata PIT;US:EDGAR raw via PIT。两端都**不够**对齐 OSAP 全目录(多数 predictor 要 Compustat/CRSP 式字段、行业、滞后与发布日历) |
 | 外部包 | `openassetpricing` = 预计算 US 面板/收益(年更、死亡地图先验),**不是**本仓 fornax PIT 路径;包进 loader 会伪造「可算」 |
@@ -37,7 +38,7 @@
 
 | 底座 | 有什么 | 适配 |
 |---|---|---|
-| **CN A-share**(fornax jqdata) | OHLCV + `money` + `avg`(≈vwap) + 市值 + PIT 财务三表 + PIT 指数成分 | **最富** —— Alpha101 / GTJA191 / qlib 系统特征可算;OSAP **无 loader**(可自建少数 value/quality,≠ OSAP zoo) |
+| **CN A-share**(fornax jqdata) | OHLCV + `money` + `avg`(≈vwap) + 市值 + PIT 财务三表 + PIT 指数成分 | **最富** —— Alpha101 / GTJA191 / qlib 系统特征可算;OSAP **无 loader**(已自建 73 条 JKP 基本面因子 `fundamental_cn`,≠ OSAP zoo) |
 | **US / 全球 EOD**(raw / baseline) | OHLCV;cap/amount 视源 | Alpha101 大部分(vwap 近似)、qlib 系统特征;cap 依赖式略 |
 | **FX / 商品 / crypto** | 多为 close/OHLC,部分无 volume | alpha 工厂受限;更适合 TS / carry / value |
 
@@ -49,7 +50,7 @@
 
 **对**(框架已有零件):
 
-1. **当特征不当策略**:alpha → [`alpha/features.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/features.py)(`cs_zscore` / `rank` / `neutralize` / `winsorize` / `lag`)标准化成因果特征面板。
+1. **当特征不当策略**:alpha → [`alpha/features.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/features.py)(`cs_zscore` / `cs_rank` / `neutralize` / `winsorize` / `lag`)标准化成因果特征面板。
 2. **先去冗余**:191 个高度共线(有效独立维度大概 10–30)。用 [`alpha/orthogonalize.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/alpha/orthogonalize.py) 或 PCA/聚类砍掉重复,估**有效 breadth**。
 3. **因果 ML 集成**:[`model/combine.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/model/combine.py)(`rolling_ridge` / `ic_weight`)把 N 个 alpha 压成**一个**横截面分数——**验证这个集成,不是每个 alpha**,`n_trials` = 模型/特征搜索的真实次数。
 4. **CPCV 出分布**:[`experiment/splits.py`](https://github.com/ChiChasesCheese/Quant-Stroller/blob/main/src/quant/experiment/splits.py) combinatorial purged CV → 集成 OOS Sharpe 的**分布**(PBO/DSR 要的就是它);跨配置见 `cpcv_pbo`。
