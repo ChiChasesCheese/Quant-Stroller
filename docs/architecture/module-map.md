@@ -70,7 +70,7 @@
 | `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:5 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.data.baseline` | 77 | wired | Baseline panel loader — the shared "no network once provisioned" entry point. | src:1 · tests:2 · research:8 · scripts:0 | — |
-| `quant.data.cn_ashare` | 767 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:5 · research:56 · scripts:1 | — |
+| `quant.data.cn_ashare` | 767 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:5 · research:57 · scripts:1 | — |
 | `quant.data.cn_splice` | 167 | tool | cn_splice — chain the frozen jqdata skeleton with the AkShare free increment, seam-clean. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.data.commands` | 423 | entry | ``quant.data``'s CLI surface — ingest / inspect / audit the data plane (qs-e1nu.11). | src:3 · tests:3 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`); runtime caller: papertrack |
 | `quant.data.contract` | 464 | wired | Declarative data contracts — the catalog layer over :mod:`quant.data.quality`. | src:1 · tests:12 · research:1 · scripts:1 | — |
@@ -357,7 +357,7 @@
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
 | `quant.experiment.search` | 355 | tool | Parameter sweep with the multiple-testing haircut baked in. | src:0 · tests:3 · research:6 · scripts:0 | — |
 | `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:18 · scripts:0 | — |
-| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:36 · scripts:0 | — |
+| `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:37 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
 | `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.vault_gate` | 150 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:2 · research:15 · scripts:1 | — |
