@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
-from quant.experiment.ledger import load_ledger
+from quant.experiment.ledger import CHARGE_ONLY_COLUMN, load_ledger
 
 _REPO = Path(__file__).resolve().parents[2]
 # qs-ldg / ADR-0009: the canonical ledger now lives OUTSIDE the worktree, so what a fresh CI
@@ -49,11 +49,34 @@ def test_ledger_verdict_is_pass_or_reject() -> None:
     assert set(df["verdict"].dropna().unique()) <= {"PASS", "REJECT"}
 
 
+def _charge_only(df: pd.DataFrame) -> pd.Series:
+    if CHARGE_ONLY_COLUMN not in df.columns:
+        return pd.Series(False, index=df.index)
+    return df[CHARGE_ONLY_COLUMN].map(lambda v: bool(v) if pd.notna(v) else False)
+
+
 def test_ledger_sharpe_is_finite() -> None:
     df = _ledger()
+    # qs-2ytu.17: charge-only rows record a lost search's trial count and nothing else. They are
+    # the ONLY rows allowed a NaN Sharpe, and the next test checks they can't claim a result.
+    df = df[~_charge_only(df)]
     sharpe = pd.to_numeric(df["sharpe"], errors="coerce")
     assert sharpe.notna().all(), "sharpe 不许 NaN —— 判决必须来自真实计算"
     assert np.isfinite(sharpe.to_numpy()).all(), "sharpe 不许 inf"
+
+
+def test_charge_only_rows_are_reject_metric_free_and_sourced() -> None:
+    """A charge-only row can only raise a charge. It may not carry a verdict a person would act
+    on, a Sharpe, or an unexplained count."""
+    df = _ledger()
+    rows = df[_charge_only(df)]
+    if rows.empty:
+        return
+    assert (rows["verdict"] == "REJECT").all(), "charge-only rows must be REJECT"
+    assert pd.to_numeric(rows["sharpe"], errors="coerce").isna().all(), "no Sharpe on charge-only"
+    assert (pd.to_numeric(rows["n_trials"], errors="coerce") >= 1).all()
+    for col in ("charge_provenance", "source_script"):
+        assert rows[col].map(lambda v: isinstance(v, str) and v.strip() != "").all(), col
 
 
 def test_ledger_exp_id_and_family_never_null() -> None:

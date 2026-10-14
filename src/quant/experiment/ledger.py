@@ -101,6 +101,75 @@ def record(row: dict[str, Any], *, root: LedgerRoot | Path | str) -> Path:
     return path
 
 
+#: Marks a row that records a multiple-testing CHARGE and nothing else (qs-2ytu.17).
+CHARGE_ONLY_COLUMN = "charge_only"
+
+
+def record_charge_only(
+    *,
+    exp_id: str,
+    family: str,
+    n_trials: int,
+    provenance: str,
+    source_script: str,
+    root: LedgerRoot | Path | str,
+    note: str = "",
+    arm: str | None = None,
+    stack: str | None = None,
+    market: str | None = None,
+) -> Path:
+    """Record a search that is documented but whose ledger rows were lost: the charge only.
+
+    Some searches ran and were written up, but their rows never reached canonical. One example
+    is ``ipo_first_month``: 36 trials ran in an ephemeral cloud container, the rows went to a
+    scratch root, and the container was then deleted. A family with zero rows reads
+    ``prior=0`` in :func:`family_history`. That means the next revisit is silently
+    under-charged (the qs-ctdi class).
+
+    Re-running the search just to recover the rows is not always possible: the container,
+    data snapshot or code version may be gone. Copying the published Sharpes into the
+    ledger would make unverifiable metrics look like computed results. So the row carries
+    the one fact the documents support, which is how many trials were run:
+
+    * ``verdict`` is always REJECT. A charge-only row cannot claim a result, so it can never
+      appear on the board as a PASS.
+    * ``sharpe`` is NaN, and no gate or tearsheet column is written. ``_realized_dispersion``
+      already drops non-finite Sharpes, so the row adds to the trial count without adding to
+      the dispersion estimate.
+    * ``n_trials_effective`` is left unset. :func:`_cumulative_trials` then sums ``n_trials``
+      across the row's family spelling, so the row can only RAISE a charge.
+    * ``charge_provenance`` names the document or results file the count came from, and
+      ``source_script`` names the script that wrote this row. Without both, the row cannot be
+      checked.
+
+    ``tests/experiment/test_ledger_integrity.py`` exempts these rows, and only these rows, from
+    its finite-Sharpe rule. It also requires each one to be REJECT, metric-free and sourced.
+    """
+    if int(n_trials) != n_trials or n_trials < 1:
+        raise ValueError(f"a charge-only row must charge at least one trial, got {n_trials!r}")
+    if not provenance.strip() or not source_script.strip():
+        raise ValueError("a charge-only row must name its provenance and the script writing it")
+    if arm is not None and arm not in ARMS:
+        raise ValueError(f"arm must be one of {ARMS}, got {arm!r}")
+    if stack is not None and stack not in STACKS:
+        raise ValueError(f"stack must be one of {STACKS}, got {stack!r}")
+    row: dict[str, Any] = {
+        "exp_id": exp_id,
+        "family": family,
+        "verdict": "REJECT",
+        "sharpe": float("nan"),
+        "n_trials": int(n_trials),
+        CHARGE_ONLY_COLUMN: True,
+        "charge_provenance": provenance,
+        "charge_note": note,
+        "source_script": source_script,
+    }
+    for key, value in (("arm", arm), ("stack", stack), ("market", market)):
+        if value is not None:
+            row[key] = value
+    return record(row, root=root)
+
+
 # gate_vault_factor / screen_pool name a factor-derived run's family ``vault_<family>`` and
 # its exp_id ``<prefix>_<market>_<recipe id>`` (screen.py: ``f"{exp_id_prefix}_{market_short}_{rec.id}"``).
 # The recipe id IS the catalog id, recoverable by dropping the first two tokens.
