@@ -313,7 +313,7 @@
 | `quant.backtest.costs` | 201 | wired | Realistic, per-asset transaction-cost models — reusable across backtests. | src:1 · tests:5 · research:9 · scripts:0 | — |
 | `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:23 · scripts:0 | — |
 | `quant.backtest.execution` | 139 | wired | execution — generalized maker/taker execution cost model. | src:1 · tests:6 · research:2 · scripts:0 | — |
-| `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:67 · scripts:0 | runtime caller: papertrack |
+| `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:68 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.nautilus_engine` | 536 | wired | NautilusEngine — event-driven, execution-realistic backtest via NautilusTrader. | src:2 · tests:8 · research:2 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.regime` | 181 | wired | Per-regime decomposition of a daily-return series. | src:1 · tests:3 · research:18 · scripts:0 | — |
 | `quant.backtest.report` | 207 | wired | A freqtrade-style tabular summary of an ``ExperimentResult``. | src:1 · tests:1 · research:29 · scripts:0 | — |
