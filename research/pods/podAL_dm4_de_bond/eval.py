@@ -434,7 +434,10 @@ def residual_report(res: dict[str, Any], fx: pd.DataFrame) -> dict[str, Any]:
 
 
 def deploy_spec(
-    rec: dict[str, Any], bars_by_listing: dict[str, pd.DataFrame], scales: dict[str, pd.DataFrame]
+    rec: dict[str, Any],
+    bars_by_listing: dict[str, pd.DataFrame],
+    scales: dict[str, pd.DataFrame],
+    scaled: tuple[str, ...],
 ) -> list[dict[str, Any]]:
     """One row per leg: listing, scale rule, median |weight| when held, typical ticket per tier,
     and the listing's median daily USD notional over OOS (its own print days)."""
@@ -450,7 +453,7 @@ def deploy_spec(
         notional = b["close"].to_numpy(dtype=float) * b["volume"].to_numpy(dtype=float)
         adv = float(np.median(notional[m])) if m.any() else 0.0
         rule = "unscaled"
-        if col in scales:
+        if col in scaled:  # the variant's own scaled columns (label fix after run 1)
             ss = scales[col]["s"].dropna()
             rule = f"x s_m (PIT 156w beta ratio vs CMT; median {ss.median():.3f})"
         med_w = float(a.median()) if len(a) else 0.0
@@ -657,7 +660,7 @@ def main(argv: list[str] | None = None) -> int:
             "variant": spec_v,
             "capital_headline_usd": CAPITALS[HEADLINE],
             "leverage_gross": _ak().LEVERAGE,
-            "legs": deploy_spec(res["variants"][spec_v], bars, scales),
+            "legs": deploy_spec(res["variants"][spec_v], bars, scales, VARIANTS[spec_v]["scale"]),
         }
         a0 = res["variants"]["A0"]["runs"]
         result.update(

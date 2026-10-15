@@ -155,4 +155,147 @@ uv run python research/pods/podAL_dm4_de_bond/eval.py --gate        # local engi
 
 ## Run log (appended after pre-registration)
 
-## Results
+- **Pre-registration**: this README was committed at 4d22022f and pushed to origin before any
+  code that touches a return existed. `eval.py` and `results_synthetic.json` (`controls_ok =
+  true`) followed at 8978ef5b and were pushed (origin + fornax private ref) before the dump. The
+  synthetic controls check four things:
+  - The DE scale rule recovers a planted s = 0.5 (median 0.499).
+  - The residual P&L unit check: a net +0.1 position on a currency rising 1 bp/day books 26.1
+    against 26.2 bps/yr expected.
+  - The deep-bar pipeline runs A0 and D end to end.
+  - On thin synthetic EXHC bars, D cuts the DE_BOND slippage from 4.07 to 0.00 bps. Before the
+    real run, the thin control's `ok` had also required the synthetic verdict to be ADOPT. That
+    requirement was dropped to match podAK's control, which checks only the mechanism. It changes
+    nothing in the gate.
+- **Dump** (fornax, 2026-10-15 13:16 UTC, `pod_fleet.sh run`, @8978ef5b, under a minute). Weight
+  receipt: research OOS net SR **0.7459**, the same as podAD's and podAK's receipts. `audit_bars`
+  (2009+) found no FAIL. The usual WARN `quote_bounce` appeared on SPY, XIU, XBB, XSB, EXHC and
+  **EXHD**. FX had 0 missing rows. So V1 holds for both variants.
+- **Gate** (local, repo-pinned nautilus-trader, ~1 s per engine run). It ran **once** on the
+  pre-registered code. After that run, one report-only label was fixed. The deployable-spec table
+  had labelled A0's EXHC row "× sₘ" because it looked at the scale dictionary, not at the
+  variant's scaled columns. The script was re-run, and every gate number was bit-identical (only
+  the wall-clock `seconds` field differs).
+
+## Results (`results_de_bond.json`)
+
+**Verdict: NO-ADOPT.** D cleared P0 (+0.19 pp) and G2 (+0.19 pp), and podAD's gate still holds
+(G3). It failed **G1**: the OOS E2 \|gap\| at $500k shrank by **+1.6 bps/yr** against the
+pre-registered **≥ 2**. The deployable book stays podAK's variant A (A0).
+
+**A0 re-run on this engine** (podAK's A): E2 −2.31 (published −2.3), E1 +0.43 (+0.4), OOS e2e SR
+0.703 (0.703). There is no engine drift.
+
+| check | A0 (XIU, XBB×s^CA, EXHC) | D (… EXHD×s^DE) | Δ | threshold | |
+|---|---|---|---|---|---|
+| P0 held-book TE_idx (weekly, OOS) | 0.89% | 1.08% | **+0.19 pp** | ≤ +0.5 pp | ✓ |
+| G1 OOS E2 gap @ $500k | −2.3 | **+0.7** | \|·\| shrink **+1.6** | ≥ 2 bps/yr | **✗** |
+| G2 e2e TE_idx @ $500k | 0.96% | 1.15% | **+0.19 pp** | ≤ +0.5 pp | ✓ |
+| G3 E1/E2 \|gap\| / E3 SR / E4 / V1 / V2 | ✓ | +3.2 / +0.7 / 0.711 / 0 denials / no FAIL / ≤ 0.18% stale | — | podAD's | ✓ |
+
+**Why G1 fails.** EXHD did remove most of the DE_BOND fill cost: 3.8 → 0.8 bps at $500k, and the
+slippage sum went 3.3 → 0.3. The signed gap moved by +3.0 bps (−2.3 → +0.7). The pre-registered
+G1, however, is podAK's **absolute** rule, \|gap(A0)\| − \|gap(D)\|. It counts D's +0.7 overshoot
+(e2e slightly beating its own vector) as distance, so the shrink is 1.6. The rule was fixed
+before the run and is applied as written. Economically, the trade-off also does not favour D:
+about 3 bps/yr of execution saved, against a new unhedged EUR residual whose own P&L has
+~51 bps/yr of vol (below).
+
+**DE scale s^DE_m** (250 months; 0 held DE_BOND rows lacked an s^DE_m in the span): median
+**0.526**, 5–95% 0.365–0.618, min/max 0.344/0.636. Median betas to the DE 5y CMT: EXHC 0.64,
+EXHD 1.38. The CA scale is unchanged from podAK (median 0.427).
+
+### E1 / E2 gap and TE_idx per capital tier (bps/yr; TE weekly vs index targets)
+
+| capital | A0 E1 (full) | A0 E2 (OOS) | A0 TE_idx | D E1 | D E2 | D TE_idx | DE_BOND slip A0 → D |
+|---|---|---|---|---|---|---|---|
+| $100k | +0.7 | −2.0 | 0.96% | +2.4 | +0.2 | 1.15% | 2.2 → 0.3 |
+| **$500k** | **+0.4** | **−2.3** | **0.96%** | **+3.2** | **+0.7** | **1.15%** | **3.8 → 0.8** |
+| $10M | −18.1 | −18.7 | 0.96% | −14.7 | −15.1 | 1.15% | 5.3 → 1.7 |
+| $500k, 2× cost | +0.7 | −2.1 | 0.95% | +3.4 | +0.9 | 1.15% | 3.7 → 0.7 |
+
+The full-span TE_idx is 0.97% for A0 and 1.16% for D. TE_idx is the same at every tier because
+the held book does not change with capital. At $10M the \|gap\| shrink would be 3.6 bps. That is
+report-only: the headline is $500k. The TE of D's e2e NAV against A0's e2e NAV is 0.48%
+(weekly).
+
+### Per-fold e2e Sharpe (podAC's folds, $500k)
+
+| fold | A0 e2e | A0 vector | A0 2× cost | D e2e | D vector | D 2× cost |
+|---|---|---|---|---|---|---|
+| 2011-05 → 2014-05 | 1.52 | 1.51 | 1.35 | 1.50 | 1.48 | 1.34 |
+| 2014-05 → 2017-05 | 0.78 | 0.78 | 0.56 | 0.84 | 0.83 | 0.65 |
+| 2017-05 → 2020-06 | 0.42 | 0.46 | 0.25 | 0.42 | 0.45 | 0.26 |
+| 2020-06 → 2023-06 | 0.30 | 0.29 | 0.09 | 0.25 | 0.23 | 0.05 |
+| 2023-06 → 2026-07 | 0.29 | 0.30 | −0.08 | 0.36 | 0.35 | 0.01 |
+
+| OOS, $500k | A0 | D |
+|---|---|---|
+| e2e SR (2.8 bp / 5.6 bp) | 0.703 / 0.497 | 0.711 / 0.520 |
+| tradable vector CAGR | 4.16% | 4.20% |
+| max DD (e2e) | −9.6% | −10.5% |
+| stale fills (V2), OOS / full | 7 / 3,513 · 8 / 3,965 | 3 / 3,421 · 7 / 3,876 |
+
+D's +0.008 SR and +4 bps vector CAGR are instrument basis plus the EUR residual, not edge. They
+played no part in the verdict.
+
+### Unhedged FX residuals (report-only; no change)
+
+The **CAD residual of podAK's variant A** is identical in A0 and D. It is the net CAD weight
+`w_CA_EQ + s^CA·w_CA_BOND`:
+
+| | OOS 2011-05 → 2026-07 | full 2009-06 → 2026-07 |
+|---|---|---|
+| rows with the CA sleeve open | 23.7% | 23.8% |
+| \|net CAD\| when open: median / mean / max (NAV) | **15.0%** / 14.8% / 16.6% | 14.8% / 14.1% / 16.6% |
+| size when open (median): $100k / $500k / $10M | $15k / **$75k** / $1.50M | $15k / $74k / $1.48M |
+| time-averaged \|net CAD\| | 3.5% NAV | 3.3% NAV |
+| residual FX P&L | **−8.4 bps/yr** (vol 49.8 bps, cum −1.28%) | −8.8 bps/yr (vol 49.5, cum −1.51%) |
+| by podAC fold (bps/yr) | +21.5 / −15.3 / −55.3 / +13.3 / −5.9 | — |
+| weekly TE of the residual alone | 0.49 pp | 0.48 pp |
+
+The residual's mean is noise (t ≈ −0.65 over 15.2y). Its volatility, however, is ~3× the whole
+remaining execution gap. On its own it would use almost the entire 0.5 pp TE tolerance. Part of
+it offsets the XIU/XBB basis, which is why podAK measured a TE rise of only +0.05 pp. For
+comparison, **D's EUR residual** (D only, not adopted) is open on 23.8% of rows, median 14.1%
+NAV ($71k at $500k), −8.5 bps/yr OOS with 51.3 bps vol and 0.47 pp standalone TE. A0 has no
+EUR residual: EXHC is unscaled, so the DE sleeve is FX-neutral.
+
+### The deployable spec for the decay watch (A0 = podAK's variant A; one table)
+
+One USD account (IB-style Reg-T, `BookNautilusEngine(leverage=2.0)`). The book's gross is 2.0
+and its net is ~0. **Headline capital is $500k.** The cost is 2.8 bp one-way per leg, with lot
+1. Signal: podAC's `pooled_weights(close, PRIMARY)` (month-end eq/bond, close of k = 6). The book
+fills on the first bar after the signal and trades only on rows where the weight panel changes.
+Each sleeve trades on its own venue's sessions.
+
+| sleeve | leg | listing | scale rule | ticket $100k / **$500k** / $10M | median day (OOS, USD) | $500k ticket / day |
+|---|---|---|---|---|---|---|
+| US | US_EQ | US/SPY | ±¼ NAV | $25k / **$125k** / $2.5M | $21.6bn | 0.00× |
+| US | US_BOND | US/IEF | ±¼ NAV | $25k / **$125k** / $2.5M | $279M | 0.00× |
+| UK | UK_EQ | LSE/ISF (GBX→GBP) | ±¼ NAV | $25k / **$125k** / $2.5M | $29.5M | 0.00× |
+| UK | UK_BOND | LSE/IGLS | ±¼ NAV | $25k / **$125k** / $2.5M | $3.69M | 0.03× |
+| CA | CA_EQ | TO/XIU | ±¼ NAV | $25k / **$125k** / $2.5M | $47.2M | 0.00× |
+| CA | CA_BOND | TO/XBB | ±¼ NAV × **s^CA_m** = β(XSB)/β(XBB) vs CA 5y CMT TR, weekly local, 156 W-FRI weeks before month *m* (≥ 104), no clip; median 0.427 | $10k / **$50k** / $1.0M | $1.74M | 0.03× |
+| DE | DE_EQ | XETRA/DBXD | ±¼ NAV | $25k / **$125k** / $2.5M | $12.7M | 0.01× |
+| DE | DE_BOND | XETRA/EXHC | ±¼ NAV (unscaled) | $25k / **$125k** / $2.5M | $0.137M | **0.91×** |
+| — | CAD residual | (none, unhedged) | net (1 − s^CA)·¼ ≈ 15% NAV while the CA sleeve is open | $15k / **$75k** / $1.5M | — | — |
+
+Decay watch numbers for this spec (OOS, $500k): e2e SR 0.703, late folds **0.30 / 0.29** (2×
+cost 0.09 / −0.08), E2 gap −2.3 bps/yr, TE_idx 0.96%. Breakeven 0.641 and k = 3 are unchanged.
+
+### Death cause / status
+
+D is NO-ADOPT on G1 (+1.6 < 2 bps/yr). There is no alpha claim and no ledger row (0 trials).
+Execution routing is now exhausted at the headline: the whole remaining E2 gap is −2.3 bps/yr,
+and the largest leg cost (EXHC, 3.8 bps) is smaller than the noise of the unhedged CAD residual
+(~50 bps/yr vol). **Status: the deployable spec is unchanged (podAK's variant A)**, as tabled
+above. The PM decides.
+
+### Next
+
+1. **The FX residual, not execution, is the next lever.** The CAD residual (≈ 15% NAV while open,
+   0.49 pp standalone TE) needs an FX line in `BookNautilusEngine`, or the residual held as CAD
+   cash. This is an engine change (src), not a pod.
+2. If the book scales towards $10M, EXHD (or the unscreened full-curve EXHA, which is outside
+   podAD's list) is worth re-judging at that tier. That would be a new pre-registered ticket.
