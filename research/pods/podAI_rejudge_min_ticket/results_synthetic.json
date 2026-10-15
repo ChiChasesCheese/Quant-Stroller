@@ -1,0 +1,473 @@
+{
+  "pod": "podAI_rejudge_min_ticket",
+  "ticket": "qs-2ytu.21",
+  "rejudges": "qs-2ytu.10 (podAA, #745) on #745 + #755 (qs-2ytu.18)",
+  "family": "cn_zz1000_futures_hedge",
+  "market": "cn.stock",
+  "label": "synthetic",
+  "commit": "8557c969",
+  "verdict": "ADOPT",
+  "podAA_rule_verdict": "PASS",
+  "adopted_arm": "L1",
+  "death_cause": null,
+  "n_trials": 0,
+  "trial_accounting": "0: re-evaluation of podAA's already-charged arms (L1/T10k in cn_zz1000_futures_hedge k=16; cheap500 = cn_ew_bench execution variants) on a fixed engine; no run_experiment, no ledger rows",
+  "capital_cny": 432000.0,
+  "cost": {
+    "scenario": "central",
+    "fee_bps_in_engine": 5.0,
+    "min_fee_cny_in_engine": 5.0,
+    "spread_impact_bps_post_fill": 16.1,
+    "floor_charged": "once, in-engine (podAA accounting; drag is a reported statistic)",
+    "cost_2x": "fee incl. floor charged once more per order + 2x spread/impact per fill"
+  },
+  "criteria": {
+    "P1_min_drag_cut": 0.5,
+    "P2_max_te": 0.01,
+    "P3_max_engine_gap_bps": 10.0,
+    "headline_book": "cheap500",
+    "arm_order": [
+      "L1",
+      "T10k"
+    ]
+  },
+  "books": {
+    "cheap500": {
+      "n_instruments_e2e": 81,
+      "arms": {
+        "B0": {
+          "rule": {
+            "min_ticket": 0.0,
+            "band_lots": 0.0
+          },
+          "twin": {
+            "cagr_fee_incl_floor": 0.036801778517356,
+            "net_cagr": 0.03401644461247222,
+            "orders": 906,
+            "orders_per_year": 453.9320987654321,
+            "median_order_cny": 1050.4438338104924,
+            "share_below_floor": 0.9988962472406181,
+            "min_fee_drag_bps_yr": 38.00343321796254,
+            "fee_incl_floor_bps_yr": 48.59185450873251,
+            "traded_notional_per_year_x_nav": 2.1176842581539943
+          },
+          "nautilus": {
+            "e2e_cagr_fee_incl_floor": 0.034190288532821356,
+            "vector_cagr_fee_only": 0.03972645055553059,
+            "gap_bps": -55.361620227092345,
+            "net_cagr": 0.03406301123082289,
+            "net_sharpe": 0.2760973866084763,
+            "fills": 905,
+            "orders": 905,
+            "orders_per_year": 453.43106995884773,
+            "median_order_cny": 1050.0,
+            "share_below_floor": 0.9988950276243094,
+            "min_fee_drag_bps_yr": 37.95743998920995,
+            "fee_incl_floor_bps_yr": 48.53662741212308,
+            "traded_notional_per_year_x_nav": 2.115837484582627,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 675491.6913020767,
+            "min_equity": 419832.372811853,
+            "seconds": 27.9,
+            "te_vs_B0": 0.0
+          },
+          "cost_2x": {
+            "net_cagr": 0.026501483333039033,
+            "net_sharpe": 0.232231886069711,
+            "te_vs_B0": 0.0
+          }
+        },
+        "L1": {
+          "rule": {
+            "min_ticket": 0.0,
+            "band_lots": 1.0
+          },
+          "twin": {
+            "cagr_fee_incl_floor": 0.03752181931088705,
+            "net_cagr": 0.035349886065101366,
+            "orders": 427,
+            "orders_per_year": 213.93930041152262,
+            "median_order_cny": 2084.1000494924947,
+            "share_below_floor": 0.9953161592505855,
+            "min_fee_drag_bps_yr": 14.130057022076409,
+            "fee_incl_floor_bps_yr": 22.909266863301546,
+            "traded_notional_per_year_x_nav": 1.7558419682450277
+          },
+          "nautilus": {
+            "e2e_cagr_fee_incl_floor": 0.03472070059699628,
+            "vector_cagr_fee_only": 0.03972645055553059,
+            "gap_bps": -50.05749958534311,
+            "net_cagr": 0.03524874514820486,
+            "net_sharpe": 0.2827700654731756,
+            "fills": 425,
+            "orders": 425,
+            "orders_per_year": 212.9372427983539,
+            "median_order_cny": 2091.0,
+            "share_below_floor": 0.9952941176470588,
+            "min_fee_drag_bps_yr": 14.033793084806767,
+            "fee_incl_floor_bps_yr": 22.802859265592343,
+            "traded_notional_per_year_x_nav": 1.7538132361571155,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 673215.9655762722,
+            "min_equity": 419642.4541167733,
+            "seconds": 0.4,
+            "te_vs_B0": 0.003363988273838505
+          },
+          "cost_2x": {
+            "net_cagr": 0.03103006963275745,
+            "net_sharpe": 0.2581609263192975,
+            "te_vs_B0": 0.003738497314906703
+          }
+        },
+        "T10k": {
+          "rule": {
+            "min_ticket": 10000.0,
+            "band_lots": 0.0
+          },
+          "twin": {
+            "cagr_fee_incl_floor": 0.028143351188380628,
+            "net_cagr": 0.026549572788988396,
+            "orders": 180,
+            "orders_per_year": 90.18518518518518,
+            "median_order_cny": 7003.036623932619,
+            "share_below_floor": 0.9888888888888889,
+            "min_fee_drag_bps_yr": 2.7231043760051197,
+            "fee_incl_floor_bps_yr": 9.769561664052357,
+            "traded_notional_per_year_x_nav": 1.409291457609447
+          },
+          "nautilus": {
+            "e2e_cagr_fee_incl_floor": 0.0261879705626753,
+            "vector_cagr_fee_only": 0.03972645055553059,
+            "gap_bps": -135.3847999285529,
+            "net_cagr": 0.026620002449638358,
+            "net_sharpe": 0.2396868321269449,
+            "fills": 180,
+            "orders": 180,
+            "orders_per_year": 90.18518518518518,
+            "median_order_cny": 6989.5,
+            "share_below_floor": 0.9888888888888889,
+            "min_fee_drag_bps_yr": 2.725251837433334,
+            "fee_incl_floor_bps_yr": 9.76967242985157,
+            "traded_notional_per_year_x_nav": 1.408884118483647,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 676166.3487274605,
+            "min_equity": 417580.6198563688,
+            "seconds": 0.4,
+            "te_vs_B0": 0.015165693309165625
+          },
+          "cost_2x": {
+            "net_cagr": 0.024351998667220487,
+            "net_sharpe": 0.22536768415339575,
+            "te_vs_B0": 0.016201298798057547
+          }
+        }
+      },
+      "judgement": {
+        "B0_engine_gap_bps": 0.045993228752585935,
+        "L1": {
+          "P1_drag_cut": {
+            "pass": true,
+            "value": 0.6302755641898897,
+            "judged": true
+          },
+          "P2_te_vs_B0": {
+            "pass": true,
+            "value": 0.003363988273838505
+          },
+          "P3_engine_agreement": {
+            "pass": true,
+            "arm_gap_bps": 0.09626393726964189,
+            "B0_gap_bps": 0.045993228752585935
+          },
+          "pass": true
+        },
+        "T10k": {
+          "P1_drag_cut": {
+            "pass": true,
+            "value": 0.9282024330880051,
+            "judged": true
+          },
+          "P2_te_vs_B0": {
+            "pass": false,
+            "value": 0.015165693309165625
+          },
+          "P3_engine_agreement": {
+            "pass": true,
+            "arm_gap_bps": 0.0021474614282142035,
+            "B0_gap_bps": 0.045993228752585935
+          },
+          "pass": false
+        }
+      }
+    },
+    "sleeve": {
+      "n_instruments_e2e": 31,
+      "arms": {
+        "B0": {
+          "rule": {
+            "min_ticket": 0.0,
+            "band_lots": 0.0
+          },
+          "twin": {
+            "cagr_fee_incl_floor": -0.014783019101333839,
+            "net_cagr": -0.019668841318772445,
+            "orders": 344,
+            "orders_per_year": 172.35390946502056,
+            "median_order_cny": 2973.6146171923474,
+            "share_below_floor": 0.7151162790697675,
+            "min_fee_drag_bps_yr": 10.335807563912212,
+            "fee_incl_floor_bps_yr": 27.14815260671121,
+            "traded_notional_per_year_x_nav": 3.3624690085598004
+          },
+          "nautilus": {
+            "e2e_cagr_fee_incl_floor": -0.013816747657366402,
+            "vector_cagr_fee_only": -0.0142637854992832,
+            "gap_bps": 4.470378419167975,
+            "net_cagr": -0.01975351802771752,
+            "net_sharpe": -0.04146899365472335,
+            "fills": 345,
+            "orders": 345,
+            "orders_per_year": 172.85493827160494,
+            "median_order_cny": 2962.0,
+            "share_below_floor": 0.7159420289855073,
+            "min_fee_drag_bps_yr": 10.37669179817286,
+            "fee_incl_floor_bps_yr": 27.20123968177849,
+            "traded_notional_per_year_x_nav": 3.3649095767211255,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 520773.6731315162,
+            "min_equity": 390938.3604081303,
+            "seconds": 0.1,
+            "te_vs_B0": 0.0
+          },
+          "cost_2x": {
+            "net_cagr": -0.02730509439616302,
+            "net_sharpe": -0.08484352215822623,
+            "te_vs_B0": 0.0
+          }
+        },
+        "L1": {
+          "rule": {
+            "min_ticket": 0.0,
+            "band_lots": 1.0
+          },
+          "twin": {
+            "cagr_fee_incl_floor": -0.01456743808769978,
+            "net_cagr": -0.018909414194909435,
+            "orders": 207,
+            "orders_per_year": 103.71296296296296,
+            "median_order_cny": 7241.106553900671,
+            "share_below_floor": 0.5265700483091788,
+            "min_fee_drag_bps_yr": 3.9593653109430695,
+            "fee_incl_floor_bps_yr": 19.16762900970918,
+            "traded_notional_per_year_x_nav": 3.0416527397532227
+          },
+          "nautilus": {
+            "e2e_cagr_fee_incl_floor": -0.013524651974953006,
+            "vector_cagr_fee_only": -0.0142637854992832,
+            "gap_bps": 7.391335243301933,
+            "net_cagr": -0.018890266777962683,
+            "net_sharpe": -0.03816995951103065,
+            "fills": 207,
+            "orders": 207,
+            "orders_per_year": 103.71296296296296,
+            "median_order_cny": 7242.0,
+            "share_below_floor": 0.5265700483091788,
+            "min_fee_drag_bps_yr": 3.95921235593667,
+            "fee_incl_floor_bps_yr": 19.16598873035343,
+            "traded_notional_per_year_x_nav": 3.0413552748833514,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 556454.2253907706,
+            "min_equity": 390004.2504560535,
+            "seconds": 0.1,
+            "te_vs_B0": 0.005693337137734401
+          },
+          "cost_2x": {
+            "net_cagr": -0.02504000690464514,
+            "net_sharpe": -0.07386284060522204,
+            "te_vs_B0": 0.0059340612691755265
+          }
+        },
+        "T10k": {
+          "rule": {
+            "min_ticket": 10000.0,
+            "band_lots": 0.0
+          },
+          "twin": {
+            "cagr_fee_incl_floor": -0.017736803618076724,
+            "net_cagr": -0.021557016963333564,
+            "orders": 107,
+            "orders_per_year": 53.61008230452675,
+            "median_order_cny": 23115.27814106952,
+            "share_below_floor": 0.0,
+            "min_fee_drag_bps_yr": 0.0,
+            "fee_incl_floor_bps_yr": 13.532889260288075,
+            "traded_notional_per_year_x_nav": 2.7065778520576145
+          },
+          "nautilus": {
+            "e2e_cagr_fee_incl_floor": -0.017242745599387432,
+            "vector_cagr_fee_only": -0.0142637854992832,
+            "gap_bps": -29.78960100104233,
+            "net_cagr": -0.022376220140335357,
+            "net_sharpe": -0.056661906918634986,
+            "fills": 107,
+            "orders": 107,
+            "orders_per_year": 53.61008230452675,
+            "median_order_cny": 23112.0,
+            "share_below_floor": 0.0,
+            "min_fee_drag_bps_yr": 0.0,
+            "fee_incl_floor_bps_yr": 13.551934226610726,
+            "traded_notional_per_year_x_nav": 2.7103868453221445,
+            "skipped_by_reason": {},
+            "lot_truncated_notional": 497911.080940942,
+            "min_equity": 392371.5890227746,
+            "seconds": 0.1,
+            "te_vs_B0": 0.010405851808652179
+          },
+          "cost_2x": {
+            "net_cagr": -0.027435556551955842,
+            "net_sharpe": -0.08547378323115512,
+            "te_vs_B0": 0.010557063173872547
+          }
+        }
+      },
+      "judgement": {
+        "B0_engine_gap_bps": 0.040884234260648356,
+        "L1": {
+          "P1_drag_cut": {
+            "pass": true,
+            "value": 0.6184513876923845,
+            "judged": false
+          },
+          "P2_te_vs_B0": {
+            "pass": true,
+            "value": 0.005693337137734401
+          },
+          "P3_engine_agreement": {
+            "pass": true,
+            "arm_gap_bps": 0.00015295500639966875,
+            "B0_gap_bps": 0.040884234260648356
+          },
+          "pass": true
+        },
+        "T10k": {
+          "P1_drag_cut": {
+            "pass": true,
+            "value": 1.0,
+            "judged": false
+          },
+          "P2_te_vs_B0": {
+            "pass": false,
+            "value": 0.010405851808652179
+          },
+          "P3_engine_agreement": {
+            "pass": true,
+            "arm_gap_bps": 0.0,
+            "B0_gap_bps": 0.040884234260648356
+          },
+          "pass": false
+        }
+      }
+    }
+  },
+  "old_vs_new": {
+    "cheap500": {
+      "B0": {
+        "old": null,
+        "new": {
+          "drag_nautilus_bps_yr": 37.95743998920995,
+          "drag_twin_bps_yr": 38.00343321796254,
+          "orders_nautilus": 905,
+          "orders_twin": 906,
+          "net_cagr": 0.03406301123082289,
+          "te_vs_B0": 0.0
+        }
+      },
+      "L1": {
+        "old": null,
+        "new": {
+          "drag_nautilus_bps_yr": 14.033793084806767,
+          "drag_twin_bps_yr": 14.130057022076409,
+          "orders_nautilus": 425,
+          "orders_twin": 427,
+          "net_cagr": 0.03524874514820486,
+          "te_vs_B0": 0.003363988273838505,
+          "P1_drag_cut": 0.6302755641898897,
+          "P1_pass": true,
+          "P2_pass": true,
+          "P3_arm_gap_bps": 0.09626393726964189,
+          "P3_B0_gap_bps": 0.045993228752585935,
+          "P3_pass": true,
+          "pass": true
+        }
+      },
+      "T10k": {
+        "old": null,
+        "new": {
+          "drag_nautilus_bps_yr": 2.725251837433334,
+          "drag_twin_bps_yr": 2.7231043760051197,
+          "orders_nautilus": 180,
+          "orders_twin": 180,
+          "net_cagr": 0.026620002449638358,
+          "te_vs_B0": 0.015165693309165625,
+          "P1_drag_cut": 0.9282024330880051,
+          "P1_pass": true,
+          "P2_pass": false,
+          "P3_arm_gap_bps": 0.0021474614282142035,
+          "P3_B0_gap_bps": 0.045993228752585935,
+          "P3_pass": true,
+          "pass": false
+        }
+      }
+    },
+    "sleeve": {
+      "B0": {
+        "old": null,
+        "new": {
+          "drag_nautilus_bps_yr": 10.37669179817286,
+          "drag_twin_bps_yr": 10.335807563912212,
+          "orders_nautilus": 345,
+          "orders_twin": 344,
+          "net_cagr": -0.01975351802771752,
+          "te_vs_B0": 0.0
+        }
+      },
+      "L1": {
+        "old": null,
+        "new": {
+          "drag_nautilus_bps_yr": 3.95921235593667,
+          "drag_twin_bps_yr": 3.9593653109430695,
+          "orders_nautilus": 207,
+          "orders_twin": 207,
+          "net_cagr": -0.018890266777962683,
+          "te_vs_B0": 0.005693337137734401,
+          "P1_drag_cut": 0.6184513876923845,
+          "P1_pass": true,
+          "P2_pass": true,
+          "P3_arm_gap_bps": 0.00015295500639966875,
+          "P3_B0_gap_bps": 0.040884234260648356,
+          "P3_pass": true,
+          "pass": true
+        }
+      },
+      "T10k": {
+        "old": null,
+        "new": {
+          "drag_nautilus_bps_yr": 0.0,
+          "drag_twin_bps_yr": 0.0,
+          "orders_nautilus": 107,
+          "orders_twin": 107,
+          "net_cagr": -0.022376220140335357,
+          "te_vs_B0": 0.010405851808652179,
+          "P1_drag_cut": 1.0,
+          "P1_pass": true,
+          "P2_pass": false,
+          "P3_arm_gap_bps": 0.0,
+          "P3_B0_gap_bps": 0.040884234260648356,
+          "P3_pass": true,
+          "pass": false
+        }
+      }
+    }
+  },
+  "research_gate_carried_over_from_podAA": {}
+}
