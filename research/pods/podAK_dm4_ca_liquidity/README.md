@@ -150,4 +150,109 @@ uv run python research/pods/podAK_dm4_ca_liquidity/eval.py --gate        # local
 
 ## Run log (appended after pre-registration)
 
+- **Pre-registration** (this README + `eval.py` + `results_synthetic.json`, `controls_ok = true`)
+  was committed at 12de9d15 and pushed (to origin and to the fornax private ref) before the dump
+  ran. The synthetic controls checked three things:
+  - The scale rule recovers a planted s = 0.4 (median 0.399).
+  - The split keeps turnover (ratio 0.999) and halves the largest trade (0.50).
+  - On thin synthetic CA bars, B and XIU both cut CA slippage (6.4 → 2.3 and 4.6 bps).
+- **Dump** (fornax, 2026-10-15 01:11 UTC, `pod_fleet.sh run`, @12de9d15, under a minute). Weight
+  receipt: research OOS net SR **0.7459**, the same as podAD's receipt (podAC 0.7452).
+  `audit_bars` (2009+) found no FAIL. XIU, XBB, XSB, SPY and EXHC each got a WARN `quote_bounce`
+  (lag-1 autocorrelation −0.05 to −0.08), as podAD's legs did. So V1 holds for every variant.
+- **Gate** (local, repo-pinned nautilus-trader, ~1 s per engine run). It ran **once** on the
+  pre-registered code. Nothing was changed after it ran.
+
 ## Results (`results_ca_liquidity.json`)
+
+| variant | P0 held-book TE_idx (B0 0.84%) | OOS E2 gap @ $500k (B0 −21.4) | shrink | e2e TE_idx (B0 0.91%) | rise | G3 | **verdict** |
+|---|---|---|---|---|---|---|---|
+| **A** XIU + XBB × sₘ | 0.89% (+0.05 pp) | **−2.3** | **+19.1** | 0.96% | **+0.05 pp** | ✓ | **ADOPT** |
+| A′ XIU only | 0.82% (−0.03 pp) | −6.8 | +14.6 | 0.89% | −0.02 pp | ✓ | not considered (A adopted) |
+| **B** 2-session split | **2.13% (+1.29 pp)** | — | — | — | — | — | **STOPPED at P0** (not run) |
+
+**B0 re-run on this engine** (main after #745/#755): E2 −21.4 (podAD published −21.2), E1 −24.5
+(−24.3), OOS e2e SR 0.657 (0.657). The engine drift is ≤ 0.2 bps.
+
+**Bond scale sₘ** (284 months; 0 held CA_BOND rows lacked an sₘ in the span): median **0.427**,
+5–95% 0.344–0.731, min/max 0.335/0.758. The median betas to the CA 5y CMT are XSB 0.49 and
+XBB 1.19.
+
+### Per-leg fill slippage vs the day's close (OOS, bps of book per year)
+
+| variant | capital | CA_EQ | CA_BOND | DE_BOND EXHC | other 5 | sum | E2 gap |
+|---|---|---|---|---|---|---|---|
+| B0 (ZCN / XSB) | $100k | 2.6 | −0.1 | 2.2 | −0.4 | 4.3 | −5.6 |
+| B0 | **$500k** | **12.7** | **4.1** | 3.8 | −0.4 | 20.2 | **−21.4** |
+| B0 | $10M | 40.0 | 30.0 | 5.3 | 4.8 | 80.0 | −82.8 |
+| A (XIU / XBB×s) | $100k | −0.4 | 0.2 | 2.2 | −0.4 | 1.7 | −2.0 |
+| A | **$500k** | **−0.4** | **0.2** | 3.8 | −0.4 | 3.3 | **−2.3** |
+| A | $10M | −0.3 | 8.5 | 5.3 | 5.8 | 19.4 | −18.7 |
+| A′ (XIU / XSB) | $100k | −0.4 | −0.1 | 2.2 | −0.4 | 1.4 | −2.1 |
+| A′ | $500k | −0.4 | 4.5 | 3.8 | −0.4 | 7.5 | −6.8 |
+| A′ | $10M | −0.3 | 30.2 | 5.3 | 5.5 | 40.7 | −40.8 |
+
+At $500k, XIU removes all of the CA_EQ cost. XBB × sₘ removes almost all of the CA_BOND cost:
+the ticket is ~0.43× XSB's notional on a ~1.7× deeper book. EXHC (DE_BOND, 3.8 bps) is now the
+largest remaining leg cost. At $10M, A's gap is −18.7 against −82.8 for B0.
+
+### Per-fold e2e Sharpe (podAC's folds, $500k), and 2× cost
+
+| fold | B0 e2e | A e2e | A tradable vector | A e2e at 2× cost | A′ e2e |
+|---|---|---|---|---|---|
+| 2011-05 → 2014-05 | 1.44 | **1.52** | 1.51 | 1.35 | 1.51 |
+| 2014-05 → 2017-05 | 0.72 | **0.78** | 0.78 | 0.56 | 0.81 |
+| 2017-05 → 2020-06 | 0.45 | **0.42** | 0.46 | 0.25 | 0.47 |
+| 2020-06 → 2023-06 | 0.21 | **0.30** | 0.29 | 0.09 | 0.23 |
+| 2023-06 → 2026-07 | 0.25 | **0.29** | 0.30 | −0.08 | 0.24 |
+
+| run ($500k, OOS) | B0 | A | A′ |
+|---|---|---|---|
+| e2e SR, 2.8 bp | 0.657 | 0.703 | 0.700 |
+| E2 gap, **2× cost** (5.6 bp) | −19.4 | **−2.1** | −5.5 |
+| e2e SR, **2× cost** | 0.426 | **0.497** | 0.470 |
+| E1 gap (full span 2009-06-04 →) | −24.5 | +0.4 | −4.6 |
+| max DD (e2e) | −10.4% | −9.6% | −9.7% |
+| stale fills (V2) | 4 / 3,794 | 7 / 3,513 | 5 / 3,647 |
+| TE of e2e NAV vs B0's e2e NAV (weekly) | — | 0.57% | 0.28% |
+
+E4 held for every run (0 denied, rejected, risk or lot skips). G3 holds for A and A′.
+
+### Reading it honestly
+
+* **A was adopted on its gap, not its Sharpe.** The +0.046 e2e SR is split in two parts. One
+  part is execution: the gap closes by 19 bps. The rest is the held book itself: the tradable
+  vector's CAGR is +4.16% against B0's +3.90%, so +26 bps comes from the XIU/XBB instrument
+  basis plus the unhedged (1 − sₘ)·¼ CAD residual. That move stays inside the 0.5 pp TE
+  tolerance (+0.05 pp), so under the pre-registration it is not a charged arm. But it is
+  **instrument noise, not alpha**, and it must not be booked as an improvement of the confirmed
+  book's edge. The breakeven (0.641) and k = 3 are unchanged.
+* **Sizing guidance is unchanged.** With A, the last two folds are 0.30 / 0.29 (B0 0.21 / 0.25),
+  and at 2× cost they are 0.09 / −0.08. The book is still a small, decaying sleeve, to be sized
+  near the late-fold SR (~0.2–0.3) and kept on decay watch.
+* **Why B was stopped.** The signal is the close of k = 6, and podAD already fills on the first
+  bar after it, so a split can only go later. Half the target is then missing on the entry day
+  and still held the day after the exit. On a 5-session book that shifts weekly TE to the index
+  targets from 0.84% to 2.13%. A 2-session split is a different held book, so it is a charged
+  arm, not an execution diagnostic. Its slippage saving was **not measured** (the synthetic
+  control only shows that the mechanism exists).
+
+### Death cause / status
+
+None: this is an execution diagnostic. **Variant A is recommended** as the CA-sleeve
+implementation of the confirmed DM4 book: XIU for CA_EQ, and XBB with the PIT duration scale
+sₘ for CA_BOND. The OOS E2 gap goes from −21.4 to −2.3 bps/yr at $500k. **B is stopped**: it
+would be a charged arm. A′ was not considered because A was adopted. The PM decides. 0 trials,
+no ledger row.
+
+### Next
+
+1. **DE_BOND (EXHC)** is now the largest leg cost: 3.8 bps at $500k, 0.91× a median day. The same
+   0-trial routing diagnostic applies: pick a deeper Xetra Bund listing from podAD's DE_BOND
+   candidates by depth alone, before computing any return, then apply the same β-to-CMT
+   duration scale and the same P0/G1/G2. This is the last
+   execution lever before the book is limited by the instrument basis.
+2. **FX residual of A**: hedge the (1 − sₘ)·¼ CAD exposure, or hold it as CAD cash, once the
+   engine can carry an FX line. It is small (inside TE), but it is unmodelled P&L.
+3. Splitting fills without changing the held book needs intraday bars (a VWAP over session
+   k = 5), which fornax does not have for TSX. With daily bars, a split is a charged arm (B).
