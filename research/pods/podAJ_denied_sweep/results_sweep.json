@@ -1,0 +1,1238 @@
+{
+  "pod": "podAJ_denied_sweep",
+  "ticket": "qs-2ytu.22",
+  "n_trials_new_this_pod": 0,
+  "trial_accounting": "audit + re-evaluation of already-charged configs on a fixed engine; no run_experiment, no ledger row",
+  "fixes": {
+    "745": "bcc520e9",
+    "755": "28c88560"
+  },
+  "receipts": [
+    {
+      "pod": "podI2_lockup_v2",
+      "file": "results_zz1000.json",
+      "pr": "#729",
+      "vintage": "V0",
+      "vintage_source": "merge order",
+      "judged": true,
+      "max_orders_per_bar": "500 (cheap500: 500 names, monthly)",
+      "note": "",
+      "cells": [
+        {
+          "path": "/execution/screen",
+          "fills": 51204,
+          "denied": 54526,
+          "skipped": {
+            "denied": 54526,
+            "price_limit": 9234
+          }
+        },
+        {
+          "path": "/execution/basket",
+          "fills": 50067,
+          "denied": 54290,
+          "skipped": {
+            "denied": 54290,
+            "price_limit": 9097
+          }
+        }
+      ],
+      "denied": 108816,
+      "fills": 101271,
+      "denied_share": 0.5179568464493282,
+      "max_cell_share": 0.5202334294776584,
+      "vintage_check": "added ab620e3b: ok"
+    },
+    {
+      "pod": "podS_mincomm_band",
+      "file": "results_zz1000.json",
+      "pr": "#732",
+      "vintage": "V0",
+      "vintage_source": "merge order",
+      "judged": true,
+      "max_orders_per_bar": "~100 sleeve / 500 cheap500",
+      "note": "",
+      "cells": [
+        {
+          "path": "/books/sleeve/arms/B0/nautilus",
+          "fills": 8887,
+          "denied": 3733,
+          "skipped": {
+            "denied": 3733,
+            "price_limit": 1355,
+            "lot": 16
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/B10/nautilus",
+          "fills": 8699,
+          "denied": 3312,
+          "skipped": {
+            "denied": 3312,
+            "price_limit": 1543,
+            "lot": 20
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/B25/nautilus",
+          "fills": 8943,
+          "denied": 3214,
+          "skipped": {
+            "denied": 3214,
+            "price_limit": 1618,
+            "lot": 21
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/B50/nautilus",
+          "fills": 9053,
+          "denied": 3175,
+          "skipped": {
+            "denied": 3175,
+            "price_limit": 1642,
+            "lot": 22
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/B0/nautilus",
+          "fills": 38755,
+          "denied": 29502,
+          "skipped": {
+            "denied": 29502,
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/B10/nautilus",
+          "fills": 40220,
+          "denied": 12203,
+          "skipped": {
+            "denied": 12203,
+            "price_limit": 7038
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/B25/nautilus",
+          "fills": 34421,
+          "denied": 5586,
+          "skipped": {
+            "price_limit": 7589,
+            "denied": 5586
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/B50/nautilus",
+          "fills": 27672,
+          "denied": 3085,
+          "skipped": {
+            "price_limit": 7589,
+            "denied": 3085
+          }
+        }
+      ],
+      "denied": 63810,
+      "fills": 176650,
+      "denied_share": 0.26536638110288613,
+      "max_cell_share": 0.4322194060682421,
+      "vintage_check": "added 25c5eaa8: ok"
+    },
+    {
+      "pod": "podR_ic_basis",
+      "file": "results_exec_e2e.json",
+      "pr": "#736",
+      "vintage": "V0",
+      "vintage_source": "merge order",
+      "judged": true,
+      "max_orders_per_bar": "2 (one IC contract held; a roll closes one and opens the next)",
+      "note": "",
+      "cells": [
+        {
+          "path": "/full/headline_cny_3.5m",
+          "fills": 113,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/engine_default_500k",
+          "fills": 0,
+          "denied": 0,
+          "skipped": {
+            "lot": 57
+          }
+        },
+        {
+          "path": "/full/diag_cny_100m",
+          "fills": 113,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/headline_cny_3.5m",
+          "fills": 35,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/diag_cny_100m",
+          "fills": 35,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full_fee_plus_slippage",
+          "fills": 113,
+          "denied": 0,
+          "skipped": {}
+        }
+      ],
+      "denied": 0,
+      "fills": 409,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added 05086662: ok"
+    },
+    {
+      "pod": "podW_ic_sizing",
+      "file": "results_exec_mixed.json",
+      "pr": "#739",
+      "vintage": "V0",
+      "vintage_source": "merge order",
+      "judged": true,
+      "max_orders_per_bar": "3 (IC roll pair + 510500)",
+      "note": "",
+      "cells": [
+        {
+          "path": "/full/headline_cny_3.5m/before_futures_only",
+          "fills": 113,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/headline_cny_3.5m/after_mixed",
+          "fills": 170,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/honesty_cny_500k/before_futures_only",
+          "fills": 0,
+          "denied": 0,
+          "skipped": {
+            "lot": 57
+          }
+        },
+        {
+          "path": "/full/honesty_cny_500k/after_mixed",
+          "fills": 1,
+          "denied": 0,
+          "skipped": {
+            "lot": 57
+          }
+        },
+        {
+          "path": "/oos/headline_cny_3.5m/before_futures_only",
+          "fills": 35,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/headline_cny_3.5m/after_mixed",
+          "fills": 53,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/honesty_cny_500k/before_futures_only",
+          "fills": 0,
+          "denied": 0,
+          "skipped": {
+            "lot": 18
+          }
+        },
+        {
+          "path": "/oos/honesty_cny_500k/after_mixed",
+          "fills": 1,
+          "denied": 0,
+          "skipped": {
+            "lot": 18
+          }
+        }
+      ],
+      "denied": 0,
+      "fills": 373,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added 2e44e4f8: ok"
+    },
+    {
+      "pod": "podX_ic_regate",
+      "file": "results_exec_regate.json",
+      "pr": "#741",
+      "vintage": "V0",
+      "vintage_source": "merge order",
+      "judged": true,
+      "max_orders_per_bar": "3 (IC roll pair + 510500)",
+      "note": "",
+      "cells": [
+        {
+          "path": "/full/headline_cny_3.5m/before_futures_only",
+          "fills": 113,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/headline_cny_3.5m/after_mixed",
+          "fills": 170,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/diag_cny_500k/before_futures_only",
+          "fills": 0,
+          "denied": 0,
+          "skipped": {
+            "lot": 57
+          }
+        },
+        {
+          "path": "/full/diag_cny_500k/after_mixed",
+          "fills": 2,
+          "denied": 0,
+          "skipped": {
+            "lot": 57
+          }
+        },
+        {
+          "path": "/full/diag_cny_100m/before_futures_only",
+          "fills": 113,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/diag_cny_100m/after_mixed",
+          "fills": 170,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/headline_cny_3.5m/before_futures_only",
+          "fills": 35,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/headline_cny_3.5m/after_mixed",
+          "fills": 53,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/diag_cny_500k/before_futures_only",
+          "fills": 0,
+          "denied": 0,
+          "skipped": {
+            "lot": 18
+          }
+        },
+        {
+          "path": "/oos/diag_cny_500k/after_mixed",
+          "fills": 1,
+          "denied": 0,
+          "skipped": {
+            "lot": 18
+          }
+        },
+        {
+          "path": "/oos/diag_cny_100m/before_futures_only",
+          "fills": 35,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/diag_cny_100m/after_mixed",
+          "fills": 53,
+          "denied": 0,
+          "skipped": {}
+        }
+      ],
+      "denied": 0,
+      "fills": 745,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added ddf6ba45: ok"
+    },
+    {
+      "pod": "podAD_pension_exec",
+      "file": "results_exec_gate.json",
+      "pr": "#751",
+      "vintage": "V0",
+      "vintage_source": "merge order",
+      "judged": true,
+      "max_orders_per_bar": "8 (8 ETF legs)",
+      "note": "#751 merged 18:48 PDT, 40 min before #745; gate ran locally at 32ab5550",
+      "cells": [
+        {
+          "path": "/full/headline_usd_500k",
+          "fills": 4339,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/diag_usd_100k",
+          "fills": 3866,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/diag_usd_10m",
+          "fills": 5568,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/full/diag_headline_2x_cost",
+          "fills": 4293,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/headline_usd_500k",
+          "fills": 3799,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/diag_usd_100k",
+          "fills": 3395,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/diag_usd_10m",
+          "fills": 4916,
+          "denied": 0,
+          "skipped": {}
+        },
+        {
+          "path": "/oos/diag_headline_2x_cost",
+          "fills": 3771,
+          "denied": 0,
+          "skipped": {}
+        }
+      ],
+      "denied": 0,
+      "fills": 33947,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added c3d96d5e: ok"
+    },
+    {
+      "pod": "podAA_min_ticket",
+      "file": "results_zz1000_confounded.json",
+      "pr": "#745",
+      "vintage": "V0",
+      "vintage_source": "podAA README: first run hit qs-m7rp (fixed later in the same PR)",
+      "judged": false,
+      "max_orders_per_bar": "~100 sleeve / 500 cheap500",
+      "note": "kept as evidence; superseded inside #745 by the clean run",
+      "cells": [
+        {
+          "path": "/books/cheap500/arms/B0/nautilus",
+          "fills": 38529,
+          "denied": 28389,
+          "skipped": {
+            "denied": 28389,
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/L1/nautilus",
+          "fills": 11556,
+          "denied": 1601,
+          "skipped": {
+            "price_limit": 5658,
+            "denied": 1601
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/T10k/nautilus",
+          "fills": 3018,
+          "denied": 1152,
+          "skipped": {
+            "price_limit": 5658,
+            "denied": 1152
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/B0/nautilus",
+          "fills": 8933,
+          "denied": 3756,
+          "skipped": {
+            "denied": 3756,
+            "price_limit": 1355,
+            "lot": 12
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/L1/nautilus",
+          "fills": 7934,
+          "denied": 3274,
+          "skipped": {
+            "denied": 3274,
+            "price_limit": 1355,
+            "lot": 11
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/T10k/nautilus",
+          "fills": 7156,
+          "denied": 2783,
+          "skipped": {
+            "denied": 2783,
+            "price_limit": 1355,
+            "lot": 11
+          }
+        }
+      ],
+      "denied": 40955,
+      "fills": 77126,
+      "denied_share": 0.3468381873459744,
+      "max_cell_share": 0.42423563166860934,
+      "vintage_check": "added bcc520e9; merge-order bound V1, run commit per README"
+    },
+    {
+      "pod": "podAA_min_ticket",
+      "file": "results_zz1000.json",
+      "pr": "#745",
+      "vintage": "V1",
+      "vintage_source": "podAA README: clean run at fornax 3c61d89d (qs-m7rp fixed, pre-#755)",
+      "judged": true,
+      "max_orders_per_bar": "~100 sleeve / 500 cheap500",
+      "note": "FAIL on P3 (B0 twin gap 15.1); re-judge on V2 = qs-2ytu.21 (open)",
+      "cells": [
+        {
+          "path": "/books/cheap500/arms/B0/nautilus",
+          "fills": 48100,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/L1/nautilus",
+          "fills": 11632,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/T10k/nautilus",
+          "fills": 3022,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/B0/nautilus",
+          "fills": 10413,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 12
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/L1/nautilus",
+          "fills": 8714,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 12
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/T10k/nautilus",
+          "fills": 7820,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 12
+          }
+        }
+      ],
+      "denied": 0,
+      "fills": 89701,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added bcc520e9; merge-order bound V1, run commit per README"
+    },
+    {
+      "pod": "podAF_b0_order_count",
+      "file": "results_zz1000.json",
+      "pr": "#755",
+      "vintage": "V2",
+      "vintage_source": "podAF README: fornax 4b1b47ff carries the #755 fix",
+      "judged": true,
+      "max_orders_per_bar": "~100 sleeve / 500 cheap500",
+      "note": "",
+      "cells": [
+        {
+          "path": "/books/cheap500/arms/B0",
+          "fills": 43051,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/L1",
+          "fills": 11109,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/cheap500/arms/T10k",
+          "fills": 3023,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/B0",
+          "fills": 10219,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 8
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/L1",
+          "fills": 8656,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 10
+          }
+        },
+        {
+          "path": "/books/sleeve/arms/T10k",
+          "fills": 7817,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 10
+          }
+        }
+      ],
+      "denied": 0,
+      "fills": 83875,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added 28c88560; merge-order bound V2, run commit per README"
+    },
+    {
+      "pod": "podAG_rejudge",
+      "file": "results_zz1000_pre755.json",
+      "pr": "#754",
+      "vintage": "V1",
+      "vintage_source": "podAG README: fornax e4762962 = f9f0258d (+#745, -#755)",
+      "judged": false,
+      "max_orders_per_bar": "~100 sleeve / 500 cheap500",
+      "note": "receipt only, not judged (PM rule)",
+      "cells": [
+        {
+          "path": "/pods/podS/books/sleeve/arms/B0/nautilus",
+          "fills": 10365,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 16
+          }
+        },
+        {
+          "path": "/pods/podS/books/sleeve/arms/B10/nautilus",
+          "fills": 9588,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1543,
+            "lot": 21
+          }
+        },
+        {
+          "path": "/pods/podS/books/sleeve/arms/B25/nautilus",
+          "fills": 9696,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1618,
+            "lot": 22
+          }
+        },
+        {
+          "path": "/pods/podS/books/sleeve/arms/B50/nautilus",
+          "fills": 9809,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1642,
+            "lot": 22
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B0/nautilus",
+          "fills": 49019,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B10/nautilus",
+          "fills": 43553,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 7038
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B25/nautilus",
+          "fills": 36357,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 7589
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B50/nautilus",
+          "fills": 28181,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 7589
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/current_main/screen",
+          "fills": 66443,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9234
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/current_main/basket",
+          "fills": 65943,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9097
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/m7rp_only_min_fee0/screen",
+          "fills": 67729,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9234
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/m7rp_only_min_fee0/basket",
+          "fills": 67490,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9097
+          }
+        }
+      ],
+      "denied": 0,
+      "fills": 464173,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added c42962d1; merge-order bound V2, run commit per README"
+    },
+    {
+      "pod": "podAG_rejudge",
+      "file": "results_zz1000.json",
+      "pr": "#754",
+      "vintage": "V2",
+      "vintage_source": "podAG README: fornax 4ac859ca = 28c88560 + pod",
+      "judged": true,
+      "max_orders_per_bar": "~100 sleeve / 500 cheap500",
+      "note": "",
+      "cells": [
+        {
+          "path": "/pods/podS/books/sleeve/arms/B0/nautilus",
+          "fills": 10147,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1355,
+            "lot": 12
+          }
+        },
+        {
+          "path": "/pods/podS/books/sleeve/arms/B10/nautilus",
+          "fills": 9031,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1543,
+            "lot": 15
+          }
+        },
+        {
+          "path": "/pods/podS/books/sleeve/arms/B25/nautilus",
+          "fills": 9110,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1618,
+            "lot": 16
+          }
+        },
+        {
+          "path": "/pods/podS/books/sleeve/arms/B50/nautilus",
+          "fills": 9215,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 1642,
+            "lot": 16
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B0/nautilus",
+          "fills": 44037,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 5658
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B10/nautilus",
+          "fills": 30797,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 7038
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B25/nautilus",
+          "fills": 23771,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 7589
+          }
+        },
+        {
+          "path": "/pods/podS/books/cheap500/arms/B50/nautilus",
+          "fills": 19113,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 7589
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/current_main/screen",
+          "fills": 61224,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9234
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/current_main/basket",
+          "fills": 60621,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9097
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/m7rp_only_min_fee0/screen",
+          "fills": 62200,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9234
+          }
+        },
+        {
+          "path": "/pods/podI2/runs/m7rp_only_min_fee0/basket",
+          "fills": 61677,
+          "denied": 0,
+          "skipped": {
+            "price_limit": 9097
+          }
+        }
+      ],
+      "denied": 0,
+      "fills": 400943,
+      "denied_share": 0.0,
+      "max_cell_share": 0.0,
+      "vintage_check": "added c42962d1; merge-order bound V2, run commit per README"
+    }
+  ],
+  "reruns": {
+    "podX": {
+      "control": {
+        "ran": true,
+        "reproduced": true,
+        "diffs": {}
+      },
+      "numbers": {
+        "v0": {
+          "E1_gap_bps": -132.36023883929303,
+          "E2_gap_bps": -94.06937379400793,
+          "E3_lots_min": 2.0,
+          "E3_ic_lot_skips": 0,
+          "te_full": 0.016683189226034213,
+          "te_oos": 0.00869949234791146,
+          "fills_full": 170,
+          "fills_oos": 53,
+          "denied_full_oos": 0,
+          "prepass_mismatch_full": 1,
+          "prepass_mismatch_oos": 0,
+          "podR_futures_only_E1_gap_bps": -123.80168503138167,
+          "podR_futures_only_E2_gap_bps": -224.72442231019852,
+          "podR_futures_only_fills_full": 113,
+          "checks": {
+            "E1_full_abs_gap_le_200": true,
+            "E2_oos_abs_gap_le_200": true,
+            "E3_ge_1_lot_always": true
+          },
+          "verdict": "PASS"
+        },
+        "v1": {
+          "E1_gap_bps": -132.36073423579464,
+          "E2_gap_bps": -94.06995503967065,
+          "E3_lots_min": 2.0,
+          "E3_ic_lot_skips": 0,
+          "te_full": 0.016683093968025572,
+          "te_oos": 0.008699480534751588,
+          "fills_full": 170,
+          "fills_oos": 53,
+          "denied_full_oos": 0,
+          "prepass_mismatch_full": 1,
+          "prepass_mismatch_oos": 0,
+          "podR_futures_only_E1_gap_bps": -123.80168503138167,
+          "podR_futures_only_E2_gap_bps": -224.72442231019852,
+          "podR_futures_only_fills_full": 113,
+          "checks": {
+            "E1_full_abs_gap_le_200": true,
+            "E2_oos_abs_gap_le_200": true,
+            "E3_ge_1_lot_always": true
+          },
+          "verdict": "PASS"
+        },
+        "v2": {
+          "E1_gap_bps": -135.53987648713405,
+          "E2_gap_bps": -93.96582272228615,
+          "E3_lots_min": 2.0,
+          "E3_ic_lot_skips": 0,
+          "te_full": 0.016082315787829857,
+          "te_oos": 0.0086998603549927,
+          "fills_full": 170,
+          "fills_oos": 53,
+          "denied_full_oos": 0,
+          "prepass_mismatch_full": 0,
+          "prepass_mismatch_oos": 0,
+          "podR_futures_only_E1_gap_bps": -123.80168503138167,
+          "podR_futures_only_E2_gap_bps": -224.72442231019852,
+          "podR_futures_only_fills_full": 113,
+          "checks": {
+            "E1_full_abs_gap_le_200": true,
+            "E2_oos_abs_gap_le_200": true,
+            "E3_ge_1_lot_always": true
+          },
+          "verdict": "PASS"
+        }
+      },
+      "criteria": [
+        {
+          "criterion": "E1",
+          "threshold": 200.0,
+          "kind": "abs_le",
+          "v0": -132.36023883929303,
+          "v1": -132.36073423579464,
+          "v2": -135.53987648713405,
+          "shift_v2_minus_v0": -3.1796376478410195,
+          "margin_v0": 67.63976116070697,
+          "margin_v2": 64.46012351286595,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "E2",
+          "threshold": 200.0,
+          "kind": "abs_le",
+          "v0": -94.06937379400793,
+          "v1": -94.06995503967065,
+          "v2": -93.96582272228615,
+          "shift_v2_minus_v0": 0.1035510717217818,
+          "margin_v0": 105.93062620599207,
+          "margin_v2": 106.03417727771385,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "E3 lots",
+          "threshold": 1.0,
+          "kind": "ge",
+          "v0": 2.0,
+          "v1": 2.0,
+          "v2": 2.0,
+          "shift_v2_minus_v0": 0.0,
+          "margin_v0": 1.0,
+          "margin_v2": 1.0,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        }
+      ]
+    },
+    "podW": {
+      "control": {
+        "ran": true,
+        "reproduced": true,
+        "diffs": {}
+      },
+      "numbers": {
+        "v0": {
+          "W1_gap_bps": -92.80224946994986,
+          "W2_te": 0.006760308121122469,
+          "W3_prepass_mismatch_oos": 0,
+          "prepass_mismatch_full": 1,
+          "full_gap_bps_report_only": -131.44162784801682,
+          "fills_oos": 53,
+          "fills_full": 170,
+          "denied_full_oos": 0,
+          "checks": {
+            "W1_oos_gap_within_30bps": false,
+            "W2_oos_te_within_1pct": true,
+            "W3_valid": true
+          },
+          "verdict": "FAIL"
+        },
+        "v1": {
+          "W1_gap_bps": -92.80283035664195,
+          "W2_te": 0.006760297103125783,
+          "W3_prepass_mismatch_oos": 0,
+          "prepass_mismatch_full": 1,
+          "full_gap_bps_report_only": -131.44211474467093,
+          "fills_oos": 53,
+          "fills_full": 170,
+          "denied_full_oos": 0,
+          "checks": {
+            "W1_oos_gap_within_30bps": false,
+            "W2_oos_te_within_1pct": true,
+            "W3_valid": true
+          },
+          "verdict": "FAIL"
+        },
+        "v2": {
+          "W1_gap_bps": -92.75661043743222,
+          "W2_te": 0.006762756288214293,
+          "W3_prepass_mismatch_oos": 0,
+          "prepass_mismatch_full": 0,
+          "full_gap_bps_report_only": -134.60144472895007,
+          "fills_oos": 53,
+          "fills_full": 170,
+          "denied_full_oos": 0,
+          "checks": {
+            "W1_oos_gap_within_30bps": false,
+            "W2_oos_te_within_1pct": true,
+            "W3_valid": true
+          },
+          "verdict": "FAIL"
+        }
+      },
+      "criteria": [
+        {
+          "criterion": "W1",
+          "threshold": 30.0,
+          "kind": "abs_le",
+          "v0": -92.80224946994986,
+          "v1": -92.80283035664195,
+          "v2": -92.75661043743222,
+          "shift_v2_minus_v0": 0.045639032517641454,
+          "margin_v0": -62.80224946994986,
+          "margin_v2": -62.756610437432215,
+          "holds_v0": false,
+          "holds_v2": false,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "W2",
+          "threshold": 0.01,
+          "kind": "le",
+          "v0": 0.006760308121122469,
+          "v1": 0.006760297103125783,
+          "v2": 0.006762756288214293,
+          "shift_v2_minus_v0": 2.448167091823397e-06,
+          "margin_v0": 0.003239691878877531,
+          "margin_v2": 0.0032372437117857075,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "W3 mismatch",
+          "threshold": 0.0,
+          "kind": "eq0",
+          "v0": 0,
+          "v1": 0,
+          "v2": 0,
+          "shift_v2_minus_v0": 0,
+          "margin_v0": 0,
+          "margin_v2": 0,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        }
+      ]
+    },
+    "podAD": {
+      "control": {
+        "ran": true,
+        "reproduced": true,
+        "diffs": {}
+      },
+      "numbers": {
+        "v0": {
+          "E1_gap_bps": -24.308325842181677,
+          "E2_gap_bps": -21.213812879499194,
+          "E3_oos_e2e_sharpe": 0.6569631517284487,
+          "E4_denied_rejected_risk_lot": 0,
+          "fills_full": 4339,
+          "fills_oos": 3799,
+          "stale_fill_share_max": 0.0027656141968195437,
+          "checks": {
+            "E1_full_abs_gap_le_200": true,
+            "E2_oos_abs_gap_le_200": true,
+            "E3_oos_e2e_net_sharpe_ge_0.304": true,
+            "E4_account_holds_book": true
+          },
+          "verdict": "PASS"
+        },
+        "v1": {
+          "E1_gap_bps": -24.493089694912484,
+          "E2_gap_bps": -21.369799045196647,
+          "E3_oos_e2e_sharpe": 0.6567152179185103,
+          "E4_denied_rejected_risk_lot": 0,
+          "fills_full": 4337,
+          "fills_oos": 3798,
+          "stale_fill_share_max": 0.00276688955499193,
+          "checks": {
+            "E1_full_abs_gap_le_200": true,
+            "E2_oos_abs_gap_le_200": true,
+            "E3_oos_e2e_net_sharpe_ge_0.304": true,
+            "E4_account_holds_book": true
+          },
+          "verdict": "PASS"
+        },
+        "v2": {
+          "E1_gap_bps": -24.520932619671587,
+          "E2_gap_bps": -21.396334284253804,
+          "E3_oos_e2e_sharpe": 0.6565529225433885,
+          "E4_denied_rejected_risk_lot": 0,
+          "fills_full": 4335,
+          "fills_oos": 3794,
+          "stale_fill_share_max": 0.002768166089965398,
+          "checks": {
+            "E1_full_abs_gap_le_200": true,
+            "E2_oos_abs_gap_le_200": true,
+            "E3_oos_e2e_net_sharpe_ge_0.304": true,
+            "E4_account_holds_book": true
+          },
+          "verdict": "PASS"
+        }
+      },
+      "criteria": [
+        {
+          "criterion": "E1",
+          "threshold": 200.0,
+          "kind": "abs_le",
+          "v0": -24.308325842181677,
+          "v1": -24.493089694912484,
+          "v2": -24.520932619671587,
+          "shift_v2_minus_v0": -0.21260677748990986,
+          "margin_v0": 175.6916741578183,
+          "margin_v2": 175.47906738032842,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "E2",
+          "threshold": 200.0,
+          "kind": "abs_le",
+          "v0": -21.213812879499194,
+          "v1": -21.369799045196647,
+          "v2": -21.396334284253804,
+          "shift_v2_minus_v0": -0.18252140475460976,
+          "margin_v0": 178.7861871205008,
+          "margin_v2": 178.6036657157462,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "E3",
+          "threshold": 0.304,
+          "kind": "ge",
+          "v0": 0.6569631517284487,
+          "v1": 0.6567152179185103,
+          "v2": 0.6565529225433885,
+          "shift_v2_minus_v0": -0.0004102291850601736,
+          "margin_v0": 0.35296315172844867,
+          "margin_v2": 0.3525529225433885,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "E4",
+          "threshold": 0.0,
+          "kind": "eq0",
+          "v0": 0,
+          "v1": 0,
+          "v2": 0,
+          "shift_v2_minus_v0": 0,
+          "margin_v0": 0,
+          "margin_v2": 0,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        },
+        {
+          "criterion": "PM breakeven (report only)",
+          "threshold": 0.641,
+          "kind": "ge",
+          "v0": 0.6569631517284487,
+          "v1": 0.6567152179185103,
+          "v2": 0.6565529225433885,
+          "shift_v2_minus_v0": -0.0004102291850601736,
+          "margin_v0": 0.015963151728448643,
+          "margin_v2": 0.01555292254338847,
+          "holds_v0": true,
+          "holds_v2": true,
+          "flipped": false,
+          "thin": false
+        }
+      ]
+    }
+  },
+  "confirmed_books_at_risk": [],
+  "outcome": "no confirmed book at risk"
+}

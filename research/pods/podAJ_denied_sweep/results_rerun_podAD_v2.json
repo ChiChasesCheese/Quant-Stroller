@@ -1,0 +1,1183 @@
+{
+  "pod": "podAD_pension_exec",
+  "ticket": "qs-2ytu.15",
+  "research_ticket": "qs-2ytu.14",
+  "family": "pension_rebal",
+  "n_trials": 3,
+  "n_trials_new_this_pod": 0,
+  "trial_accounting": "execution measurement on podAC's research-PASS weights; 0 new trials (same weights, no re-fit, no new arm); no ledger row",
+  "pre_registration": "research/pods/podAD_pension_exec/README.md",
+  "instrument_study": "research/pods/podAD_pension_exec/results_instrument_study.json",
+  "instruments": {
+    "US_EQ": "US/SPY",
+    "US_BOND": "US/IEF",
+    "UK_EQ": "LSE/ISF",
+    "UK_BOND": "LSE/IGLS",
+    "CA_EQ": "TO/ZCN",
+    "CA_BOND": "TO/XSB",
+    "DE_EQ": "XETRA/DBXD",
+    "DE_BOND": "XETRA/EXHC"
+  },
+  "market": "us.stock",
+  "fee_bps": 2.8,
+  "thresholds": {
+    "E1_E2_abs_gap_bps": 200.0,
+    "E3_oos_e2e_net_sharpe": 0.304,
+    "V2_max_stale_fill_share": 0.01
+  },
+  "verdict": "PASS",
+  "judgement": {
+    "execution_verdict": "PASS",
+    "checks": {
+      "E1_full_abs_gap_le_200": true,
+      "E2_oos_abs_gap_le_200": true,
+      "E3_oos_e2e_net_sharpe_ge_0.304": true,
+      "E4_account_holds_book": true
+    },
+    "validity": {
+      "V1_no_audit_fail": true,
+      "V2_stale_fill_share_le_1pct": true
+    },
+    "failed": [],
+    "e1_gap_bps": -24.520932619671587,
+    "e2_gap_bps": -21.396334284253804,
+    "e3_oos_e2e_sharpe": 0.6565529225433885,
+    "denied_or_rejected_headline": 0,
+    "recommendation": "research PASS (#748) + execution PASS => PM may mark qs-2ytu.14 confirmed (the confirmed book is the ETF implementation, sized to late-fold SR ~0.4)"
+  },
+  "inputs_meta": {
+    "git": "32ab5550c466ce0a1c00c9d27ad13b43a3d09899",
+    "panel": {
+      "span": [
+        "1996-03-18",
+        "2026-07-02"
+      ],
+      "n_rows": 7825,
+      "years": 30.29
+    },
+    "research_oos_receipt": {
+      "sharpe": 0.7459034508745161,
+      "cagr": 0.04500952779410028,
+      "ann_vol": 0.06157047516471282,
+      "years": 15.166666666666666
+    },
+    "instruments": {
+      "US_EQ": {
+        "listing": "US/SPY",
+        "ccy": "USD",
+        "pence_divisor": 1.0,
+        "rows": 8413
+      },
+      "US_BOND": {
+        "listing": "US/IEF",
+        "ccy": "USD",
+        "pence_divisor": 1.0,
+        "rows": 6022
+      },
+      "UK_EQ": {
+        "listing": "LSE/ISF",
+        "ccy": "GBP",
+        "pence_divisor": 100.0,
+        "fx": "USDGBP",
+        "fx_missing_rows": 0,
+        "rows": 6640
+      },
+      "UK_BOND": {
+        "listing": "LSE/IGLS",
+        "ccy": "GBP",
+        "pence_divisor": 1.0,
+        "fx": "USDGBP",
+        "fx_missing_rows": 0,
+        "rows": 4380
+      },
+      "CA_EQ": {
+        "listing": "TO/ZCN",
+        "ccy": "CAD",
+        "pence_divisor": 1.0,
+        "fx": "USDCAD",
+        "fx_missing_rows": 0,
+        "rows": 4301
+      },
+      "CA_BOND": {
+        "listing": "TO/XSB",
+        "ccy": "CAD",
+        "pence_divisor": 1.0,
+        "fx": "USDCAD",
+        "fx_missing_rows": 0,
+        "rows": 6499
+      },
+      "DE_EQ": {
+        "listing": "XETRA/DBXD",
+        "ccy": "EUR",
+        "pence_divisor": 1.0,
+        "fx": "USDEUR",
+        "fx_missing_rows": 0,
+        "rows": 4966
+      },
+      "DE_BOND": {
+        "listing": "XETRA/EXHC",
+        "ccy": "EUR",
+        "pence_divisor": 1.0,
+        "fx": "USDEUR",
+        "fx_missing_rows": 0,
+        "rows": 5768
+      }
+    },
+    "audit_bars": {
+      "US_EQ": {
+        "worst": "warn",
+        "checks": [
+          {
+            "name": "quote_bounce",
+            "severity": "warn",
+            "message": "lag-1 return autocorrelation -0.102 — strong mean reversion. This statistic CANNOT distinguish a real reversal regime from a noisy feed (SPY daily reads -0.14 and is genuine; EODHD EURUSD reads -0.14 and is a defect). Before trading a reversal here, reconcile against a second source or against the measured spread at the horizon traded"
+          }
+        ]
+      },
+      "US_BOND": {
+        "worst": "ok",
+        "checks": []
+      },
+      "UK_EQ": {
+        "worst": "ok",
+        "checks": []
+      },
+      "UK_BOND": {
+        "worst": "ok",
+        "checks": []
+      },
+      "CA_EQ": {
+        "worst": "ok",
+        "checks": []
+      },
+      "CA_BOND": {
+        "worst": "warn",
+        "checks": [
+          {
+            "name": "quote_bounce",
+            "severity": "warn",
+            "message": "lag-1 return autocorrelation -0.072 — mild mean reversion; cost the reversal leg at the measured spread before believing it"
+          }
+        ]
+      },
+      "DE_EQ": {
+        "worst": "ok",
+        "checks": []
+      },
+      "DE_BOND": {
+        "worst": "warn",
+        "checks": [
+          {
+            "name": "quote_bounce",
+            "severity": "warn",
+            "message": "lag-1 return autocorrelation -0.065 — mild mean reversion; cost the reversal leg at the measured spread before believing it"
+          }
+        ]
+      }
+    },
+    "fx": {
+      "US": null,
+      "LSE": "USDGBP",
+      "TO": "USDCAD",
+      "XETRA": "USDEUR"
+    }
+  },
+  "full_start": "2009-06-04",
+  "stale_bars_per_leg": {
+    "CABOND": 128,
+    "CAEQ": 142,
+    "DEBOND": 79,
+    "DEEQ": 75,
+    "UKBOND": 94,
+    "UKEQ": 98,
+    "USBOND": 147,
+    "USEQ": 147
+  },
+  "full": {
+    "headline_usd_500k": {
+      "span": [
+        "2009-06-04",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 500000.0,
+      "fee_bps": 2.8,
+      "leverage": 2.0,
+      "vector_cagr": 0.040983978115244346,
+      "e2e_cagr": 0.03853188485327719,
+      "gap_bps": -24.520932619671587,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.7099898142383346,
+        "cagr": 0.040983978115244346,
+        "ann_vol": 0.05902909743527845,
+        "years": 17.100775193798448
+      },
+      "e2e": {
+        "sharpe": 0.6724183481947505,
+        "cagr": 0.038540786474452915,
+        "ann_vol": 0.05881357754434831,
+        "years": 17.0968992248062
+      },
+      "te_e2e_vs_vector": 0.0021747993184042806,
+      "n_fills": 4335,
+      "fills_per_year": 253.49728014505894,
+      "median_fill_notional_usd": 182172.0,
+      "min_fill_notional_usd": 18.97,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 12,
+      "stale_fill_share": 0.002768166089965398,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 101730.63267218719
+      },
+      "max_dd_e2e": -0.10430546409876984,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 595,
+          "days_with_split_fill": 146,
+          "turnover_x_nav_per_year": 6.000421098285988,
+          "slippage_vs_close_bps_of_book_per_year": 4.644717598085679
+        },
+        "CAEQ": {
+          "fills": 676,
+          "days_with_split_fill": 227,
+          "turnover_x_nav_per_year": 6.003745566297495,
+          "slippage_vs_close_bps_of_book_per_year": 16.170169560393756
+        },
+        "DEBOND": {
+          "fills": 750,
+          "days_with_split_fill": 308,
+          "turnover_x_nav_per_year": 5.996636462628209,
+          "slippage_vs_close_bps_of_book_per_year": 3.5802545375084525
+        },
+        "DEEQ": {
+          "fills": 443,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.996878566831685,
+          "slippage_vs_close_bps_of_book_per_year": 0.0754795221568801
+        },
+        "UKBOND": {
+          "fills": 484,
+          "days_with_split_fill": 15,
+          "turnover_x_nav_per_year": 5.998006190044295,
+          "slippage_vs_close_bps_of_book_per_year": 0.07755858174920566
+        },
+        "UKEQ": {
+          "fills": 474,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.000522158357188,
+          "slippage_vs_close_bps_of_book_per_year": -0.8410279351246324
+        },
+        "USBOND": {
+          "fills": 456,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.002236328013466,
+          "slippage_vs_close_bps_of_book_per_year": -0.07019635782742646
+        },
+        "USEQ": {
+          "fills": 457,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.99970519995416,
+          "slippage_vs_close_bps_of_book_per_year": 0.034278463724672845
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.4384000061150732,
+          "vector_tradable": 1.4572678026099701
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.719838705416829,
+          "vector_tradable": 0.7917853913490078
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.44611730296613383,
+          "vector_tradable": 0.516622068182653
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": 0.20738537637704046,
+          "vector_tradable": 0.21498795356057468
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": 0.2440455036096999,
+          "vector_tradable": 0.26846883536279925
+        }
+      },
+      "seconds": 1.0,
+      "research_vector_index_legs": {
+        "sharpe": 0.7686867540114172,
+        "cagr": 0.047616442302022,
+        "ann_vol": 0.0631105718543759,
+        "years": 17.100775193798448
+      },
+      "instrument_basis_gap_bps": -66.32464186777653
+    },
+    "diag_usd_100k": {
+      "span": [
+        "2009-06-04",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 100000.0,
+      "fee_bps": 2.8,
+      "leverage": 2.0,
+      "vector_cagr": 0.040983978115244346,
+      "e2e_cagr": 0.04031525391619328,
+      "gap_bps": -6.687241990510628,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.7099898142383346,
+        "cagr": 0.040983978115244346,
+        "ann_vol": 0.05902909743527845,
+        "years": 17.100775193798448
+      },
+      "e2e": {
+        "sharpe": 0.7021983187231611,
+        "cagr": 0.040324575474131485,
+        "ann_vol": 0.05875930902680348,
+        "years": 17.0968992248062
+      },
+      "te_e2e_vs_vector": 0.002118726570685496,
+      "n_fills": 3871,
+      "fills_per_year": 226.36400725294652,
+      "median_fill_notional_usd": 39779.439999999995,
+      "min_fill_notional_usd": 7.09,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 7,
+      "stale_fill_share": 0.0018083182640144665,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 102178.42264598033
+      },
+      "max_dd_e2e": -0.10251910107981876,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 448,
+          "days_with_split_fill": 1,
+          "turnover_x_nav_per_year": 5.999223261951969,
+          "slippage_vs_close_bps_of_book_per_year": -0.022986251383147745
+        },
+        "CAEQ": {
+          "fills": 513,
+          "days_with_split_fill": 66,
+          "turnover_x_nav_per_year": 6.002745125019029,
+          "slippage_vs_close_bps_of_book_per_year": 4.444528693403202
+        },
+        "DEBOND": {
+          "fills": 639,
+          "days_with_split_fill": 203,
+          "turnover_x_nav_per_year": 5.989461395802453,
+          "slippage_vs_close_bps_of_book_per_year": 2.1021870717860307
+        },
+        "DEEQ": {
+          "fills": 439,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.98831124158361,
+          "slippage_vs_close_bps_of_book_per_year": 0.0748714470223176
+        },
+        "UKBOND": {
+          "fills": 460,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.98886024167603,
+          "slippage_vs_close_bps_of_book_per_year": 0.02929817392562492
+        },
+        "UKEQ": {
+          "fills": 474,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.999920550483591,
+          "slippage_vs_close_bps_of_book_per_year": -0.8283710627208584
+        },
+        "USBOND": {
+          "fills": 451,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.997249196023136,
+          "slippage_vs_close_bps_of_book_per_year": -0.06837788822236185
+        },
+        "USEQ": {
+          "fills": 447,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.983622158527339,
+          "slippage_vs_close_bps_of_book_per_year": 0.03362104783862949
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.4637544393530029,
+          "vector_tradable": 1.4572678026099701
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.7725362897487246,
+          "vector_tradable": 0.7917853913490078
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.4816645316027209,
+          "vector_tradable": 0.516622068182653
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": 0.22047743124816602,
+          "vector_tradable": 0.21498795356057468
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": 0.265425803021878,
+          "vector_tradable": 0.26846883536279925
+        }
+      },
+      "seconds": 0.6,
+      "research_vector_index_legs": {
+        "sharpe": 0.7686867540114172,
+        "cagr": 0.047616442302022,
+        "ann_vol": 0.0631105718543759,
+        "years": 17.100775193798448
+      },
+      "instrument_basis_gap_bps": -66.32464186777653
+    },
+    "diag_usd_10m": {
+      "span": [
+        "2009-06-04",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 10000000.0,
+      "fee_bps": 2.8,
+      "leverage": 2.0,
+      "vector_cagr": 0.040983978115244346,
+      "e2e_cagr": 0.03264247663110598,
+      "gap_bps": -83.4150148413837,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.7099898142383346,
+        "cagr": 0.040983978115244346,
+        "ann_vol": 0.05902909743527845,
+        "years": 17.100775193798448
+      },
+      "e2e": {
+        "sharpe": 0.5753231782910617,
+        "cagr": 0.03264999639055066,
+        "ann_vol": 0.05885404519182681,
+        "years": 17.0968992248062
+      },
+      "te_e2e_vs_vector": 0.0026152899578796027,
+      "n_fills": 5565,
+      "fills_per_year": 325.4238440616501,
+      "median_fill_notional_usd": 2636982.96,
+      "min_fill_notional_usd": 18.97,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 18,
+      "stale_fill_share": 0.003234501347708895,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 101734.17083156088
+      },
+      "max_dd_e2e": -0.11728717348863671,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 857,
+          "days_with_split_fill": 408,
+          "turnover_x_nav_per_year": 6.001143638961042,
+          "slippage_vs_close_bps_of_book_per_year": 29.911319307967275
+        },
+        "CAEQ": {
+          "fills": 863,
+          "days_with_split_fill": 414,
+          "turnover_x_nav_per_year": 6.004500083077779,
+          "slippage_vs_close_bps_of_book_per_year": 41.38726104714731
+        },
+        "DEBOND": {
+          "fills": 858,
+          "days_with_split_fill": 414,
+          "turnover_x_nav_per_year": 5.998625756739503,
+          "slippage_vs_close_bps_of_book_per_year": 5.15589235063423
+        },
+        "DEEQ": {
+          "fills": 676,
+          "days_with_split_fill": 232,
+          "turnover_x_nav_per_year": 5.99935903006436,
+          "slippage_vs_close_bps_of_book_per_year": 1.1519280861356889
+        },
+        "UKBOND": {
+          "fills": 864,
+          "days_with_split_fill": 392,
+          "turnover_x_nav_per_year": 6.000670763151798,
+          "slippage_vs_close_bps_of_book_per_year": 2.7240124667696946
+        },
+        "UKEQ": {
+          "fills": 525,
+          "days_with_split_fill": 51,
+          "turnover_x_nav_per_year": 6.001045158060833,
+          "slippage_vs_close_bps_of_book_per_year": 1.4227468286991973
+        },
+        "USBOND": {
+          "fills": 461,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.0038573575153205,
+          "slippage_vs_close_bps_of_book_per_year": -0.0750662435538025
+        },
+        "USEQ": {
+          "fills": 461,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.004198700619625,
+          "slippage_vs_close_bps_of_book_per_year": 0.03624068274722048
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.350201378401089,
+          "vector_tradable": 1.4572678026099701
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.6142095896135507,
+          "vector_tradable": 0.7917853913490078
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.3621016499962572,
+          "vector_tradable": 0.516622068182653
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": 0.09615007393678772,
+          "vector_tradable": 0.21498795356057468
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": 0.0745295103498805,
+          "vector_tradable": 0.26846883536279925
+        }
+      },
+      "seconds": 0.7,
+      "research_vector_index_legs": {
+        "sharpe": 0.7686867540114172,
+        "cagr": 0.047616442302022,
+        "ann_vol": 0.0631105718543759,
+        "years": 17.100775193798448
+      },
+      "instrument_basis_gap_bps": -66.32464186777653
+    },
+    "diag_headline_2x_cost": {
+      "span": [
+        "2009-06-04",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 500000.0,
+      "fee_bps": 5.6,
+      "leverage": 2.0,
+      "vector_cagr": 0.027100843496066673,
+      "e2e_cagr": 0.0248981463917195,
+      "gap_bps": -22.026971043471733,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.48231631970779526,
+        "cagr": 0.027100843496066673,
+        "ann_vol": 0.059053025946066665,
+        "years": 17.100775193798448
+      },
+      "e2e": {
+        "sharpe": 0.4471964635033825,
+        "cagr": 0.02490386065936656,
+        "ann_vol": 0.058879201657720766,
+        "years": 17.0968992248062
+      },
+      "te_e2e_vs_vector": 0.0021500568758062596,
+      "n_fills": 4293,
+      "fills_per_year": 251.04125113327288,
+      "median_fill_notional_usd": 171544.29,
+      "min_fill_notional_usd": 18.97,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 13,
+      "stale_fill_share": 0.003028185418122525,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 101704.83024878633
+      },
+      "max_dd_e2e": -0.1412276127993518,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 574,
+          "days_with_split_fill": 125,
+          "turnover_x_nav_per_year": 6.001314138522514,
+          "slippage_vs_close_bps_of_book_per_year": 3.520664324136802
+        },
+        "CAEQ": {
+          "fills": 654,
+          "days_with_split_fill": 205,
+          "turnover_x_nav_per_year": 6.004597529564223,
+          "slippage_vs_close_bps_of_book_per_year": 16.096340106120945
+        },
+        "DEBOND": {
+          "fills": 748,
+          "days_with_split_fill": 305,
+          "turnover_x_nav_per_year": 5.997327976992706,
+          "slippage_vs_close_bps_of_book_per_year": 3.3758747525048647
+        },
+        "DEEQ": {
+          "fills": 443,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.997447267051585,
+          "slippage_vs_close_bps_of_book_per_year": 0.07929963100449308
+        },
+        "UKBOND": {
+          "fills": 484,
+          "days_with_split_fill": 14,
+          "turnover_x_nav_per_year": 5.9987797295976595,
+          "slippage_vs_close_bps_of_book_per_year": 0.06438429612036792
+        },
+        "UKEQ": {
+          "fills": 474,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.0014366065178955,
+          "slippage_vs_close_bps_of_book_per_year": -0.9357511175938849
+        },
+        "USBOND": {
+          "fills": 460,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.003123487415606,
+          "slippage_vs_close_bps_of_book_per_year": -0.08128412942633541
+        },
+        "USEQ": {
+          "fills": 456,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.000366349877106,
+          "slippage_vs_close_bps_of_book_per_year": 0.03866766065341406
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.2471820829372284,
+          "vector_tradable": 1.2639963995614392
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.47666812007721376,
+          "vector_tradable": 0.5459680988782617
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.2570632950601881,
+          "vector_tradable": 0.3233143423081804
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": -0.028379417125306103,
+          "vector_tradable": -0.02320326926465012
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": -0.1543169759560548,
+          "vector_tradable": -0.1368655794566473
+        }
+      },
+      "seconds": 0.6,
+      "research_vector_index_legs": {
+        "sharpe": 0.5559610198246863,
+        "cagr": 0.03364689354192052,
+        "ann_vol": 0.0631059339269943,
+        "years": 17.100775193798448
+      },
+      "instrument_basis_gap_bps": -65.46050045853846
+    }
+  },
+  "oos": {
+    "headline_usd_500k": {
+      "span": [
+        "2011-05-10",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 500000.0,
+      "fee_bps": 2.8,
+      "leverage": 2.0,
+      "vector_cagr": 0.03901481650267313,
+      "e2e_cagr": 0.03687518307424775,
+      "gap_bps": -21.396334284253804,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.6908658804865695,
+        "cagr": 0.03901481650267313,
+        "ann_vol": 0.05782124273763624,
+        "years": 15.166666666666666
+      },
+      "e2e": {
+        "sharpe": 0.6565529225433885,
+        "cagr": 0.036884780988397425,
+        "ann_vol": 0.057707086617657374,
+        "years": 15.162790697674419
+      },
+      "te_e2e_vs_vector": 0.0021275182742815637,
+      "n_fills": 3794,
+      "fills_per_year": 250.15384615384616,
+      "median_fill_notional_usd": 170873.715,
+      "min_fill_notional_usd": 14.18,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 4,
+      "stale_fill_share": 0.0010542962572482868,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 95887.93612429219
+      },
+      "max_dd_e2e": -0.10397441887912173,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 522,
+          "days_with_split_fill": 128,
+          "turnover_x_nav_per_year": 6.004592715910989,
+          "slippage_vs_close_bps_of_book_per_year": 4.1220647456034945
+        },
+        "CAEQ": {
+          "fills": 558,
+          "days_with_split_fill": 164,
+          "turnover_x_nav_per_year": 6.008358558221443,
+          "slippage_vs_close_bps_of_book_per_year": 12.692049939198647
+        },
+        "DEBOND": {
+          "fills": 678,
+          "days_with_split_fill": 291,
+          "turnover_x_nav_per_year": 6.000363577692555,
+          "slippage_vs_close_bps_of_book_per_year": 3.7705882995261244
+        },
+        "DEEQ": {
+          "fills": 390,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.00219536362473,
+          "slippage_vs_close_bps_of_book_per_year": 0.09260738645988019
+        },
+        "UKBOND": {
+          "fills": 423,
+          "days_with_split_fill": 7,
+          "turnover_x_nav_per_year": 6.001735779087553,
+          "slippage_vs_close_bps_of_book_per_year": 0.036705742892666
+        },
+        "UKEQ": {
+          "fills": 419,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.00597458004655,
+          "slippage_vs_close_bps_of_book_per_year": -0.5211554007300908
+        },
+        "USBOND": {
+          "fills": 402,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.005841877238264,
+          "slippage_vs_close_bps_of_book_per_year": -0.03941642698523291
+        },
+        "USEQ": {
+          "fills": 402,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.004911797172953,
+          "slippage_vs_close_bps_of_book_per_year": 0.05007662590169609
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.442029938098155,
+          "vector_tradable": 1.4572678026099701
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.7242544788602118,
+          "vector_tradable": 0.7917853913490078
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.4502275349190885,
+          "vector_tradable": 0.516622068182653
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": 0.20990889570733687,
+          "vector_tradable": 0.21498795356057468
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": 0.2474705563132212,
+          "vector_tradable": 0.26846883536279925
+        }
+      },
+      "seconds": 0.6,
+      "research_vector_index_legs": {
+        "sharpe": 0.745903450874499,
+        "cagr": 0.04500952779410028,
+        "ann_vol": 0.061570475164711674,
+        "years": 15.166666666666666
+      },
+      "instrument_basis_gap_bps": -59.94711291427146
+    },
+    "diag_usd_100k": {
+      "span": [
+        "2011-05-10",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 100000.0,
+      "fee_bps": 2.8,
+      "leverage": 2.0,
+      "vector_cagr": 0.03901481650267313,
+      "e2e_cagr": 0.03845383900610022,
+      "gap_bps": -5.60977496572912,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.6908658804865695,
+        "cagr": 0.03901481650267313,
+        "ann_vol": 0.05782124273763624,
+        "years": 15.166666666666666
+      },
+      "e2e": {
+        "sharpe": 0.6836337589888325,
+        "cagr": 0.03846385538596375,
+        "ann_vol": 0.05764219954255365,
+        "years": 15.162790697674419
+      },
+      "te_e2e_vs_vector": 0.002086265335740222,
+      "n_fills": 3391,
+      "fills_per_year": 223.58241758241758,
+      "median_fill_notional_usd": 37144.729999999996,
+      "min_fill_notional_usd": 6.72,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 3,
+      "stale_fill_share": 0.0008846947803007962,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 93096.07100299488
+      },
+      "max_dd_e2e": -0.1025576569354596,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 393,
+          "days_with_split_fill": 1,
+          "turnover_x_nav_per_year": 6.003351480628501,
+          "slippage_vs_close_bps_of_book_per_year": -0.0706360717785571
+        },
+        "CAEQ": {
+          "fills": 421,
+          "days_with_split_fill": 27,
+          "turnover_x_nav_per_year": 6.007232729737784,
+          "slippage_vs_close_bps_of_book_per_year": 2.617593631079229
+        },
+        "DEBOND": {
+          "fills": 575,
+          "days_with_split_fill": 192,
+          "turnover_x_nav_per_year": 5.992939697752039,
+          "slippage_vs_close_bps_of_book_per_year": 2.189060861225176
+        },
+        "DEEQ": {
+          "fills": 388,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.99365571279589,
+          "slippage_vs_close_bps_of_book_per_year": 0.091841916613648
+        },
+        "UKBOND": {
+          "fills": 411,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.991760704452707,
+          "slippage_vs_close_bps_of_book_per_year": 0.005873308399301627
+        },
+        "UKEQ": {
+          "fills": 418,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.005248310936962,
+          "slippage_vs_close_bps_of_book_per_year": -0.5136306117346783
+        },
+        "USBOND": {
+          "fills": 397,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.0005684438116615,
+          "slippage_vs_close_bps_of_book_per_year": -0.03796785222478301
+        },
+        "USEQ": {
+          "fills": 388,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 5.985790106922276,
+          "slippage_vs_close_bps_of_book_per_year": 0.04904721875887523
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.4650185495041994,
+          "vector_tradable": 1.4572678026099701
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.7738005372424305,
+          "vector_tradable": 0.7917853913490078
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.4820354238528749,
+          "vector_tradable": 0.516622068182653
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": 0.22055288523262248,
+          "vector_tradable": 0.21498795356057468
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": 0.26746435892187675,
+          "vector_tradable": 0.26846883536279925
+        }
+      },
+      "seconds": 0.6,
+      "research_vector_index_legs": {
+        "sharpe": 0.745903450874499,
+        "cagr": 0.04500952779410028,
+        "ann_vol": 0.061570475164711674,
+        "years": 15.166666666666666
+      },
+      "instrument_basis_gap_bps": -59.94711291427146
+    },
+    "diag_usd_10m": {
+      "span": [
+        "2011-05-10",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 10000000.0,
+      "fee_bps": 2.8,
+      "leverage": 2.0,
+      "vector_cagr": 0.03901481650267313,
+      "e2e_cagr": 0.030737198526314957,
+      "gap_bps": -82.77617976358175,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.6908658804865695,
+        "cagr": 0.03901481650267313,
+        "ann_vol": 0.05782124273763624,
+        "years": 15.166666666666666
+      },
+      "e2e": {
+        "sharpe": 0.5532459484718785,
+        "cagr": 0.030745175249228707,
+        "ann_vol": 0.05775018681603985,
+        "years": 15.162790697674419
+      },
+      "te_e2e_vs_vector": 0.0025580593709181327,
+      "n_fills": 4916,
+      "fills_per_year": 324.13186813186815,
+      "median_fill_notional_usd": 2710305.865,
+      "min_fill_notional_usd": 18.97,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 10,
+      "stale_fill_share": 0.0020341741253051262,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 91490.34742267981
+      },
+      "max_dd_e2e": -0.1170652248479842,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 756,
+          "days_with_split_fill": 362,
+          "turnover_x_nav_per_year": 6.005570098795279,
+          "slippage_vs_close_bps_of_book_per_year": 30.01908853911048
+        },
+        "CAEQ": {
+          "fills": 759,
+          "days_with_split_fill": 365,
+          "turnover_x_nav_per_year": 6.0094168340672764,
+          "slippage_vs_close_bps_of_book_per_year": 39.95904665668583
+        },
+        "DEBOND": {
+          "fills": 760,
+          "days_with_split_fill": 369,
+          "turnover_x_nav_per_year": 6.002849523278567,
+          "slippage_vs_close_bps_of_book_per_year": 5.26396292461278
+        },
+        "DEEQ": {
+          "fills": 606,
+          "days_with_split_fill": 215,
+          "turnover_x_nav_per_year": 6.005376242358832,
+          "slippage_vs_close_bps_of_book_per_year": 1.1324232046162683
+        },
+        "UKBOND": {
+          "fills": 766,
+          "days_with_split_fill": 347,
+          "turnover_x_nav_per_year": 6.004977969112723,
+          "slippage_vs_close_bps_of_book_per_year": 2.6194322629386164
+        },
+        "UKEQ": {
+          "fills": 455,
+          "days_with_split_fill": 36,
+          "turnover_x_nav_per_year": 6.006773631212465,
+          "slippage_vs_close_bps_of_book_per_year": 1.0372251414819071
+        },
+        "USBOND": {
+          "fills": 407,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.0079222394680025,
+          "slippage_vs_close_bps_of_book_per_year": -0.04317363935957188
+        },
+        "USEQ": {
+          "fills": 407,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.010129441154252,
+          "slippage_vs_close_bps_of_book_per_year": 0.0530557811910491
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.3528055097548195,
+          "vector_tradable": 1.4572678026099701
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.6162798699167807,
+          "vector_tradable": 0.7917853913490078
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.36408778693213956,
+          "vector_tradable": 0.516622068182653
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": 0.09860935796286348,
+          "vector_tradable": 0.21498795356057468
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": 0.08123577432971169,
+          "vector_tradable": 0.26846883536279925
+        }
+      },
+      "seconds": 0.6,
+      "research_vector_index_legs": {
+        "sharpe": 0.745903450874499,
+        "cagr": 0.04500952779410028,
+        "ann_vol": 0.061570475164711674,
+        "years": 15.166666666666666
+      },
+      "instrument_basis_gap_bps": -59.94711291427146
+    },
+    "diag_headline_2x_cost": {
+      "span": [
+        "2011-05-10",
+        "2026-07-02"
+      ],
+      "periods_per_year": 258,
+      "capital_usd": 500000.0,
+      "fee_bps": 5.6,
+      "leverage": 2.0,
+      "vector_cagr": 0.025143654419334194,
+      "e2e_cagr": 0.02320820174545557,
+      "gap_bps": -19.354526738786237,
+      "book_e2e_verdict": "ok",
+      "vector_tradable": {
+        "sharpe": 0.4581854682428011,
+        "cagr": 0.025143654419334194,
+        "ann_vol": 0.057847753105447736,
+        "years": 15.166666666666666
+      },
+      "e2e": {
+        "sharpe": 0.42610012459042035,
+        "cagr": 0.023214202645593485,
+        "ann_vol": 0.057771949610135986,
+        "years": 15.162790697674419
+      },
+      "te_e2e_vs_vector": 0.0021038737474050892,
+      "n_fills": 3769,
+      "fills_per_year": 248.5054945054945,
+      "median_fill_notional_usd": 163051.08,
+      "min_fill_notional_usd": 18.97,
+      "skipped_by_reason": {},
+      "denied_or_rejected": 0,
+      "risk_denied": 0,
+      "lot_skips": 0,
+      "stale_fills": 6,
+      "stale_fill_share": 0.0015919342000530645,
+      "constraints": {
+        "constrained_cells": 0.0,
+        "lot_truncated_notional": 93225.62746249375
+      },
+      "max_dd_e2e": -0.14094373923492087,
+      "fills_by_leg": {
+        "CABOND": {
+          "fills": 509,
+          "days_with_split_fill": 115,
+          "turnover_x_nav_per_year": 6.0059838935966585,
+          "slippage_vs_close_bps_of_book_per_year": 3.208691633657149
+        },
+        "CAEQ": {
+          "fills": 546,
+          "days_with_split_fill": 152,
+          "turnover_x_nav_per_year": 6.009730285871975,
+          "slippage_vs_close_bps_of_book_per_year": 12.607553965213079
+        },
+        "DEBOND": {
+          "fills": 675,
+          "days_with_split_fill": 286,
+          "turnover_x_nav_per_year": 6.001789866115781,
+          "slippage_vs_close_bps_of_book_per_year": 3.60185553208921
+        },
+        "DEEQ": {
+          "fills": 390,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.00363522466779,
+          "slippage_vs_close_bps_of_book_per_year": 0.09897312806563702
+        },
+        "UKBOND": {
+          "fills": 423,
+          "days_with_split_fill": 7,
+          "turnover_x_nav_per_year": 6.003159796260641,
+          "slippage_vs_close_bps_of_book_per_year": 0.019611573116164453
+        },
+        "UKEQ": {
+          "fills": 419,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.007480298806517,
+          "slippage_vs_close_bps_of_book_per_year": -0.5883156061816616
+        },
+        "USBOND": {
+          "fills": 404,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.007290714483833,
+          "slippage_vs_close_bps_of_book_per_year": -0.04789157262469056
+        },
+        "USEQ": {
+          "fills": 403,
+          "days_with_split_fill": 0,
+          "turnover_x_nav_per_year": 6.005707942768212,
+          "slippage_vs_close_bps_of_book_per_year": 0.056707222656387606
+        }
+      },
+      "per_fold_sharpe_on_podac_folds": {
+        "2011-05-10..2014-05-19": {
+          "e2e": 1.249905513872335,
+          "vector_tradable": 1.2639963995614392
+        },
+        "2014-05-20..2017-05-30": {
+          "e2e": 0.4801015134620657,
+          "vector_tradable": 0.5459680988782617
+        },
+        "2017-05-31..2020-06-10": {
+          "e2e": 0.2600797169447397,
+          "vector_tradable": 0.3233143423081804
+        },
+        "2020-06-11..2023-06-20": {
+          "e2e": -0.02707474261894028,
+          "vector_tradable": -0.02320326926465012
+        },
+        "2023-06-21..2026-07-02": {
+          "e2e": -0.1523092925791699,
+          "vector_tradable": -0.1368655794566473
+        }
+      },
+      "seconds": 0.7,
+      "research_vector_index_legs": {
+        "sharpe": 0.5275740521457594,
+        "cagr": 0.031060055455702784,
+        "ann_vol": 0.061572217859469876,
+        "years": 15.166666666666666
+      },
+      "instrument_basis_gap_bps": -59.164010363685904
+    }
+  },
+  "podAJ_rerun": {
+    "vintage": "v2",
+    "engine_commit": "09597d16b6d2358ff21b6507a455dde958032571",
+    "quant_imported_from": "checkout src/quant",
+    "inputs_dir": "research/pods/podAJ_denied_sweep/exec_inputs/podAD",
+    "n_trials_new_this_pod": 0
+  }
+}
