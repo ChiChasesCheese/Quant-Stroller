@@ -202,7 +202,8 @@
    "cn_index_futures_basis": "docs/ideas/cn-index-futures-basis.md",
    "qs_b4b_news_sentiment": "docs/ideas/xs-news-sentiment.md",
    "cn_ew_bench": null,
-   "macroflow_ml_timing": null
+   "macroflow_ml_timing": null,
+   "martin_luk_swing": "docs/ideas/martin-luk-swing.md"
   }
  },
  "freshness": {
@@ -801,6 +802,10 @@
    {
     "path": "docs/ideas/cn-index-futures-basis.md",
     "last_reviewed": "2026-10-12"
+   },
+   {
+    "path": "docs/ideas/martin-luk-swing.md",
+    "last_reviewed": "2026-10-15"
    }
   ]
  },
@@ -1359,6 +1364,10 @@
     "type": "idea"
    },
    "docs/ideas/net-share-issuance.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/martin-luk-swing.md": {
     "owner": "research",
     "type": "idea"
    },
