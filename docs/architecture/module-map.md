@@ -308,7 +308,7 @@
 |---|---|---|---|---|---|
 | `quant.backtest` | 48 | tool | Backtest engines + the one obvious way to pick one. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.backtest.benchmark` | 102 | tool | Benchmark-relative performance stats (alpha / beta / IR / market change). | src:0 · tests:1 · research:2 · scripts:0 | — |
-| `quant.backtest.book_engine` | 888 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:7 · research:5 · scripts:0 | — |
+| `quant.backtest.book_engine` | 888 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:8 · research:6 · scripts:0 | — |
 | `quant.backtest.commands` | 68 | entry | ``quant.backtest``'s CLI surface (qs-e1nu.11). Registered by ``quant.cli``. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.backtest.costs` | 201 | wired | Realistic, per-asset transaction-cost models — reusable across backtests. | src:1 · tests:5 · research:9 · scripts:0 | — |
 | `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:23 · scripts:0 | — |
@@ -331,7 +331,7 @@
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
 | `quant.experiment.book` | 201 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
-| `quant.experiment.book_e2e` | 206 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:3 · research:12 · scripts:0 | — |
+| `quant.experiment.book_e2e` | 206 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:4 · research:13 · scripts:0 | — |
 | `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:1 · tests:1 · research:2 · scripts:0 | — |
 | `quant.experiment.commands` | 396 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:2 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.experiment.cpcv_learn` | 174 | wired | CPCV x learner: one call turns a supervised learner into a *distribution* of OOS paths. | src:1 · tests:2 · research:0 · scripts:0 | — |
