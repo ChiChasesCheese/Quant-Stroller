@@ -176,4 +176,126 @@ uv run python research/pods/podAM_dm4_fx/eval.py --gate        # local engine ru
 
 ## Run log (appended after pre-registration)
 
-## Results
+- **Pre-registration**: this README was committed at 66425ea5 and pushed to origin before any
+  real-data number of this pod existed. The probe, `eval.py` and `results_synthetic.json`
+  (`controls_ok = true`) followed at d051f1fb. They were pushed to origin and deployed to the
+  fornax private ref before the dump. The synthetic controls checked three things:
+  - **Hedge unit**: on the probe's sleeve, the unhedged NAV books −0.9375% (exactly net × r_CAD).
+    `CADH` at −net cuts that to −0.0025%, which is lot rounding.
+  - `to_local_bars` inverts `to_usd_bars` to within 2e-16.
+  - The FXIN / FXOUT / H pipeline runs end to end.
+- **Probe**: `tests/probes/test_qs_2ytu_25.py` is **green** on main. On translated bars the e2e
+  NAV books 1.000 of net × r_CAD, and |e2e − vector| is 0.0 bps. The positive control, on local
+  bars, books 0.000. FX is in, so no `bug` ticket was opened (ADR-0012).
+- **Dump** (fornax, 2026-10-15 13:36 UTC, `pod_fleet.sh run`, @d051f1fb, under a minute). It
+  used podAL's recipe unchanged, plus `FOREX/USDGBP`. The weight receipt was research OOS net SR
+  **0.7459**, the same as every receipt in the lineage. `audit_bars` (2009+) found no FAIL; the
+  usual WARN `quote_bounce` showed up on SPY, XIU, XBB, XSB, EXHC and EXHD. All three FX series
+  were present, with 0 missing rows on any listing.
+- **Gate** (local, repo-pinned nautilus-trader, about 1 s per engine run, 24 runs). It ran
+  **once** on the pre-registered code, and nothing was changed afterwards.
+
+## Results (`results_fx_audit.json`)
+
+**Verdict: PASS-unchanged.** FX is **in** the confirmed numbers. The engine itself does no
+currency conversion. Every bar the lineage fed it was already USD (`to_usd_bars`), and so every
+non-USD leg's USD P&L includes its currency move. No criterion flips, so the spec stands and DM4
+stays confirmed. **Execution rule: HEDGE.** Forward-hedge, or CAD-fund, the CAD residual. All of
+H1–H3 pass. The trial charge is 0 and k stays 3.
+
+**Receipts.** FXIN reproduces podAL's A0 exactly: E2 −2.31, E1 +0.43, OOS e2e SR 0.703. The FXOUT
+reconstruction reproduces the dumped local closes of XBB, XSB, EXHC and EXHD to within 2e-16.
+
+### The re-gate (FXIN, $500k) — the confirmed criteria with FX in
+
+| # | measured | threshold | |
+|---|---|---|---|
+| E1 | full 2009-06-04 → 2026-07-02: gap **+0.4** bps/yr | ≤ 200 | ✓ |
+| E2 | OOS 2011-05-10 → 2026-07-02: gap **−2.3** bps/yr | ≤ 200 | ✓ |
+| E3 | OOS e2e SR **0.703** | ≥ 0.304 | ✓ |
+| E4 | denied, rejected, risk and lot skips: 0 (full + OOS) | all 0 | ✓ |
+| V1 | `audit_bars` 2009+: no FAIL | no FAIL | ✓ |
+| V2 | stale fills 8 / 3,965 full (0.20%), 7 / 3,513 OOS | ≤ 1% | ✓ |
+| **T** | TE_idx FXIN 0.956% − FXOUT 0.886% = **+0.07 pp** | ≤ +0.5 pp | ✓ |
+
+### FX in vs FX out, per capital tier
+
+FX in is the confirmed measurement. FX out is the counterfactual "the engine priced local units".
+All values are bps/yr, OOS unless marked; TE is weekly TE_idx.
+
+| tier | FXIN E2 / E1 | FXIN SR | FXIN TE | FXOUT E2 / E1 | FXOUT SR | FXOUT TE | e2e CAGR FXIN − FXOUT |
+|---|---|---|---|---|---|---|---|
+| $100k | −2.0 / +0.7 | 0.704 | 0.96% | −4.5 / −1.2 | 0.739 | 0.89% | −7.4 |
+| **$500k** | **−2.3 / +0.4** | **0.703** | **0.96%** | −5.1 / −2.0 | 0.737 | 0.89% | **−7.0** |
+| $10M | −18.7 / −18.1 | 0.677 | 0.96% | −26.0 / −26.6 | 0.703 | 0.89% | −2.5 |
+| $500k, 2× cost | −2.1 / +0.7 | 0.497 | 0.95% | −4.7 / −1.6 | 0.524 | 0.88% | −7.1 |
+
+**The FX P&L inside the engine.** On the held book (vector), FX costs **−9.8 bps/yr** OOS
+(−10.8 full). Of that, **−8.4** is the CAD residual: podAL's `fx_residual`, recomputed here and
+identical (vol 49.8 bps, own TE 0.49 pp, folds +21.5 / −15.3 / −55.3 / +13.3 / −5.9). The other
+~−1.5 is GBP and EUR translation of the FX-neutral sleeves' intra-window drift and P&L. Their net
+weight is exactly 0 on every row. The e2e difference (−7.0 at $500k) is smaller than the vector
+one, because local-unit bars also change fill granularity: FXOUT's own E2 gap is −5.1. **If the
+engine had priced local units, the confirmed SR would have read ~0.03 higher (0.737 against
+0.703).** It never did. Per-fold e2e SR at $500k, FXIN against FXOUT: 1.52/1.52, 0.78/0.83,
+0.42/0.51, 0.30/0.29, 0.29/0.32.
+
+### Unhedged vs forward-hedged CAD residual (execution rule, $500k OOS)
+
+| # | measured | threshold | |
+|---|---|---|---|
+| H1 | TE_idx H 0.893% − FXIN 0.956% = **−0.063 pp** | ≤ −0.05 pp | ✓ |
+| H2 | \|E2 gap\| H 2.32 − FXIN 2.31 = **+0.01** bps/yr | ≤ +2 | ✓ |
+| H3 | H: E1 +0.2, E2 −2.3, E3 SR 0.723, E4 0, V2 6 / 3,896 | podAD's | ✓ |
+
+| run | FXIN (unhedged) | H (hedged) |
+|---|---|---|
+| OOS e2e SR, 2.8 / 5.6 bp | 0.703 / 0.497 | 0.723 / 0.493 |
+| e2e CAGR | 4.13% | 4.13% (−0.5 bps/yr) |
+| E2 gap at $100k / $500k / $10M | −2.0 / −2.3 / −18.7 | −1.6 / −2.3 / −18.7 |
+| TE_idx (weekly) | 0.96% | 0.89% |
+| max DD (e2e) | −9.6% | −9.2% |
+| per-fold e2e SR | 1.52 / 0.78 / 0.42 / 0.30 / 0.29 | 1.52 / 0.82 / 0.49 / 0.27 / 0.29 |
+| per-fold e2e SR at 2× cost | 1.35 / 0.56 / 0.25 / 0.09 / −0.08 | 1.33 / 0.57 / 0.30 / 0.03 / −0.12 |
+
+**Reading it honestly.**
+
+* The hedge removes the residual's −8.4 bps/yr. At the pre-registered 2.8 bp it then pays about
+  the same back in fees: `CADH` turns over 3.55× NAV a year, because the CA sleeve opens and
+  closes every month. Net CAGR is flat (−0.5 bps/yr), and at 2× cost the hedge loses 10.6 bps/yr.
+  2.8 bp is an equity-ETF rate. A real CAD forward or spot costs ~0.1–0.5 bp, i.e. 0.4–1.8 bps/yr
+  on that turnover. The economic cost of the hedge is therefore small.
+* The +0.02 SR is **not edge**. It comes from removing a residual whose mean is noise (t ≈ −0.65)
+  and whose vol is ~50 bps. The breakeven (0.641) and k = 3 are unchanged, and the sizing guidance
+  (late folds ~0.3, 2× cost ≤ 0.1) does not move.
+* **The cheapest way to hedge is account funding, not a trade.** In an IB-style USD account, do
+  not convert USD to buy XIU. Let the long run a CAD debit, and let the XBB short's CAD proceeds
+  offset it. The net CAD exposure is then ~0 with no FX ticket. Its cost is the CAD-vs-USD
+  financing carry, which this book does not model (cash yield 0 throughout). Bound: the
+  time-averaged |net CAD| of 3.5% NAV × an assumed |rate differential| ≤ 1.75 pp gives **≤ 6.1
+  bps/yr**, of either sign. This is an estimate, not a measured series.
+
+### Death cause / status
+
+None. This is a measurement audit with 0 trials and no ledger row. **The spec is unchanged:**
+podAK's variant A, as tabled in podAL, stays confirmed, and its numbers already include FX. Added
+to the spec is an **execution rule**: hold the CAD residual `(1 − s^CA)·¼` NAV hedged, by CAD
+funding or a rolled forward, while the CA sleeve is open. Decay-watch numbers with the rule: OOS
+e2e SR 0.723, E2 −2.3, TE_idx 0.89%. The headline number to watch stays the unhedged 0.703, until
+the live account actually funds in CAD.
+
+No `bug` ticket was filed: the probe is green.
+
+### Next
+
+1. **Footgun (src, proposal only, not filed as a bug).** `BookNautilusEngine` and `book_e2e_check`
+   are currency-naive. A non-US listing fed in local units drops FX silently. The guard would be a
+   `currency` field on `instrument_spec` / market yaml, plus a check in `book_e2e_check` that
+   every column's quote currency equals the account currency. Until then, the pattern to copy is
+   podAD's `to_usd_bars`.
+2. Measuring the hedge at a realistic FX cost needs a per-column fee override. Today
+   `book_e2e_check(fee_bps=…)` applies one explicit rate to every column, and per-column rates
+   only come from per-market yaml fees, which a `us.stock` FX line does not have.
+   `BookNautilusEngine` here takes one `commission_bps`, although the share ledger beneath it
+   already accepts a mapping. The change is small, but it is a src change. Report-only: it would
+   not move any criterion.
