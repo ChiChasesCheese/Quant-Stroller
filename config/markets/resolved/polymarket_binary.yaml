@@ -15,6 +15,7 @@ trading:
   instrument_kind: linear
   contract_size: 1.0
   short_margin_pct: null
+  currency: USDC
 fees:
   taker_bps: 100.0
   maker_bps: 0.0

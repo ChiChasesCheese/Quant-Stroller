@@ -16,6 +16,7 @@ trading:
   instrument_kind: option
   contract_size: 1.0
   short_margin_pct: 0.15
+  currency: null
 fees:
   taker_bps: 3.0
   maker_bps: 3.0

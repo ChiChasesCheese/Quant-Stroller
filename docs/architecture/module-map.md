@@ -52,7 +52,7 @@
 | `quant.core.clock` | 313 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:23 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:10 · tests:13 · research:23 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:4 · tests:4 · research:5 · scripts:0 | — |
-| `quant.core.instruments` | 44 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:2 · scripts:0 | runtime caller: execution.engine |
+| `quant.core.instruments` | 64 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:2 · scripts:0 | runtime caller: execution.engine |
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:31 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:2 · scripts:0 | — |
@@ -308,13 +308,13 @@
 |---|---|---|---|---|---|
 | `quant.backtest` | 48 | tool | Backtest engines + the one obvious way to pick one. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.backtest.benchmark` | 102 | tool | Benchmark-relative performance stats (alpha / beta / IR / market change). | src:0 · tests:1 · research:2 · scripts:0 | — |
-| `quant.backtest.book_engine` | 888 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:8 · research:6 · scripts:0 | — |
+| `quant.backtest.book_engine` | 966 | wired | BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate. | src:1 · tests:9 · research:6 · scripts:0 | — |
 | `quant.backtest.commands` | 68 | entry | ``quant.backtest``'s CLI surface (qs-e1nu.11). Registered by ``quant.cli``. | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.backtest.costs` | 201 | wired | Realistic, per-asset transaction-cost models — reusable across backtests. | src:1 · tests:5 · research:9 · scripts:0 | — |
 | `quant.backtest.engine` | 140 | wired | The BacktestEngine seam: how a signal's weights become OOS returns. | src:6 · tests:12 · research:23 · scripts:0 | — |
 | `quant.backtest.execution` | 139 | wired | execution — generalized maker/taker execution cost model. | src:1 · tests:6 · research:2 · scripts:0 | — |
 | `quant.backtest.metrics` | 198 | wired | Common risk-adjusted metrics computed from an equity curve. | src:7 · tests:11 · research:68 · scripts:0 | runtime caller: papertrack |
-| `quant.backtest.nautilus_engine` | 536 | wired | NautilusEngine — event-driven, execution-realistic backtest via NautilusTrader. | src:2 · tests:8 · research:2 · scripts:0 | runtime caller: papertrack |
+| `quant.backtest.nautilus_engine` | 538 | wired | NautilusEngine — event-driven, execution-realistic backtest via NautilusTrader. | src:2 · tests:8 · research:2 · scripts:0 | runtime caller: papertrack |
 | `quant.backtest.regime` | 181 | wired | Per-regime decomposition of a daily-return series. | src:1 · tests:3 · research:18 · scripts:0 | — |
 | `quant.backtest.report` | 207 | wired | A freqtrade-style tabular summary of an ``ExperimentResult``. | src:1 · tests:1 · research:29 · scripts:0 | — |
 | `quant.backtest.trades` | 150 | wired | Trade-list stats and Monte Carlo over per-trade P&L. | src:2 · tests:4 · research:0 · scripts:0 | — |
@@ -331,7 +331,7 @@
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
 | `quant.experiment.book` | 201 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
-| `quant.experiment.book_e2e` | 206 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:4 · research:13 · scripts:0 | — |
+| `quant.experiment.book_e2e` | 234 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:5 · research:13 · scripts:0 | — |
 | `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:1 · tests:1 · research:2 · scripts:0 | — |
 | `quant.experiment.commands` | 396 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:2 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.experiment.cpcv_learn` | 174 | wired | CPCV x learner: one call turns a supervised learner into a *distribution* of OOS paths. | src:1 · tests:2 · research:0 · scripts:0 | — |
@@ -562,7 +562,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.config_markets` | 289 | kernel | Canonical ladder name for a config token, or raise. The one parser. | src:2 · tests:2 · research:0 · scripts:0 | — |
+| `quant.config_markets` | 295 | kernel | Canonical ladder name for a config token, or raise. The one parser. | src:2 · tests:2 · research:0 · scripts:0 | — |
 
 **`quant.docsgov`** —— 文档治理机器闸:refs/inventory/freshness/impact/changelog/preamble + 模块图/模块地图生成器
 

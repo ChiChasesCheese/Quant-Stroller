@@ -16,6 +16,7 @@ trading:
   price_limit_pct: 0.10           # ±10% daily price limit (main board); can't fill beyond it
   lot_size: 100                   # board lot is 100 shares
   tick_size: 0.01
+  currency: CNY                   # quote currency of the bars; the book ledger checks it (qs-2ytu.26)
 fees:                             # standardized per-side bps block (taker/maker/slippage) read by ExecutionModel
   taker_bps: 2.5                  # = commission_bps; A-share brokerage commission (~0.025%) is paid both sides
   maker_bps: 2.5                  # no maker rebate on A-shares — same commission whether passive or aggressive

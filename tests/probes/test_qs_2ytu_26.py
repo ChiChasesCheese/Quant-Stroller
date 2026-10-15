@@ -1,18 +1,20 @@
-"""qs-2ytu.26 — the whole-book e2e seam does not check bar currency against the account.
+"""qs-2ytu.26 — the whole-book e2e seam did not check bar currency against the account.
 
 ``BookNautilusEngine`` keeps ONE cash ledger (``book_engine._replay``: ``cash[0] -= qty * px``)
-and ``book_e2e_check`` builds ONE vector book. Neither reads a currency anywhere. The
+and ``book_e2e_check`` builds ONE vector book. Before the fix neither read a currency. The
 instruments are labels only: every ``us.stock`` / ``cn.stock`` equity is built as USD
 (``nautilus_engine._equity_from_spec``). So a book that mixes a USD-quoted leg with a
 CNY-quoted leg (a per-column market mapping, qs-k2rm) runs to completion and adds CNY prices to
 USD cash as if they were dollars. The CNY leg's FX P&L is silently missing from the verdict,
 and its weight is sized off the wrong NAV. qs-2ytu.25 (podAM) found that the confirmed DM4
 numbers include FX only because every pod dump translated its bars to USD before calling the
-gate. Nothing in ``src/`` enforces that.
+gate. Nothing in ``src/`` enforced that.
 
-**Claim** (xfail strict until the guard lands): a book whose legs are quoted in a currency other
-than the account's is REFUSED by both ``BookNautilusEngine.run`` and ``book_e2e_check``, with a
-message that names the currency problem. No translated / fx-translated marker is passed here.
+**Claim** (was xfail strict; fixed in the same PR by ``book_engine.book_account_currency`` off the
+market yaml's ``trading.currency``, now the regression guard): a book whose legs are quoted in a
+currency other than the account's is REFUSED by both ``BookNautilusEngine.run`` and
+``book_e2e_check``, with a message that names the currency problem. No ``fx_translated`` marker
+is passed here.
 
 **Positive control**: the detector (``_refusal``: run it and return the ValueError text, or
 ``None`` if it ran) does surface a refusal the engine already makes today (a market mapping
@@ -27,7 +29,6 @@ from functools import partial
 
 import numpy as np
 import pandas as pd
-import pytest
 
 from quant.backtest.book_engine import BookMarket, BookNautilusEngine
 from quant.experiment.book_e2e import book_e2e_check
@@ -77,10 +78,6 @@ def _refusal(run: Callable[[], object]) -> str | None:
     return None
 
 
-@pytest.mark.xfail(
-    strict=True,
-    reason="qs-2ytu.26: a CNY-quoted leg in a USD book runs silently -- its FX P&L is dropped",
-)
 def test_local_currency_bars_are_rejected() -> None:
     w, bars = _book()
     for run in (_engine_run, _gate_run):
