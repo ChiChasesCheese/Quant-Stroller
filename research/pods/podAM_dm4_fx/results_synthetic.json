@@ -1,0 +1,939 @@
+{
+  "pod": "podAM_dm4_fx",
+  "ticket": "qs-2ytu.25",
+  "parent_pods": {
+    "podAC": "#748 (research)",
+    "podAD": "#751 (execution, confirmed)",
+    "podAK": "#758 (CA routing, variant A adopted)",
+    "podAL": "#763 (DE routing NO-ADOPT; CAD residual reported)"
+  },
+  "family": "pension_rebal",
+  "n_trials": 3,
+  "n_trials_new_this_pod": 0,
+  "trial_accounting": "0-trial measurement audit of the confirmed DM4 book: the spec re-measured with FX in (as confirmed), FX out (counterfactual) and the CAD residual forward-hedged (execution rule); no run_experiment, no ledger row",
+  "pre_registration": "research/pods/podAM_dm4_fx/README.md",
+  "thresholds": {
+    "podAD_gate": {
+      "gap_bps": 200.0,
+      "e3_sharpe": 0.304,
+      "max_stale_share": 0.01
+    },
+    "T_max_te_idx_rise_fxin_vs_fxout": 0.005,
+    "H1_max_te_idx_change": -0.0005,
+    "H2_max_abs_e2_gap_worsening_bps": 2.0
+  },
+  "hedge_line": {
+    "code": "CADH",
+    "price": "1000 / USDCAD, carried to the A0 union index",
+    "weight": "-(w_CAEQ + w_CABOND after s^CA)",
+    "volume": 1000000000.0,
+    "fee_bps": 2.8,
+    "forward_points": "not modelled (book cash yield 0); bounded in the report"
+  },
+  "fee_bps": 2.8,
+  "market": "us.stock",
+  "controls": {
+    "hedge_unit": {
+      "expected_unhedged": -0.009375,
+      "unhedged": -0.009375000000000022,
+      "hedged": -2.5000000000052758e-05,
+      "ok": true
+    },
+    "local_inverse": {
+      "max_abs_dev": 2.220446049250313e-16,
+      "ok": true
+    },
+    "pipeline": {
+      "variants": {
+        "FXIN": {
+          "runs": {
+            "full": {
+              "headline_usd_500k": {
+                "span": [
+                  "2009-06-04",
+                  "2026-06-30"
+                ],
+                "periods_per_year": 258,
+                "capital_usd": 500000.0,
+                "fee_bps": 2.8,
+                "vector_cagr": 0.11938467647315232,
+                "e2e_cagr": 0.11968197371300882,
+                "gap_bps": 2.972972398564977,
+                "vector_tradable": {
+                  "sharpe": 2.030864944036736,
+                  "cagr": 0.11938467647315232,
+                  "ann_vol": 0.056329729192748576,
+                  "years": 17.093023255813954
+                },
+                "e2e": {
+                  "sharpe": 2.040864172650296,
+                  "cagr": 0.1197106822019125,
+                  "ann_vol": 0.05619270700974482,
+                  "years": 17.089147286821706
+                },
+                "te_idx_weekly": 0.0016953975715904206,
+                "te_idx_daily": 0.001993898315425289,
+                "n_fills": 3621,
+                "denied_or_rejected": 0,
+                "risk_denied": 0,
+                "lot_skips": 0,
+                "skipped_by_reason": {},
+                "stale_fills": 8,
+                "stale_fill_share": 0.0022093344380005524,
+                "max_dd_e2e": -0.05589431759852548,
+                "fills_by_leg": {
+                  "CABOND (TO/XBB)": {
+                    "fills": 426,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 2.3623517989198795,
+                    "slippage_vs_close_bps_of_book_per_year": -0.04165417090117541
+                  },
+                  "CAEQ (TO/XIU)": {
+                    "fills": 448,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997910348896681,
+                    "slippage_vs_close_bps_of_book_per_year": -0.05329933606130001
+                  },
+                  "DEBOND (XETRA/EXHC)": {
+                    "fills": 443,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997324982036821,
+                    "slippage_vs_close_bps_of_book_per_year": -0.15642210088994218
+                  },
+                  "DEEQ (XETRA/DBXD)": {
+                    "fills": 442,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.993223557106686,
+                    "slippage_vs_close_bps_of_book_per_year": -0.009360577409504517
+                  },
+                  "UKBOND (LSE/IGLS)": {
+                    "fills": 474,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.9978481324069275,
+                    "slippage_vs_close_bps_of_book_per_year": 0.0047994915043305195
+                  },
+                  "UKEQ (LSE/ISF)": {
+                    "fills": 473,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.001512817952824,
+                    "slippage_vs_close_bps_of_book_per_year": 0.05000643951957203
+                  },
+                  "USBOND (US/IEF)": {
+                    "fills": 459,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997718959268784,
+                    "slippage_vs_close_bps_of_book_per_year": 0.06205377042422626
+                  },
+                  "USEQ (US/SPY)": {
+                    "fills": 456,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.996244162152004,
+                    "slippage_vs_close_bps_of_book_per_year": 0.015061082498454469
+                  }
+                },
+                "slippage_sum_bps": -0.1288154013153389,
+                "per_fold_sharpe_on_podac_folds": {
+                  "2011-05-10..2014-05-19": {
+                    "e2e": 2.199726554980504,
+                    "vector_tradable": 2.181105820903342
+                  },
+                  "2014-05-20..2017-05-30": {
+                    "e2e": 2.139381135172485,
+                    "vector_tradable": 2.1266103277821324
+                  },
+                  "2017-05-31..2020-06-10": {
+                    "e2e": 2.182039019022435,
+                    "vector_tradable": 2.1797702829000074
+                  },
+                  "2020-06-11..2023-06-20": {
+                    "e2e": 1.6313218637220186,
+                    "vector_tradable": 1.622339891697762
+                  },
+                  "2023-06-21..2026-07-02": {
+                    "e2e": 2.112683789116882,
+                    "vector_tradable": 2.1057257488194363
+                  }
+                },
+                "seconds": 0.6
+              }
+            },
+            "oos": {
+              "headline_usd_500k": {
+                "span": [
+                  "2011-05-10",
+                  "2026-06-30"
+                ],
+                "periods_per_year": 258,
+                "capital_usd": 500000.0,
+                "fee_bps": 2.8,
+                "vector_cagr": 0.11916301838170762,
+                "e2e_cagr": 0.11933963088301303,
+                "gap_bps": 1.766125013054065,
+                "vector_tradable": {
+                  "sharpe": 2.045416347918129,
+                  "cagr": 0.11916301838170762,
+                  "ann_vol": 0.055819030491063924,
+                  "years": 15.15891472868217
+                },
+                "e2e": {
+                  "sharpe": 2.055514778398205,
+                  "cagr": 0.1193719058021161,
+                  "ann_vol": 0.0556305431790784,
+                  "years": 15.155038759689923
+                },
+                "te_idx_weekly": 0.0011207648519096366,
+                "te_idx_daily": 0.0010980296805688317,
+                "n_fills": 3207,
+                "denied_or_rejected": 0,
+                "risk_denied": 0,
+                "lot_skips": 0,
+                "skipped_by_reason": {},
+                "stale_fills": 4,
+                "stale_fill_share": 0.0012472715933894605,
+                "max_dd_e2e": -0.0558775168146991,
+                "fills_by_leg": {
+                  "CABOND (TO/XBB)": {
+                    "fills": 391,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 2.3944046363711977,
+                    "slippage_vs_close_bps_of_book_per_year": -0.03885261029345366
+                  },
+                  "CAEQ (TO/XIU)": {
+                    "fills": 393,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.999194811317842,
+                    "slippage_vs_close_bps_of_book_per_year": -0.024273396946024324
+                  },
+                  "DEBOND (XETRA/EXHC)": {
+                    "fills": 390,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.99955216390715,
+                    "slippage_vs_close_bps_of_book_per_year": -0.18433914392556808
+                  },
+                  "DEEQ (XETRA/DBXD)": {
+                    "fills": 389,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.993222904611031,
+                    "slippage_vs_close_bps_of_book_per_year": 0.0003614465994057723
+                  },
+                  "UKBOND (LSE/IGLS)": {
+                    "fills": 419,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.000036519725654,
+                    "slippage_vs_close_bps_of_book_per_year": -0.021689545644884213
+                  },
+                  "UKEQ (LSE/ISF)": {
+                    "fills": 417,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.004125012318811,
+                    "slippage_vs_close_bps_of_book_per_year": 0.030500382494909602
+                  },
+                  "USBOND (US/IEF)": {
+                    "fills": 405,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.000165216231696,
+                    "slippage_vs_close_bps_of_book_per_year": 0.07879731325327335
+                  },
+                  "USEQ (US/SPY)": {
+                    "fills": 403,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997616964987693,
+                    "slippage_vs_close_bps_of_book_per_year": 0.030153511181293308
+                  }
+                },
+                "slippage_sum_bps": -0.12934204328104826,
+                "per_fold_sharpe_on_podac_folds": {
+                  "2011-05-10..2014-05-19": {
+                    "e2e": 2.201108988247175,
+                    "vector_tradable": 2.181105820903342
+                  },
+                  "2014-05-20..2017-05-30": {
+                    "e2e": 2.1392595647356965,
+                    "vector_tradable": 2.1266103277821324
+                  },
+                  "2017-05-31..2020-06-10": {
+                    "e2e": 2.1823421560296494,
+                    "vector_tradable": 2.1797702829000074
+                  },
+                  "2020-06-11..2023-06-20": {
+                    "e2e": 1.6314841573780328,
+                    "vector_tradable": 1.622339891697762
+                  },
+                  "2023-06-21..2026-07-02": {
+                    "e2e": 2.112531201388443,
+                    "vector_tradable": 2.1057257488194363
+                  }
+                },
+                "seconds": 0.5
+              }
+            }
+          }
+        },
+        "FXOUT": {
+          "runs": {
+            "full": {
+              "headline_usd_500k": {
+                "span": [
+                  "2009-06-04",
+                  "2026-06-30"
+                ],
+                "periods_per_year": 258,
+                "capital_usd": 500000.0,
+                "fee_bps": 2.8,
+                "vector_cagr": 0.11968431743230235,
+                "e2e_cagr": 0.11997230655763569,
+                "gap_bps": 2.879891253333433,
+                "vector_tradable": {
+                  "sharpe": 2.0324332732711303,
+                  "cagr": 0.11968431743230235,
+                  "ann_vol": 0.056420561897918116,
+                  "years": 17.093023255813954
+                },
+                "e2e": {
+                  "sharpe": 2.0425623741045578,
+                  "cagr": 0.1200010883509044,
+                  "ann_vol": 0.05627531291072021,
+                  "years": 17.089147286821706
+                },
+                "te_idx_weekly": 0.005073478015969146,
+                "te_idx_daily": 0.005520589823621899,
+                "n_fills": 3626,
+                "denied_or_rejected": 0,
+                "risk_denied": 0,
+                "lot_skips": 0,
+                "skipped_by_reason": {},
+                "stale_fills": 8,
+                "stale_fill_share": 0.002206287920573635,
+                "max_dd_e2e": -0.06280096272512081,
+                "fills_by_leg": {
+                  "CABOND (TO/XBB)": {
+                    "fills": 430,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 2.364157496415896,
+                    "slippage_vs_close_bps_of_book_per_year": 0.01674703703167622
+                  },
+                  "CAEQ (TO/XIU)": {
+                    "fills": 448,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.001172034400745,
+                    "slippage_vs_close_bps_of_book_per_year": -0.053958603194477366
+                  },
+                  "DEBOND (XETRA/EXHC)": {
+                    "fills": 444,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997095290372505,
+                    "slippage_vs_close_bps_of_book_per_year": -0.0028028890087199855
+                  },
+                  "DEEQ (XETRA/DBXD)": {
+                    "fills": 442,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.992731145858089,
+                    "slippage_vs_close_bps_of_book_per_year": -0.040027497244794444
+                  },
+                  "UKBOND (LSE/IGLS)": {
+                    "fills": 474,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997643385877873,
+                    "slippage_vs_close_bps_of_book_per_year": 0.01108723205126291
+                  },
+                  "UKEQ (LSE/ISF)": {
+                    "fills": 474,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.0011215843979455,
+                    "slippage_vs_close_bps_of_book_per_year": -0.054824556401330576
+                  },
+                  "USBOND (US/IEF)": {
+                    "fills": 456,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997677559076418,
+                    "slippage_vs_close_bps_of_book_per_year": 0.05987982577413093
+                  },
+                  "USEQ (US/SPY)": {
+                    "fills": 458,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.995946751898097,
+                    "slippage_vs_close_bps_of_book_per_year": 0.015385885944386774
+                  }
+                },
+                "slippage_sum_bps": -0.04851356504786553,
+                "per_fold_sharpe_on_podac_folds": {
+                  "2011-05-10..2014-05-19": {
+                    "e2e": 2.2506726010226648,
+                    "vector_tradable": 2.2397978380448906
+                  },
+                  "2014-05-20..2017-05-30": {
+                    "e2e": 2.177314770146321,
+                    "vector_tradable": 2.159026281424986
+                  },
+                  "2017-05-31..2020-06-10": {
+                    "e2e": 2.1616724710269164,
+                    "vector_tradable": 2.1586997687869265
+                  },
+                  "2020-06-11..2023-06-20": {
+                    "e2e": 1.5426474204085578,
+                    "vector_tradable": 1.5310228479372943
+                  },
+                  "2023-06-21..2026-07-02": {
+                    "e2e": 2.1140037329432375,
+                    "vector_tradable": 2.111208388438505
+                  }
+                },
+                "seconds": 0.6
+              }
+            },
+            "oos": {
+              "headline_usd_500k": {
+                "span": [
+                  "2011-05-10",
+                  "2026-06-30"
+                ],
+                "periods_per_year": 258,
+                "capital_usd": 500000.0,
+                "fee_bps": 2.8,
+                "vector_cagr": 0.11920731735922563,
+                "e2e_cagr": 0.11933361404579834,
+                "gap_bps": 1.2629668657271331,
+                "vector_tradable": {
+                  "sharpe": 2.0416147498988906,
+                  "cagr": 0.11920731735922563,
+                  "ann_vol": 0.05594582771722257,
+                  "years": 15.15891472868217
+                },
+                "e2e": {
+                  "sharpe": 2.050869102998358,
+                  "cagr": 0.11936588725253938,
+                  "ann_vol": 0.055757369179548086,
+                  "years": 15.155038759689923
+                },
+                "te_idx_weekly": 0.004656091010164457,
+                "te_idx_daily": 0.004938041093135471,
+                "n_fills": 3214,
+                "denied_or_rejected": 0,
+                "risk_denied": 0,
+                "lot_skips": 0,
+                "skipped_by_reason": {},
+                "stale_fills": 3,
+                "stale_fill_share": 0.0009334163036714375,
+                "max_dd_e2e": -0.06280278148590956,
+                "fills_by_leg": {
+                  "CABOND (TO/XBB)": {
+                    "fills": 393,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 2.3962558210540013,
+                    "slippage_vs_close_bps_of_book_per_year": 0.01732929117420551
+                  },
+                  "CAEQ (TO/XIU)": {
+                    "fills": 394,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.002742774734817,
+                    "slippage_vs_close_bps_of_book_per_year": -0.07408372368999942
+                  },
+                  "DEBOND (XETRA/EXHC)": {
+                    "fills": 391,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.9995954826941595,
+                    "slippage_vs_close_bps_of_book_per_year": -0.0034482952726315867
+                  },
+                  "DEEQ (XETRA/DBXD)": {
+                    "fills": 390,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.993908778975773,
+                    "slippage_vs_close_bps_of_book_per_year": -0.027291399326410556
+                  },
+                  "UKBOND (LSE/IGLS)": {
+                    "fills": 419,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.999901912589115,
+                    "slippage_vs_close_bps_of_book_per_year": 0.0013215119966241654
+                  },
+                  "UKEQ (LSE/ISF)": {
+                    "fills": 419,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.004009426254387,
+                    "slippage_vs_close_bps_of_book_per_year": -0.044464384807394626
+                  },
+                  "USBOND (US/IEF)": {
+                    "fills": 405,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.000150643237744,
+                    "slippage_vs_close_bps_of_book_per_year": 0.07638204100449192
+                  },
+                  "USEQ (US/SPY)": {
+                    "fills": 403,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997653583433832,
+                    "slippage_vs_close_bps_of_book_per_year": 0.030318809074271764
+                  }
+                },
+                "slippage_sum_bps": -0.02393614984684283,
+                "per_fold_sharpe_on_podac_folds": {
+                  "2011-05-10..2014-05-19": {
+                    "e2e": 2.251969687964611,
+                    "vector_tradable": 2.2397978380448906
+                  },
+                  "2014-05-20..2017-05-30": {
+                    "e2e": 2.177241579139204,
+                    "vector_tradable": 2.159026281424986
+                  },
+                  "2017-05-31..2020-06-10": {
+                    "e2e": 2.1614804093054927,
+                    "vector_tradable": 2.1586997687869265
+                  },
+                  "2020-06-11..2023-06-20": {
+                    "e2e": 1.5425741142319451,
+                    "vector_tradable": 1.5310228479372943
+                  },
+                  "2023-06-21..2026-07-02": {
+                    "e2e": 2.114165840756615,
+                    "vector_tradable": 2.111208388438505
+                  }
+                },
+                "seconds": 0.5
+              }
+            }
+          }
+        },
+        "H": {
+          "runs": {
+            "full": {
+              "headline_usd_500k": {
+                "span": [
+                  "2009-06-04",
+                  "2026-06-30"
+                ],
+                "periods_per_year": 258,
+                "capital_usd": 500000.0,
+                "fee_bps": 2.8,
+                "vector_cagr": 0.11858782034988402,
+                "e2e_cagr": 0.11889631718392035,
+                "gap_bps": 3.0849683403633144,
+                "vector_tradable": {
+                  "sharpe": 2.01548415642523,
+                  "cagr": 0.11858782034988402,
+                  "ann_vol": 0.056408308470746474,
+                  "years": 17.093023255813954
+                },
+                "e2e": {
+                  "sharpe": 2.0255782528124637,
+                  "cagr": 0.11892482739286492,
+                  "ann_vol": 0.05627219716709031,
+                  "years": 17.089147286821706
+                },
+                "te_idx_weekly": 0.0050172193667379844,
+                "te_idx_daily": 0.0054803739442552,
+                "n_fills": 4060,
+                "denied_or_rejected": 0,
+                "risk_denied": 0,
+                "lot_skips": 0,
+                "skipped_by_reason": {},
+                "stale_fills": 6,
+                "stale_fill_share": 0.001477832512315271,
+                "max_dd_e2e": -0.06307645594155908,
+                "fills_by_leg": {
+                  "CABOND (TO/XBB)": {
+                    "fills": 427,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 2.362397855005584,
+                    "slippage_vs_close_bps_of_book_per_year": -0.0423334838001501
+                  },
+                  "CADH (USD value of 1,000 CAD (1000/USDCAD))": {
+                    "fills": 440,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 3.627350408406947,
+                    "slippage_vs_close_bps_of_book_per_year": -0.009226012800596182
+                  },
+                  "CAEQ (TO/XIU)": {
+                    "fills": 446,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997984496858834,
+                    "slippage_vs_close_bps_of_book_per_year": -0.054109641501549184
+                  },
+                  "DEBOND (XETRA/EXHC)": {
+                    "fills": 443,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997445698309143,
+                    "slippage_vs_close_bps_of_book_per_year": -0.1561433750964466
+                  },
+                  "DEEQ (XETRA/DBXD)": {
+                    "fills": 443,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.993145353282597,
+                    "slippage_vs_close_bps_of_book_per_year": -0.009744828327793862
+                  },
+                  "UKBOND (LSE/IGLS)": {
+                    "fills": 474,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.998002044187719,
+                    "slippage_vs_close_bps_of_book_per_year": 0.003972140014360662
+                  },
+                  "UKEQ (LSE/ISF)": {
+                    "fills": 473,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.001772100603103,
+                    "slippage_vs_close_bps_of_book_per_year": 0.05043240888636646
+                  },
+                  "USBOND (US/IEF)": {
+                    "fills": 458,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997708344098305,
+                    "slippage_vs_close_bps_of_book_per_year": 0.05832702950945104
+                  },
+                  "USEQ (US/SPY)": {
+                    "fills": 456,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.9958537940070675,
+                    "slippage_vs_close_bps_of_book_per_year": 0.015391713899048656
+                  }
+                },
+                "slippage_sum_bps": -0.14343404921730918,
+                "per_fold_sharpe_on_podac_folds": {
+                  "2011-05-10..2014-05-19": {
+                    "e2e": 2.238062736482045,
+                    "vector_tradable": 2.2203328366464032
+                  },
+                  "2014-05-20..2017-05-30": {
+                    "e2e": 2.156459875480483,
+                    "vector_tradable": 2.1454442535097678
+                  },
+                  "2017-05-31..2020-06-10": {
+                    "e2e": 2.143470605770873,
+                    "vector_tradable": 2.140880483236688
+                  },
+                  "2020-06-11..2023-06-20": {
+                    "e2e": 1.5256958846278805,
+                    "vector_tradable": 1.5164177073597789
+                  },
+                  "2023-06-21..2026-07-02": {
+                    "e2e": 2.103464857147659,
+                    "vector_tradable": 2.095672289174977
+                  }
+                },
+                "seconds": 0.6
+              }
+            },
+            "oos": {
+              "headline_usd_500k": {
+                "span": [
+                  "2011-05-10",
+                  "2026-06-30"
+                ],
+                "periods_per_year": 258,
+                "capital_usd": 500000.0,
+                "fee_bps": 2.8,
+                "vector_cagr": 0.1181242069719941,
+                "e2e_cagr": 0.11831047857310995,
+                "gap_bps": 1.862716011158394,
+                "vector_tradable": {
+                  "sharpe": 2.0255033655113137,
+                  "cagr": 0.1181242069719941,
+                  "ann_vol": 0.055911618719229325,
+                  "years": 15.15891472868217
+                },
+                "e2e": {
+                  "sharpe": 2.0354791422062033,
+                  "cagr": 0.11834246072092003,
+                  "ann_vol": 0.05572852155730197,
+                  "years": 15.155038759689923
+                },
+                "te_idx_weekly": 0.004592388787565495,
+                "te_idx_daily": 0.004873625875176681,
+                "n_fills": 3597,
+                "denied_or_rejected": 0,
+                "risk_denied": 0,
+                "lot_skips": 0,
+                "skipped_by_reason": {},
+                "stale_fills": 4,
+                "stale_fill_share": 0.0011120378092855157,
+                "max_dd_e2e": -0.06306651422927656,
+                "fills_by_leg": {
+                  "CABOND (TO/XBB)": {
+                    "fills": 391,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 2.3945427503158054,
+                    "slippage_vs_close_bps_of_book_per_year": -0.03952235489483542
+                  },
+                  "CADH (USD value of 1,000 CAD (1000/USDCAD))": {
+                    "fills": 386,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 3.594585879643183,
+                    "slippage_vs_close_bps_of_book_per_year": -0.007237879624405639
+                  },
+                  "CAEQ (TO/XIU)": {
+                    "fills": 394,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.99929080035898,
+                    "slippage_vs_close_bps_of_book_per_year": -0.025091050476853043
+                  },
+                  "DEBOND (XETRA/EXHC)": {
+                    "fills": 391,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.999688889185184,
+                    "slippage_vs_close_bps_of_book_per_year": -0.18408964587413135
+                  },
+                  "DEEQ (XETRA/DBXD)": {
+                    "fills": 389,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.99342063119331,
+                    "slippage_vs_close_bps_of_book_per_year": 4.0212595151267245e-05
+                  },
+                  "UKBOND (LSE/IGLS)": {
+                    "fills": 419,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.000273041647268,
+                    "slippage_vs_close_bps_of_book_per_year": -0.022541141614173938
+                  },
+                  "UKEQ (LSE/ISF)": {
+                    "fills": 418,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.004485851197206,
+                    "slippage_vs_close_bps_of_book_per_year": 0.030960837023501792
+                  },
+                  "USBOND (US/IEF)": {
+                    "fills": 406,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 6.000166803221253,
+                    "slippage_vs_close_bps_of_book_per_year": 0.07499200747811338
+                  },
+                  "USEQ (US/SPY)": {
+                    "fills": 403,
+                    "days_with_split_fill": 0,
+                    "turnover_x_nav_per_year": 5.997420703086567,
+                    "slippage_vs_close_bps_of_book_per_year": 0.030493616617084517
+                  }
+                },
+                "slippage_sum_bps": -0.14199539877054843,
+                "per_fold_sharpe_on_podac_folds": {
+                  "2011-05-10..2014-05-19": {
+                    "e2e": 2.2394703539090832,
+                    "vector_tradable": 2.2203328366464032
+                  },
+                  "2014-05-20..2017-05-30": {
+                    "e2e": 2.156493795393486,
+                    "vector_tradable": 2.1454442535097678
+                  },
+                  "2017-05-31..2020-06-10": {
+                    "e2e": 2.1435494765065424,
+                    "vector_tradable": 2.140880483236688
+                  },
+                  "2020-06-11..2023-06-20": {
+                    "e2e": 1.5258972958428085,
+                    "vector_tradable": 1.5164177073597789
+                  },
+                  "2023-06-21..2026-07-02": {
+                    "e2e": 2.10348918366269,
+                    "vector_tradable": 2.095672289174977
+                  }
+                },
+                "seconds": 0.6
+              }
+            }
+          }
+        }
+      },
+      "fx_residuals_fxin": {
+        "CAD": {
+          "oos": {
+            "span": [
+              "2011-05-10",
+              "2026-07-02"
+            ],
+            "open_row_share": 0.23727946816670928,
+            "abs_net_when_open": {
+              "median": 0.1502688520757863,
+              "mean": 0.15027766983886723,
+              "max": 0.15106716575287182
+            },
+            "time_avg_abs_net": 0.03565780557669874,
+            "size_usd_median_when_open": {
+              "headline_usd_500k": 75134.42603789315,
+              "diag_usd_100k": 15026.88520757863,
+              "diag_usd_10m": 1502688.520757863
+            },
+            "pnl_ann_bps": -0.8663896236611967,
+            "pnl_ann_vol_bps": 47.65163219471619,
+            "pnl_cum_pct": -0.14824966418591767,
+            "pnl_weekly_te_contrib_pp": 0.44249268638195255,
+            "pnl_ann_bps_by_fold": {
+              "2011-05-10..2014-05-19": -43.294441841678356,
+              "2014-05-20..2017-05-30": -16.545306577269844,
+              "2017-05-31..2020-06-10": 12.253056976471202,
+              "2020-06-11..2023-06-20": 44.29183730177553,
+              "2023-06-21..2026-07-02": -1.075058144474873
+            }
+          },
+          "full": {
+            "span": [
+              "2009-06-04",
+              "2026-07-02"
+            ],
+            "open_row_share": 0.23764172335600908,
+            "abs_net_when_open": {
+              "median": 0.15031188876765145,
+              "mean": 0.1541935078856669,
+              "max": 0.25
+            },
+            "time_avg_abs_net": 0.03664281094425826,
+            "size_usd_median_when_open": {
+              "headline_usd_500k": 75155.94438382573,
+              "diag_usd_100k": 15031.188876765145,
+              "diag_usd_10m": 1503118.8876765145
+            },
+            "pnl_ann_bps": -3.280316918953032,
+            "pnl_ann_vol_bps": 49.79624956863789,
+            "pnl_cum_pct": -0.5794422267581534,
+            "pnl_weekly_te_contrib_pp": 0.4613122827892815,
+            "pnl_ann_bps_by_fold": {
+              "2011-05-10..2014-05-19": -43.29837445822161,
+              "2014-05-20..2017-05-30": -16.546809457168305,
+              "2017-05-31..2020-06-10": 12.254169973256037,
+              "2020-06-11..2023-06-20": 44.295860515950245,
+              "2023-06-21..2026-07-02": -1.0751557965351395
+            }
+          }
+        },
+        "GBP": {
+          "oos": {
+            "span": [
+              "2011-05-10",
+              "2026-07-02"
+            ],
+            "open_row_share": 0.0,
+            "abs_net_when_open": {
+              "median": 0.0,
+              "mean": 0.0,
+              "max": 0.0
+            },
+            "time_avg_abs_net": 0.0,
+            "size_usd_median_when_open": {
+              "headline_usd_500k": 0.0,
+              "diag_usd_100k": 0.0,
+              "diag_usd_10m": 0.0
+            },
+            "pnl_ann_bps": 0.0,
+            "pnl_ann_vol_bps": 0.0,
+            "pnl_cum_pct": 0.0,
+            "pnl_weekly_te_contrib_pp": 0.0,
+            "pnl_ann_bps_by_fold": {
+              "2011-05-10..2014-05-19": 0.0,
+              "2014-05-20..2017-05-30": 0.0,
+              "2017-05-31..2020-06-10": 0.0,
+              "2020-06-11..2023-06-20": 0.0,
+              "2023-06-21..2026-07-02": 0.0
+            }
+          },
+          "full": {
+            "span": [
+              "2009-06-04",
+              "2026-07-02"
+            ],
+            "open_row_share": 0.0,
+            "abs_net_when_open": {
+              "median": 0.0,
+              "mean": 0.0,
+              "max": 0.0
+            },
+            "time_avg_abs_net": 0.0,
+            "size_usd_median_when_open": {
+              "headline_usd_500k": 0.0,
+              "diag_usd_100k": 0.0,
+              "diag_usd_10m": 0.0
+            },
+            "pnl_ann_bps": 0.0,
+            "pnl_ann_vol_bps": 0.0,
+            "pnl_cum_pct": 0.0,
+            "pnl_weekly_te_contrib_pp": 0.0,
+            "pnl_ann_bps_by_fold": {
+              "2011-05-10..2014-05-19": 0.0,
+              "2014-05-20..2017-05-30": 0.0,
+              "2017-05-31..2020-06-10": 0.0,
+              "2020-06-11..2023-06-20": 0.0,
+              "2023-06-21..2026-07-02": 0.0
+            }
+          }
+        },
+        "EUR": {
+          "oos": {
+            "span": [
+              "2011-05-10",
+              "2026-07-02"
+            ],
+            "open_row_share": 0.0,
+            "abs_net_when_open": {
+              "median": 0.0,
+              "mean": 0.0,
+              "max": 0.0
+            },
+            "time_avg_abs_net": 0.0,
+            "size_usd_median_when_open": {
+              "headline_usd_500k": 0.0,
+              "diag_usd_100k": 0.0,
+              "diag_usd_10m": 0.0
+            },
+            "pnl_ann_bps": 0.0,
+            "pnl_ann_vol_bps": 0.0,
+            "pnl_cum_pct": 0.0,
+            "pnl_weekly_te_contrib_pp": 0.0,
+            "pnl_ann_bps_by_fold": {
+              "2011-05-10..2014-05-19": 0.0,
+              "2014-05-20..2017-05-30": 0.0,
+              "2017-05-31..2020-06-10": 0.0,
+              "2020-06-11..2023-06-20": 0.0,
+              "2023-06-21..2026-07-02": 0.0
+            }
+          },
+          "full": {
+            "span": [
+              "2009-06-04",
+              "2026-07-02"
+            ],
+            "open_row_share": 0.0,
+            "abs_net_when_open": {
+              "median": 0.0,
+              "mean": 0.0,
+              "max": 0.0
+            },
+            "time_avg_abs_net": 0.0,
+            "size_usd_median_when_open": {
+              "headline_usd_500k": 0.0,
+              "diag_usd_100k": 0.0,
+              "diag_usd_10m": 0.0
+            },
+            "pnl_ann_bps": 0.0,
+            "pnl_ann_vol_bps": 0.0,
+            "pnl_cum_pct": 0.0,
+            "pnl_weekly_te_contrib_pp": 0.0,
+            "pnl_ann_bps_by_fold": {
+              "2011-05-10..2014-05-19": 0.0,
+              "2014-05-20..2017-05-30": 0.0,
+              "2017-05-31..2020-06-10": 0.0,
+              "2020-06-11..2023-06-20": 0.0,
+              "2023-06-21..2026-07-02": 0.0
+            }
+          }
+        },
+        "forward_points_bound_bps_per_year": {
+          "time_avg_abs_net_cad_oos": 0.03565780557669874,
+          "assumed_max_abs_rate_diff": 0.0175,
+          "bound_bps": 6.240115975922279
+        }
+      },
+      "hedge_line_fills": {
+        "headline_usd_500k": {
+          "CADH (USD value of 1,000 CAD (1000/USDCAD))": {
+            "fills": 386,
+            "days_with_split_fill": 0,
+            "turnover_x_nav_per_year": 3.594585879643183,
+            "slippage_vs_close_bps_of_book_per_year": -0.007237879624405639
+          }
+        }
+      },
+      "unscalable_held_rows": {
+        "CABOND": 41
+      },
+      "full_start": "2009-06-04",
+      "ok": true
+    }
+  },
+  "controls_ok": true,
+  "verdict": "SYNTHETIC (controls only -- not evidence)"
+}
