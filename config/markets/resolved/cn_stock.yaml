@@ -19,6 +19,7 @@ trading:
   instrument_kind: linear
   contract_size: 1.0
   short_margin_pct: null
+  currency: CNY
 fees:
   taker_bps: 2.5
   maker_bps: 2.5

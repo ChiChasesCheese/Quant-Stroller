@@ -95,6 +95,74 @@ class TestMixedMarketGate:
         assert np.isfinite(res.gap_bps)
 
 
+class TestCurrencyGuard:
+    """qs-2ytu.26: the gate refuses a foreign-quoted column before EITHER path runs, and hands
+    the declaration (``currency`` / ``fx_translated``) on to the engine it calls."""
+
+    class _Recorder:
+        def __init__(self) -> None:
+            self.kw: dict[str, object] | None = None
+
+        def run(
+            self, weights: pd.DataFrame, bars_by_code: dict, **kw: object
+        ) -> BookBacktestResult:
+            self.kw = kw
+            close = pd.DataFrame({c: b.set_index("ts")["close"] for c, b in bars_by_code.items()})
+            eq = pd.Series(1.0, index=close.index)
+            return BookBacktestResult(
+                equity=eq,
+                fills=pd.DataFrame(columns=["ts", "code", "qty", "px"]),
+                skipped=pd.DataFrame(columns=["ts", "code", "reason", "detail"]),
+                constraints={},
+                periods_per_year=252,
+                metrics=compute_metrics(eq, periods_per_year=252),
+            )
+
+    def test_declared_local_listing_is_refused_before_the_engine_runs(self) -> None:
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        rec = self._Recorder()
+        with pytest.raises(ValueError, match="fx_translated"):
+            book_e2e_check(
+                w,
+                bars,
+                market="us.stock",
+                fee_bps=0.0,
+                engine=rec,
+                currency={"CCC": "CAD"},
+                account_currency="USD",
+            )
+        assert rec.kw is None  # neither path ran
+
+    def test_marker_passes_and_is_forwarded_to_the_engine(self) -> None:
+        bars, close = _book()
+        w = pd.DataFrame(1.0 / 3.0, index=close.index, columns=close.columns)
+        rec = self._Recorder()
+        book_e2e_check(
+            w,
+            bars,
+            market="us.stock",
+            fee_bps=0.0,
+            engine=rec,
+            currency={"CCC": "CAD"},
+            account_currency="USD",
+            fx_translated=True,
+        )
+        assert rec.kw is not None
+        assert rec.kw["currency"] == {"CCC": "CAD"} and rec.kw["fx_translated"] is True
+
+    def test_account_currency_builds_the_default_engine(self) -> None:
+        pytest.importorskip("nautilus_trader")
+        n = 60
+        bars = {"510500.XSHG": _bars(n, 7.0, 7.3, seed=5)}
+        idx = pd.DatetimeIndex(bars["510500.XSHG"]["ts"]).tz_localize(None)
+        w = pd.DataFrame({"510500.XSHG": 0.5}, index=idx)
+        ok = book_e2e_check(w, bars, market="cn.stock", account_currency="CNY")
+        assert np.isfinite(ok.gap_bps)
+        with pytest.raises(ValueError, match=r"510500\.XSHG"):
+            book_e2e_check(w, bars, market="cn.stock", account_currency="USD")
+
+
 class TestVerdictLogic:
     class _FakeEngine:
         """Injected in place of BookNautilusEngine: returns a canned equity curve."""

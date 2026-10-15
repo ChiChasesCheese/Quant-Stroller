@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from unittest import mock
 
-from quant.core.instruments import instrument_spec
+from quant.core.instruments import instrument_spec, quote_currency
 
 
 def test_instrument_spec_reads_cn_stock_yaml() -> None:
@@ -36,3 +36,19 @@ def test_instrument_spec_maker_bps_defaults_to_taker() -> None:
         spec = instrument_spec("fake.market")
     assert spec.fee_bps == 7.0
     assert spec.maker_bps == 7.0  # fell back to taker_bps
+
+
+def test_quote_currency_reads_the_yaml_then_the_pair_quote_leg() -> None:
+    # qs-2ytu.26: the currency each book column's bars are quoted in
+    assert instrument_spec("us.stock").currency == "USD"
+    assert quote_currency("us.stock", "AAPL") == "USD"
+    assert quote_currency("cn.stock", "600000.XSHG") == "CNY"
+    assert quote_currency("cn.futures", "IC2509.CCFX") == "CNY"
+    # null in the yaml: an FX / crypto pair is quoted in its quote leg
+    assert instrument_spec("fx.spot").currency is None
+    assert quote_currency("fx.spot", "EURUSD") == "USD"
+    assert quote_currency("fx.spot", "USD/JPY") == "JPY"
+    assert quote_currency("crypto.spot", "BTC/USDT") == "USDT"
+    assert quote_currency("crypto.perp", "BTC/USDT:USDT") == "USDT"
+    # no market currency and no pair: unknown, the caller declares it
+    assert quote_currency("crypto.option", "BTC-27DEC24-60000-C") is None

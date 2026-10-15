@@ -133,6 +133,7 @@ def test_resolve_market_config_materializes_accessor_defaults(
         "instrument_kind": "linear",
         "contract_size": 1.0,
         "short_margin_pct": None,
+        "currency": None,  # per instrument unless the yaml names one (qs-2ytu.26)
     }
     assert resolved["fees"]["taker_bps"] == 0.0
     assert resolved["fees"]["maker_bps"] == 0.0
@@ -182,6 +183,7 @@ def test_resolved_market_configs_cross_check_the_real_accessors() -> None:
         spec = instrument_spec(market)
         assert resolved["trading"]["tick_size"] == spec.tick_size, market
         assert resolved["trading"]["lot_size"] == spec.lot_size, market
+        assert resolved["trading"]["currency"] == spec.currency, market
 
         fees = FeeSpec.from_market(market)
         assert resolved["fees"]["taker_bps"] == fees.taker_bps == spec.fee_bps, market
