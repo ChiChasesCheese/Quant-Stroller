@@ -14,7 +14,7 @@ Vintages (README "Engine vintages"):
 * ``v2`` = the current checkout (#745 + #755 one-NAV-per-rebalance). This is the judged run.
 
 For ``v0``/``v1`` the vintage's ``src/`` is exported with ``git archive`` into
-``exec_inputs/_src/<sha>/`` and the run happens in a child process with ``PYTHONPATH`` pointing
+``$TMPDIR/podAJ_denied_sweep_src/<sha>/`` (outside the repo) and the run happens in a child process with ``PYTHONPATH`` pointing
 there. The child asserts which ``quant`` it imported. Market yamls are unchanged between the
 three commits (``git diff c3d96d5e HEAD -- config/markets`` is empty), so ``config/`` resolves
 from the checkout.
@@ -41,6 +41,9 @@ HERE = Path(__file__).resolve().parent
 PODS = HERE.parent
 REPO = PODS.parent.parent
 INPUTS = HERE / "exec_inputs"  # gitignored (research/pods/**/exec_inputs/)
+# Old src trees live OUTSIDE the repo: repo-wide probes scan the working tree (gitignored files
+# included) and would flag a second copy of quant/ under research/.
+SRC_CACHE = Path(tempfile.gettempdir()) / "podAJ_denied_sweep_src"
 
 VINTAGES = {
     "v0": "c3d96d5e",  # pre-#745 (main after #751)
@@ -79,7 +82,7 @@ def _src_for(vintage: str) -> Path | None:
     sha = VINTAGES[vintage]
     if sha is None:
         return None
-    dest = INPUTS / "_src" / sha
+    dest = SRC_CACHE / sha
     if not (dest / "src" / "quant").is_dir():
         dest.mkdir(parents=True, exist_ok=True)
         tar = dest / "src.tar"
@@ -144,8 +147,13 @@ def _child(pod: str, vintage: str, out: Path) -> None:
     res["podAJ_rerun"] = {
         "vintage": vintage,
         "engine_commit": VINTAGES[vintage] or _head(),
-        "quant_imported_from": str(got.parent),
+        "quant_imported_from": (
+            f"git archive {VINTAGES[vintage]} src/quant"
+            if src is not None
+            else "checkout src/quant"
+        ),
         "inputs_dir": str(mod.INPUTS.relative_to(REPO)),
+        "n_trials_new_this_pod": 0,
     }
     out.write_text(json.dumps(res, indent=2, default=str, ensure_ascii=False))
     print(f"wrote {out}")
