@@ -2,6 +2,32 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-15 · tick 8 (code 8557c969 → main after #759; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
+
+- Start: no pods in flight, no open PRs; queue = .21 + .22 (both 0-trial). Filed **qs-2ytu.23** from podAD §Next 3.
+- Admission: ADMIT .21 (0-trial re-judge), .22 (audit), .23 (0-trial exec on the confirmed DM4 book). Launched
+  podAI/podAJ/podAK in parallel; all collected in-tick. No `run_experiment` calls ⇒ no scratch rows to promote.
+- Merge train: **#758 podAK ADOPT variant A** — DM4 CA leg via XIU + XBB scaled to XSB's CA-5y beta (rule
+  pushed before the run, median s 0.427): OOS E2 gap −21.4 → −2.3 bps/yr @$500k, TE +0.05 pp; executed SR
+  0.657 → 0.703, but ~26 bps/yr of that is instrument basis + unhedged CAD residual, not alpha ⇒ breakeven 0.641
+  @k=3 and the ~0.2 sizing stand. 2× cost SR 0.497, last fold −0.08. Variant B (2-session split) STOPPED: it
+  delays entries ⇒ held-book TE +1.29 pp ⇒ a charged arm.
+  **#760 podAI ADOPT L1** (`OrderRule(band_lots=1)`) — cheap500 P1 drag cut 79.6% / P2 TE 0.49% / P3 gap
+  15.1 → 0.0 bps, 0 denied; net CAGR +1.14 pp vs B0 (+2.29 pp at 2× cost, where TE 1.08% is just over P2 —
+  reported). Sleeve L1's +0.20 pp from podAA vanished (−0.05 pp). Execution rule, not alpha: sleeve still DSR-REJECT.
+  **#759 podAJ audit PASS** — 11 committed engine results swept; denied orders only in wide CN books (podI2 52%,
+  podS 26.5%, podAA-v1 34.7%; all already re-judged); others send ≤ 8 orders/bar. podX/podAD/podW/podR re-run
+  on three engine vintages: no criterion flips (podX E1 −132.4 → −135.5 vs 200; podAD SR 0.6570 → 0.6566).
+- Confirmed books after this tick: podX IC deployable (unchanged) and podAD DM4, now specified with XIU/XBB×s.
+- Death causes: none this tick (3 PASS/ADOPT, all 0-trial execution work). Alpha pipeline is empty: SCOUT #11
+  US EOD reversal is NOT admissible — ledger already holds ~17 `intraday_reversal*` trials (do-not-rerun list).
+- Follow-up filed: **qs-2ytu.24** DM4 DE-bond leg depth routing (EXHC now the largest leg cost, 3.8 bps @$500k)
+  + CAD-residual report + one-table deployable spec. Not filed: L1 as default for wide cheap CN books (needs a
+  user design call: market yaml vs book config; no wide CN book passes research today); podAJ's note that
+  `research/rejected/zz1000_futures_hedge.md`'s −165 bps gap is a pre-#745 number (docs-only, optional).
+- Next tick: launch .24; **SCOUT web refresh due 10-19** — target long-history / non-CN-equity mechanisms, since
+  every remaining SCOUT alpha fails admission (k inherited or T < 10y).
+
 ## 2026-10-14 · tick 7 (code f9f0258d → c42962d1; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
 
 - Start: no pods in flight, no open PRs; both queued tickets admission-pending.
