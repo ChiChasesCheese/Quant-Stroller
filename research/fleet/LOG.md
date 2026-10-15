@@ -2,6 +2,32 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-15 · tick 9 (code 32b47cf2 → main after #765; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
+
+- Start: no pods in flight, no open PRs; queue = .24 only. Ran three 0-trial pods SERIALLY, each one filed from
+  the previous verdict (.24 → .25 → .26); all collected and merged in-tick. No `run_experiment` calls.
+- **#763 podAL NO-ADOPT** (qs-2ytu.24) — DM4 DE-bond leg: EXHD, the deepest Bund-only candidate (2.05× EXHC ADV;
+  EXHE Pfandbriefe excluded as not-Bund, disclosed), β-scaled s 0.526. Cuts DE fill cost 3.8 → 0.8 bps/yr @$500k,
+  but pre-registered |E2| shrink is 1.6 bps (−2.3 → +0.7) < 2; TE +0.19 pp. Spec stays podAK variant A.
+  CAD residual ≈ 15% NAV while the CA sleeve is open: −8.4 bps/yr OOS (t −0.65), vol 50 bps/yr.
+- **#764 podAM PASS-unchanged** (qs-2ytu.25) — FX P&L IS inside the confirmed DM4 numbers: every lineage dump
+  feeds USD-translated bars (podAD `to_usd_bars`); engine books 1.000 of the residual FX move, e2e = vector to 0.0
+  bps (probe `test_qs_2ytu_25` green, control 0.000). FX costs ≈ −9.8 bps/yr (FX-out counterfactual SR 0.737 vs
+  0.703 confirmed). CAD-residual hedge passes all 3 pre-registered checks (TE −0.063 pp), net ≈ flat at the
+  equity fee ⇒ recommended execution rule (fund the CA sleeve in CAD / forward); breakeven 0.641 + ~0.2 sizing stand.
+- **#765 podAN DONE** (qs-2ytu.26, src) — `trading.currency` in market yaml + `quote_currency()`;
+  `book_account_currency()` makes `BookNautilusEngine.run` / `book_e2e_check` refuse foreign-quoted columns unless
+  `fx_translated=True`; probe `test_qs_2ytu_26` red → green; 11 pod synthetic runs byte-identical; full suite green.
+  Limitation: local bars under `us.stock` with no `currency=` declared still pass ⇒ rule added to POD_BRIEF.
+- Confirmed books: podX IC deployable; podAD DM4 (XIU/XBB×s CA leg, EXHC DE leg, CAD residual hedge recommended).
+- Death causes: none (2 PASS/DONE, 1 NO-ADOPT on a pre-registered execution threshold). Stale
+  `podAA_min_ticket/results_synthetic.json` noted on qs-qrrd (not filed separately).
+- Admission notes (no tickets filed): SCOUT #4 CN VRP term-structure inherits `cn_option_var_harvest` k=46 @11.4y
+  ⇒ breakeven 1.153, no admissible prior. qs-zi3f (non-fleet) floor 0.667 @k=6, 13y vs IC-weighted excess 0.51 —
+  left to its owner. DM4 execution routing is exhausted at $500k (whole remaining gap −2.3 bps/yr).
+- Queue: EMPTY. Next tick: nothing to launch unless the **SCOUT web refresh (due 10-19)** produces an admissible
+  long-history / non-CN-equity mechanism; do not re-roll DM4 routing unless capital → $10M (new pre-reg).
+
 ## 2026-10-15 · tick 8 (code 8557c969 → main after #759; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
 
 - Start: no pods in flight, no open PRs; queue = .21 + .22 (both 0-trial). Filed **qs-2ytu.23** from podAD §Next 3.
