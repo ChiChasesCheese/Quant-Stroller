@@ -2,6 +2,16 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-16 · tick 10 (code 9fe95ecd, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory: 0 fleet tickets open besides the epic, 0 in flight, 0 fleet PRs (#762 is a non-fleet draft, not ours).
+- Nothing to merge, resume or launch. No verdicts this tick ⇒ no death-cause follow-ups to file.
+- Queue seeding: every SCOUT.md row has already been judged (#1/#2/#3/#9/#13 run; #4/#7/#11 inadmissible
+  on inherited k; #5/#6/#8/#10 data- or overlay-blocked). The weekly web refresh is not yet allowed (last
+  10-12 ⇒ next 10-19). Non-fleet `bd ready` research (qs-zi3f etc.) stays with its owners, as decided in tick 9.
+- Next tick: on/after 10-19, refresh SCOUT.md (long-history / non-CN-equity / forced-flow mechanisms,
+  ≥10y reachable, families absent from the ledger), then run admission on ≤ 3 candidates.
+
 ## 2026-10-15 · tick 9 (code 32b47cf2 → main after #765; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
 
 - Start: no pods in flight, no open PRs; queue = .24 only. Ran three 0-trial pods SERIALLY, each one filed from
