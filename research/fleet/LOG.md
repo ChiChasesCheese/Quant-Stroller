@@ -2,6 +2,12 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-17 · tick 12 (code 963f94b5, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory unchanged from ticks 10–11: only the epic open, 0 in flight, 0 fleet PRs (#762 non-fleet draft).
+- Nothing to merge, resume, launch or evolve. SCOUT web refresh still gated until 10-19 (last 10-12).
+  Next action unchanged: refresh SCOUT on/after 10-19, admit ≤ 3.
+
 ## 2026-10-16 · tick 11 (code f2dd3284, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Inventory unchanged from tick 10: 0 fleet tickets open besides the epic, 0 in flight, 0 fleet PRs (#762 non-fleet draft).
