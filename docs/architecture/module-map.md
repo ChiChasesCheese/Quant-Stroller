@@ -66,7 +66,7 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.data` | 66 | tool | Front door for the data plane (qs-e1nu.20). | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.data.alpaca_bars` | 262 | tool | Alpaca SIP minute bars — raw archiver + reader (contract ``us.intraday_1m_alpaca``). | src:0 · tests:1 · research:0 · scripts:1 | — |
+| `quant.data.alpaca_bars` | 315 | tool | Alpaca SIP minute bars — raw archiver + reader (contract ``us.intraday_1m_alpaca``). | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.data.archive_health` | 682 | tool | EODHD archive health monitor + cheap pipeline repair — the cron half of the lake. | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:5 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |

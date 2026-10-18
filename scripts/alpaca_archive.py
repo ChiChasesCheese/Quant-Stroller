@@ -33,6 +33,7 @@ def main() -> None:
     ap.add_argument("--start", default="2016-01-04")
     ap.add_argument("--end", default=None)
     ap.add_argument("--per-minute", type=int, default=190)
+    ap.add_argument("--workers", type=int, default=4, help="session dates fetched concurrently")
     ap.add_argument("--root", default=None, help="raw root override (default QUANT_RAW_ROOT)")
     ap.add_argument(
         "--asof-csv",
@@ -64,7 +65,7 @@ def main() -> None:
     t0 = time.monotonic()
     for i in range(0, len(days), 50):
         chunk = {d: wanted[d] for d in days[i : i + 50]}
-        st = archive_symbol_days(chunk, getter=getter, root=a.root, asof=asof)
+        st = archive_symbol_days(chunk, getter=getter, root=a.root, asof=asof, workers=a.workers)
         for k in total:
             total[k] += st[k]
         print(

@@ -8,7 +8,8 @@ path: bars_1m/US/{yyyy}/{date}.parquet
 grain: code x ts
 schema:
   code: object        # EODHD code (BRK-B, PL_old) — joins to raw/eodhd/eod
-  symbol: object      # the Alpaca symbol queried (BRK.B, PL) with asof=<date>
+  symbol: object      # the Alpaca symbol queried (BRK.B, PL, SAVE for SAVEQ)
+  asof: object        # the resolution date that produced the bar (session date / code's last bar)
   ts: datetime        # bar open, UTC
   open: float
   high: float
@@ -29,7 +30,9 @@ legality:
   min_rows: 1
 provenance: >-
   Alpaca Market Data API v2 /stocks/bars, feed=sip (consolidated tape), timeframe=1Min,
-  adjustment=raw, asof=<the code's last EODHD bar>, regular session 09:30-16:00 New York only. Free Basic
+  adjustment=raw, regular session 09:30-16:00 New York only; tickers resolved
+  (1) as named on the session date, (2) misses as of the code's last EODHD bar, (3) late-Q
+  codes via the pre-bankruptcy ticker — Free Basic
   plan (200 req/min; history from 2016-01, only the latest 15 min withheld); key in the fornax
   repo .env (ALPACA_API_KEY/SECRET). Delisted exchange-listed names are served (SIVB, BBBY
   verified 2026-10-18). One file per session date holding every ticker requested for that date,
@@ -42,7 +45,8 @@ notes: >-
   no bar (a gap is not a flat market). After a name moves to OTC Alpaca has been reported to
   serve flat forward-filled bars — cross-check volume against raw/eodhd/eod before trusting a
   delisting-era day. Identity: EODHD files a name under its LAST ticker (Coterra's 2016 history
-  is under CTRA though it traded as COG; bankrupt names carry a late Q suffix), so archive with
-  asof = the code's last EODHD bar (scripts/alpaca_archive.py --asof-csv), not the session date —
-  session-date asof silently returns nothing for every renamed name (~22% of early-2016 requests).
-  The code column, not the symbol, is the identity.
+  is under CTRA though it traded as COG; bankrupt names carry a late Q suffix); session-date
+  resolution alone misses those (~22% of early-2016 requests), hence passes 2-3
+  (scripts/alpaca_archive.py --asof-csv). Pass 1 can return a DIFFERENT company where a ticker
+  was later reused: reconcile each symbol-day's minute high/low against raw/eodhd/eod before use
+  (the asof column says which pass produced it). The code column, not the symbol, is the identity.

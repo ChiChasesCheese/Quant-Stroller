@@ -99,26 +99,43 @@ def test_reader_subset_and_missing_day(tmp_path: Path) -> None:
     assert isinstance(sub["close"].iloc[0], float) or pd.api.types.is_float(sub["close"].iloc[0])
 
 
-def test_asof_per_code_groups_requests(tmp_path: Path) -> None:
-    """A renamed / Q-suffixed name resolves on its LAST trading day, not the session date."""
-    api = FakeAPI({"CTRA", "AAA"})
-    day = date(2016, 3, 1)
-    archive_symbol_days(
-        {day: ["CTRA", "AAA"]}, getter=api, root=tmp_path, asof={"CTRA": date(2026, 7, 2)}
-    )
-    by_asof = {c["asof"]: c["symbols"] for c in api.calls if "page_token" not in c}
-    assert by_asof == {"2016-03-01": "AAA", "2026-07-02": "CTRA"}
-    assert set(alpaca_minute_bars(day, root=tmp_path)["code"]) == {"CTRA", "AAA"}
+def test_resolution_order_session_date_then_last_ticker_then_pre_bankruptcy(
+    tmp_path: Path,
+) -> None:
+    """Most names resolve on the session date in one batch; only the misses pay extra calls."""
 
+    class Renamed(FakeAPI):
+        def __call__(self, url: str, params: dict[str, Any]) -> dict[str, Any]:
+            hide = {"CTRA"} if params["asof"] == "2016-03-01" else set()  # COG back then
+            self.known -= hide
+            try:
+                return super().__call__(url, params)
+            finally:
+                self.known |= hide
 
-def test_empty_codes_fall_back_to_session_date_and_pre_bankruptcy_ticker(tmp_path: Path) -> None:
-    api = FakeAPI({"SAVE"})
+    api = Renamed({"CTRA", "AAA", "SAVE"})
     day = date(2016, 3, 1)
     stats = archive_symbol_days(
-        {day: ["SAVEQ"]}, getter=api, root=tmp_path, asof={"SAVEQ": date(2025, 3, 12)}
+        {day: ["CTRA", "AAA", "SAVEQ"]},
+        getter=api,
+        root=tmp_path,
+        asof={"CTRA": date(2026, 7, 2), "SAVEQ": date(2025, 3, 12)},
     )
-    assert stats["codes_fetched"] == 1 and stats["codes_empty"] == 0
+    assert stats["codes_fetched"] == 3 and stats["codes_empty"] == 0
+    firsts = [(c["asof"], c["symbols"]) for c in api.calls if "page_token" not in c]
+    assert firsts[0] == ("2016-03-01", "AAA,CTRA,SAVEQ")
+    assert ("2025-03-12", "SAVEQ") in firsts and ("2026-07-02", "CTRA") in firsts
+    assert firsts[-1] == ("2016-03-01", "SAVE")
     bars = alpaca_minute_bars(day, root=tmp_path)
-    assert set(bars["code"]) == {"SAVEQ"} and set(bars["symbol"]) == {"SAVE"}
-    retry = [c for c in api.calls if c["asof"] == "2016-03-01" and "page_token" not in c]
-    assert retry and set(retry[0]["symbols"].split(",")) == {"SAVEQ", "SAVE"}
+    by_code = bars.groupby("code")[["symbol", "asof"]].first().to_dict("index")
+    assert by_code["AAA"] == {"symbol": "AAA", "asof": "2016-03-01"}
+    assert by_code["CTRA"] == {"symbol": "CTRA", "asof": "2026-07-02"}
+    assert by_code["SAVEQ"] == {"symbol": "SAVE", "asof": "2016-03-01"}
+
+
+def test_workers_archive_dates_concurrently(tmp_path: Path) -> None:
+    api = FakeAPI({"AAA"})
+    days = {date(2024, 6, d): ["AAA"] for d in (10, 11, 12, 13)}
+    stats = archive_symbol_days(days, getter=api, root=tmp_path, workers=3)
+    assert stats["days_written"] == 4 and stats["codes_fetched"] == 4
+    assert set(archived_requests(tmp_path)) == set(days)

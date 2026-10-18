@@ -42,7 +42,19 @@ from quant.data.raw import raw_root
 BARS_URL = "https://data.alpaca.markets/v2/stocks/bars"
 _SESSION_TZ = "America/New_York"
 _MAX_SYMBOLS = 100  # symbols per request; pages are capped by ``limit`` anyway
-BAR_COLS = ["code", "symbol", "ts", "open", "high", "low", "close", "volume", "trades", "vwap"]
+BAR_COLS = [
+    "code",
+    "symbol",
+    "asof",
+    "ts",
+    "open",
+    "high",
+    "low",
+    "close",
+    "volume",
+    "trades",
+    "vwap",
+]
 
 #: ``getter(url, params) -> json`` — injectable so tests never touch the network.
 Getter = Callable[[str, dict[str, Any]], dict[str, Any]]
@@ -80,18 +92,26 @@ def _session_bounds(day: date) -> tuple[str, str]:
 
 def requests_getter(key: str, secret: str, *, per_minute: int = 190) -> Getter:
     """Live getter: auth headers, 429/5xx retry with backoff, client-side pacing."""
+    import threading
+
     import requests
 
     headers = {"APCA-API-KEY-ID": key, "APCA-API-SECRET-KEY": secret}
     gap = 60.0 / per_minute
-    last = [0.0]
+    lock = threading.Lock()
+    next_slot = [0.0]
+
+    def _pace() -> None:
+        with lock:  # reserve the next send slot; safe across archive worker threads
+            now = time.monotonic()
+            slot = max(now, next_slot[0])
+            next_slot[0] = slot + gap
+        if slot > now:
+            time.sleep(slot - now)
 
     def get(url: str, params: dict[str, Any]) -> dict[str, Any]:
         for attempt in range(6):
-            wait = last[0] + gap - time.monotonic()
-            if wait > 0:
-                time.sleep(wait)
-            last[0] = time.monotonic()
+            _pace()
             try:
                 resp = requests.get(url, headers=headers, params=params, timeout=60)
             except requests.RequestException:
@@ -144,12 +164,13 @@ def fetch_day(
 
 
 def _to_frame(
-    by_symbol: Mapping[str, list[dict[str, Any]]], codes: Mapping[str, str]
+    by_symbol: Mapping[str, list[dict[str, Any]]], codes: Mapping[str, str], asof: date
 ) -> pd.DataFrame:
     rows = [
         {
             "code": codes[sym],
             "symbol": sym,
+            "asof": f"{asof:%Y-%m-%d}",
             "ts": b["t"],
             "open": b["o"],
             "high": b["h"],
@@ -174,7 +195,63 @@ def _to_frame(
 
 def _empty() -> pd.DataFrame:
     df = pd.DataFrame({c: pd.Series(dtype="float64") for c in BAR_COLS})
-    return df.astype({"code": "object", "symbol": "object", "ts": "datetime64[ns, UTC]"})
+    return df.astype(
+        {"code": "object", "symbol": "object", "asof": "object", "ts": "datetime64[ns, UTC]"}
+    )
+
+
+def _archive_day(
+    day: date,
+    codes_wanted: Iterable[str],
+    *,
+    getter: Getter,
+    root: Path | str | None,
+    feed: str,
+    asof: Mapping[str, date] | None,
+) -> dict[str, int]:
+    bars_path, req_path = _day_paths(day, root)
+    done: set[str] = set(json.loads(req_path.read_text())) if req_path.exists() else set()
+    wanted = set(codes_wanted)
+    todo = sorted(wanted - done)
+    stats = {"days_written": 0, "codes_fetched": 0, "codes_empty": 0}
+    stats["codes_skipped"] = len(wanted & done)
+    if not todo:
+        return stats
+
+    def fetch(codes: Mapping[str, str], when: date) -> pd.DataFrame:
+        return _to_frame(fetch_day(codes, day, getter=getter, feed=feed, asof=when), codes, when)
+
+    # pass 1: resolve every code as named on the session date — one batch, covers most names
+    parts = [fetch({alpaca_symbol(c): c for c in todo}, day)]
+    missing = [c for c in todo if c not in set(parts[0]["code"])]
+    # pass 2: renamed names — resolve as of the date the EODHD code was the live ticker
+    groups: dict[date, list[str]] = {}
+    for c in missing:
+        when = (asof or {}).get(c)
+        if when is not None and when != day:
+            groups.setdefault(when, []).append(c)
+    for when, members in sorted(groups.items()):
+        parts.append(fetch({alpaca_symbol(c): c for c in members}, when))
+    got = set().union(*(set(f["code"]) for f in parts))
+    # pass 3: bankrupt names — the pre-bankruptcy ticker (EODHD's late Q suffix stripped)
+    retry = {sym: c for c in todo if c not in got for sym in _fallback_symbols(c)[1:]}
+    if retry:
+        parts.append(fetch(retry, day))
+    frame = pd.concat(parts, ignore_index=True)
+    frame = frame.drop_duplicates(subset=["code", "ts"], keep="first")
+    got = set(frame["code"])
+    stats["codes_fetched"] = len(got)
+    stats["codes_empty"] = len(set(todo) - got)
+    bars_path.parent.mkdir(parents=True, exist_ok=True)
+    if bars_path.exists():
+        frame = pd.concat([pd.read_parquet(bars_path), frame], ignore_index=True)
+        frame = frame.drop_duplicates(subset=["code", "ts"], keep="last")
+    tmp = bars_path.with_suffix(".tmp")
+    frame.sort_values(["code", "ts"]).to_parquet(tmp, index=False)
+    tmp.replace(bars_path)
+    req_path.write_text(json.dumps(sorted(done | set(todo))))
+    stats["days_written"] = 1
+    return stats
 
 
 def archive_symbol_days(
@@ -184,59 +261,35 @@ def archive_symbol_days(
     root: Path | str | None = None,
     feed: str = "sip",
     asof: Mapping[str, date] | None = None,
+    workers: int = 1,
 ) -> dict[str, int]:
     """Fetch and persist the requested (day → EODHD codes); already-requested codes are skipped.
 
-    ``asof`` maps an EODHD code to the date on which that code was the instrument's ticker —
-    EODHD files a name under its LAST ticker (Coterra's 2016 history sits under ``CTRA``, it
-    traded as ``COG``; a bankrupt name carries its late ``Q`` suffix), so the right resolution
-    date is the code's last trading day, not the session date. Codes without an entry resolve
-    on the session date. Requests are grouped per (session date, asof).
+    Resolution, per session date: (1) every code as named on that date; (2) codes still empty,
+    as of ``asof[code]`` — the date the EODHD code was the live ticker (EODHD files a name under
+    its LAST ticker: Coterra's 2016 history sits under ``CTRA``, it traded as ``COG``); (3) the
+    pre-bankruptcy ticker for late-``Q`` codes. The ``asof`` column records which resolution
+    produced each bar. Pass 1 can hit a DIFFERENT company where a ticker was later reused —
+    consumers must reconcile against daily bars (see the contract). ``workers`` > 1 archives
+    dates concurrently (the getter must be thread-safe, as :func:`requests_getter` is).
 
     Returns counters: ``days_written``, ``codes_fetched``, ``codes_empty``, ``codes_skipped``."""
-    stats = {"days_written": 0, "codes_fetched": 0, "codes_empty": 0, "codes_skipped": 0}
-    for day in sorted(wanted):
-        bars_path, req_path = _day_paths(day, root)
-        done: set[str] = set(json.loads(req_path.read_text())) if req_path.exists() else set()
-        todo = sorted(set(wanted[day]) - done)
-        stats["codes_skipped"] += len(set(wanted[day]) & done)
-        if not todo:
-            continue
-        groups: dict[date, list[str]] = {}
-        for c in todo:
-            groups.setdefault((asof or {}).get(c, day), []).append(c)
-        parts = []
-        for when, members in sorted(groups.items()):
-            codes = {alpaca_symbol(c): c for c in members}
-            by_sym = fetch_day(codes, day, getter=getter, feed=feed, asof=when)
-            parts.append(_to_frame(by_sym, codes))
-        # fallback for what came back empty: resolve on the session date itself, and try the
-        # pre-bankruptcy ticker (EODHD's late ``Q`` suffix stripped) — both as of ``day``.
-        got_now = set().union(*(set(f["code"]) for f in parts))
-        retry: dict[str, str] = {}
-        for c in todo:
-            if c in got_now:
-                continue
-            for sym in _fallback_symbols(c):
-                retry.setdefault(sym, c)
-        if retry:
-            by_sym = fetch_day(retry, day, getter=getter, feed=feed, asof=day)
-            fb = _to_frame(by_sym, retry)
-            parts.append(fb.drop_duplicates(subset=["code", "ts"], keep="first"))
-        frame = pd.concat(parts, ignore_index=True) if len(parts) > 1 else parts[0]
-        got = set(frame["code"])
-        stats["codes_fetched"] += len(got)
-        stats["codes_empty"] += len(set(todo) - got)
-        bars_path.parent.mkdir(parents=True, exist_ok=True)
-        if bars_path.exists():
-            frame = pd.concat([pd.read_parquet(bars_path), frame], ignore_index=True)
-        frame = frame.drop_duplicates(subset=["code", "ts"], keep="last")
-        tmp = bars_path.with_suffix(".tmp")
-        frame.sort_values(["code", "ts"]).to_parquet(tmp, index=False)
-        tmp.replace(bars_path)
-        req_path.write_text(json.dumps(sorted(done | set(todo))))
-        stats["days_written"] += 1
-    return stats
+    from concurrent.futures import ThreadPoolExecutor
+
+    total = {"days_written": 0, "codes_fetched": 0, "codes_empty": 0, "codes_skipped": 0}
+
+    def one(day: date) -> dict[str, int]:
+        return _archive_day(day, wanted[day], getter=getter, root=root, feed=feed, asof=asof)
+
+    if workers <= 1:
+        results = [one(d) for d in sorted(wanted)]
+    else:
+        with ThreadPoolExecutor(max_workers=workers) as pool:
+            results = list(pool.map(one, sorted(wanted)))
+    for st in results:
+        for k in total:
+            total[k] += st[k]
+    return total
 
 
 def alpaca_minute_bars(
