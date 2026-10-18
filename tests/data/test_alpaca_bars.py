@@ -97,3 +97,15 @@ def test_reader_subset_and_missing_day(tmp_path: Path) -> None:
     assert sub["ts"].is_monotonic_increasing
     assert alpaca_minute_bars(date(2024, 6, 11), root=tmp_path).empty
     assert isinstance(sub["close"].iloc[0], float) or pd.api.types.is_float(sub["close"].iloc[0])
+
+
+def test_asof_per_code_groups_requests(tmp_path: Path) -> None:
+    """A renamed / Q-suffixed name resolves on its LAST trading day, not the session date."""
+    api = FakeAPI({"CTRA", "AAA"})
+    day = date(2016, 3, 1)
+    archive_symbol_days(
+        {day: ["CTRA", "AAA"]}, getter=api, root=tmp_path, asof={"CTRA": date(2026, 7, 2)}
+    )
+    by_asof = {c["asof"]: c["symbols"] for c in api.calls if "page_token" not in c}
+    assert by_asof == {"2016-03-01": "AAA", "2026-07-02": "CTRA"}
+    assert set(alpaca_minute_bars(day, root=tmp_path)["code"]) == {"CTRA", "AAA"}

@@ -4,7 +4,8 @@ Input is a CSV of the (session date, EODHD code) pairs a study needs (columns ``
 each date's tickers are fetched in multi-symbol pages with ``asof=<date>`` and written to
 ``<raw_root>/raw/alpaca/bars_1m/US/<yyyy>/<date>.parquet``. Idempotent: pairs already listed
 in a day's ``.requested.json`` are skipped, so re-running resumes. Keys come from Settings
-(``ALPACA_API_KEY`` / ``ALPACA_API_SECRET``, the fornax repo ``.env``).
+(``ALPACA_API_KEY`` / ``ALPACA_API_SECRET``, the fornax repo ``.env``). Pass ``--asof-csv``
+(``code,asof`` = each code's last EODHD bar) so renamed / Q-suffixed names resolve.
 
 Usage (on fornax)::
 
@@ -33,6 +34,12 @@ def main() -> None:
     ap.add_argument("--end", default=None)
     ap.add_argument("--per-minute", type=int, default=190)
     ap.add_argument("--root", default=None, help="raw root override (default QUANT_RAW_ROOT)")
+    ap.add_argument(
+        "--asof-csv",
+        type=Path,
+        default=None,
+        help="CSV code,asof: the date each EODHD code was the live ticker (its last bar)",
+    )
     a = ap.parse_args()
 
     s = settings()
@@ -46,6 +53,10 @@ def main() -> None:
     wanted: dict[date, list[str]] = defaultdict(list)
     for d, c in zip(pairs["date"], pairs["code"], strict=True):
         wanted[d].append(c)
+    asof: dict[str, date] | None = None
+    if a.asof_csv is not None:
+        m = pd.read_csv(a.asof_csv, dtype={"code": str})
+        asof = dict(zip(m["code"], pd.to_datetime(m["asof"]).dt.date, strict=True))
     getter = requests_getter(s.alpaca_api_key, s.alpaca_api_secret, per_minute=a.per_minute)
     days = sorted(wanted)
     print(f"{len(pairs)} pairs over {len(days)} session dates")
@@ -53,7 +64,7 @@ def main() -> None:
     t0 = time.monotonic()
     for i in range(0, len(days), 50):
         chunk = {d: wanted[d] for d in days[i : i + 50]}
-        st = archive_symbol_days(chunk, getter=getter, root=a.root)
+        st = archive_symbol_days(chunk, getter=getter, root=a.root, asof=asof)
         for k in total:
             total[k] += st[k]
         print(

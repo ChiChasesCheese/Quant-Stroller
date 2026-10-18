@@ -100,9 +100,15 @@ def requests_getter(key: str, secret: str, *, per_minute: int = 190) -> Getter:
 
 
 def fetch_day(
-    symbols: Iterable[str], day: date, *, getter: Getter, feed: str = "sip"
+    symbols: Iterable[str],
+    day: date,
+    *,
+    getter: Getter,
+    feed: str = "sip",
+    asof: date | None = None,
 ) -> dict[str, list[dict[str, Any]]]:
-    """Every regular-session 1-minute bar of ``day`` for ``symbols`` (Alpaca symbols)."""
+    """Every regular-session 1-minute bar of ``day`` for ``symbols`` (Alpaca symbols), the
+    symbols being resolved as they were named on ``asof`` (default: ``day`` itself)."""
     start, end = _session_bounds(day)
     syms = sorted(set(symbols))
     out: dict[str, list[dict[str, Any]]] = {}
@@ -114,7 +120,7 @@ def fetch_day(
             "end": end,
             "feed": feed,
             "adjustment": "raw",
-            "asof": f"{day:%Y-%m-%d}",
+            "asof": f"{asof or day:%Y-%m-%d}",
             "limit": 10000,
         }
         while True:
@@ -168,8 +174,15 @@ def archive_symbol_days(
     getter: Getter,
     root: Path | str | None = None,
     feed: str = "sip",
+    asof: Mapping[str, date] | None = None,
 ) -> dict[str, int]:
     """Fetch and persist the requested (day → EODHD codes); already-requested codes are skipped.
+
+    ``asof`` maps an EODHD code to the date on which that code was the instrument's ticker —
+    EODHD files a name under its LAST ticker (Coterra's 2016 history sits under ``CTRA``, it
+    traded as ``COG``; a bankrupt name carries its late ``Q`` suffix), so the right resolution
+    date is the code's last trading day, not the session date. Codes without an entry resolve
+    on the session date. Requests are grouped per (session date, asof).
 
     Returns counters: ``days_written``, ``codes_fetched``, ``codes_empty``, ``codes_skipped``."""
     stats = {"days_written": 0, "codes_fetched": 0, "codes_empty": 0, "codes_skipped": 0}
@@ -180,8 +193,15 @@ def archive_symbol_days(
         stats["codes_skipped"] += len(set(wanted[day]) & done)
         if not todo:
             continue
-        codes = {alpaca_symbol(c): c for c in todo}
-        frame = _to_frame(fetch_day(codes, day, getter=getter, feed=feed), codes)
+        groups: dict[date, list[str]] = {}
+        for c in todo:
+            groups.setdefault((asof or {}).get(c, day), []).append(c)
+        parts = []
+        for when, members in sorted(groups.items()):
+            codes = {alpaca_symbol(c): c for c in members}
+            by_sym = fetch_day(codes, day, getter=getter, feed=feed, asof=when)
+            parts.append(_to_frame(by_sym, codes))
+        frame = pd.concat(parts, ignore_index=True) if len(parts) > 1 else parts[0]
         got = set(frame["code"])
         stats["codes_fetched"] += len(got)
         stats["codes_empty"] += len(set(todo) - got)

@@ -29,7 +29,7 @@ legality:
   min_rows: 1
 provenance: >-
   Alpaca Market Data API v2 /stocks/bars, feed=sip (consolidated tape), timeframe=1Min,
-  adjustment=raw, asof=<session date>, regular session 09:30-16:00 New York only. Free Basic
+  adjustment=raw, asof=<the code's last EODHD bar>, regular session 09:30-16:00 New York only. Free Basic
   plan (200 req/min; history from 2016-01, only the latest 15 min withheld); key in the fornax
   repo .env (ALPACA_API_KEY/SECRET). Delisted exchange-listed names are served (SIVB, BBBY
   verified 2026-10-18). One file per session date holding every ticker requested for that date,
@@ -41,5 +41,8 @@ notes: >-
   archived_requests() before assuming absence means "no trading". Minutes with no prints have
   no bar (a gap is not a flat market). After a name moves to OTC Alpaca has been reported to
   serve flat forward-filled bars — cross-check volume against raw/eodhd/eod before trusting a
-  delisting-era day. Ticker reuse is resolved by asof=<date>: the code column, not the symbol,
-  is the identity.
+  delisting-era day. Identity: EODHD files a name under its LAST ticker (Coterra's 2016 history
+  is under CTRA though it traded as COG; bankrupt names carry a late Q suffix), so archive with
+  asof = the code's last EODHD bar (scripts/alpaca_archive.py --asof-csv), not the session date —
+  session-date asof silently returns nothing for every renamed name (~22% of early-2016 requests).
+  The code column, not the symbol, is the identity.
