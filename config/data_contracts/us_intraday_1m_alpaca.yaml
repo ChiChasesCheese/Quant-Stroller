@@ -1,0 +1,45 @@
+# Contract for our own event-driven Alpaca SIP minute archive (raw zone on fornax).
+# See docs/deep/data-governance.md. Archiver: scripts/alpaca_archive.py; reader:
+# quant.data.alpaca_bars.alpaca_minute_bars.
+id: us.intraday_1m_alpaca
+source: alpaca
+stage: raw
+path: bars_1m/US/{yyyy}/{date}.parquet
+grain: code x ts
+schema:
+  code: object        # EODHD code (BRK-B, PL_old) — joins to raw/eodhd/eod
+  symbol: object      # the Alpaca symbol queried (BRK.B, PL) with asof=<date>
+  ts: datetime        # bar open, UTC
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  trades: float
+  vwap: float
+coverage:
+  start: '2016-01-04'
+  end: rolling
+cadence: minute
+freshness_sla_days: null   # event-driven: filled on request, not on a schedule
+adjustment: none (raw SIP prints; split-adjust with quant.data.raw.raw_adjustment_scale by session date)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 1
+provenance: >-
+  Alpaca Market Data API v2 /stocks/bars, feed=sip (consolidated tape), timeframe=1Min,
+  adjustment=raw, asof=<session date>, regular session 09:30-16:00 New York only. Free Basic
+  plan (200 req/min; history from 2016-01, only the latest 15 min withheld); key in the fornax
+  repo .env (ALPACA_API_KEY/SECRET). Delisted exchange-listed names are served (SIVB, BBBY
+  verified 2026-10-18). One file per session date holding every ticker requested for that date,
+  plus a <date>.requested.json sidecar listing what was asked (requested-but-empty tickers
+  included), so re-runs are idempotent.
+owner: us-data
+notes: >-
+  NOT a full-universe tape — only the (date, ticker) pairs some study asked for; check
+  archived_requests() before assuming absence means "no trading". Minutes with no prints have
+  no bar (a gap is not a flat market). After a name moves to OTC Alpaca has been reported to
+  serve flat forward-filled bars — cross-check volume against raw/eodhd/eod before trusting a
+  delisting-era day. Ticker reuse is resolved by asof=<date>: the code column, not the symbol,
+  is the identity.
