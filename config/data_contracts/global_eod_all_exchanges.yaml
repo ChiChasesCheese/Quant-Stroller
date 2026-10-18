@@ -24,10 +24,16 @@ pit: true
 legality:
   min_rows: 200
 provenance: >-
-  EODHD /eod across 70 exchanges (US, LSE, XETRA, TO, AU, SHG/SHE, TW, JSE, MONEY, ...),
-  pulled by xch into ~/dataset/eodhd/eod. Re-probed 2026-09-14: 195,956 files (51,260 US),
-  directory refreshed 2026-09-02 (AAPL last row 2026-08-14; was 65 exchanges / 95,732 files on 2026-08-23) —
-  wider AND fresher than our own raw/eodhd/eod, which stalled on 2026-07-19 when the old key died.
+  EODHD /eod across 70 exchanges (US, LSE, XETRA, TO, AU, SHG/SHE, TW, JSE, MONEY, EUFUND, ...),
+  pulled by xch into ~/dataset/eodhd/eod. Probed 2026-10-18 (qs-bx2k): 196,441 files, ~19 GB (US
+  51,745, EUFUND 69,301, F 13,129, LSE 7,219, STU 4,470, XETRA 4,193, ...); AAPL/SPY last bar
+  2026-09-22, LSE sample 2026-08-14; directory last written 2026-09-24. xch's daily US bulk
+  top-up (meta/eod_daily_US.json, last_date 2026-09-22) has failed with HTTP 401 on every run
+  since — the mirror is effectively FROZEN at 2026-09-22 until that key is replaced. Siblings:
+  eod_delisted/US = us.eod_delisted_shared; the cleaned US panel = us.eod_clean_shared;
+  eod_prev/ and eod_quarantine/ are xch's pipeline internals (pre-revision backups of 2,574
+  files / 72 quarantined files) — not research inputs. Still wider AND fresher than our own
+  raw/eodhd/eod (us.eod), which stalled on 2026-07-19.
 owner: global-data
 notes: >-
   use `adjusted_close` for anything return-shaped — `close` is the raw as-traded print, the

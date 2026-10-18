@@ -18,6 +18,8 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 10000
-provenance: jqdata PIT constituents hs300/zz500/zz1000/sz50
+provenance: >-
+  jqdata PIT constituents hs300/zz500/zz1000/sz50 Probed 2026-10-18: last snapshot 2026-06-01,
+  last written 2026-06-28.
 owner: cn-data
 notes: survivorship-free membership. use this, not today's list, for the past.

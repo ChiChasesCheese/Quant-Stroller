@@ -1,0 +1,30 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax / the Mac that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: us.sp500_constituents_pit
+source: repo
+stage: raw
+path: market_data/reference/sp500_constituents.csv
+grain: ticker x membership interval
+schema:
+  ticker: object
+  start_date: object
+  end_date: object
+coverage:
+  start: '1996-01-01'
+  end: rolling
+cadence: static
+freshness_sla_days: null
+adjustment: n/a
+timezone: naive
+pit: true
+legality:
+  min_rows: 500
+provenance: >-
+  COMMITTED point-in-time S&P 500 membership intervals (1,255 rows incl. removed names such as
+  AABA 1999-12-08 -> 2017-06-19; empty end_date = still a member) at
+  market_data/reference/sp500_constituents.csv. Probed 2026-10-18.
+owner: us-data
+notes: >-
+  the survivorship-free universe mask behind quant.data.universe.SP500Universe /
+  sp500_close_panel and ohlcv_panels("us.stock"). Refreshed by hand — membership changes after
+  the last edit are missing, so the most recent months under-count adds/drops.

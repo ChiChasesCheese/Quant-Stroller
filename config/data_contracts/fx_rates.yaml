@@ -18,7 +18,10 @@ timezone: UTC
 pit: false
 legality:
   min_rows: 500
-provenance: fornax fx_data npz (938 pairs); loader fx_panel
+provenance: >-
+  fornax ~/dataset/fx_data npz (938 pairs); loader quant.data.crossasset.fx_panel. Probed
+  2026-10-18 (qs-bx2k): 7,121 daily timestamps 1999-01-01 -> 2026-04-17; files last written
+  2026-06-29 — frozen since.
 owner: xa-data
 notes: >-
   price panel complete; carry (rate differential) — the #1 FX alpha input — is NOT here, must be

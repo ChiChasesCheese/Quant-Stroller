@@ -19,21 +19,49 @@ from __future__ import annotations
 import glob
 import json
 import os
+import re
 from datetime import date
 from pathlib import Path
 
 import pandas as pd
+import pyarrow.parquet as pq
 
 from quant.data.contract import Contract, ContractVerdict, load_catalog, validate_contract
 
-# source -> on-disk root (fornax). Override via env for other hosts.
+# source -> on-disk root (fornax). Override via env for other hosts. A contract's `path` is
+# relative to its source's root; lake-archived vendors (edgar/finra/histdata/ib/...) carry a
+# `raw/<vendor>/...` path relative to the data_lake root. Keep in step with
+# scripts/warehouse_inventory.py SOURCE_ROOTS.
+_LAKE = os.path.expanduser(os.environ.get("QUANT_LAKE", "~/workspace/zc/data_lake"))
+_REPO = str(Path(__file__).resolve().parents[1])
 ROOTS = {
     "jqdata": os.environ.get("CN_DATASET", os.path.expanduser("~/dataset/cn_stock")),
-    "eodhd": os.path.expanduser("~/workspace/zc/data_lake/raw/eodhd"),
+    "eodhd": os.path.join(_LAKE, "raw", "eodhd"),
     "eodhd_shared": os.path.expanduser("~/dataset/eodhd"),  # xch's mirror, read-only
-    "akshare": os.path.expanduser("~/workspace/zc/data_lake/raw"),
+    "akshare": os.path.join(_LAKE, "raw"),
     "crossasset": os.path.expanduser("~/dataset"),
+    **dict.fromkeys(
+        (
+            "edgar",
+            "finra",
+            "cftc_socrata",
+            "histdata",
+            "ibkr",
+            "deribit",
+            "fred",
+            "ken_french",
+            "shiller",
+        ),
+        _LAKE,
+    ),
+    "sec": os.path.join(_REPO, "data"),  # insider Form 4 (gitignored repo data/)
+    **dict.fromkeys(("repo", "alfred", "macro_catalog", "baseline"), _REPO),
 }
+
+# a sample larger than this is read one row group at a time (us.eod_clean_shared is a single
+# 1.7 GB / 49M-row parquet — a full read would page a borrowed box for one schema check)
+_MAX_FULL_READ_BYTES = 256 * 1024 * 1024
+_TOKEN = re.compile(r"\{[^}]+\}")
 
 GLYPH = {"ok": "✓", "warn": "⚠", "fail": "✗"}
 
@@ -48,21 +76,7 @@ def _sample(contract: Contract) -> tuple[pd.DataFrame | None, bool]:
     root = ROOTS.get(contract.source)
     if root is None:
         return None, False
-    glob_pat = contract.path
-    for token in (
-        "{code}",
-        "{exchange}",
-        "{contract}",
-        "{product}",
-        "{country}",
-        "{field}",
-        "{table}",
-        "{statement}",
-        "{year}",
-        "{index}",
-        "{tf}",
-    ):
-        glob_pat = glob_pat.replace(token, "*")
+    glob_pat = _TOKEN.sub("*", contract.path)  # every {token} is a wildcard
     matches = sorted(glob.glob(os.path.join(root, glob_pat), recursive=True))
     if not matches:
         # try a recursive fallback for nested layouts
@@ -74,10 +88,22 @@ def _sample(contract: Contract) -> tuple[pd.DataFrame | None, bool]:
         return None, False
     # newest match: for year-partitioned datasets this is the freshest partition,
     # so a freshness check reflects the dataset, not its oldest file.
-    try:
-        return pd.read_parquet(parquet[-1]), len(parquet) > 1
-    except Exception:
-        return None, False
+    # Walk back past empty files (us.corporate_actions legitimately holds many zero-row
+    # parquets — an empty sample would read as "missing every declared column").
+    multi = len(parquet) > 1
+    df: pd.DataFrame | None = None
+    for path in reversed(parquet[-20:]):
+        try:
+            if os.path.getsize(path) > _MAX_FULL_READ_BYTES:
+                pf = pq.ParquetFile(path)
+                df, multi = pf.read_row_group(pf.num_row_groups - 1).to_pandas(), True
+            else:
+                df = pd.read_parquet(path)
+        except Exception:
+            return None, False
+        if len(df):
+            break
+    return df, multi
 
 
 def scan(asof: str) -> list[tuple[str, ContractVerdict | None, str]]:

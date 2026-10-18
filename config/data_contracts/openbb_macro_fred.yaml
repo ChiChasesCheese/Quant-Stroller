@@ -20,9 +20,12 @@ timezone: UTC
 pit: false
 legality:
   min_rows: 12
-provenance: >
-  OpenBB FRED provider (credential fred_api_key). Maps into MacroSource MACRO_COLS
-  with catalog series_id. Does not replace alfred vintage files for revised aggregates.
+provenance: >-
+  OpenBB FRED provider (credential fred_api_key). Maps into MacroSource MACRO_COLS with catalog
+  series_id. Does not replace alfred vintage files for revised aggregates. NOT MATERIALIZED
+  (probed 2026-10-18): no files for this path on fornax (data_lake, ~/dataset,
+  ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch it on demand, but there
+  is no archive to read; treat the contract as a schema/semantics declaration only.
 owner: macro-data
 notes: >
   MISUSE: backtesting revised macro (UNRATE/GDP) on latest FRED values as if PIT —

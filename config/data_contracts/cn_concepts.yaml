@@ -18,6 +18,9 @@ timezone: Asia/Shanghai
 pit: false
 legality:
   min_rows: 10000
-provenance: jqdata concept/theme membership (current snapshot)
+provenance: >-
+  jqdata concept/theme membership (current snapshot), ~/dataset/cn_stock/concepts/
+  concept_membership_current.parquet; sibling concepts_def.parquet = 398 concept definitions
+  (concept_code, name, start_date). Probed 2026-10-18 (qs-bx2k): last written 2026-07-06.
 owner: cn-data
 notes: NOT point-in-time — current membership only. thematic grouping.

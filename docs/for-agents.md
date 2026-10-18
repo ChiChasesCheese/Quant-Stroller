@@ -98,6 +98,7 @@ C7 FP-BAB)。复核一个 weak-lead 时,四条都不可少:
 
 - 经典横截面(BAB / 残差动量 / 52周高点)在 PIT universe 上曾被诚实 REJECT——别重复劳动,除非新机制;细节见研究总账/ideas。
 - 拥挤家族仍忌:pairs / tsmom / turn-of-month(以 `crowding_warn` + scoreboard 为准)。
+- **有什么数据?先查登记表,别 ssh 现探**:[数据治理 · 数据目录](deep/data-governance.md)(粒度/深度/新鲜度/契约 id/reader)+ `config/data_contracts/`;新数据集 = 新契约 + 目录一行。
 - **数据 SOT = fornax raw**;默认 `RawSource`,离主机 `RawUnavailableError`。CI/离线基线:`ensure_remote_baseline()` → `.baseline_cache/`。
 - 2026-07-18/19 已落地勿当缺口:DecayMonitor 侧车(`DefaultDecayMonitor`,#314;多余的 Protocol 已于 qs-6yyk.3 删除)、jungle 跨模态、EODHD warehouse 监控/状态页、跨源对账引擎(`qs-m74*`)、beads 唯一开放票(#312)。
 - 横截面 artifact:`load_artifact("sp500_pit_adjusted", …)`(PIT + 分红复权 + robust_v2);重建见 `scripts/build_pit_artifact.py`。

@@ -23,16 +23,18 @@ pit: true
 legality:
   min_rows: 1000
 provenance: >-
-  EODHD /intraday interval=1h, pulled by xch into ~/dataset/eodhd/intraday/1h/US —
-  23,555 tickers, ~2.8 GB, fresh to 2026-09-10 (re-probed 2026-09-14). Since 2026-08-22 the
-  mirror also holds 21 non-US exchange groups under intraday/1h/{exchange}/ (LSE 6,999, V 1,538,
-  INDX 1,130, ...; 77,729 files in total) — those are global.intraday_1h_shared, not this contract. Our own raw/eodhd/intraday holds 1m/5m/1h for
-  only ~545 names and stalled on 2026-07-13.
+  EODHD /intraday interval=1h, pulled by xch into ~/dataset/eodhd/intraday/1h/US — 23,555
+  tickers, ~2.8 GB. Probed 2026-10-18 (qs-bx2k): AAPL/SPY last bar 2026-08-21 20:00 UTC and the
+  US group was last written 2026-08-23 (the earlier "fresh to 2026-09-10" was the newest NON-US
+  group, not US). Since 2026-08-22 the mirror also holds 21 non-US exchange groups under
+  intraday/1h/{exchange}/ — those are global.intraday_1h_shared, not this contract. Our own
+  raw/eodhd/intraday (us.intraday) holds 1m/5m/1h for only ~523 US names and stalled on
+  2026-07-13.
 owner: us-data
 notes: >-
   this is the WIDE, SHALLOW hourly axis — 23k tickers but only back to 2020-10 (the 1h
   endpoint's own limit), and no 1m/5m here at all. For minute data use us.intraday
-  (raw/eodhd/intraday, ~120d deep, forward-accumulated). Two hazards. (1) NO SPLIT ADJUSTMENT —
+  (raw/eodhd/intraday: 5m back to 2024-11, 1m only 2026-03 -> 2026-07, ~523 names, stalled). Two hazards. (1) NO SPLIT ADJUSTMENT —
   a split inside your window puts a step in the series that is not a return; either avoid
   split dates or rescale using us.corporate_actions. (2) The 23k universe includes the whole
   delisted-and-illiquid tail, so an unfiltered hourly cross-section is mostly names with no

@@ -22,6 +22,9 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 5000
-provenance: jqdata margin trading & short selling, year-partitioned from 2010
+provenance: >-
+  jqdata margin trading & short selling, year-partitioned from 2010 Probed 2026-10-18: data
+  through 2026-07-31, ~/dataset/cn_stock last written 2026-08-17 (jqdata pulls stopped; no live
+  writer).
 owner: cn-data
 notes: margin balance — leverage/sentiment alt-signal. starts 2010.

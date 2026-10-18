@@ -21,7 +21,9 @@ timezone: naive
 pit: false
 legality:
   min_rows: 1
-provenance: EODHD /exchanges-list/ endpoint (weight 1). One row per exchange EODHD carries.
+provenance: >-
+  EODHD /exchanges-list/ endpoint (weight 1). One row per exchange EODHD carries. Probed
+  2026-10-18: raw/eodhd/symbol_lists/_exchanges.json present, last written 2026-07-19.
 owner: us-data
 notes: >-
   virtual pseudo-exchanges (FOREX/CC/GBOND/INDX/MONEY/EUFUND) are covered by the core `lists`

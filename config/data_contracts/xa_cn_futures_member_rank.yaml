@@ -1,0 +1,36 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: xa.cn_futures_member_rank
+source: crossasset
+stage: raw
+path: cn_futures/member_rank/member_rank_{year}.parquet
+grain: day x contract x rank_type x rank
+schema:
+  day: object
+  code: object
+  exchange: object
+  underlying_code: object
+  rank_type: object
+  rank: int
+  member_name: object
+  indicator: int
+  indicator_increase: int
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  jqdata get_future_member_rank (期货公司持仓/成交排名: top-20 members by volume / long OI /
+  short OI per contract per day), year-partitioned under ~/dataset/cn_futures/member_rank/ (22
+  files, 2005-01-04 -> 2026-07-31; 2026 alone 2.37M rows). Probed 2026-10-18.
+owner: xa-data
+notes: >-
+  read with quant.data.crossasset.cn_futures_member_positions. Only the TOP 20 members per
+  ranking are published, so "net long of the top 20" is not market net positioning; member names
+  change with mergers — map them before building a per-broker series.

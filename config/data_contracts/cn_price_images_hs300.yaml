@@ -1,0 +1,28 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.price_images_hs300
+source: crossasset
+stage: raw
+path: cn_stock_images/hs300_I20R20_20210101_20260701.npz
+grain: sample (code x end date) -> 64x60 image
+schema: {}        # npz arrays: images uint8 (N,64,60), labels (N,), dates (N,), codes (N,), win/horizon/H/W scalars
+coverage:
+  start: '2021-01-04'
+  end: '2026-05-28'
+cadence: static
+freshness_sla_days: null
+adjustment: built from cn.price (factor-adjusted)
+timezone: naive
+pit: false
+legality:
+  min_rows: 0
+provenance: >-
+  CNN-ready OHLC chart images in the style of Jiang-Kelly-Xiu "(Re-)Imag(in)ing Price Trends":
+  567,147 samples of 20-day windows (I20) labelled with the next-20-day direction (R20) for 446
+  HS300 codes, sample dates 2021-01-04 -> 2026-05-28, one 2.1 GB npz at
+  ~/dataset/cn_stock_images/. Built 2026-07-06 (probed 2026-10-18).
+owner: cn-data
+notes: >-
+  a derived ML artefact, not market data. The code set is HS300 members as known at build time
+  (pit=false — survivor-biased), and the labels overlap (20-day horizon on daily-stepped windows),
+  so random train/test splits leak; split by date with a 20-day embargo. No src reader.

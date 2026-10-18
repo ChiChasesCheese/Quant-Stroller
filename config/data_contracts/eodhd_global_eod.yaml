@@ -24,10 +24,13 @@ pit: false              # survivorship-free: listsx archives each exchange's del
 legality:
   min_rows: 50
 provenance: >-
-  EODHD /eod/{code}.{exchange} JSON per ticker (weight 1), archived to eod/<EX>/<code>.parquet by
-  scripts/eodhd_archive.py `eodx` tier over the exchanges from `--exchanges all|<list>` (registry
-  minus core virtual ones). Symbol universe = each exchange's list (`listsx` tier), Type in
-  {Common Stock, ETF, Preferred Stock}.
+  EODHD /eod/{code}.{exchange} JSON per ticker (weight 1), meant to be archived to
+  eod/<EX>/<code>.parquet by scripts/eodhd_archive.py `eodx` tier over `--exchanges all|<list>`.
+  Probed 2026-10-18 (qs-bx2k): NOT MATERIALIZED as designed — our lake raw/eodhd/eod holds only
+  5 directories (US 87,142, INDX 1,669, CC 1,932, FOREX 994, GBOND 105; all stalled 2026-07-19).
+  The `listsx` symbol lists for all 70 exchanges did land (raw/eodhd/symbol_lists), but the
+  per-exchange EOD never did. The 65+-exchange daily history that exists is xch's mirror:
+  global.eod_all_exchanges.
 owner: us-data
 notes: >-
   covers the 65-exchange geographic gap (TW/SA/MX/BK/JK/KLSE/VN/PSE/WAR/Nordics/MC/...) the US

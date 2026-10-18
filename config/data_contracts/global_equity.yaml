@@ -18,7 +18,11 @@ timezone: naive (exchange date)
 pit: false
 legality:
   min_rows: 500
-provenance: fornax stock_data npz, 11 countries (au/ca/ch/de/fr/hk/hu/kr/nl/uk/za); loader global_equity_panel(country)
+provenance: >-
+  fornax ~/dataset/stock_data npz, one dir per country; loader
+  quant.data.crossasset.global_equity_panel(country). Probed 2026-10-18 (qs-bx2k): 12 country
+  dirs: au/ca/ch/de/fr/hk/hu/ kr/nl/uk/za plus us (us 1962-01-02 -> 2026-05-08; the others start
+  1967-1995 and end 2026-06-09 .. 2026-06-26); files last written 2026-06-29 — frozen since.
 owner: xa-data
 notes: >-
   11 non-US markets. momentum spanned in 7/11 (global beta). us/ also present but us.eod is the

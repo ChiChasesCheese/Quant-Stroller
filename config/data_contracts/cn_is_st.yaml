@@ -1,0 +1,30 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.is_st
+source: jqdata
+stage: raw
+path: is_st/is_st_{year}.parquet
+grain: code x date (ST rows only)
+schema:
+  date: datetime
+  code: object
+  is_st: bool
+coverage:
+  start: '2005-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: n/a
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  jqdata get_extras('is_st'), year-partitioned under ~/dataset/cn_stock/is_st/ (22 files,
+  2005 -> 2026-07-31, 6.4 MB). Probed 2026-10-18.
+owner: cn-data
+notes: >-
+  SPARSE: only rows where the stock WAS ST are stored (is_st is all True in the files) — absence
+  means "not ST", not "unknown". Read with quant.data.cn_ashare.cn_is_st_mask (+ apply_st_filter)
+  or cn_axis("is_st"). ST names carry a ±5% limit and delisting risk; a universe that does not
+  drop them is not tradeable at size.

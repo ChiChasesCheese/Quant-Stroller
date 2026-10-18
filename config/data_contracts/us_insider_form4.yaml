@@ -31,8 +31,10 @@ legality:
 provenance: >-
   sec.gov/files/structureddata/data/insider-transactions-data-sets/<YYYYqQ>_form345.zip
   (SUBMISSION + NONDERIV_TRANS + REPORTINGOWNER TSVs), normalized by
-  quant.data.insider.source.parse_form345_zip via scripts/form4_archive.py;
-  raw zips + parquet live in gitignored data/insider/.
+  quant.data.insider.source.parse_form345_zip via scripts/form4_archive.py; raw zips + parquet
+  live in gitignored data/insider/. Probed 2026-10-18: on fornax at
+  ~/workspace/zc/quant/data/insider/form4.parquet (8.12M rows, filing_date 2006-01-03 ->
+  2026-03-31, 150 MB, written 2026-07-14) + raw_zips/; absent on the Mac checkout.
 owner: us-data
 notes: >-
   PIT death line: the signal timestamp is filing_date (EDGAR acceptance date),

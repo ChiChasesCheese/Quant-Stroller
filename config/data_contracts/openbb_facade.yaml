@@ -30,9 +30,12 @@ pit: false
 legality:
   min_rows: 0
 
-provenance: >
-  OpenBB ODP providers via thin OpenBBSource / typed bridges.
-  Not a default bars source for us/fx/crypto/cn.
+provenance: >-
+  OpenBB ODP providers via thin OpenBBSource / typed bridges. Not a default bars source for
+  us/fx/crypto/cn. NOT MATERIALIZED (probed 2026-10-18): no files for this path on fornax
+  (data_lake, ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch
+  it on demand, but there is no archive to read; treat the contract as a schema/semantics
+  declaration only.
 owner: data-platform
 notes: >
   MISUSE: treating OpenBB as SoT or setting markets/*.yaml data.source=openbb

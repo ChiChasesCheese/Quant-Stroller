@@ -31,7 +31,9 @@ provenance: >-
   EODHD /sentiments endpoint (weight 10/call), s=<code>.US, from=2015-01-01, aggregated daily.
   scripts/eodhd_archive.py t3 tier writes vendor-verbatim JSON per code, incremental from the
   last stored date, deduped on date (revision wins), refreshed at most monthly (done.txt key
-  sentiments/US/<code>/<YYYY-MM>). US Common Stock listed only.
+  sentiments/US/<code>/<YYYY-MM>). US Common Stock listed only. Probed 2026-10-18: 501 JSON
+  files under raw/eodhd/sentiments/US, last written 2026-07-19 — stalled with the lake; the
+  wider (but only-from-2026-08) parquet sibling is us.news_sentiment_shared.
 owner: us-data
 notes: >-
   误用方式一(lookahead):day-T 的聚合在 T 收盘后才完整 —— 用 date==T 对齐当日价格即前视。

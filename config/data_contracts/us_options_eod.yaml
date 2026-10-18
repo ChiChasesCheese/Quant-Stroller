@@ -37,9 +37,11 @@ legality:
   min_rows: 1000
 provenance: >-
   EODHD marketplace /mp/unicornbay/options/eod, pulled by xch's dl_options_us.py into
-  ~/dataset/eodhd/options_us; 43 columns incl. vendor IV + full greeks. Re-probed 2026-09-14:
-  85 underlyings (was 10 on 2026-08-23), 2,574 monthly files, months 2023-11 -> 2026-09,
-  directory refreshed 2026-09-03; the selector is meta/options_coverage.parquet (us.liquidity_rank_shared).
+  ~/dataset/eodhd/options_us; 43 columns incl. vendor IV + full greeks. Re-probed 2026-09-14: 85
+  underlyings (was 10 on 2026-08-23), 2,574 monthly files, months 2023-11 -> 2026-09, directory
+  refreshed 2026-09-03; the selector is meta/options_coverage.parquet
+  (us.liquidity_rank_shared). Probed 2026-10-18: unchanged — 85 underlyings, 2,574 monthly
+  files, AAPL last month file 2026-09 (one day, 2026-09-01); last written 2026-09-03.
 owner: us-data
 notes: >-
   THE US options axis the sell-vol campaign was blocked on — but read the limits first.

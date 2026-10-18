@@ -1,0 +1,43 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: fx.ib_forex
+source: ibkr
+stage: raw
+path: raw/ib/forex/{pair}/{tf}/{side}.parquet
+grain: pair x bar (tf = 1d | 1h; side = MIDPOINT | BID | ASK)
+schema:
+  date: object       # 1d: "YYYYMMDD" string; 1h: epoch-seconds string — use `ts` instead
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  wap: float
+  barCount: int
+  ts: datetime
+coverage:
+  start: '2005-03-09'
+  end: rolling
+cadence: hourly
+freshness_sla_days: 30
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  IBKR TWS historical bars (whatToShow MIDPOINT / BID / ASK, barSize 1 day and 1 hour) pulled
+  through ib_insync into ~/workspace/zc/data_lake/raw/ib/forex/<PAIR>/<1d|1h>/<SIDE>.parquet, 6
+  files per pair + manifest*.json bookkeeping. Probed 2026-10-18: 112 pairs, ~1.1 GB; EURUSD 1h
+  133k bars 2005-03-09 -> 2026-08-18, USDJPY 1d 2005-03-09 -> 2026-08-18; last write 2026-08-20.
+  The 20 USD-direct pairs were exported for xch as ~/ib_fx20_build (README + integrity audit
+  ibkr21_effective_start.csv / ibkr21_integrity.csv).
+owner: fx-data
+notes: >-
+  read with quant.data.raw_ib.ib_forex_bars (or IbForexSource); ib_forex_spread gives the
+  BID/ASK spread series. Three traps from the export audit. (1) `volume` / `wap` / `barCount`
+  are constant -1 — IB FX has no volume. (2) `date` has two different encodings by timeframe;
+  always use the tz-aware `ts`. (3) NOMINAL START != EFFECTIVE START — several pairs have
+  multi-year holes after their first bar (ibkr21_effective_start.csv lists the effective start);
+  slicing from the nominal start feeds hidden gaps into any rolling estimator. Stalled since
+  2026-08-20 (no live writer).

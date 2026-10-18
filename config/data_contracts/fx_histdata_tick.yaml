@@ -1,0 +1,38 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: fx.histdata_tick
+source: histdata
+stage: raw
+path: raw/histdata/{pair}/tick/{month}.parquet
+grain: pair x ts (quote update)
+schema:
+  ts: datetime
+  bid_px: float
+  ask_px: float
+coverage:
+  start: '2007-01-02'
+  end: rolling
+cadence: minute       # sub-second quote ticks; "minute" is the finest cadence the catalog knows
+freshness_sla_days: 75
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 10000
+provenance: >-
+  HistData.com free tick (bid/ask) archives, downloaded month by month by
+  quant.data.tick.histdata.HistDataQuoteSource (allow_download=True) and stored one parquet per
+  month under ~/workspace/zc/data_lake/raw/histdata/<PAIR>/tick/<YYYY>-<MM>.parquet. 14 pairs,
+  ~35 GB for the whole histdata tree. Majors (EURUSD GBPUSD AUDUSD NZDUSD USDJPY USDCHF USDCAD:
+  233-234 months, 2007-01 -> 2026-06) and USDNOK/USDSEK (2008-08 -> 2026-06, ~215 months) are
+  near-complete; the EM pairs USDCZK USDHUF USDMXN USDPLN USDZAR hold only 37-38 months between
+  2010-11 and 2025-12. Gaps the vendor does not publish are listed in raw/histdata/_missing.json.
+  Last write 2026-08-02 (probed 2026-10-18).
+owner: fx-data
+notes: >-
+  the ONLY FX dataset with both sides of the book, so the only place a spread is measured rather
+  than assumed (quant.data.tick.quotes.measured_spread_bps). bid_sz / ask_sz exist in the files
+  but are all-null — HistData publishes no size. Vendor timestamps are naive US/Eastern with DST;
+  the reader converts them to UTC, so never re-localize `ts`. EURUSD 2026-06 alone is 1.3M quotes:
+  read one month at a time (HistDataQuoteSource.fetch_lob / fetch_ticks), never glob the pair.
+  The EM pairs are sparse samples, not series — do not build a continuous EM backtest on them.

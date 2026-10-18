@@ -23,11 +23,14 @@ pit: true
 legality:
   min_rows: 1000
 provenance: >-
-  EODHD /intraday interval=1h pulled by xch into ~/dataset/eodhd/intraday/1h/{exchange}/ for
-  22 exchange groups (US 23,555 = us.intraday_1h_shared; plus AS AU BK CC F INDX KLSE KO KQ LSE
-  MC PA SA SHE SHG ST SW TO TW TWO V XETRA — LSE 6,999, V 1,538, INDX 1,130, ...). 77,729 files
-  in total, directory refreshed 2026-09-10 (probed 2026-09-14; the non-US groups appeared
-  2026-08-22).
+  EODHD /intraday interval=1h pulled by xch into ~/dataset/eodhd/intraday/1h/{exchange}/ for 22
+  exchange groups (US 23,555 = us.intraday_1h_shared; AS 487, AU 2,319, BK 855, CC 1,831, F
+  12,892, INDX 1,130, KLSE 1,073, KO 2,080, KQ 1,841, LSE 6,999, MC 239, PA 1,321, SA 1,669, SHE
+  3,750, SHG 2,811, ST 923, SW 1,444, TO 2,442, TW 1,332, TWO 1,215, V 1,538, XETRA 3,983).
+  77,729 files, ~12 GB. Probed 2026-10-18 (qs-bx2k): groups last written 2026-09-02 ..
+  2026-09-10 (US 2026-08-23); sample last bars LSE 2026-09-03, SHG 2026-09-04, INDX/CC
+  2026-09-01. CC is crypto (BTC-USD / ETH-USD hourly from 2020-10-23, 1,831 pairs, many starting
+  only late 2025); INDX is index levels (GSPC, VIX). No writes since 2026-09-10.
 owner: global-data
 notes: >-
   Same hazards as us.intraday_1h_shared (no split adjustment; back to 2020-10 only; the

@@ -24,9 +24,12 @@ pit: true
 legality:
   min_rows: 100
 provenance: >-
-  sec.gov/Archives/edgar/full-index/<YYYY>/QTR<n>/form.idx (fixed-width form
-  index), normalized by quant.data.issuance.source.parse_form_idx via
-  scripts/issuance_archive.py; parquet lives in gitignored data/issuance/.
+  sec.gov/Archives/edgar/full-index/<YYYY>/QTR<n>/form.idx (fixed-width form index), normalized
+  by quant.data.issuance.source.parse_form_idx via scripts/issuance_archive.py; parquet lives in
+  gitignored data/issuance/. NOT MATERIALIZED (probed 2026-10-18): no files for this path on
+  fornax (data_lake, ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the code can
+  fetch it on demand, but there is no archive to read; treat the contract as a schema/semantics
+  declaration only.
 owner: us-data
 notes: >-
   PIT death line: the signal timestamp is filing_date (EDGAR dissemination

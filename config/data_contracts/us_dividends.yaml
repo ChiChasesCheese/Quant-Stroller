@@ -18,6 +18,10 @@ timezone: naive
 pit: true
 legality:
   min_rows: 1
-provenance: EODHD /div JSON, 5169 files
+provenance: >-
+  EODHD /div JSON per US code, raw/eodhd/div/US/<CODE>.json. Probed 2026-10-18 (qs-bx2k): 24,249
+  files (the old "5169" was an early count); last written 2026-07-19 (stalled with the rest of
+  our EODHD lake). Wider + fresher sibling: us.corporate_actions (xch mirror, parquet, 70
+  exchanges).
 owner: us-data
 notes: JSON not parquet — reconcile/cross-check source for adjusted_close.

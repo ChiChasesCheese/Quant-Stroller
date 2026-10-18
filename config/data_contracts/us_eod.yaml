@@ -24,7 +24,15 @@ pit: true
 legality:
   min_rows: 200
   min_years: 1
-provenance: EODHD /eod archive loop (tmux eodhd_archive), 65651 symbols incl delisted
+provenance: >-
+  EODHD /eod archive loop (tmux eodhd_archive) into
+  ~/workspace/zc/data_lake/raw/eodhd/eod/US/<CODE>.parquet, survivorship-free (delisted codes
+  from symbol_lists/US_delisted.json). Probed 2026-10-18 (qs-bx2k): 87,142 files under eod/US
+  (common stock + ETF + the us.fund_nav funds share this directory), `date` stored as an ISO
+  string. STALLED: AAPL/SPY last bar 2026-07-02, directory last written 2026-07-19 when the old
+  EODHD key died — ~3.5 months stale, so this FAILs its 14-day SLA. Fresher US daily bars:
+  global.eod_all_exchanges (xch mirror, to 2026-09-22) and the cleaned panel us.eod_clean_shared
+  (to 2026-09-15).
 owner: us-data
 notes: THE US bars source. use adjusted_close (raw close books split/div drops as crashes — the RTX 2020-04-03
   phantom-loss class of bug). delisted names present.

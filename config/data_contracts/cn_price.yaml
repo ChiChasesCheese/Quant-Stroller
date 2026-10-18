@@ -29,7 +29,13 @@ pit: true
 legality:
   min_rows: 200
   min_years: 1
-provenance: jqdata export, one parquet per .XSHE/.XSHG code (5511 names)
+provenance: >-
+  jqdata export, one parquet per .XSHE/.XSHG code under ~/dataset/cn_stock/daily/price. Probed
+  2026-10-18 (qs-bx2k): 5,522 codes (security master meta/securities_stock.parquet has the same
+  5,522); 600519 2005-01-04 -> 2026-07-31; whole cn_stock tree last written 2026-08-17 (jqdata
+  pulls stopped). A FRESHER A-share daily panel exists: cn.swing_daily_shared
+  (~/dataset/swing/ashare/daily, 5,281 codes, 2024-09-02 -> 2026-10-15) — xch's, shallow, same
+  jqdata schema.
 owner: cn-data
 notes: THE A-share bars source (CNStockSource). paused days must be dropped; raw close.pct_change() books
   ex-div gaps as crashes — use pre_close.
