@@ -53,6 +53,15 @@ def alpaca_symbol(code: str) -> str:
     return code.removesuffix("_old").replace("-", ".")
 
 
+def _fallback_symbols(code: str) -> list[str]:
+    """Alternative Alpaca symbols for a code the primary resolution missed."""
+    sym = alpaca_symbol(code)
+    out = [sym]
+    if len(sym) >= 4 and sym.endswith("Q"):
+        out.append(sym[:-1])  # ``SAVEQ`` traded as ``SAVE`` until its bankruptcy
+    return out
+
+
 def alpaca_root(root: Path | str | None = None) -> Path:
     return raw_root(root) / "raw" / "alpaca" / "bars_1m" / "US"
 
@@ -201,6 +210,19 @@ def archive_symbol_days(
             codes = {alpaca_symbol(c): c for c in members}
             by_sym = fetch_day(codes, day, getter=getter, feed=feed, asof=when)
             parts.append(_to_frame(by_sym, codes))
+        # fallback for what came back empty: resolve on the session date itself, and try the
+        # pre-bankruptcy ticker (EODHD's late ``Q`` suffix stripped) — both as of ``day``.
+        got_now = set().union(*(set(f["code"]) for f in parts))
+        retry: dict[str, str] = {}
+        for c in todo:
+            if c in got_now:
+                continue
+            for sym in _fallback_symbols(c):
+                retry.setdefault(sym, c)
+        if retry:
+            by_sym = fetch_day(retry, day, getter=getter, feed=feed, asof=day)
+            fb = _to_frame(by_sym, retry)
+            parts.append(fb.drop_duplicates(subset=["code", "ts"], keep="first"))
         frame = pd.concat(parts, ignore_index=True) if len(parts) > 1 else parts[0]
         got = set(frame["code"])
         stats["codes_fetched"] += len(got)

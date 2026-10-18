@@ -109,3 +109,16 @@ def test_asof_per_code_groups_requests(tmp_path: Path) -> None:
     by_asof = {c["asof"]: c["symbols"] for c in api.calls if "page_token" not in c}
     assert by_asof == {"2016-03-01": "AAA", "2026-07-02": "CTRA"}
     assert set(alpaca_minute_bars(day, root=tmp_path)["code"]) == {"CTRA", "AAA"}
+
+
+def test_empty_codes_fall_back_to_session_date_and_pre_bankruptcy_ticker(tmp_path: Path) -> None:
+    api = FakeAPI({"SAVE"})
+    day = date(2016, 3, 1)
+    stats = archive_symbol_days(
+        {day: ["SAVEQ"]}, getter=api, root=tmp_path, asof={"SAVEQ": date(2025, 3, 12)}
+    )
+    assert stats["codes_fetched"] == 1 and stats["codes_empty"] == 0
+    bars = alpaca_minute_bars(day, root=tmp_path)
+    assert set(bars["code"]) == {"SAVEQ"} and set(bars["symbol"]) == {"SAVE"}
+    retry = [c for c in api.calls if c["asof"] == "2016-03-01" and "page_token" not in c]
+    assert retry and set(retry[0]["symbols"].split(",")) == {"SAVEQ", "SAVE"}
