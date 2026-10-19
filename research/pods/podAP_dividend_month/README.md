@@ -157,4 +157,100 @@ FORNAX_DIR=workspace/zc/pods-run-podAP scripts/pod_fleet.sh collect podAP_divide
 
 ## Run log (appended after pre-registration)
 
-## Results
+All runs on fornax, run dir `~/workspace/zc/pods-run-podAP`, tmux `pod_podAP_dividend_month`,
+log `research/logs/pod_podAP_dividend_month.log`. Pre-registration commit **1329558a**.
+
+- **run 0 (@1329558a)** and **run 1 (@81408f14)**: died while loading the panel
+  (`panel_field_basis_consistency` FAIL; run 1 because the dispatcher ignores `audit=`). No
+  signal, no return, no ledger row. Amendment A1.
+- **run 2 (@f9ec2968)**: the scored run. Panel 6,665 × 948 (2000-01-03 → 2026-07-02; dropped
+  for open/close basis: COHR, OWENQ, SGID, SNDK, VRT), 751 names with a regular dividend,
+  51,028 regular ex-events. One scratch-ledger row
+  `ledger/podAP_pred12_ls_ew_us_sp500.parquet` (family `dividend_month_premium`,
+  `n_trials = n_trials_effective = 1`, harness verdict REJECT).
+- The scratch ledger was then wiped by a redeploy (`pod_fleet.sh deploy` recreates the
+  worktree, gitignored files included) before the PM could promote it. **run 3 (@3f4bd82b,
+  identical `eval.py`/`divmonth.py`)** re-executed the same deterministic config only to restore
+  that row: `results_us_sp500.json` is byte-identical in content to run 2's. Same `exp_id`, same
+  config ⇒ **not a new trial**; k stays 1. Backup of the row + JSON:
+  `~/workspace/zc/pods-ledger-backup/podAP/`.
+- **post-hoc (`posthoc.py` → `results_posthoc.json`, 0 trials, report-only)**: see "monthly
+  table" below. It changes no book and no verdict.
+
+## Results (run 2, `results_us_sp500.json`)
+
+**Verdict: REJECT.** Death cause: **no dividend-month premium in the scored (post-publication)
+window.** OOS net Sharpe **−0.25** (gross +0.12) against a DSR breakeven of 0.60 at k = 1 over
+13.2y (DSR p **0.08**). Five of six pre-registered checks fail.
+
+| # | check | value | pass |
+|---|---|---|---|
+| P1 | harness verdict (DSR @ k=1, OOS 2013-04-04 → 2026-07-02, 13.2y) | **REJECT** on `deflated_sharpe`, p 0.077 | ✗ |
+| P2 | OOS net Sharpe ≥ 0.43 | **−0.25** (−0.35%/yr at 1.4% vol) | ✗ |
+| P3 | worst fold ≥ −0.5 | **−0.89** | ✗ |
+| P4 | 2× cost (5.6 bp) ≥ 0.28 | **−0.61** | ✗ |
+| P5 | full-path net: 2001–2012 > 0 and 2013– > 0 | **+0.10 / −0.26** | ✗ |
+| P6 | dose: high-yield spread > low-yield spread | +453 bp (run-2 table; artifact-driven) · **+37.6 bp, t 2.97** (engine-consistent, post-hoc) | ✓ |
+
+Folds (OOS, net): 2013-04→2015-11 **−0.56** · 2015-11→2018-07 **−0.66** · 2018-07→2021-03
+**+0.37** · 2021-03→2023-11 **+0.31** · 2023-11→2026-07 **−0.89**. Max DD −5.6%. Turnover 18.5
+one-way sides/yr (≈ 0.52%/yr at 2.8 bp). Full path 2001→2026: net −0.05, gross +0.23
+(+0.41%/yr). Realized β vs the EW PIT member basket **−0.004**, R² **0.003**, alpha Sharpe −0.21:
+the book is market-neutral as designed, there is just no alpha in it. All harness gates other
+than DSR are ok (truncation invariance, data quality, trade mode, realized beta, financing).
+
+**Monthly table (gross; engine-consistent, `results_posthoc.json`).** Run 2's
+`monthly_spread_gross_*` and `dose_response_*` fields priced a month as month-end ÷ prior
+month-end. That ratio jumps over cells `clean_panel` NaN'd, and 101 of 109,397 name-months
+differ from the engine's compounded daily return by > 1%; two are vendor artifacts of
++45,328% (RRD 2001-12) and +30,287% (FBF 2002-12), both in the short leg's low-yield tercile.
+The daily engine never books them (NaN return → 0), so the Sharpe/fold/cost numbers above are
+unaffected. The run-2 monthly fields (−133 bp full, −285 bp pre-2013) are therefore wrong and
+superseded by:
+
+| predicted − non-predicted payers, bp/month (t) | full 2001– | pre-2013 | 2013– | OOS window |
+|---|---|---|---|---|
+| spread (HS: +37) | **+6.5 (1.29)** | +10.1 (1.19) | +3.2 (0.56) | +3.6 (0.62) |
+| long-only tilt vs all payers | +3.7 (1.07) | +6.2 (1.06) | +1.6 (0.39) | +1.8 (0.44) |
+
+| dose-response, spread by trailing-yield tercile | low (≈0.8%) | mid (≈2.0%) | high (≈3.7%) | high − low |
+|---|---|---|---|---|
+| full 2001– | −14.3 (−1.52) | +5.4 (0.67) | **+23.3 (2.67)** | **+37.6 (2.97)** |
+| OOS 2013-04– | −5.6 (−0.51) | +12.9 (1.40) | +1.3 (0.13) | +6.9 (0.47) |
+
+So the HS shape is present before publication: a positive spread that scales with dividend size,
+significant in the high-yield tercile. Its size is a quarter to a sixth of HS's 1927–2009
+number even then, and after 2013 it is gone (high-yield tercile +1.3 bp). P6 passes on both
+tables, so the correction does not change any criterion.
+
+**Long-only tilt (report-only, not charged):** the long leg alone, re-normalised to 100% long,
+OOS net Sharpe 0.76; excess over the EW member basket Sharpe **−0.12** (−0.33%/yr). It is
+payer beta, not a dividend-month edge.
+
+**Execution gate:** not run (research REJECT; `book_e2e_check` only applies to a research PASS).
+
+**Death cause (one line):** pre-registered P1–P5. OOS (2013-04 → 2026-07, entirely
+post-publication) net Sharpe −0.25, DSR p 0.08 @ k=1, worst fold −0.89, 2× cost −0.61; the
+OOS gross spread is +3.6 bp/month (t 0.6) vs HS's +37; the ±0.5 book earns half of it (~+1.8
+bp/month gross) against ~4.3 bp/month of turnover cost.
+
+### Next (each a NEW, charged trial in `dividend_month_premium`)
+
+* **High-yield-only arm** (k = 2): restrict both legs to the top trailing-yield tercile, the only
+  cell with a t > 2 effect (+23 bp/month full sample). Prior is weak: that cell is +1.3 bp in the
+  OOS window, so the effect looks published-away rather than diluted.
+* **Broader / smaller universe** (k = 2 or 3): HS's effect is on all CRSP payers; S&P 500 names
+  are the most arbitraged. A small/mid-cap payer universe (`BroadUSUniverse`) might keep more of
+  the premium, but costs and the delisted-history hole are both worse there.
+* Not recommended: the 3-month-lag variant. Same mechanism and the same post-2013 decay.
+
+### Data-layer findings for the PM (not this pod's scope)
+
+* `ohlcv_panels("us.stock", 2000-01-03, 2026-07-25)` FAILs its own unwaivable
+  `panel_field_basis_consistency` check (COHR, OWENQ, SGID, SNDK, VRT). Every full-window
+  us.stock caller dies at load.
+* The dispatcher `ohlcv_panels(..., audit=...)` does not forward `audit=` to `us_ohlcv_panels`
+  (nor to `cn_ohlcv_panels`); only the basket path honours it.
+* `pod_fleet.sh deploy` recreates the run worktree, wiping the gitignored pod scratch ledger.
+  Promoting rows before any redeploy, or keeping the scratch ledger outside the worktree,
+  would avoid the run-3 re-execution.

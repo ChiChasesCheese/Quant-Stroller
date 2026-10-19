@@ -106,6 +106,7 @@
    "overnight_anom_ts_etf": "docs/ideas/overnight-anomaly.md",
    "overnight_momentum": null,
    "pension_rebal": "docs/ideas/pension-rebalancing.md",
+   "dividend_month_premium": "docs/ideas/dividend-month-premium.md",
    "pipeline_riskwire_smoke": null,
    "quality_roe": null,
    "quality_roe_broad": null,
@@ -806,6 +807,10 @@
    {
     "path": "docs/ideas/cn-index-futures-basis.md",
     "last_reviewed": "2026-10-12"
+   },
+   {
+    "path": "docs/ideas/dividend-month-premium.md",
+    "last_reviewed": "2026-10-19"
    }
   ]
  },
@@ -1472,6 +1477,10 @@
     "type": "idea"
    },
    "docs/ideas/cn-index-futures-basis.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/dividend-month-premium.md": {
     "owner": "research",
     "type": "idea"
    }

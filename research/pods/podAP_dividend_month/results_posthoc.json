@@ -1,0 +1,243 @@
+{
+  "pod": "podAP_dividend_month",
+  "kind": "post-hoc report-only diagnostic (0 trials; verdict unchanged)",
+  "diagnostics": {
+    "panel_shape": [
+      6665,
+      948
+    ],
+    "dropped_open_close_basis_inconsistent": [
+      "COHR",
+      "OWENQ",
+      "SGID",
+      "SNDK",
+      "VRT"
+    ],
+    "span": [
+      "2000-01-03",
+      "2026-07-02"
+    ],
+    "names_with_regular_dividend_in_panel": 751,
+    "regular_ex_events_in_panel": 51028
+  },
+  "n_events": 109397,
+  "events_where_me2me_differs_from_engine_by_gt_1pct": 101,
+  "engine_consistent": {
+    "full": {
+      "n_months": 306,
+      "spread_pred_minus_nonpred_bp_per_month": 6.45,
+      "spread_t": 1.29,
+      "long_only_tilt_pred_minus_all_payers_bp": 3.73,
+      "long_only_tilt_t": 1.07,
+      "frac_months_positive": 0.533
+    },
+    "pre_2013": {
+      "n_months": 144,
+      "spread_pred_minus_nonpred_bp_per_month": 10.08,
+      "spread_t": 1.19,
+      "long_only_tilt_pred_minus_all_payers_bp": 6.15,
+      "long_only_tilt_t": 1.06,
+      "frac_months_positive": 0.535
+    },
+    "post_2013": {
+      "n_months": 162,
+      "spread_pred_minus_nonpred_bp_per_month": 3.22,
+      "spread_t": 0.56,
+      "long_only_tilt_pred_minus_all_payers_bp": 1.58,
+      "long_only_tilt_t": 0.39,
+      "frac_months_positive": 0.531
+    },
+    "oos_window": {
+      "n_months": 159,
+      "spread_pred_minus_nonpred_bp_per_month": 3.61,
+      "spread_t": 0.62,
+      "long_only_tilt_pred_minus_all_payers_bp": 1.84,
+      "long_only_tilt_t": 0.44,
+      "frac_months_positive": 0.535
+    },
+    "dose_response_full": {
+      "low_yield": {
+        "n_months": 306,
+        "spread_pred_minus_nonpred_bp_per_month": -14.31,
+        "spread_t": -1.52,
+        "long_only_tilt_pred_minus_all_payers_bp": -9.93,
+        "long_only_tilt_t": -1.42,
+        "frac_months_positive": 0.454,
+        "median_trailing_yield": 0.0082
+      },
+      "mid_yield": {
+        "n_months": 306,
+        "spread_pred_minus_nonpred_bp_per_month": 5.42,
+        "spread_t": 0.67,
+        "long_only_tilt_pred_minus_all_payers_bp": 3.12,
+        "long_only_tilt_t": 0.57,
+        "frac_months_positive": 0.523,
+        "median_trailing_yield": 0.0203
+      },
+      "high_yield": {
+        "n_months": 306,
+        "spread_pred_minus_nonpred_bp_per_month": 23.31,
+        "spread_t": 2.67,
+        "long_only_tilt_pred_minus_all_payers_bp": 14.04,
+        "long_only_tilt_t": 2.39,
+        "frac_months_positive": 0.562,
+        "median_trailing_yield": 0.0371
+      },
+      "high_minus_low_bp": 37.62,
+      "high_minus_low_t": 2.97
+    },
+    "dose_response_oos": {
+      "low_yield": {
+        "n_months": 159,
+        "spread_pred_minus_nonpred_bp_per_month": -5.62,
+        "spread_t": -0.51,
+        "long_only_tilt_pred_minus_all_payers_bp": -4.6,
+        "long_only_tilt_t": -0.57,
+        "frac_months_positive": 0.472,
+        "median_trailing_yield": 0.0096
+      },
+      "mid_yield": {
+        "n_months": 159,
+        "spread_pred_minus_nonpred_bp_per_month": 12.86,
+        "spread_t": 1.4,
+        "long_only_tilt_pred_minus_all_payers_bp": 8.19,
+        "long_only_tilt_t": 1.31,
+        "frac_months_positive": 0.579,
+        "median_trailing_yield": 0.0212
+      },
+      "high_yield": {
+        "n_months": 159,
+        "spread_pred_minus_nonpred_bp_per_month": 1.32,
+        "spread_t": 0.13,
+        "long_only_tilt_pred_minus_all_payers_bp": 0.2,
+        "long_only_tilt_t": 0.03,
+        "frac_months_positive": 0.503,
+        "median_trailing_yield": 0.0361
+      },
+      "high_minus_low_bp": 6.94,
+      "high_minus_low_t": 0.47
+    }
+  },
+  "largest_me2me_vs_engine_gaps": [
+    {
+      "month": "2001-12",
+      "code": "RRD",
+      "pred": false,
+      "tercile": 0,
+      "ret_me2me": 453.2846,
+      "ret_engine": 0.0127
+    },
+    {
+      "month": "2002-12",
+      "code": "FBF",
+      "pred": false,
+      "tercile": 0,
+      "ret_me2me": 302.8702,
+      "ret_engine": -0.0122
+    },
+    {
+      "month": "2008-03",
+      "code": "SOV",
+      "pred": false,
+      "tercile": 0,
+      "ret_me2me": 1.7571,
+      "ret_engine": 0.0101
+    },
+    {
+      "month": "2004-11",
+      "code": "KMG",
+      "pred": false,
+      "tercile": 2,
+      "ret_me2me": 1.3044,
+      "ret_engine": 0.245
+    },
+    {
+      "month": "2003-12",
+      "code": "FBF",
+      "pred": false,
+      "tercile": 2,
+      "ret_me2me": -0.9986,
+      "ret_engine": 0.0601
+    },
+    {
+      "month": "2008-12",
+      "code": "HIG",
+      "pred": false,
+      "tercile": 2,
+      "ret_me2me": 0.9432,
+      "ret_engine": -0.0572
+    },
+    {
+      "month": "2003-03",
+      "code": "GDW",
+      "pred": false,
+      "tercile": 0,
+      "ret_me2me": -0.9712,
+      "ret_engine": -0.0688
+    },
+    {
+      "month": "2002-07",
+      "code": "WMB",
+      "pred": false,
+      "tercile": 2,
+      "ret_me2me": -0.3127,
+      "ret_engine": -0.7978
+    },
+    {
+      "month": "2025-11",
+      "code": "WDC",
+      "pred": false,
+      "tercile": 0,
+      "ret_me2me": 0.0873,
+      "ret_engine": 0.0501
+    },
+    {
+      "month": "2025-11",
+      "code": "EQT",
+      "pred": true,
+      "tercile": 0,
+      "ret_me2me": 0.1392,
+      "ret_engine": 0.1044
+    },
+    {
+      "month": "2025-11",
+      "code": "LLY",
+      "pred": true,
+      "tercile": 0,
+      "ret_me2me": 0.2482,
+      "ret_engine": 0.2817
+    },
+    {
+      "month": "2011-02",
+      "code": "NYX",
+      "pred": false,
+      "tercile": 2,
+      "ret_me2me": 0.1632,
+      "ret_engine": 0.1302
+    },
+    {
+      "month": "2025-11",
+      "code": "ADI",
+      "pred": false,
+      "tercile": 1,
+      "ret_me2me": 0.1333,
+      "ret_engine": 0.1016
+    },
+    {
+      "month": "2025-11",
+      "code": "ALB",
+      "pred": false,
+      "tercile": 1,
+      "ret_me2me": 0.3233,
+      "ret_engine": 0.292
+    },
+    {
+      "month": "2025-11",
+      "code": "EXE",
+      "pred": true,
+      "tercile": 2,
+      "ret_me2me": 0.1859,
+      "ret_engine": 0.1552
+    }
+  ]
+}
