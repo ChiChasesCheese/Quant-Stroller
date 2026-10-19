@@ -250,3 +250,47 @@ def test_cmt_total_return_is_carry_when_flat_and_duration_times_move_otherwise()
     # a 10y par bond at 4% has modified duration ~8.2: a 10bp fall earns ~+0.82% (+ convexity)
     assert float(moved.iloc[1]) == pytest.approx(0.0082 + 0.04 / 365.25, abs=3e-4)
     assert float(moved.iloc[2]) < 0  # and the 10bp rise gives most of it back
+
+
+_AUCTION_HEADER = (
+    "record_date,cusip,security_type,security_term,auction_date,issue_date,maturity_date,"
+    "announcemt_date,offering_amt,total_accepted,original_security_term,reopening,"
+    "inflation_index_security,floating_rate\n"
+)
+
+
+def _write_auctions(root: Path, rows: list[str]) -> None:
+    d = root / "raw" / "fiscaldata"
+    d.mkdir(parents=True, exist_ok=True)
+    (d / "auctions_query_notes_bonds.csv").write_text(_AUCTION_HEADER + "\n".join(rows) + "\n")
+
+
+def test_treasury_auctions_types_dates_amounts_and_flags(tmp_path: Path) -> None:
+    _write_auctions(
+        tmp_path,
+        [
+            # vendor order is not trusted: the reader sorts by auction date
+            "2020-02-28,9128ZZ,Note,9-Year 11-Month,2020-02-12,2020-02-18,2029-11-15,"
+            "2020-02-06,24000000000,24010000000,10-Year,Yes,No,No",
+            "1980-01-03,912827AA,Note,2-Year,1979-12-27,1980-01-03,1981-12-31,"
+            "1979-12-18,4000000000,null,null,No,No,No",
+        ],
+    )
+    a = raw_carry.treasury_auctions(root=tmp_path)
+    assert list(a["cusip"]) == ["912827AA", "9128ZZ"]
+    assert str(a["auction_date"].dt.tz) == "UTC"
+    assert a.loc[0, "announcemt_date"] == pd.Timestamp("1979-12-18", tz="UTC")
+    assert a.loc[1, "offering_amt"] == pytest.approx(24e9)
+    assert np.isnan(a.loc[0, "total_accepted"])  # the vendor's "null" is missing, not 0
+    # a reopening keeps its original term; a blank original term falls back to the term
+    assert list(a["original_security_term"]) == ["2-Year", "10-Year"]
+    assert list(a["reopening"]) == [False, True]
+    assert not a["inflation_index_security"].any() and not a["floating_rate"].any()
+
+
+def test_treasury_auctions_is_empty_off_host_and_refuses_a_full_page(tmp_path: Path) -> None:
+    assert raw_carry.treasury_auctions(root=tmp_path).empty
+    row = "1980-01-03,X,Note,2-Year,1979-12-27,1980-01-03,1981-12-31,1979-12-18,1,1,2-Year,No,No,No"
+    _write_auctions(tmp_path, [row] * 10_000)
+    with pytest.raises(ValueError, match="page cap"):
+        raw_carry.treasury_auctions(root=tmp_path)
