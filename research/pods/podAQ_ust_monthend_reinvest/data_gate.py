@@ -153,7 +153,8 @@ def check_d(auctions: pd.DataFrame, cal: sp.BondCalendar) -> dict[str, Any]:
     a = a[np.asarray(pd.DatetimeIndex(a["maturity_date"]).tz_convert(None).is_month_end)]
     a = a.assign(sess=cal.pos_on_or_after(a["issue_date"]))
     cf = cfm.cash_flows(auctions)
-    cf = cf[cf["kind"] == "principal"].assign(sess=cal.pos_on_or_after(cf["pay_date"]))
+    cf = cf[cf["kind"] == "principal"]
+    cf = cf.assign(sess=cal.pos_on_or_after(cf["pay_date"]))
     princ = cf.groupby("sess")["amount"].sum()
     by_date = a.groupby("sess")["est_pub_held_mat_by_type_amt"].first()
     rec = princ.reindex(by_date.index).fillna(0.0)
