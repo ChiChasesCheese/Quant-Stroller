@@ -188,4 +188,75 @@ FORNAX_DIR=workspace/zc/pods-run-podAQ scripts/pod_fleet.sh collect podAQ_ust_mo
 
 ## Run log (appended after pre-registration)
 
-## Results
+- **Dose definition** committed in `cashflow.py` at 81c1a3d4, before the data gate ran.
+- **Data gate** (fornax @d0333bfb, 0 trials, no return read → `results_data_gate.json`,
+  `SCHEDULE_OK`). An earlier gate pass (@3ab0f13b) crashed in check D, and the first one
+  (@e1442911) matched check D on the raw maturity date, so weekend month-ends showed as 0. Both
+  were bugs in a report-only check, fixed before this file was written. Nothing in the dose
+  changed.
+- **Pre-registration** committed at c9a51c6f (this README + `eval.py` + `results_synthetic.json`,
+  `controls_ok = true`).
+- **Run 1** (fornax @1eb77df2 = pre-registration + a module-map regen, tmux
+  `pod_podAQ_ust_monthend_reinvest`, run dir `~/workspace/zc/pods-run-podAQ`, log
+  `research/logs/pod_podAQ_ust_monthend_reinvest.log`, < 1 min, finished). One scratch-ledger row
+  in `research/pods/podAQ_ust_monthend_reinvest/ledger/`: `podAQ_month_end_reinvest_ust_cmt`,
+  family `ust_supply_calendar`, `n_trials = n_trials_effective = 3`. Its own `verdict` is the
+  **harness** verdict, `PASS`. The **pod** verdict is REJECT on P5. A backup of the ledger is at
+  fornax `~/workspace/zc/pod_ledger_backups/podAQ_ust_monthend_reinvest_ledger_202610190200`.
+  No parameter was touched after the run, and there was no re-run.
+
+## Results (run 1, `results_ust_cmt.json`)
+
+**Verdict: REJECT (mechanism).** The family is charged cumulative **k = 3**. The execution gate
+was not run, because research did not pass.
+
+| # | check | result | |
+|---|---|---|---|
+| P1 | harness at k = 3 (OOS 2003-05-28 → 2026-10-08, 23.2y, DSR breakeven 0.519) | PASS, DSR p **0.952** | ✓ |
+| P2 | OOS net Sharpe ≥ 0.368 | **0.523** (1.5 %/yr at 2.9 % vol, max DD −8.5 %) | ✓ |
+| P3 | worst fold ≥ −0.5 | −0.13 | ✓ |
+| P4 | 2× cost ≥ 0.22 | 0.374 | ✓ |
+| P5 | reinvestment dose: slope > 0 and NW(12) t ≥ 1.65 | slope **+2.7 bp per sd**, NW t **0.68** (HC0 0.70), 441 months | ✗ |
+| P6 | random-window placebo p ≤ 0.05 | p 0.001 (gross SR 0.77 vs placebo p95 0.32) | ✓ |
+| P7 | pre / post 2019-08 > 0 | 0.54 / 0.56 | ✓ |
+
+OOS folds (net): −0.13 / 0.83 / 1.02 / 0.92 / 0.12. Gross OOS 0.85. Turnover 24 sides a year.
+These are podAO's numbers to the third decimal, as they must be: same book, same call, only the
+DSR is re-scored at k = 3 (0.977 → 0.952). Daily correlation to the pension_rebal DM4 book −0.03
+(weekly +0.05).
+
+### The dose does not explain the premium
+
+* **Binding test:** a 1-sd higher dose goes with +2.7 bp more window return, against a mean of
+  ≈ 20 bp. NW t 0.68. The sign is right this time, but it is noise.
+* **The weekend natural experiment** (report-only). In the 131 months whose month-end cash is
+  paid on the next month's first session, the window still earns **17.1 bp**, against 22.0 bp
+  when the cash lands in the window (diff +4.9 bp, Welch t 0.58). By era the difference flips
+  sign: 1990–97 **−19.2** bp (t −1.14), 1998–2008 +20.4 (t 1.18), 2009→ +6.1 (t 0.54).
+* **Among months that do get the cash**, more cash goes with *less* return: dose terciles 25.6 /
+  22.2 / 18.2 bp.
+* **Where the cash actually lands** (report-only). When the month-end cash rolls into the next
+  month, the 10y return on that next-month first session is **−12.0 bp**, against +2.3 bp
+  otherwise (t −2.48). That is the opposite of reinvestment buying pressure on the day the cash
+  arrives.
+* Within-year (year fixed effects): t 0.53. Whole-month cash dose (15th + month-end cycle,
+  podAO-contaminated): t 0.56. Correlation of the dose with podAO's `ext_ratio`: 0.30.
+
+**Death cause:** pre-registered P5. The reinvestment-flow dose has NW t **0.68** (needs ≥ 1.65).
+P1–P4, P6 and P7 all pass. As with podAO, this is a mechanism REJECT, not a money REJECT. The
+last-3-sessions 10y premium is real and stable (placebo p 0.001, both regimes ≈ 0.55), but
+neither index extension (podAO) nor month-end coupon / principal reinvestment (this pod)
+explains its size. By the ticket's rule, **the family's month-end line is now closed.** It
+stays a calendar effect, and the ledger does not admit calendar dummies.
+
+### Next
+
+Nothing more on the month-end line inside `ust_supply_calendar`: that was the pre-commitment.
+What the two pods leave open lies outside this family, and each would need its own admission:
+
+1. A **cross-asset** test of the same calendar: if month-end strength also shows up in IG
+   credit or agency MBS of matched duration, it is a broad window-dressing / balance-sheet
+   effect (dealer quarter- and month-end balance-sheet constraints), not a Treasury-specific
+   flow. The dose would be measurable: GSIB / dealer balance-sheet window intensity, e.g.
+   quarter-ends vs other month-ends (with the cash-flow schedule fixed by this pod as a control).
+2. The `auction_dip` arm (podAO) in its cost-light, dealer-take-down form (podAO "Next" 2–3).
