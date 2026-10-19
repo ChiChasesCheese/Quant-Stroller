@@ -245,10 +245,10 @@ def main() -> None:
                 t1, t0 = ye[y - 1], ye[y - 2]
                 r = cl.loc[t1] / cl.loc[t0] - 1.0
                 top = r[(mem.loc[t1] > 0) & r.notna()].sort_values(ascending=False).head(n).index
-                # decided at the Y-1 close (the engine shifts one bar) and held through the
-                # year's last bar; the next year's iteration overwrites that turnover bar. A
-                # window that ends mid-year simply holds to its end (no fake year-end).
-                rows = (cl.index >= t1) & (cl.index <= ye[y])
+                # switched on the FIRST session of year y (ranked on data through Y-1's last
+                # close): a bar that merely ends the sample is never mistaken for a year-end, so
+                # the signal is truncation-invariant. Costs the video's Jan-1 entry one session.
+                rows = (cl.index > t1) & (cl.index <= ye[y])
                 w.loc[rows] = 0.0
                 if len(top):
                     w.loc[rows, top] = 1.0 / len(top)
