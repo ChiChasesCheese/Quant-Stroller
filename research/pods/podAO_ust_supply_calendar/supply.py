@@ -209,6 +209,7 @@ def event_pnl(events: pd.DataFrame, rets: pd.DataFrame, cal: BondCalendar) -> pd
         rows.append(
             {
                 "auction_date": e.auction_date,
+                "i0": i0,
                 "tenor": c,
                 "L": ln,
                 "pre": pre,
