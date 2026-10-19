@@ -27,8 +27,8 @@ from typing import Any
 import numpy as np
 import pandas as pd
 
-sys.path.insert(0, str(Path(__file__).resolve().parent))
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "podI_lockup_supply"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))  # this pod's eval.py must win
 
 from eval import REGIME_SPLIT, _spread_stats, dose_response, load_real, monthly_events
 
