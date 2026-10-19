@@ -34,7 +34,14 @@ import pandas as pd
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 
-from divmonth import SPECIAL_PERIODS, monthly_flags, regular_events, to_sessions, xnys_sessions
+from divmonth import (
+    SPECIAL_PERIODS,
+    in_window,
+    monthly_flags,
+    regular_events,
+    to_sessions,
+    xnys_sessions,
+)
 
 from quant.data.raw import raw_bars, raw_dividends, raw_splits
 from quant.data.universe import SP500Universe
@@ -247,7 +254,7 @@ def main() -> int:
         dv = data[code]["divs"]
         if dv.empty:
             continue
-        dv = regular_events(dv)
+        dv = in_window(regular_events(dv), sess)
         st = to_sessions(dv["ts"], sess)
         if len(st):
             cnt = pd.Series(1.0, index=st).groupby(level=0).sum()
@@ -260,7 +267,7 @@ def main() -> int:
         me_n = me.tz_convert(None).normalize()
         if me_n not in priced.index or tm not in payer.index:
             continue
-        live = priced.loc[me_n].reindex(codes).fillna(False).astype(bool).to_numpy()
+        live = priced.loc[me_n].reindex(codes).astype("boolean").fillna(False).to_numpy(dtype=bool)
         pay = (payer.loc[tm].reindex(codes).fillna(0).to_numpy() > 0) & live
         prd = (pred.loc[tm].reindex(codes).fillna(0).to_numpy() > 0) & pay
         sizes.append(

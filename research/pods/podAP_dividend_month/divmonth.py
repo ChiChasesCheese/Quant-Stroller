@@ -15,7 +15,10 @@ import pandas as pd
 
 # EODHD ``period`` values treated as NON-recurring (special / irregular) cash distributions.
 # Fixed from the data gate's period census (results_data_gate.json), before any return is seen.
-SPECIAL_PERIODS = frozenset({"Other"})
+# Census 1996-2026 on PIT members: Quarterly 55,400 / None 2,551 / Monthly 1,479 / Other 1,179 /
+# Semiannual+SemiAnnual 591 / Annual 396 / Weekly 60 / Special 1 / misc 24. "None" (missing label)
+# is mostly 1990s regular quarterlies and is KEPT; only the explicit non-recurring labels go.
+SPECIAL_PERIODS = frozenset({"Other", "Special"})
 
 
 # ======================================================================== calendar ==
@@ -62,6 +65,16 @@ def regular_events(divs: pd.DataFrame) -> pd.DataFrame:
     return divs[~period.isin(SPECIAL_PERIODS)]
 
 
+def in_window(ev: pd.DataFrame, sessions: pd.DatetimeIndex) -> pd.DataFrame:
+    """Events whose ex-date falls inside the panel's session span (an earlier ex-date must NOT
+    be rolled forward onto the first session — it belongs to a month the panel does not have)."""
+    if ev.empty or not len(sessions):
+        return ev.iloc[0:0]
+    day = _naive(pd.DatetimeIndex(ev["ts"])).normalize()
+    lo, hi = _naive(sessions)[0].normalize(), _naive(sessions)[-1].normalize()
+    return ev[(day >= lo) & (day <= hi)]
+
+
 def to_sessions(ts: pd.Series, sessions: pd.DatetimeIndex) -> pd.DatetimeIndex:
     """Map ex-dates onto the first panel session >= the ex-date (ex-dates are sessions in
     practice; a weekend/holiday stamp rolls forward, never back)."""
@@ -84,7 +97,7 @@ def exdiv_panel(
         ev = events.get(code)
         if ev is None or ev.empty:
             continue
-        ev = regular_events(ev)
+        ev = in_window(regular_events(ev), index)
         if ev.empty:
             continue
         stamps = to_sessions(ev["ts"], index)
@@ -102,13 +115,58 @@ def monthly_flags(exdiv: pd.DataFrame, months: pd.PeriodIndex) -> tuple[pd.DataF
     ``months`` are the target months needed; history before the panel start counts as no event
     and ``payer`` needs 12 full months of panel history (NaN before).
     """
-    month_of_row = _naive(pd.DatetimeIndex(exdiv.index)).to_period("M")
-    mcount = exdiv.groupby(month_of_row).sum()
-    full = pd.period_range(mcount.index.min(), max(mcount.index.max(), months.max()), freq="M")
-    mcount = mcount.reindex(full).fillna(0.0)
+    mcount = _monthly_sum(exdiv, months)
     pred = mcount.shift(12)
     payer = mcount.rolling(12, min_periods=12).sum().shift(1)
     return pred, payer
+
+
+def trailing_yield(evyield: pd.DataFrame, months: pd.PeriodIndex) -> pd.DataFrame:
+    """Per TARGET month M: sum of per-event regular dividend yields over months M-12..M-1 —
+    the same window as ``payer`` (report-only dose-response axis, never in the book)."""
+    return _monthly_sum(evyield, months).rolling(12, min_periods=12).sum().shift(1)
+
+
+def _monthly_sum(panel: pd.DataFrame, months: pd.PeriodIndex) -> pd.DataFrame:
+    month_of_row = _naive(pd.DatetimeIndex(panel.index)).to_period("M")
+    m = panel.groupby(month_of_row).sum()
+    full = pd.period_range(m.index.min(), max(m.index.max(), months.max()), freq="M")
+    return m.reindex(full).fillna(0.0)
+
+
+def event_yield_panel(
+    events: dict[str, pd.DataFrame],
+    raw_close: dict[str, pd.Series],
+    index: pd.DatetimeIndex,
+    columns: list[str],
+) -> pd.DataFrame:
+    """(session x code) per-event REGULAR dividend yield ``D / C_{t-1}`` on the ex-session.
+
+    D is the as-declared amount (``unadjusted``) and C the RAW (unadjusted) close of the session
+    before the ex-date, so both sit on the same share basis whatever splits came later (the data
+    gate validated D/C against the vendor's own ``adjusted_close`` step: 95% within 10%).
+    """
+    out = pd.DataFrame(0.0, index=index, columns=columns)
+    for code in columns:
+        ev = events.get(code)
+        c = raw_close.get(code)
+        if ev is None or ev.empty or c is None or c.empty:
+            continue
+        ev = in_window(regular_events(ev), index)
+        if ev.empty:
+            continue
+        c_sess = pd.DatetimeIndex(c.index)
+        pos = c_sess.searchsorted(pd.DatetimeIndex(ev["ts"]), side="left") - 1
+        ok = pos >= 0
+        prev_close = np.full(len(ev), np.nan)
+        prev_close[ok] = c.to_numpy()[pos[ok]]
+        y = ev["unadjusted"].to_numpy(dtype=float) / prev_close
+        y = np.where(np.isfinite(y) & (y > 0) & (y < 0.5), y, 0.0)  # drop corrupt prints
+        stamps = to_sessions(ev["ts"], index)
+        if len(stamps):
+            s = pd.Series(y[: len(stamps)], index=stamps).groupby(level=0).sum()
+            out.loc[s.index, code] = s.to_numpy()
+    return out
 
 
 def book_weights(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
