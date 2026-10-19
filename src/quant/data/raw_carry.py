@@ -127,6 +127,48 @@ def fred_daily(series_id: str, *, root: Path | str | None = None) -> pd.Series:
     return s
 
 
+_AUCTIONS_FILE = "auctions_query_notes_bonds.csv"
+_AUCTIONS_PAGE_CAP = 10_000
+_AUCTION_DATES = ("announcemt_date", "auction_date", "issue_date", "maturity_date")
+_AUCTION_FLAGS = ("reopening", "inflation_index_security", "floating_rate")
+
+
+def treasury_auctions(*, root: Path | str | None = None) -> pd.DataFrame:
+    """``raw/fiscaldata/auctions_query_notes_bonds.csv`` as a typed event table (qs-2ytu.27).
+
+    One row per Treasury note/bond auction (Fiscal Data ``auctions_query``, 1979->). Columns:
+    ``cusip``, ``security_type``, ``security_term``, ``original_security_term`` (falls back to
+    ``security_term`` when the vendor leaves it blank), the four dates ``announcemt_date`` /
+    ``auction_date`` / ``issue_date`` / ``maturity_date`` (UTC midnight), ``offering_amt`` and
+    ``total_accepted`` (USD, float), and the booleans ``reopening`` /
+    ``inflation_index_security`` / ``floating_rate``. Sorted by ``auction_date``; empty off-host.
+
+    The archive is a single API page; a file holding the full page cap was truncated by the
+    vendor and is refused rather than read as complete.
+    """
+    path = carry_raw_dir("fiscaldata", root) / _AUCTIONS_FILE
+    if not path.is_file():
+        return pd.DataFrame()
+    raw = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if len(raw) >= _AUCTIONS_PAGE_CAP:
+        raise ValueError(f"{path} holds {len(raw)} rows = the API page cap: truncated archive")
+    out = pd.DataFrame({"cusip": raw["cusip"], "security_type": raw["security_type"]})
+    out["security_term"] = raw["security_term"]
+    orig = raw["original_security_term"].where(
+        ~raw["original_security_term"].isin(["", "null"]), raw["security_term"]
+    )
+    out["original_security_term"] = orig
+    for col in _AUCTION_DATES:
+        out[col] = pd.to_datetime(raw[col].replace({"null": None, "": None}), utc=True)
+    for col in ("offering_amt", "total_accepted"):
+        out[col] = pd.to_numeric(
+            raw[col].replace({"null": None, "": None}), errors="coerce"
+        ).astype(float)
+    for col in _AUCTION_FLAGS:
+        out[col] = raw[col].str.strip().str.lower().eq("yes")
+    return out.sort_values("auction_date", kind="stable").reset_index(drop=True)
+
+
 def par_bond_price(
     yield_dec: pd.Series | np.ndarray,
     coupon_dec: pd.Series | np.ndarray,
