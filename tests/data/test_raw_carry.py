@@ -288,6 +288,34 @@ def test_treasury_auctions_types_dates_amounts_and_flags(tmp_path: Path) -> None
     assert not a["inflation_index_security"].any() and not a["floating_rate"].any()
 
 
+def test_treasury_auctions_reads_the_coupon_schedule_fields_when_archived(tmp_path: Path) -> None:
+    """qs-2ytu.29: ``int_rate`` / ``first_int_payment_date`` are typed when present; the
+    fixture above lacks them, and there they come back all-missing (no read failure)."""
+    d = tmp_path / "raw" / "fiscaldata"
+    d.mkdir(parents=True)
+    (d / "auctions_query_notes_bonds.csv").write_text(
+        _AUCTION_HEADER.rstrip("\n") + ",int_rate,first_int_payment_date\n"
+        "2026-09-30,91282X,Note,2-Year,2026-09-22,2026-09-30,2028-09-30,2026-09-17,"
+        "69000000000,79388014800,2-Year,No,No,No,4.750000,2027-03-31\n"
+        "1980-01-03,912827AA,Note,2-Year,1979-12-27,1980-01-03,1981-12-31,1979-12-18,"
+        "4000000000,null,null,No,No,No,null,null\n"
+    )
+    a = raw_carry.treasury_auctions(root=tmp_path)
+    assert np.isnan(a.loc[0, "int_rate"]) and pd.isna(a.loc[0, "first_int_payment_date"])
+    assert a.loc[1, "int_rate"] == pytest.approx(4.75)
+    assert a.loc[1, "first_int_payment_date"] == pd.Timestamp("2027-03-31", tz="UTC")
+
+    _write_auctions(
+        tmp_path,
+        [
+            "1980-01-03,X,Note,2-Year,1979-12-27,1980-01-03,1981-12-31,"
+            "1979-12-18,1,1,2-Year,No,No,No"
+        ],
+    )
+    b = raw_carry.treasury_auctions(root=tmp_path)
+    assert b["int_rate"].isna().all() and b["first_int_payment_date"].isna().all()
+
+
 def test_treasury_auctions_is_empty_off_host_and_refuses_a_full_page(tmp_path: Path) -> None:
     assert raw_carry.treasury_auctions(root=tmp_path).empty
     row = "1980-01-03,X,Note,2-Year,1979-12-27,1980-01-03,1981-12-31,1979-12-18,1,1,2-Year,No,No,No"
