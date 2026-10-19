@@ -101,3 +101,16 @@ def test_broad_us_universe_is_a_membership_universe(tmp_path) -> None:  # type: 
     m = uni.membership_matrix(dates)
     assert bool(m.loc[dates[0], "SMALL"]) and not bool(m.loc[dates[-1], "SMALL"])
     assert m["BIG"].all()  # BIG trades the whole span
+
+
+def test_na_like_tickers_survive_the_constituents_csv(tmp_path) -> None:  # type: ignore[no-untyped-def]
+    """pandas' default NA tokens are real tickers (NA, NAN, NULL); they must not become NaN."""
+    from quant.data.universe import SP500Universe
+
+    p = tmp_path / "m.csv"
+    p.write_text(
+        "ticker,start_date,end_date\nNA,2020-01-01,\nNAN,2020-01-01,2021-01-01\nAAPL,2019-01-01,\n"
+    )
+    uni = SP500Universe(p)
+    assert uni.tickers_in_range("2020-06-01", "2020-06-30") == ["AAPL", "NA", "NAN"]
+    assert uni.members_on("2022-01-03") == {"AAPL", "NA"}  # empty end_date = still a member
