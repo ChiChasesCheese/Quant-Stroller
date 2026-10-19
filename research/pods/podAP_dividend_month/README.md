@@ -85,7 +85,9 @@ empty).
   * **Amendment A1 (2026-10-19, before any signal or return was computed; 0 trials):** run 0
     (@1329558a) died inside `ohlcv_panels` — the canonical panel FAILs its own unwaivable
     `panel_field_basis_consistency` check (*"5 of 953 columns disagree on open/close adjustment
-    basis"*). The pod now loads with `audit=False`, drops exactly the columns that check names
+    basis"*). The pod now loads through the dispatcher's own us.stock builder
+    `us_ohlcv_panels(..., audit=False)` (the dispatcher `ohlcv_panels` does not forward
+    `audit=`, so run 1 died the same way), drops exactly the columns that check names
     (an outcome-blind data-quality exclusion; the list is written to
     `diagnostics.dropped_open_close_basis_inconsistent`), and then runs the **full**
     `audit_panels(...).raise_if_failed()` on the remaining panel. Nothing else changed.

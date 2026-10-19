@@ -97,12 +97,14 @@ def _effective(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 # =========================================================================== data loaders ==
 def load_real() -> tuple[dict[str, pd.DataFrame], pd.DataFrame, dict[str, Any]]:
-    from quant.data.panel import ohlcv_panels
+    from quant.data.panel import us_ohlcv_panels
     from quant.data.raw import raw_bars, raw_dividends
 
     t0 = time.time()
-    panels = ohlcv_panels(
-        MARKET, pd.Timestamp(START, tz="UTC"), pd.Timestamp(END, tz="UTC"), audit=False
+    # the us.stock builder behind ohlcv_panels(MARKET, ...) — called directly because the
+    # dispatcher does not forward ``audit=`` to it (it always audits; see amendment A1)
+    panels = us_ohlcv_panels(
+        pd.Timestamp(START, tz="UTC"), pd.Timestamp(END, tz="UTC"), audit=False
     )
     panels, basis_dropped = _drop_basis_inconsistent(panels)
     audit_panels(panels).raise_if_failed()  # the full, unwaived panel gate on what we trade
