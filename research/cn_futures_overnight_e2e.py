@@ -106,6 +106,9 @@ def main() -> None:
                 n_trials=N_TRIALS,
                 ledger_root=LedgerRoot.canonical(),
                 fee_bps=0.0,
+                # futures are margin-funded: the collateral earns the risk-free rate and the futures
+                # price already embeds carry, so an excess-return series owes no financing charge
+                financing_rate=0.0,
                 exp_id=f"{FAMILY}__{arm}__c{int(c)}",
             )
             gates = {g.name: f"{g.severity.value}: {g.message}" for g in res.gates}
