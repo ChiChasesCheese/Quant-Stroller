@@ -26,11 +26,14 @@ timezone: UTC
 pit: false
 legality:
   min_rows: 50
-provenance: >
-  OpenBB route equity.price.historical interval=5m provider=yfinance (zero key).
-  Maps to DataSource bars [ts,ohlcv] UTC via OpenBBSource. Does not replace
-  EODHD intraday on fornax; unlocks short-horizon research (e.g. expiry-day)
-  without an EODHD 5m subscription when ~60d depth is enough or archived forward.
+provenance: >-
+  OpenBB route equity.price.historical interval=5m provider=yfinance (zero key). Maps to
+  DataSource bars [ts,ohlcv] UTC via OpenBBSource. Does not replace EODHD intraday on fornax;
+  unlocks short-horizon research (e.g. expiry-day) without an EODHD 5m subscription when ~60d
+  depth is enough or archived forward. NOT MATERIALIZED (probed 2026-10-18): no files for this
+  path on fornax (data_lake, ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the
+  code can fetch it on demand, but there is no archive to read; treat the contract as a
+  schema/semantics declaration only.
 owner: data-platform
 notes: >
   DEPTH: yfinance retains ~60 calendar days of 5m history — cannot backfill older

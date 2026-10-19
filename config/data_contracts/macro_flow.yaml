@@ -18,11 +18,14 @@ timezone: UTC
 pit: true
 legality:
   min_rows: 12
-provenance: 'FRED fredgraph.csv (WALCL/WTREGEN/RRPONTSYD/WRESBAL/M1SL/M2SL/BOGMBASE/SOFR/EFFR/IORB/
+provenance: >-
+  FRED fredgraph.csv (WALCL/WTREGEN/RRPONTSYD/WRESBAL/M1SL/M2SL/BOGMBASE/SOFR/EFFR/IORB/
   DPCREDIT/ECBASSETSW/JPNASSETS/ECBDFR/IUDSOIA/BAMLH0A0HYM2/BAMLC0A0CM/DEXJPUS/DEXCHUS/DTWEXBGS);
   DBnomics ECB/BSI (M1_EA, M2_EA), IMF/IFS (M2_JP), NBS fallback (M*_CN); Eastmoney
-  RPT_ECONOMY_CURRENCY_SUPPLY (M0/M1/M2_CN 2008->); Yahoo ^MOVE; DefiLlama stablecoincharts;
-  OKX rubik open-interest-volume; Polymarket Gamma+CLOB "Fed Decision in <Month>?" stitch.'
+  RPT_ECONOMY_CURRENCY_SUPPLY (M0/M1/M2_CN 2008->); Yahoo ^MOVE; DefiLlama stablecoincharts; OKX
+  rubik open-interest-volume; Polymarket Gamma+CLOB "Fed Decision in <Month>?" stitch. Probed
+  2026-10-18: 67 committed series CSVs (+ .meta.json) in market_data/macro, e.g. UST10Y / VIX
+  1999-01-04 -> 2026-08-21.
 owner: macro-data
 notes: 'PIT contract = latest-revised value + per-series publication lag (catalog
   MacroSeries.pub_lag_bdays, applied by macro_pit_panel(lags=pub_lags(...))). Monthly

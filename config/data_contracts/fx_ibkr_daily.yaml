@@ -24,9 +24,11 @@ pit: true
 legality:
   min_rows: 1000
 provenance: >-
-  IBKR daily FX bars mapped onto EODHD pair codes by xch (meta/fx_ibkr_map.parquet,
-  with its own audits in meta/ibkr_fx_quality.csv and ibkr_usd_pairs_audit.csv), stored under
-  ~/dataset/eodhd/fx_ibkr. 113 pairs, ~35 MB.
+  IBKR daily FX bars mapped onto EODHD pair codes by xch (meta/fx_ibkr_map.parquet, with its own
+  audits in meta/ibkr_fx_quality.csv and ibkr_usd_pairs_audit.csv), stored under
+  ~/dataset/eodhd/fx_ibkr. 113 pairs, ~35 MB. Probed 2026-10-18 (qs-bx2k): EUR_USD 2002-05-06 ->
+  2026-08-17, directory last written 2026-08-17. Our own IB pull with BID/ASK/MIDPOINT and 1h is
+  fx.ib_forex (raw/ib/forex, 112 pairs, to 2026-08-18).
 owner: fx-data
 notes: >-
   an INDEPENDENT third FX feed, and independence is the whole point — the EODHD FOREX

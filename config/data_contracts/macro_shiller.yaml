@@ -1,0 +1,27 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: macro.shiller
+source: shiller
+stage: raw
+path: raw/shiller/ie_data.xls
+grain: month
+schema: {}            # Excel workbook, parsed on read by quant.data.raw_carry.parse_shiller_data
+coverage:
+  start: '1871-01-01'
+  end: rolling
+cadence: monthly
+freshness_sla_days: 120
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 0
+provenance: >-
+  Robert Shiller's ie_data.xls (S&P composite price, dividends, earnings, CPI, CAPE since 1871),
+  vendor-verbatim with manifest.jsonl under ~/workspace/zc/data_lake/raw/shiller/. Fetched
+  2026-10-12 (probed 2026-10-18).
+owner: macro-data
+notes: >-
+  read with quant.data.raw_carry.shiller_dividend_yield (S&P dividend yield for index carry).
+  Recent months are Shiller's ESTIMATES and get revised in later releases; dividends and earnings
+  are trailing 12-month sums interpolated to monthly — never treat a monthly change as news.

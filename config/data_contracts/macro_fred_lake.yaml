@@ -1,0 +1,31 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: macro.fred_lake
+source: fred
+stage: raw
+path: raw/fred/{series_id}.csv
+grain: series_id x observation_date
+schema:
+  observation_date: object
+coverage:
+  start: '1954-01-04'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 1000
+provenance: >-
+  FRED fredgraph.csv downloads, vendor-verbatim, with a manifest.jsonl (url, sha256,
+  fetched_utc) beside them: DTB3 (3-month T-bill discount rate, 1954-01-04 -> 2026-10-08, 18,984
+  rows) and DGS10 (10-year CMT yield, 1962-01-02 -> 2026-10-08, 16,898 rows) under
+  ~/workspace/zc/data_lake/raw/fred/. Fetched 2026-10-12/13 (probed 2026-10-18).
+owner: macro-data
+notes: >-
+  the cash-rate / bond-carry inputs for quant.data.raw_carry (fred_daily, dtb3_short_rate,
+  cmt_total_return). DTB3 is a DISCOUNT yield — convert with discount_to_bond_equivalent before
+  treating it as a money-market return. These are latest-vintage values (FRED, not ALFRED): fine
+  for market rates (never revised), wrong for revised macro aggregates — use macro.vintage for
+  those. Only two series live here; the wide macro catalog is macro.flow (market_data/macro).

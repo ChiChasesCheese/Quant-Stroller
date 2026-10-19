@@ -22,9 +22,10 @@ legality:
   min_rows: 5
 provenance: >-
   EODHD /sentiments per US ticker, pulled DAILY by xch into ~/dataset/eodhd/sentiment as one
-  parquet per code. Probed 2026-09-14: 7,099 codes, 42,113 rows, date 2026-08-03 -> 2026-09-13
-  (directory refreshed 2026-09-14). Same fields as our own raw us.news_sentiment JSON
-  (quant.data.raw.raw_sentiments), but parquet and wider (7,099 vs the names we archived).
+  parquet per code. Probed 2026-09-14: 7,099 codes, 42,113 rows, date 2026-08-03 -> 2026-09-13.
+  Probed 2026-10-18 (qs-bx2k): still 7,099 files and NO writes since 2026-09-14 — the daily pull
+  has stopped (same time the mirror's EODHD key started returning 401). Same fields as our own
+  raw us.news_sentiment JSON (quant.data.raw.raw_sentiments), but parquet and wider.
 owner: us-data
 notes: >-
   Six weeks of history is not a backtest axis — the 2026-08-03 start is when xch's daily pull

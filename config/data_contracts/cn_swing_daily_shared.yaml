@@ -1,0 +1,44 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+# xch's swing-trading project data on fornax (~/dataset/swing) — read-only for us.
+id: cn.swing_daily_shared
+source: crossasset
+stage: raw
+path: swing/ashare/daily/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  code: object
+  open: float
+  close: float
+  high: float
+  low: float
+  volume: float
+  money: float
+  factor: float
+  paused: float
+  high_limit: float
+  low_limit: float
+coverage:
+  start: '2024-09-02'
+  end: rolling
+cadence: daily
+freshness_sla_days: 7
+adjustment: raw prices + jqdata `factor` (post-adjustment multiplier)
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 100
+provenance: >-
+  jqdata daily bars refreshed by xch's swing cron (~/workspace/xch/swing/daily_job.sh, weekdays)
+  into ~/dataset/swing/ashare/daily/<code>.parquet — 5,281 codes (= universe_2026.csv), 510 rows
+  each, 2024-09-02 -> 2026-10-15, last written 2026-10-16 (probed 2026-10-18). Sibling dirs
+  (archive/, backtest/, daban*/, spike/, watchlist/) are xch's scan outputs, not data.
+owner: cn-data
+notes: >-
+  the ONLY fresh A-share daily bars on fornax (cn.price stops at 2026-07-31) — but it is
+  SHALLOW (~2 years) and its universe is the 2026 listed set back-filled, so it is
+  survivor-biased: fine for forward paper-tracking and for extending cn.price past its freeze,
+  wrong for any historical cross-section. Same column semantics as cn.price (drop paused days;
+  returns from close*factor, not raw close). Owned by xch's pipeline — copy what you use. No src
+  reader.

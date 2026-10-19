@@ -3,10 +3,11 @@
 id: us.intraday
 source: eodhd
 stage: raw
-path: intraday/{code}/{tf}.parquet
+path: intraday/{tf}/{code}.parquet
 grain: code x datetime
 schema:
   timestamp: int
+  gmtoffset: int
   datetime: object
   open: float
   high: float
@@ -14,7 +15,7 @@ schema:
   close: float
   volume: float
 coverage:
-  start: rolling ~120d
+  start: '2020-10-12'      # 1h; 5m from 2024-11-18; 1m from 2026-03-10 — see notes
   end: rolling
 cadence: minute
 freshness_sla_days: 14
@@ -23,6 +24,23 @@ timezone: UTC (via timestamp)
 pit: true
 legality:
   min_rows: 1000
-provenance: EODHD /intraday 1m/5m/1h, 1633 files, ~120d depth (gitignored, forward-accum)
+provenance: >-
+  EODHD /intraday archived by scripts/eodhd_archive.py (intraday tier) into
+  ~/workspace/zc/data_lake/raw/eodhd/intraday/{1m,5m,1h}/<CODE>.<EX>.parquet. Probed 2026-10-18
+  (qs-bx2k): 1m = 543 files (704 MB), 5m = 545 (621 MB), 1h = 545 (245 MB); 523 US names (S&P
+  500 large caps + major ETFs such as SPY) plus 12 crypto (BTC-USD.CC, ETH-USD.CC, ...) and 10
+  FX majors (EURUSD.FOREX, ...). Depth per timeframe: 1h 2020-10-12 -> 2026-07-10, 5m 2024-11-18
+  -> 2026-07-10, 1m 2026-03-10 -> 2026-07-10 (only ~4 months). STALLED: last write 2026-07-13
+  (daily budget exhausted, then the old EODHD key died 2026-07-19); nothing has refreshed it
+  since.
 owner: us-data
-notes: 1m depth ~120 days — forward-accumulate or use 5m/1h deeper.
+notes: >-
+  the NARROW, DEEP-ish minute axis: ~523 large caps only. Path layout is
+  intraday/<tf>/<CODE>.<EX>.parquet (e.g. 1m/AAPL.US.parquet) — the old {code}/{tf} template was
+  wrong. Use `timestamp` (epoch seconds, UTC) as the clock; `datetime` is the same instant as an
+  ISO string and `gmtoffset` is always 0. 1m is only ~4 months deep (2026-03 -> 2026-07), so any
+  1m study is one regime; 5m reaches 2024-11, 1h 2020-10. For a wide hourly cross-section (23k
+  US tickers, fresher) use us.intraday_1h_shared; for FX minute data with bid/ask use
+  fx.histdata_tick / fx.histdata_m1. No split adjustment — a split inside the window is a step,
+  not a return. There is NO src reader for this tree yet (quant.data.storage.intraday_store is a
+  separate API cache under data/intraday/, empty on every host).

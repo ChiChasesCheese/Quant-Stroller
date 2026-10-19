@@ -23,6 +23,8 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 5000
-provenance: jqdata dragon-tiger board (龙虎榜), year-partitioned
+provenance: >-
+  jqdata dragon-tiger board (龙虎榜), year-partitioned Probed 2026-10-18: data through 2026-07-31,
+  ~/dataset/cn_stock last written 2026-08-17 (jqdata pulls stopped; no live writer).
 owner: cn-data
 notes: buy/sell seat detail on abnormal moves. some value cols typed object.

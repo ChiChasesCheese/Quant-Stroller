@@ -23,6 +23,8 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 500000
-provenance: jqdata PIT industry membership, 1.42M rows
+provenance: >-
+  jqdata PIT industry membership, 1.42M rows Probed 2026-10-18: last date 2026-06-01 (monthly
+  membership refresh), file last written 2026-07-06.
 owner: cn-data
 notes: point-in-time SW/JQ/ZJW industry — the neutralization / grouping key.

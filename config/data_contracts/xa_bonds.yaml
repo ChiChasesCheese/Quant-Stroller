@@ -25,7 +25,8 @@ legality:
   min_rows: 500
 provenance: >-
   EODHD .GBOND universe (AT/AU/DE/JP/UK/US ... x 1Y-30Y tenors), pulled by xch into
-  ~/dataset/eodhd/bonds. 240 curve points, ~35 MB, deepest history reaches 1987.
+  ~/dataset/eodhd/bonds. 240 curve points, ~35 MB, deepest history reaches 1987. Probed
+  2026-10-18: US10Y last bar 2026-08-17, directory last written 2026-08-17.
 owner: xa-data
 notes: >-
   the OHLC columns carry a YIELD IN PERCENT, not a price — `close` on US10Y is 4.2 meaning

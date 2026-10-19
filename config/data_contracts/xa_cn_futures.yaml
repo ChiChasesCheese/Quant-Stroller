@@ -24,8 +24,11 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 500
-provenance: fornax cn_futures/continuous, 190 parquet (95 varieties x 8888/9999); loader cn_futures_panel
-  (close/vol/OI/carry), full archive by default since qs-2ytu.2
+provenance: >-
+  fornax cn_futures/continuous, 190 parquet (95 varieties x 8888/9999); loader cn_futures_panel
+  (close/vol/OI/carry), full archive by default since qs-2ytu.2 Probed 2026-10-18: data through
+  2026-07-31 (IF9999 / RB9999), last written 2026-08-17. Sibling member_rank/ is
+  xa.cn_futures_member_rank; meta/securities.parquet is the 10,579-contract master.
 owner: xa-data
 notes: >-
   8888 is a SPLICE of two contracts: the roll gap prints as a return and lands systematically

@@ -1,0 +1,37 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: fx.histdata_m1
+source: histdata
+stage: raw
+path: raw/histdata/{pair}/m1/{year}.parquet
+grain: pair x ts (1-minute bar)
+schema:
+  ts: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: '2007-01-02'
+  end: rolling
+cadence: minute
+freshness_sla_days: 400   # one file per calendar YEAR; the current year lands after it closes
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 50000
+provenance: >-
+  HistData.com M1 (1-minute BID bars) archives, one parquet per pair-year under
+  ~/workspace/zc/data_lake/raw/histdata/<PAIR>/m1/<YYYY>.parquet, written by
+  quant.data.tick.histdata.HistDataQuoteSource.load_m1_year. 14 pairs: majors 2007 -> 2025 (19
+  files each, EURUSD 2025 = 372k bars), USDNOK/USDSEK 2008 -> 2025, EM pairs 2010 -> 2025. No 2026
+  file yet — for 2026 minute bars use fx.histdata_m1q (built from ticks). Probed 2026-10-18.
+owner: fx-data
+notes: >-
+  BID-side bars: a mid or ask series is NOT this — adding a constant half-spread is the classic
+  way to fake FX intraday costs; use fx.histdata_m1q (carries per-minute spread stats) or
+  fx.histdata_tick when cost matters. `volume` is always 0 (no size in the vendor feed).
+  Timestamps are close-stamped UTC after the reader's US/Eastern conversion. The module docstring
+  of quant.data.tick.histdata still says m1/<YYYY>-<MM>.parquet; the real layout is per YEAR.

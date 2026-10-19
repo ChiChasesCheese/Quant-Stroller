@@ -1,0 +1,32 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax / the Mac that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: xa.factor_returns
+source: repo
+stage: raw
+path: market_data/factors/{factor}.csv
+grain: factor x month-end date
+schema:
+  date: object
+  ret: float
+coverage:
+  start: '1963-07-31'
+  end: rolling
+cadence: monthly
+freshness_sla_days: null   # refreshed by hand (load_factors fetches KF gaps; derived series via research scripts)
+adjustment: n/a (returns)
+timezone: UTC
+pit: false
+legality:
+  min_rows: 24
+provenance: >-
+  COMMITTED factor-return series (one CSV + .meta.json per factor) in market_data/factors/ —
+  51 series: Ken French US (SMB HML RMW CMA MOM + *_HL decile spreads, 1963-07 -> 2026-05) and
+  self-built CN_* (2008-03 ->) / CNIDX_* (2006-01 ->) / FX_* (2004-12 ->) / CRYPTO_* (2018-02 ->),
+  all to 2026-06. Probed 2026-10-18.
+owner: macro-data
+notes: >-
+  read with quant.data.factors.load_factors (or quant.data.factors.store.FactorReturnStore).
+  Ken French series are published with a lag and REVISED (portfolio breakpoints change) — a
+  timing study must not treat today's file as what was known then. The self-built CN/FX/crypto
+  series are our own constructions (research/factor_timing_nagel/), only as honest as their
+  build scripts. Monthly only.

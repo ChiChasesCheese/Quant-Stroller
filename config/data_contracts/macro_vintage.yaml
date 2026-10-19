@@ -18,8 +18,12 @@ timezone: UTC
 pit: true
 legality:
   min_rows: 12
-provenance: ALFRED keyless CSV endpoint alfred.stlouisfed.org/graph/alfredgraph.csv
-  ?id=<fred_id>&vintage_date=<vintage>; canonical-id -> FRED-id map = catalog.py fred field.
+provenance: >-
+  ALFRED keyless CSV endpoint alfred.stlouisfed.org/graph/alfredgraph.csv
+  ?id=<fred_id>&vintage_date=<vintage>; canonical-id -> FRED-id map = catalog.py fred field. NOT
+  MATERIALIZED (probed 2026-10-18): no files for this path on fornax (data_lake, ~/dataset,
+  ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch it on demand, but there
+  is no archive to read; treat the contract as a schema/semantics declaration only.
 owner: macro-data
 notes: 'Vintage semantics: <id>@<vintage>.csv holds what was PUBLISHED as of the vintage
   date; the plain <id>.csv default files are latest-revised and NOT PIT for revised

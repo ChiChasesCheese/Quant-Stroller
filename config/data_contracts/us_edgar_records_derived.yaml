@@ -1,0 +1,41 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: us.edgar_records_derived
+source: edgar
+stage: raw
+path: derived/edgar_records_{variant}.parquet
+grain: cik x concept x period_end x filed_date
+schema:
+  ticker: object
+  cik: object
+  concept: object
+  period_start: datetime
+  period_end: datetime
+  filed_date: datetime
+  value: float
+  form: object
+  unit: object
+coverage:
+  start: '2010-01-01'
+  end: '2026-03-31'
+cadence: event
+freshness_sla_days: null
+adjustment: none (as filed)
+timezone: UTC
+pit: true
+legality:
+  min_rows: 100000
+provenance: >-
+  long-format parse of us.edgar_fundamentals (SEC FSDS 2010q1 -> 2026q1) cached under
+  ~/workspace/zc/data_lake/derived/: edgar_records_2010q1_2026q1.parquet (6.83M rows, filed_date
+  2010-01-05 -> 2026-03-31) and edgar_records_nsi_shares_2010q1_2026q1.parquet (9.37M rows, adds
+  share-count concepts for net share issuance). Written 2026-07-21 as a build-if-missing cache
+  by research/edgar_bulk_pead.py, research/smallcap_sue_pead_e2e.py,
+  research/smallcap_xaxis_combo_e2e.py and research/smallcap_nsi_e2e.py (via
+  quant.data.fundamentals.bulk.read_archive). Probed 2026-10-18.
+owner: us-data
+notes: >-
+  a DERIVED cache, frozen at 2026q1 — an exception to ADR-0002's "only raw is materialized";
+  rebuild from us.edgar_fundamentals with quant.data.fundamentals.bulk.load_bulk_records rather
+  than trusting it for anything after 2026q1. PIT anchor is filed_date, never period_end. No src
+  reader opens these files (research scripts only).

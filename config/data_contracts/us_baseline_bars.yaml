@@ -1,0 +1,39 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax / the Mac that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: us.baseline_bars
+source: baseline
+stage: bars
+path: .baseline_cache/us/stock/{code}/1d/bars.csv
+grain: code x ts
+schema:
+  ts: object       # ISO string with +00:00 in the CSV; parse with utc=True
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+coverage:
+  start: '2004-01-02'
+  end: rolling
+cadence: daily
+freshness_sla_days: null   # filled on demand (weekly-snapped); not a monitored live axis
+adjustment: total-return (EODHD adjusted_close folded into OHL; spinoff-correct)
+timezone: UTC
+pit: false
+legality:
+  min_rows: 200
+provenance: >-
+  the offline / CI research baseline: quant.data.provision.ensure_remote_baseline fetches EODHD
+  daily bars for the 90-name basket in config/baseline_universe.yaml into the gitignored
+  $QUANT_DATA_CACHE (default <repo>/.baseline_cache), layout
+  <market>/<kind>/<code>/<timeframe>/bars.csv + meta.json. Needs EODHD_API_KEY. Probed
+  2026-10-18: absent on the Mac primary checkout (never provisioned there); a shared copy on
+  fornax at ~/workspace/zc/baseline_cache_shared/us/stock holds 44 of the 90 names, 2009-01-02 ->
+  2026-07-13 (point QUANT_DATA_CACHE at it).
+owner: us-data
+notes: >-
+  a 90-name large-cap basket chosen in 2026 — SURVIVOR-BIASED by construction (pit=false), so it
+  is for smoke tests, CI and single-name strategy work, never for a cross-sectional claim (use
+  ohlcv_panels("us.stock") on fornax, or us.eod_clean_shared). Read with
+  quant.data.provision.baseline_close_panel / baseline_ohlcv_panels or
+  quant.data.storage.csv_store.CsvBarStore.

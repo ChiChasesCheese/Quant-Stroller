@@ -26,7 +26,8 @@ legality:
 provenance: >-
   EODHD /news?s={code}.US endpoint (fulltext + sentiment). scripts/eodhd_archive.py `news` tier,
   incremental from the last stored article date, deduped on `link`, refreshed at most monthly
-  (done key news/US/<code>/<YYYY-MM>). Listed US Common Stock.
+  (done key news/US/<code>/<YYYY-MM>). Listed US Common Stock. Probed 2026-10-18 (qs-bx2k): 501
+  JSON files (~2.7 GB) under raw/eodhd/news/US, last written 2026-07-25 — stalled with the lake.
 owner: us-data
 notes: >-
   bulkier than the daily sentiment aggregates (us_news_sentiment); this is the raw text for NLP /

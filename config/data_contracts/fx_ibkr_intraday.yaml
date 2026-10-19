@@ -6,12 +6,12 @@ stage: raw
 path: fx_intraday/1h/{pair}.parquet
 grain: pair x datetime
 schema:
-  datetime: datetime
+  datetime: object     # "2020-10-11 23:00:00" string (UTC wall clock) — corrected 2026-10-18
   open: float
   high: float
   low: float
   close: float
-  volume: float
+  volume: object       # all-null in the files — corrected 2026-10-18 (was float)
 coverage:
   start: '2020-10-11'
   end: rolling
@@ -24,10 +24,12 @@ legality:
   min_rows: 5000
 provenance: >-
   hourly FX bars for the same 113 IBKR-mapped pairs as fx.ibkr_daily, under
-  ~/dataset/eodhd/fx_intraday/1h. ~103 MB, ~38k bars per pair.
+  ~/dataset/eodhd/fx_intraday/1h. ~103 MB, ~38k bars per pair. Probed 2026-10-18 (qs-bx2k):
+  EUR_USD 2020-10-11 -> 2026-08-17, last written 2026-08-17. Deeper hourly FX with bid/ask
+  sides: fx.ib_forex (from 2005); minute/tick: fx.histdata_m1 / fx.histdata_tick.
 owner: fx-data
 notes: >-
-  `volume` on FX is not traded size — FX is OTC with no consolidated tape, so treat it as a
+  `volume` is all-null in these files; and even where an FX feed fills it, it is not traded size — FX is OTC with no consolidated tape, so treat it as a
   tick-count proxy at best and never volume-clock a bar with it. For anything where the spread
   matters (which is most FX intraday work, since the edge and the cost are the same order of
   magnitude) use raw/histdata instead: it carries both sides of the book, so the spread is

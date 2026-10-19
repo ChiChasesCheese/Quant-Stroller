@@ -1,0 +1,33 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.locked_shares
+source: jqdata
+stage: raw
+path: locked_shares/locked_{year}.parquet
+grain: code x unlock day
+schema:
+  day: object
+  code: object
+  num: float
+  rate1: float
+  rate2: float
+coverage:
+  start: '2010-01-04'
+  end: '2027-12-31'
+cadence: event
+freshness_sla_days: null   # a forward SCHEDULE — files run to 2027, so lag-vs-asof is meaningless
+adjustment: none
+timezone: Asia/Shanghai
+pit: false
+legality:
+  min_rows: 100
+provenance: >-
+  jqdata get_locked_shares (限售股解禁 schedule), one file per unlock YEAR under
+  ~/dataset/cn_stock/locked_shares/ (18 files, locked_2010 -> locked_2027). Last pulled
+  2026-08-17 (probed 2026-10-18).
+owner: cn-data
+notes: >-
+  `day` is the scheduled unlock date, not a disclosure date: the future years (2026-08 ->
+  2027) are the schedule as known at pull time and get revised, so pit=false — a backtest must
+  reconstruct what was scheduled as of each date, not read today's file. num = shares unlocked,
+  rate1/rate2 = share of total / float. Read with quant.data.cn_ashare.cn_axis("locked_shares").

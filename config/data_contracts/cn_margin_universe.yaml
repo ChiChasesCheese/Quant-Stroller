@@ -1,0 +1,31 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.margin_universe
+source: jqdata
+stage: raw
+path: margin/margin_universe.parquet
+grain: date x code x kind
+schema:
+  date: datetime
+  code: object
+  kind: object
+coverage:
+  start: '2010-04-01'
+  end: rolling
+cadence: monthly
+freshness_sla_days: 75
+adjustment: n/a
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  jqdata get_margincash_stocks / get_marginsec_stocks sampled monthly into
+  ~/dataset/cn_stock/margin/margin_universe.parquet — 632,300 rows, 195 month-starts 2010-04-01 ->
+  2026-06-01, kind = cash (融资标的) | sec (融券标的). Probed 2026-10-18.
+owner: cn-data
+notes: >-
+  kind == 'sec' is the shortable list — the only legal short leg in A-shares;
+  quant.data.cn_ashare.cn_shortable_panel builds the daily mask from it (forward-filled between
+  monthly samples, so a name added mid-month is shortable a few days late in the mask). Balances
+  (how much is actually lent) are cn.mtss, not this.

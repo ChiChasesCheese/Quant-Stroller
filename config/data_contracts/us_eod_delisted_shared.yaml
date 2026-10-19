@@ -1,0 +1,39 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax — read-only.
+id: us.eod_delisted_shared
+source: eodhd_shared
+stage: raw
+path: eod_delisted/US/{code}.parquet
+grain: code x date
+schema:
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+coverage:
+  start: '1997-12-31'
+  end: rolling
+cadence: daily
+freshness_sla_days: null    # delisted series are closed by definition; new delistings arrive in bursts
+adjustment: adjusted_close = split+dividend total-return; close is as-traded
+timezone: naive (exchange date)
+pit: true
+legality:
+  min_rows: 1
+provenance: >-
+  EODHD /eod for every code in meta/universe_US_delisted.parquet (35,732 delisted US listings),
+  pulled by xch into ~/dataset/eodhd/eod_delisted/US — 35,726 files, ~1.6 GB, last written
+  2026-09-15 (probed 2026-10-18). Examples: LEH 1997-12-31 -> 2008-09-17, ENRNQ 1997-12-31 ->
+  2004-11-17. Matching corporate actions: ~/dataset/eodhd/actions_delisted/{dividends,splits}/US.
+owner: us-data
+notes: >-
+  the survivorship half of the US mirror: global.eod_all_exchanges eod/US is built from the
+  currently-listed symbol list, so any historical US cross-section built from eod/US alone is
+  survivor-biased — union it with this. Many codes carry EODHD's reused-ticker suffixes or share a
+  code with a later, unrelated listing; join on (code, date range), never on code alone. The
+  cleaned, tiered, de-duplicated union of active + delisted already exists: us.eod_clean_shared.
+  No src reader.

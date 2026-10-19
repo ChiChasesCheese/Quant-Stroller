@@ -1,0 +1,31 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax / the Mac that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: us.static_shares_gics
+source: repo
+stage: raw
+path: market_data/reference/us_static_shares_gics.csv
+grain: ticker
+schema:
+  ticker: object
+  shares_outstanding: float
+  sector: object
+  source: object
+  as_of: object
+coverage:
+  start: snapshot (no history axis)
+  end: '2026-07-11'
+cadence: static
+freshness_sla_days: null
+adjustment: n/a
+timezone: naive
+pit: false
+legality:
+  min_rows: 500
+provenance: >-
+  COMMITTED one-shot snapshot (1,203 tickers, as_of 2026-07-11, yahoo quoteSummary) of shares
+  outstanding + sector, written by scripts/seed_us_static_reference.py. Probed 2026-10-18.
+owner: us-data
+notes: >-
+  read with quant.data.reference.us_static_reference for F1 size/sector exposures. A TODAY
+  snapshot applied to history is look-ahead (pit=false): fine for coarse sector buckets, wrong for
+  size on any date far from 2026-07 — use us.edgar_fundamentals share counts for PIT size.

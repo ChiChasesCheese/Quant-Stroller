@@ -24,9 +24,10 @@ pit: true
 legality:
   min_rows: 500
 provenance: >-
-  EODHD .FOREX universe pulled by xch into ~/dataset/eodhd/fx_all/daily — 994 codes,
-  the same universe as our raw/eodhd/eod/FOREX but refreshed to 2026-08-24 (re-probed 2026-09-14). A sibling
-  fx_all/1h holds 915 of them hourly from 2020-10.
+  EODHD .FOREX universe pulled by xch into ~/dataset/eodhd/fx_all/daily — 994 codes, the same
+  universe as our raw/eodhd/eod/FOREX. Probed 2026-10-18 (qs-bx2k): EURUSD last bar 2026-08-21,
+  directory last written 2026-08-24. The hourly sibling fx_all/1h (961 codes from 2020-10-11) is
+  its own contract: fx.eodhd_1h_shared.
 owner: fx-data
 notes: >-
   994 codes is NOT 994 markets, and this is the single most common way to fake an FX

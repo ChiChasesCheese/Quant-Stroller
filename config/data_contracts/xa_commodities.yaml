@@ -17,6 +17,10 @@ timezone: naive
 pit: true
 legality:
   min_rows: 200
-provenance: fornax commodities, 23 products (BRENT/aluminium/coffee/...)
+provenance: >-
+  fornax commodities, 23 products (BRENT/aluminium/coffee/...). Probed 2026-10-18: 23 products,
+  MIXED cadence — daily WTI/BRENT are only the last 1,000 observations (2022-06 -> 2026-06-08),
+  monthly series (COPPER, ALL_COMMODITIES, ...) run 1992-01 -> 2026-05/06; last written
+  2026-06-28.
 owner: xa-data
 notes: single-value series, no term structure. loader commodities_panel.

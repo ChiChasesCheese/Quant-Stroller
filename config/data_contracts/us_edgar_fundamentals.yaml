@@ -39,9 +39,11 @@ legality:
 
 provenance: >-
   sec.gov/files/dera/data/financial-statement-data-sets/<yyyy>q<q>.zip (sub.txt+num.txt),
-  archived vendor-verbatim by scripts/edgar_bulk_archive.py under raw/edgar/fsds/;
-  normalized on read by quant.data.fundamentals.bulk.parse_quarter (tag-drift map
-  CONCEPT_TAGS, us-gaap versions only, parent-company coreg only, USD only).
+  archived vendor-verbatim by scripts/edgar_bulk_archive.py under raw/edgar/fsds/; normalized on
+  read by quant.data.fundamentals.bulk.parse_quarter (tag-drift map CONCEPT_TAGS, us-gaap
+  versions only, parent-company coreg only, USD only). Probed 2026-10-18: 65 quarterly zips
+  2010q1 -> 2026q1 (~5.2 GB) + company_tickers.json under ~/workspace/zc/data_lake/raw/edgar;
+  last written 2026-07-14 (2026q2 not yet pulled). Long-format cache: us.edgar_records_derived.
 owner: us-data
 notes: >-
   PIT key is filed_date: a restatement arrives as a NEW fact row from a later filing —

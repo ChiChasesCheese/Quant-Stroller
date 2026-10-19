@@ -28,8 +28,11 @@ legality:
 
 provenance: >-
   https://cdn.finra.org/equity/regsho/daily/CNMSshvol{yyyymmdd}.txt(免 key),
-  scripts/finra_archive.py 每日 cron 前向归档 + 保留窗内 backfill;保留窗外返回 403,
-  以 .unavailable 标记幂等跳过。CNMS = 全 NMS 合并(Nasdaq/NYSE/ADF 各设施亦有分文件,未归档)。
+  scripts/finra_archive.py 每日 cron 前向归档 + 保留窗内 backfill;保留窗外返回 403, 以 .unavailable 标记幂等跳过。CNMS =
+  全 NMS 合并(Nasdaq/NYSE/ADF 各设施亦有分文件,未归档)。 NOT MATERIALIZED (probed 2026-10-18): no files for
+  this path on fornax (data_lake, ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout —
+  the code can fetch it on demand, but there is no archive to read; treat the contract as a
+  schema/semantics declaration only.
 owner: us-data
 notes: >-
   误用方式一(概念混同):这是日度卖空成交**流量**(flow),≠ 半月频 short interest

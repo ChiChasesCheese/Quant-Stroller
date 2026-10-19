@@ -1,0 +1,40 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: fx.histdata_m1q
+source: histdata
+stage: raw
+path: raw/histdata/{pair}/m1q/{month}.parquet
+grain: pair x ts (1-minute quote bar)
+schema:
+  ts: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  volume: float
+  spread_bps_mean: float
+  spread_bps_median: float
+  spread_bps_p95: float
+  n_quotes: int
+coverage:
+  start: '2007-01-02'
+  end: rolling
+cadence: minute
+freshness_sla_days: 75
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 10000
+provenance: >-
+  1-minute quote bars aggregated from fx.histdata_tick (mid OHLC + spread_bps mean/median/p95 +
+  n_quotes per minute, the shape of quant.data.tick.quotes.quote_bars), one parquet per pair-month
+  under ~/workspace/zc/data_lake/raw/histdata/<PAIR>/m1q/<YYYY>-<MM>.parquet — same month
+  coverage as the tick tree (majors 2007-01 -> 2026-06). Some months also carry crossed_share.
+  The writer is not in src/ or scripts/ (built by a research run); probed 2026-10-18.
+owner: fx-data
+notes: >-
+  the cheap way into FX minute data WITH a measured spread — ~28k rows per month instead of
+  1.3M ticks. It is a derived cache that lives under raw/ (an exception to ADR-0002's
+  "only raw is materialized"); if it disagrees with fx.histdata_tick, the ticks win. No src
+  reader opens m1q/ yet — quant.data.tick.quotes.quote_bars rebuilds the same shape from ticks.
