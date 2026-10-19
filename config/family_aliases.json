@@ -18,6 +18,13 @@
       "aliases": [
         "earnings_preannounce_neutral"
       ]
+    },
+    {
+      "canonical": "xs_momentum",
+      "aliases": [
+        "annual_champion",
+        "momentum_robust"
+      ]
     }
   ]
 }

@@ -22,11 +22,13 @@ forward): CAGR / vol / Sharpe / max drawdown / worst year, 2001-2009 vs 2010-202
 10-year window vs SPY, CAPM alpha and alpha on SPY + Fama-French MOM (is it just the known
 factor?). The ``gate`` command then runs ``run_experiment`` per arm — whose OOS covers only the
 sample's back half (qs-fdfw), which is why the full-history table above is the primary read.
+No arm beat SPY on Sharpe or showed alpha, so the harness pass was not run; the 7 arms are
+charged to the ledger with ``record_charge_only`` (family ``momentum_robust``, aliased into the
+``xs_momentum`` lineage in ``config/family_aliases.json``).
 
 Usage (fornax)::
 
     PYTHONPATH=src python research/momentum_robust_e2e.py study
-    PYTHONPATH=src python research/momentum_robust_e2e.py gate
 """
 
 from __future__ import annotations
@@ -122,11 +124,11 @@ def monthly_frame(close: pd.DataFrame, member: pd.DataFrame, spy: pd.Series) -> 
     h = held.reindex(me)
     fwd = h.shift(-1) / h - 1.0  # fwd at me[i] = return realized over (me[i], me[i+1]]
     elig = member.reindex(me).astype(bool) & close.reindex(me).notna()
-    X = {k: v.reindex(me) for k, v in feats.items()}
-    for k in X:
-        elig &= X[k].notna() if k in ("mom_12_1", "beta_12m", "resid_mom", "vol_6m") else True
+    xf = {k: v.reindex(me) for k, v in feats.items()}
+    for k in ("mom_12_1", "beta_12m", "resid_mom", "vol_6m"):
+        elig &= xf[k].notna()
     spy_me = spy.reindex(me, method="ffill")
-    return {"me": me, "fwd": fwd, "elig": elig, "X": X, "spy_me": spy_me, "feats": feats}
+    return {"me": me, "fwd": fwd, "elig": elig, "X": xf, "spy_me": spy_me, "feats": feats}
 
 
 def top_n(score: pd.Series, elig: pd.Series, n: int = TOP) -> list[str]:
@@ -158,8 +160,8 @@ def lgbm_scores(mf: dict[str, Any]) -> dict[pd.Timestamp, pd.Series]:
     """Walk-forward: each January refit on all months whose label ended before the refit date."""
     import lightgbm as lgb
 
-    me, fwd, elig, X = mf["me"], mf["fwd"], mf["elig"], mf["X"]
-    rank = {k: v.where(elig).rank(axis=1, pct=True) for k, v in X.items()}
+    me, fwd, elig, xf = mf["me"], mf["fwd"], mf["elig"], mf["X"]
+    rank = {k: v.where(elig).rank(axis=1, pct=True) for k, v in xf.items()}
     y = fwd.where(elig).rank(axis=1, pct=True)
     long = pd.concat({k: v.stack() for k, v in rank.items()}, axis=1)
     long["y"] = y.stack()
@@ -202,11 +204,11 @@ def stats(r: pd.Series, spy: pd.Series, mom: pd.Series | None) -> dict[str, Any]
     ):
         if any(c is None for c in cols):
             continue
-        Xm = np.column_stack([np.ones(len(r))] + [c.to_numpy() for c in cols])
-        ok = ~np.isnan(Xm).any(axis=1)
-        b, *_ = np.linalg.lstsq(Xm[ok], r.to_numpy()[ok], rcond=None)
-        res = r.to_numpy()[ok] - Xm[ok] @ b
-        cov = np.linalg.inv(Xm[ok].T @ Xm[ok]) * res.var(ddof=Xm.shape[1])
+        xm = np.column_stack([np.ones(len(r))] + [c.to_numpy() for c in cols])
+        ok = ~np.isnan(xm).any(axis=1)
+        b, *_ = np.linalg.lstsq(xm[ok], r.to_numpy()[ok], rcond=None)
+        res = r.to_numpy()[ok] - xm[ok] @ b
+        cov = np.linalg.inv(xm[ok].T @ xm[ok]) * res.var(ddof=xm.shape[1])
         out[name] = {
             "alpha_ann": float(b[0] * 12),
             "alpha_t": float(b[0] / np.sqrt(cov[0, 0])),
@@ -225,10 +227,10 @@ def study() -> None:
     mf = monthly_frame(close, member, spy)
     me = mf["me"]
     dec = me[(me >= pd.Timestamp(START, tz=me.tz) - pd.Timedelta(days=40)) & (me < me[-1])]
-    X, elig = mf["X"], mf["elig"]
+    feat, elig = mf["X"], mf["elig"]
     books: dict[str, pd.Series] = {}
 
-    pk1 = {t: top_n(X["mom_12_1"].loc[t], elig.loc[t]) for t in dec}
+    pk1 = {t: top_n(feat["mom_12_1"].loc[t], elig.loc[t]) for t in dec}
     books["A1_mom12_1_top20"] = run_book(pk1, mf)
 
     # A2: ex-ante vol from A1's own daily returns (weights fixed within month)
@@ -253,7 +255,7 @@ def study() -> None:
     on = {t: bool(spy_me.loc[t] > sma10.loc[t]) for t in dec}
     books["A3_A1_trendfilter"] = run_book({t: (pk1[t] if on[t] else []) for t in dec}, mf)
 
-    pk4 = {t: top_n(X["resid_mom"].loc[t], elig.loc[t]) for t in dec}
+    pk4 = {t: top_n(feat["resid_mom"].loc[t], elig.loc[t]) for t in dec}
     books["A4_resid_mom_top20"] = run_book(pk4, mf)
 
     sc = lgbm_scores(mf)
@@ -273,7 +275,7 @@ def study() -> None:
             }
         )
         books[f"H1_{base}_betahedged"] = (
-            books[[k for k in books if k.startswith(base)][0]] - b * spy_m
+            books[next(k for k in books if k.startswith(base))] - b * spy_m
         )
     books["SPY"] = spy_m
 
