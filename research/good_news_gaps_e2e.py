@@ -85,12 +85,26 @@ def load(*, rescue: bool = True) -> dict[str, pd.DataFrame]:
     return p
 
 
-def tiers(p: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """(large, small) boolean panels, PIT: computed from data up to the prior close."""
+def tiers(p: dict[str, pd.DataFrame]) -> tuple[pd.DataFrame, pd.DataFrame, pd.DataFrame]:
+    """(large, small, eligible) boolean panels, PIT: from data up to the prior close.
+
+    Eligibility also requires a coherent gap: the gap-day open and the prior close inside their
+    own bars' [low, high] (0.5% tolerance) and |gap| <= 100% — a mis-scaled open or close (the
+    open/close basis defect class) otherwise manufactures phantom gaps. Known at the open of t
+    except the gap-day high/low, which only screens data integrity, never the signal."""
+    c, o, h, lo = p["close"], p["open"], p["high"], p["low"]
     dv60 = p["dv"].rolling(60, min_periods=40).median().shift(1)
-    elig = (p["close"].shift(1) >= 3.0) & (dv60 >= 1e6)
+    tol = 0.005
+    coherent = (
+        (o >= lo * (1 - tol))
+        & (o <= h * (1 + tol))
+        & (c.shift(1) >= lo.shift(1) * (1 - tol))
+        & (c.shift(1) <= h.shift(1) * (1 + tol))
+        & ((o / c.shift(1) - 1.0).abs() <= 1.0)
+    )
+    elig = (c.shift(1) >= 3.0) & (dv60 >= 1e6) & coherent
     rank = dv60.where(elig).rank(axis=1, ascending=False)
-    return rank <= LARGE_N, rank > SMALL_FROM
+    return rank <= LARGE_N, rank > SMALL_FROM, elig
 
 
 def fwd_excess(
@@ -108,13 +122,18 @@ def fwd_excess(
 
 
 def summarize(mask: pd.DataFrame, x: pd.DataFrame, h: int) -> dict[str, Any]:
-    """Event mean/median/win-rate and a date-clustered Newey-West t-stat."""
-    v = x.where(mask)
+    """Event stats on returns winsorized at the event set's 1st/99th percentiles (a broad
+    small-cap panel carries residual mis-adjusted prints whose raw means are meaningless),
+    plus the raw median and a Newey-West t (lag h) on the per-date winsorized mean."""
+    v = x.where(mask & np.isfinite(x))
     flat = v.stack().dropna()
     if flat.empty:
         return {"n": 0}
-    daily = v.mean(axis=1).dropna()
-    y = daily.to_numpy() - 0.0
+    lo_q, hi_q = flat.quantile(0.01), flat.quantile(0.99)
+    w = v.clip(lower=lo_q, upper=hi_q)
+    wflat = flat.clip(lower=lo_q, upper=hi_q)
+    daily = w.mean(axis=1).dropna()
+    y = daily.to_numpy()
     n = len(y)
     mu = float(y.mean())
     e = y - mu
@@ -126,10 +145,10 @@ def summarize(mask: pd.DataFrame, x: pd.DataFrame, h: int) -> dict[str, Any]:
     return {
         "n": int(flat.size),
         "dates": int(n),
-        "mean": float(flat.mean()),
+        "wmean": float(wflat.mean()),
         "median": float(flat.median()),
         "win": float((flat > 0).mean()),
-        "date_mean": mu,
+        "date_wmean": mu,
         "nw_t": float(t),
     }
 
@@ -170,7 +189,7 @@ def earnings_events(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 def study() -> dict[str, Any]:
     p = load()
-    large, small = tiers(p)
+    large, small, elig = tiers(p)
     c, o = p["close"], p["open"]
     gap = o / c.shift(1) - 1.0
     run15 = c.shift(1) / c.shift(16) - 1.0
@@ -207,8 +226,8 @@ def study() -> dict[str, Any]:
                 if k != -1
                 else pd.DataFrame(1.0, index=c.index, columns=c.columns)
             )
-            path[k] = float(rel.where(m).stack().dropna().mean() * 100)
-        path["open"] = float((o / base).where(m).stack().dropna().mean() * 100)
+            path[k] = float(rel.where(m).stack().dropna().median() * 100)
+        path["open"] = float((o / base).where(m).stack().dropna().median() * 100)
         _, ex15 = fwd_excess(p, 15, bench)
         raw15, _ = fwd_excess(p, 15, bench)
         res[f"C4_{name}_gap6"] = {
@@ -220,7 +239,7 @@ def study() -> dict[str, Any]:
     # C5 — run-up then gap
     base_gap = (gap >= 0.06) & (large | small)
     nxt = base_gap.astype(float).shift(-1).rolling(5, min_periods=1).max().shift(-4) > 0
-    univ = (large | small) & run15.notna()
+    univ = (large | small) & run15.notna() & elig
     c5: dict[str, Any] = {"p_gap6_next5d": {}}
     for lo_, hi_ in ((None, 0.2), (0.2, 0.3), (0.3, None)):
         sel = (
@@ -272,7 +291,8 @@ def study() -> dict[str, Any]:
         m = np.zeros(c.shape, dtype=bool)
         for i, j, _ in lst:
             m[i, j] = True
-        c36[b] = summarize(pd.DataFrame(m, index=days, columns=c.columns), ex63, 63)
+        em = pd.DataFrame(m, index=days, columns=c.columns) & elig
+        c36[b] = summarize(em, ex63, 63)
     res["C3_C6_earnings_63d_excess_vs_SPY"] = c36
 
     # C7 — SPY gaps since 1993 (raw history)
@@ -324,9 +344,9 @@ def trade() -> None:
         def signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
             cl = b["close"]
             q = {k: v.loc[: cl.index[-1]] for k, v in p.items()}
-            _, sm = tiers(q)
+            _, sm, el = tiers(q)
             gap = q["open"] / q["close"].shift(1) - 1.0
-            ev = sm & (gap >= thr) if kind == "small_gapup" else earnings_mask(q, gap, thr)
+            ev = sm & (gap >= thr) if kind == "small_gapup" else earnings_mask(q, gap, thr) & el
             w = _short_sleeve(q, ev.fillna(False), hold, etf)
             return w.reindex(index=cl.index, columns=cl.columns).fillna(0.0)
 
