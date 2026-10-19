@@ -68,7 +68,7 @@
 | `quant.data` | 66 | tool | Front door for the data plane (qs-e1nu.20). | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.data.alpaca_bars` | 315 | tool | Alpaca SIP minute bars — raw archiver + reader (contract ``us.intraday_1m_alpaca``). | src:0 · tests:1 · research:1 · scripts:1 | — |
 | `quant.data.archive_health` | 682 | tool | EODHD archive health monitor + cheap pipeline repair — the cron half of the lake. | src:0 · tests:1 · research:0 · scripts:1 | — |
-| `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:6 · scripts:1 | — |
+| `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:7 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.data.baseline` | 77 | wired | Baseline panel loader — the shared "no network once provisioned" entry point. | src:1 · tests:2 · research:8 · scripts:0 | — |
 | `quant.data.cn_ashare` | 785 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:6 · research:58 · scripts:1 | — |
@@ -171,7 +171,7 @@
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:44 · scripts:0 | runtime caller: scheduler |
-| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:26 · scripts:3 | — |
+| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:27 · scripts:3 | — |
 | `quant.data.raw_carry` | 348 | tool | Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends. | src:0 · tests:1 · research:7 · scripts:0 | — |
 | `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
@@ -220,7 +220,7 @@
 | `quant.data.trends.pit` | 61 | wired | Point-in-time search-attention saturation over Trends snapshots. | src:1 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.trends.source` | 110 | tool | Google Trends interest-over-time → normalized as-of snapshot records. | src:0 · tests:2 · research:0 · scripts:1 | — |
 | `quant.data.trends.store` | 85 | wired | As-of snapshot store for Google Trends interest. | src:1 · tests:1 · research:1 · scripts:1 | — |
-| `quant.data.universe` | 191 | tool | Point-in-time S&P 500 membership — the antidote to survivorship bias. | src:0 · tests:5 · research:6 · scripts:2 | — |
+| `quant.data.universe` | 191 | tool | Point-in-time S&P 500 membership — the antidote to survivorship bias. | src:0 · tests:5 · research:7 · scripts:2 | — |
 | `quant.data.universe_pipeline` | 200 | tool | Composable point-in-time universe selection — a cross-sectional analog of | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.warehouse_report` | 799 | wired | quant.data.warehouse_report — 从活数据源动态生成的数据仓库状态页。 | src:1 · tests:1 · research:0 · scripts:0 | — |
 
@@ -342,11 +342,11 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:24 · scripts:0 | — |
-| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:137 · scripts:1 | — |
+| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:138 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:107 · scripts:2 | — |
+| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:108 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 248 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |
