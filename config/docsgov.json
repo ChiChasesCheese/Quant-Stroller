@@ -104,6 +104,7 @@
    "ohlcv_fitted_composite": null,
    "ohlcv_microstructure": null,
    "overnight_anom_ts_etf": "docs/ideas/overnight-anomaly.md",
+   "cn_futures_overnight": "docs/ideas/overnight-anomaly.md",
    "overnight_momentum": null,
    "pension_rebal": "docs/ideas/pension-rebalancing.md",
    "dividend_month_premium": "docs/ideas/dividend-month-premium.md",
@@ -740,7 +741,7 @@
    },
    {
     "path": "docs/ideas/overnight-anomaly.md",
-    "last_reviewed": "2026-10-14"
+    "last_reviewed": "2026-10-19"
    },
    {
     "path": "docs/ideas/cn-call-auction.md",
