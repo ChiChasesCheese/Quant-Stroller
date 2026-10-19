@@ -24,8 +24,9 @@ pit: true
 legality:
   min_rows: 500
 provenance: >-
-  EODHD .INDX universe pulled by xch into ~/dataset/eodhd/indices — 1,667 index series
-  (national benchmarks, sector sub-indices, breadth series like ADVN/DECN), ~316 MB.
+  EODHD .INDX universe pulled by xch into ~/dataset/eodhd/indices — 1,667 index series (national
+  benchmarks, sector sub-indices, breadth series like ADVN/DECN), ~316 MB. Probed 2026-10-18:
+  GSPC/VIX last bar 2026-08-14, directory last written 2026-08-17.
 owner: xa-data
 notes: >-
   most index series are PRICE indices — dividends are not in them, so `adjusted_close`

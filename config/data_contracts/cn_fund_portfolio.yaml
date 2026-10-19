@@ -1,0 +1,34 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.fund_portfolio
+source: jqdata
+stage: raw
+path: fund_portfolio.parquet
+grain: fund code x report period
+schema:
+  code: object
+  period_end: object
+  pub_date: object
+  report_type: object
+  stock_rate: float
+  fixed_income_rate: float
+  total_asset: float
+coverage:
+  start: '2004-09-30'
+  end: rolling
+cadence: event
+freshness_sla_days: null   # date axis is pub_date (date32), which the scanner does not parse
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  jqdata finance.FUND_PORTFOLIO (mutual-fund asset allocation by report period: equity / stock /
+  fixed income / metals / derivatives / deposits / REIT shares and values) — one parquet,
+  581,424 rows, period_end 2004-09-30 -> 2026-03-31, pub_date to 2026-04-22, at
+  ~/dataset/cn_stock/fund_portfolio.parquet. Probed 2026-10-18.
+owner: cn-data
+notes: >-
+  PIT anchor is pub_date (quarterly reports land ~3-4 weeks after period_end, annual reports
+  later). Asset ALLOCATION only — no per-stock holdings here. No src reader.

@@ -32,11 +32,13 @@ legality:
   min_rows: 200
 
 provenance: >-
-  FINRA Query API POST /data/group/otcMarket/name/consolidatedShortInterest(免 key,
-  limit<=5000 分页,compareFilters 按 settlementDate=分区取数),scripts/finra_archive.py
-  逐分区归档 vendor-verbatim CSV;分区清单来自 /partitions 端点。交易所挂牌(NYSE/NNM/ADF)
-  与 OTC 全覆盖(区别于 OTC-only 的 equityShortInterest 数据集,后者公开窗已冻结在
-  2022-09-15)。
+  FINRA Query API POST /data/group/otcMarket/name/consolidatedShortInterest(免 key, limit<=5000
+  分页,compareFilters 按 settlementDate=分区取数),scripts/finra_archive.py 逐分区归档 vendor-verbatim
+  CSV;分区清单来自 /partitions 端点。交易所挂牌(NYSE/NNM/ADF) 与 OTC 全覆盖(区别于 OTC-only 的 equityShortInterest
+  数据集,后者公开窗已冻结在 2022-09-15)。 NOT MATERIALIZED (probed 2026-10-18): no files for this path on
+  fornax (data_lake, ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the code can
+  fetch it on demand, but there is no archive to read; treat the contract as a schema/semantics
+  declaration only.
 owner: us-data
 notes: >-
   误用方式一(lookahead):FINRA 约在结算日后 8 个工作日(16:00 ET)才公示 —— 用

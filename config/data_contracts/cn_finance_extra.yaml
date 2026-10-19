@@ -22,6 +22,13 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 50000
-provenance: jqdata capital_change etc. ~233k rows
+provenance: >-
+  jqdata finance_extra/, ~/dataset/cn_stock/finance_extra. The contract path samples
+  capital_change.parquet (233,993 rows, change_date 1991-01-29 -> 2026-08-25); the directory
+  also holds fin_forecast.parquet (业绩预告, 124,080 rows, pub_date 2001-06-20 -> 2026-08-15, reader
+  quant.data.cn_ashare.cn_fin_forecast), holder_num.parquet (股东户数, 371,215 rows, to 2026-08-17,
+  cn_axis("holder_num")), shareholder_top10.parquet (十大股东, 2.94M rows, to 2026-08-17, no reader)
+  and xr_xd.parquet (分红送转, 150,417 rows, report_date to 2026-07-15, no reader). Probed
+  2026-10-18 (qs-bx2k):
 owner: cn-data
 notes: KEY subset. share-structure changes — float-adjusted mcap / lockup expiry.

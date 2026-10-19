@@ -23,6 +23,8 @@ timezone: Asia/Shanghai
 pit: false
 legality:
   min_rows: 500
-provenance: jqdata index OHLCV, 729 indices
+provenance: >-
+  jqdata index OHLCV, ~/dataset/cn_stock/index_daily/<code>.parquet. Probed 2026-10-18
+  (qs-bx2k): 732 indices (security master meta/securities_index.parquet).
 owner: cn-data
 notes: benchmark levels for beta / market factor.

@@ -106,6 +106,7 @@
    "overnight_anom_ts_etf": "docs/ideas/overnight-anomaly.md",
    "overnight_momentum": null,
    "pension_rebal": "docs/ideas/pension-rebalancing.md",
+   "dividend_month_premium": "docs/ideas/dividend-month-premium.md",
    "pipeline_riskwire_smoke": null,
    "quality_roe": null,
    "quality_roe_broad": null,
@@ -115,6 +116,7 @@
    "sue_pead": null,
    "sue_pead_broad": null,
    "trend_decay_horizon": null,
+   "ust_supply_calendar": "docs/ideas/ust-supply-calendar.md",
    "vault_illiq_momentum_21_126": null,
    "vault_qlib_expr": null,
    "vault_ta_momentum": null,
@@ -795,12 +797,20 @@
     "last_reviewed": "2026-10-13"
    },
    {
+    "path": "docs/ideas/ust-supply-calendar.md",
+    "last_reviewed": "2026-10-19"
+   },
+   {
     "path": "docs/ideas/cn-predicted-st-filter.md",
     "last_reviewed": "2026-10-12"
    },
    {
     "path": "docs/ideas/cn-index-futures-basis.md",
     "last_reviewed": "2026-10-12"
+   },
+   {
+    "path": "docs/ideas/dividend-month-premium.md",
+    "last_reviewed": "2026-10-19"
    }
   ]
  },
@@ -1458,11 +1468,19 @@
     "owner": "research",
     "type": "idea"
    },
+   "docs/ideas/ust-supply-calendar.md": {
+    "owner": "research",
+    "type": "idea"
+   },
    "docs/ideas/cn-predicted-st-filter.md": {
     "owner": "research",
     "type": "idea"
    },
    "docs/ideas/cn-index-futures-basis.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/dividend-month-premium.md": {
     "owner": "research",
     "type": "idea"
    }

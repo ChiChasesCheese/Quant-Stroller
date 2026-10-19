@@ -1,0 +1,328 @@
+{
+  "pod": "podAQ_ust_monthend_reinvest",
+  "ticket": "qs-2ytu.29",
+  "kind": "data gate -- 0 trials, no run_experiment, no book, no returns read",
+  "calendar": {
+    "span": [
+      "1980-01-02",
+      "2026-10-08"
+    ],
+    "n_sessions": 11694
+  },
+  "auction_rows": 2793,
+  "A_maturity_clustering": {
+    "by_era_term": {
+      "1979-89": {
+        "2y": {
+          "n": 118,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "3y": {
+          "n": 42,
+          "share_month_end": 0.071,
+          "share_15th": 0.929
+        },
+        "4y": {
+          "n": 38,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "5y": {
+          "n": 43,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "7y": {
+          "n": 35,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "10y": {
+          "n": 41,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "15y": {
+          "n": 3,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "20y": {
+          "n": 19,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "30y": {
+          "n": 38,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        }
+      },
+      "1990-97": {
+        "2y": {
+          "n": 95,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "3y": {
+          "n": 32,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "4y": {
+          "n": 5,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "5y": {
+          "n": 90,
+          "share_month_end": 0.956,
+          "share_15th": 0.044
+        },
+        "7y": {
+          "n": 14,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "10y": {
+          "n": 34,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "30y": {
+          "n": 25,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        }
+      },
+      "1998-2008": {
+        "2y": {
+          "n": 129,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "3y": {
+          "n": 20,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "5y": {
+          "n": 96,
+          "share_month_end": 0.458,
+          "share_15th": 0.542
+        },
+        "10y": {
+          "n": 71,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "29y": {
+          "n": 4,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "30y": {
+          "n": 15,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        }
+      },
+      "2009-26": {
+        "2y": {
+          "n": 203,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "3y": {
+          "n": 213,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "5y": {
+          "n": 212,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "7y": {
+          "n": 223,
+          "share_month_end": 1.0,
+          "share_15th": 0.0
+        },
+        "10y": {
+          "n": 216,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "20y": {
+          "n": 79,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        },
+        "30y": {
+          "n": 212,
+          "share_month_end": 0.0,
+          "share_15th": 1.0
+        }
+      }
+    },
+    "post2009_eom_share_2_5_7y": 1.0,
+    "post2009_15th_share_3_10_20_30y": 1.0,
+    "A_ok": true
+  },
+  "B_coupon_dates_vs_vendor": {
+    "n_tranches": 2368,
+    "match_share": 0.9603,
+    "match_share_original_issues": 0.9515,
+    "match_share_reopenings": 0.9978,
+    "n_miss": 94,
+    "miss_gap_days_quantiles": {
+      "0.0": 181.0,
+      "0.5": 183.0,
+      "1.0": 366.0
+    },
+    "miss_examples": [
+      {
+        "cusip": "912810CL0",
+        "term": "15-Year 1-Month",
+        "issue": "1980-01-10",
+        "generated": "1980-02-15",
+        "vendor": "1980-08-15"
+      },
+      {
+        "cusip": "912827KK7",
+        "term": "7-Year 3-Month",
+        "issue": "1980-02-15",
+        "generated": "1980-05-15",
+        "vendor": "1980-11-15"
+      },
+      {
+        "cusip": "912827KM3",
+        "term": "5-Year 2-Month",
+        "issue": "1980-03-03",
+        "generated": "1980-05-15",
+        "vendor": "1980-11-15"
+      },
+      {
+        "cusip": "912810CN6",
+        "term": "15-Year 1-Month",
+        "issue": "1980-04-08",
+        "generated": "1980-05-15",
+        "vendor": "1980-11-15"
+      },
+      {
+        "cusip": "912827KR2",
+        "term": "3-Year 3-Month",
+        "issue": "1980-05-15",
+        "generated": "1980-08-15",
+        "vendor": "1981-02-15"
+      },
+      {
+        "cusip": "912827KT8",
+        "term": "5-Year 2-Month",
+        "issue": "1980-06-05",
+        "generated": "1980-08-15",
+        "vendor": "1981-02-15"
+      },
+      {
+        "cusip": "912827KX9",
+        "term": "3-Year 3-Month",
+        "issue": "1980-08-15",
+        "generated": "1980-11-15",
+        "vendor": "1981-05-15"
+      },
+      {
+        "cusip": "912827LA8",
+        "term": "5-Year 2-Month",
+        "issue": "1980-09-03",
+        "generated": "1980-11-15",
+        "vendor": "1981-05-15"
+      }
+    ],
+    "B_ok": true
+  },
+  "C_outstanding_vs_vendor": {
+    "n_reopenings": 347,
+    "median_ratio_offering_amt_vs_vendor": 0.8932,
+    "median_ratio_total_accepted_vs_vendor": 1.0,
+    "share_total_accepted_within_1pct": 1.0
+  },
+  "D_maturing_vs_vendor": {
+    "n_month_end_issue_dates": 223,
+    "median_ratio_reconstructed_vs_vendor": 0.9998,
+    "iqr": [
+      0.9444,
+      1.1459
+    ],
+    "corr_levels": 0.8412,
+    "note": "vendor amount is publicly held (excl. SOMA, after secondary-market QE buying); the reconstruction is the public offering at issue -- it should sit at or above 1"
+  },
+  "E_dose_series": {
+    "dose_test_months": [
+      "1990-01",
+      "2026-09",
+      441
+    ],
+    "dose_pct_quantiles": {
+      "0": 0.0,
+      "0.25": 0.0,
+      "0.5": 0.8195,
+      "0.75": 0.97,
+      "1": 1.695
+    },
+    "share_months_zero_window_cash": 0.297,
+    "corr_dose_vs_whole_month_dose": 0.555,
+    "by_era": {
+      "1990-01..1997-12": {
+        "n_months": 96,
+        "mean_dose_pct": 0.7431,
+        "median_dose_pct": 0.8127,
+        "share_months_zero_window_cash": 0.292,
+        "share_months_cash_rolled_out": 0.292,
+        "coupon_share_of_window_cash": 0.179,
+        "window_cash_share_by_term": {
+          "2y": 0.702,
+          "4y": 0.087,
+          "5y": 0.212
+        },
+        "mean_outstanding_usd_tn": 1.967
+      },
+      "1998-01..2008-12": {
+        "n_months": 132,
+        "mean_dose_pct": 0.8547,
+        "median_dose_pct": 1.0089,
+        "share_months_zero_window_cash": 0.295,
+        "share_months_cash_rolled_out": 0.295,
+        "coupon_share_of_window_cash": 0.098,
+        "window_cash_share_by_term": {
+          "2y": 0.731,
+          "5y": 0.269
+        },
+        "mean_outstanding_usd_tn": 2.31
+      },
+      "2009-01..2026-12": {
+        "n_months": 213,
+        "mean_dose_pct": 0.5754,
+        "median_dose_pct": 0.7574,
+        "share_months_zero_window_cash": 0.3,
+        "share_months_cash_rolled_out": 0.3,
+        "coupon_share_of_window_cash": 0.092,
+        "window_cash_share_by_term": {
+          "2y": 0.396,
+          "5y": 0.359,
+          "7y": 0.245
+        },
+        "mean_outstanding_usd_tn": 11.271
+      }
+    },
+    "reconstructed_outstanding_offering_usd_tn_year_end": {
+      "1990": 1.447,
+      "2000": 1.898,
+      "2007": 2.776,
+      "2019": 11.563,
+      "2025": 19.133
+    },
+    "outstanding_reference_note": "approximate public MSPD (from memory, not archived): nominal notes + bonds end-2019 ~ $12.2tn incl. SOMA; the reconstruction uses the public offering (excl. SOMA add-ons) and omits pre-1979-10 bonds still outstanding until 2009, so it should sit below MSPD"
+  },
+  "data_verdict": "SCHEDULE_OK"
+}

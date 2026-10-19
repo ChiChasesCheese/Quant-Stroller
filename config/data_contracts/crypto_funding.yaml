@@ -22,13 +22,15 @@ pit: true
 legality:
   min_rows: 200
 provenance: >-
-  Binance Vision public static S3 (data.binance.vision, no auth, US-IP OK);
-  monthly fundingRate zips per USDT-margined perp, archived verbatim by
-  scripts/funding_archive.py; loaders in quant.data.funding. Universe = liquidity
-  top ~30 USDT perps incl. later-delisted names (their history stops at delist).
-  Cross-checked against Deribit public funding history (2019->). Same S3 also
-  carries daily metrics zips (2020-09->: open interest, top-trader and taker
-  long/short ratios) and perp/spot klines (basis is computed off those, not ccxt).
+  Binance Vision public static S3 (data.binance.vision, no auth, US-IP OK); monthly fundingRate
+  zips per USDT-margined perp, archived verbatim by scripts/funding_archive.py; loaders in
+  quant.data.funding. Universe = liquidity top ~30 USDT perps incl. later-delisted names (their
+  history stops at delist). Cross-checked against Deribit public funding history (2019->). Same
+  S3 also carries daily metrics zips (2020-09->: open interest, top-trader and taker long/short
+  ratios) and perp/spot klines (basis is computed off those, not ccxt). NOT MATERIALIZED (probed
+  2026-10-18): no files for this path on fornax (data_lake, ~/dataset,
+  ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch it on demand, but there
+  is no archive to read; treat the contract as a schema/semantics declaration only.
 owner: xa-data
 notes: >-
   MISUSE 1 (annualization): funding regimes MIX — 8h standard, 4h/1h on volatile

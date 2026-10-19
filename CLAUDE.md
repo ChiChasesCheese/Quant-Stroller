@@ -112,6 +112,8 @@ Book-level e2e: `BookNautilusEngine` via `quant.experiment.book_e2e` (not `engin
 - CI/offline: `ensure_remote_baseline()` → `.baseline_cache/`. Never commit bars/parquet/duckdb.
 - Audit before backtest: `audit_bars` / `audit_universe`. PIT equity: never today's list on history
   (`SP500Universe` / `ohlcv_panels("us.stock")`).
+- **What data exists?** Consult the registry before probing hosts: `docs/deep/data-governance.md`
+  (数据目录: grain / depth / freshness / contract id / reader) + `config/data_contracts/`. New dataset ⇒ contract + catalog row.
 - Deeper: `src/quant/data/DATA_SOURCES_REPORT.html`, `docs/concepts/architecture-and-data-flow.md`.
   Macro / factor-returns / intraday / freqtrade exits → modules + `docs/superpowers/specs/`.
 

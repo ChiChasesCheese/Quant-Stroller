@@ -1,0 +1,957 @@
+{
+  "pod": "podAQ_ust_monthend_reinvest",
+  "ticket": "qs-2ytu.29",
+  "family": "ust_supply_calendar",
+  "stack": "alpha",
+  "market": "us.stock",
+  "arms": [
+    "month_end_reinvest"
+  ],
+  "n_trials": 3,
+  "n_trials_inherited": 2,
+  "n_trials_charged_this_pod": 1,
+  "n_trials_run_this_pod": 1,
+  "pre_registration": "research/pods/podAQ_ust_monthend_reinvest/README.md",
+  "data_gate": "research/pods/podAQ_ust_monthend_reinvest/results_data_gate.json",
+  "controls": {
+    "positive_control": {
+      "arm": "month_end_reinvest",
+      "book": "podAO month_end_extension (unchanged)",
+      "verdict": "PASS",
+      "verdict_label": "research PASS -- NOT confirmed (execution gate pending)",
+      "death_cause": null,
+      "criteria": {
+        "P1_harness_verdict_PASS": true,
+        "P2_oos_sharpe_ge_0.368": true,
+        "P3_worst_fold_ge_-0.5": true,
+        "P4_2x_cost_ge_0.22": true,
+        "P5_dose_response_nw_t_ge_1.65": true,
+        "P6_placebo_p_le_0.05": true,
+        "P7_regimes_both_positive": true
+      },
+      "failed_criteria": [],
+      "harness_verdict": "PASS",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..22)"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok",
+          "message": "long_only, supported"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "ok",
+          "message": "Sharpe 0.81, P(real|3 trials)=1.00 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "0 prior 'ust_supply_calendar'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2003-04-02..2026-06-30"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "not a cross-sectional long/short book; realized beta skipped"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe +0.53 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "net exposure +0.14 financed at 1.74%/yr (0.24%/yr charged into the ratios)"
+        }
+      ],
+      "n_trials": 3,
+      "sharpe_5f_oos_net": 0.8132,
+      "dsr_prob_k3": 0.9994,
+      "oos_span": [
+        "2003-04-02",
+        "2026-06-30"
+      ],
+      "oos_years": 24.07,
+      "breakeven_sharpe_k3_oos_window": 0.509,
+      "breakeven_sharpe_k3_admission_46y": 0.368,
+      "folds": [
+        {
+          "start": "2003-04-02",
+          "end": "2007-11-23",
+          "sharpe": 0.4358,
+          "ann_return": 0.0137,
+          "ann_vol": 0.0314,
+          "years": 4.8135
+        },
+        {
+          "start": "2007-11-26",
+          "end": "2012-07-18",
+          "sharpe": 1.4223,
+          "ann_return": 0.0422,
+          "ann_vol": 0.0297,
+          "years": 4.8135
+        },
+        {
+          "start": "2012-07-19",
+          "end": "2017-03-13",
+          "sharpe": 0.8559,
+          "ann_return": 0.026,
+          "ann_vol": 0.0304,
+          "years": 4.8135
+        },
+        {
+          "start": "2017-03-14",
+          "end": "2021-11-04",
+          "sharpe": 0.7951,
+          "ann_return": 0.0232,
+          "ann_vol": 0.0292,
+          "years": 4.8135
+        },
+        {
+          "start": "2021-11-05",
+          "end": "2026-06-30",
+          "sharpe": 0.5698,
+          "ann_return": 0.0162,
+          "ann_vol": 0.0285,
+          "years": 4.8135
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        0.4358,
+        1.4223,
+        0.8559,
+        0.7951,
+        0.5698
+      ],
+      "worst_fold": 0.4358,
+      "sharpe_oos_engine_1x_recheck": 0.8921,
+      "sharpe_2x_cost": 0.6747,
+      "sharpe_gross_no_cost_oos": 1.1079,
+      "max_dd_oos": -0.0406,
+      "oos_ann": {
+        "sharpe": 0.8132,
+        "ann_return": 0.0243,
+        "ann_vol": 0.0298,
+        "years": 24.0675
+      },
+      "turnover_sides_per_year_oos": 23.1,
+      "full_path_net": {
+        "sharpe": 1.1999,
+        "ann_return": 0.0362,
+        "ann_vol": 0.0302,
+        "years": 48.1349
+      },
+      "full_path_gross": {
+        "sharpe": 1.4116,
+        "ann_return": 0.0427,
+        "ann_vol": 0.0303,
+        "years": 48.1349
+      },
+      "regime_pre_2019_net": {
+        "sharpe": 1.2678,
+        "ann_return": 0.0388,
+        "ann_vol": 0.0306,
+        "years": 40.9762
+      },
+      "regime_2019_end_net": {
+        "sharpe": 0.7798,
+        "ann_return": 0.0217,
+        "ann_vol": 0.0279,
+        "years": 7.1587
+      },
+      "per_year_full_path_net_sharpe": {
+        "1980": -1.329,
+        "1981": 1.239,
+        "1982": 2.963,
+        "1983": 1.187,
+        "1984": 2.376,
+        "1985": 2.068,
+        "1986": 2.785,
+        "1987": 1.894,
+        "1988": 0.655,
+        "1989": 2.566,
+        "1990": 2.366,
+        "1991": 1.185,
+        "1992": 0.742,
+        "1993": -0.424,
+        "1994": 2.499,
+        "1995": 2.205,
+        "1996": 2.212,
+        "1997": 1.35,
+        "1998": 1.514,
+        "1999": 2.326,
+        "2000": 0.927,
+        "2001": 0.96,
+        "2002": -0.454,
+        "2003": 0.331,
+        "2004": 0.176,
+        "2005": 1.145,
+        "2006": 0.853,
+        "2007": 0.881,
+        "2008": 3.071,
+        "2009": 0.108,
+        "2010": 1.459,
+        "2011": 0.854,
+        "2012": 1.708,
+        "2013": 0.855,
+        "2014": 0.823,
+        "2015": 0.209,
+        "2016": 1.36,
+        "2017": 1.006,
+        "2018": -0.053,
+        "2019": 1.273,
+        "2020": 0.763,
+        "2021": 0.437,
+        "2022": 0.307,
+        "2023": 1.379,
+        "2024": 0.331,
+        "2025": 1.841,
+        "2026": 0.877
+      },
+      "dose_response": {
+        "dose_variable": "month-end-window coupon + maturing principal / outstanding (payment session k <= 3)",
+        "sample_months": [
+          "1990-01",
+          "2026-05",
+          437
+        ],
+        "slope_bp_per_sd_dose": 16.884,
+        "t_nw12": 4.3826,
+        "t_hc0": 4.2666,
+        "n_months": 437.0,
+        "pass": 1.0,
+        "report_only": {
+          "within_year_fe": {
+            "slope_bp_per_sd": 14.991,
+            "t_nw12": 4.2037
+          },
+          "whole_month_dose_podAO_contaminated": {
+            "slope_bp_per_sd": 7.0293,
+            "t_nw12": 2.0813
+          },
+          "positive_minus_zero_dose_months": {
+            "mean_a_bp": 35.637,
+            "mean_b_bp": -15.009,
+            "diff_bp": 50.646,
+            "t_welch": 2.7747,
+            "n_a": 416.0,
+            "n_b": 21.0
+          },
+          "share_zero_dose_months": 0.0481,
+          "window_bp_by_dose_tercile_positive_months": {
+            "low": 28.5963,
+            "mid": 31.5431,
+            "high": 46.7421
+          },
+          "next_month_first_session_bp_rolled_minus_not": {
+            "mean_a_bp": -4.6912,
+            "mean_b_bp": -2.2609,
+            "diff_bp": -2.4303,
+            "t_welch": -0.4813,
+            "n_a": 126.0,
+            "n_b": 311.0
+          },
+          "by_era": {
+            "1990-01..1997-12": {
+              "mean_dose_pct": 0.7956,
+              "mean_window_bp": 45.1404,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 47.8845,
+                "mean_b_bp": -4.8008,
+                "diff_bp": 52.6853,
+                "t_welch": 2.6031,
+                "n_a": 91.0,
+                "n_b": 5.0
+              }
+            },
+            "1998-01..2008-12": {
+              "mean_dose_pct": 0.6592,
+              "mean_window_bp": 33.8275,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 38.2574,
+                "mean_b_bp": -45.278,
+                "diff_bp": 83.5354,
+                "t_welch": 2.3421,
+                "n_a": 125.0,
+                "n_b": 7.0
+              }
+            },
+            "2009-01..2026-12": {
+              "mean_dose_pct": 0.5533,
+              "mean_window_bp": 27.3257,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 28.4266,
+                "mean_b_bp": 2.8624,
+                "diff_bp": 25.5642,
+                "t_welch": 0.8325,
+                "n_a": 200.0,
+                "n_b": 9.0
+              }
+            }
+          },
+          "corr_dose_vs_podAO_ext_ratio": -0.0013
+        }
+      },
+      "placebo": {
+        "statistic": "gross full-path Sharpe",
+        "real": 1.4117,
+        "placebo_mean": 0.302,
+        "placebo_p95": 0.519,
+        "p_value": 0.001,
+        "n_draws": 1000.0,
+        "pass": 1.0
+      },
+      "exposure_share_of_sessions_full_path": 0.138,
+      "cost": {
+        "market": "us.stock",
+        "scenario": "central",
+        "one_way_bps_per_leg": 2.8000000000000003,
+        "x2_one_way_bps_per_leg": 5.6000000000000005
+      }
+    },
+    "negative_control_noise": {
+      "arm": "month_end_reinvest",
+      "book": "podAO month_end_extension (unchanged)",
+      "verdict": "REJECT",
+      "verdict_label": "REJECT",
+      "death_cause": "harness REJECT on ['deflated_sharpe']: OOS net Sharpe -0.30 vs DSR breakeven 0.51 at k=3 over 24.1y (dsr p=0.01); OOS net Sharpe -0.30 < 0.368; worst fold -0.66 < -0.5; 2x cost Sharpe -0.44 < 0.22; reinvestment dose slope +1.29 bp/sd, NW t 0.33 (need > 0 and >= 1.65); random-window placebo p 0.540; regime split -0.01 / -0.41",
+      "criteria": {
+        "P1_harness_verdict_PASS": false,
+        "P2_oos_sharpe_ge_0.368": false,
+        "P3_worst_fold_ge_-0.5": false,
+        "P4_2x_cost_ge_0.22": false,
+        "P5_dose_response_nw_t_ge_1.65": false,
+        "P6_placebo_p_le_0.05": false,
+        "P7_regimes_both_positive": false
+      },
+      "failed_criteria": [
+        "P1_harness_verdict_PASS",
+        "P2_oos_sharpe_ge_0.368",
+        "P3_worst_fold_ge_-0.5",
+        "P4_2x_cost_ge_0.22",
+        "P5_dose_response_nw_t_ge_1.65",
+        "P6_placebo_p_le_0.05",
+        "P7_regimes_both_positive"
+      ],
+      "harness_verdict": "REJECT",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..22)"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok",
+          "message": "long_only, supported"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "fail",
+          "message": "Sharpe -0.30, P(real|3 trials)=0.01 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "1 prior 'ust_supply_calendar'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2003-04-02..2026-06-30"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "not a cross-sectional long/short book; realized beta skipped"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe -0.52 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "net exposure +0.14 financed at 1.74%/yr (0.24%/yr charged into the ratios)"
+        }
+      ],
+      "n_trials": 3,
+      "sharpe_5f_oos_net": -0.3014,
+      "dsr_prob_k3": 0.01,
+      "oos_span": [
+        "2003-04-02",
+        "2026-06-30"
+      ],
+      "oos_years": 24.07,
+      "breakeven_sharpe_k3_oos_window": 0.509,
+      "breakeven_sharpe_k3_admission_46y": 0.368,
+      "folds": [
+        {
+          "start": "2003-04-02",
+          "end": "2007-11-23",
+          "sharpe": -0.6557,
+          "ann_return": -0.0204,
+          "ann_vol": 0.0311,
+          "years": 4.8135
+        },
+        {
+          "start": "2007-11-26",
+          "end": "2012-07-18",
+          "sharpe": 0.2914,
+          "ann_return": 0.0083,
+          "ann_vol": 0.0286,
+          "years": 4.8135
+        },
+        {
+          "start": "2012-07-19",
+          "end": "2017-03-13",
+          "sharpe": -0.2268,
+          "ann_return": -0.0068,
+          "ann_vol": 0.03,
+          "years": 4.8135
+        },
+        {
+          "start": "2017-03-14",
+          "end": "2021-11-04",
+          "sharpe": -0.3007,
+          "ann_return": -0.0086,
+          "ann_vol": 0.0285,
+          "years": 4.8135
+        },
+        {
+          "start": "2021-11-05",
+          "end": "2026-06-30",
+          "sharpe": -0.5884,
+          "ann_return": -0.0168,
+          "ann_vol": 0.0286,
+          "years": 4.8135
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        -0.6557,
+        0.2914,
+        -0.2268,
+        -0.3007,
+        -0.5884
+      ],
+      "worst_fold": -0.6557,
+      "sharpe_oos_engine_1x_recheck": -0.2197,
+      "sharpe_2x_cost": -0.4388,
+      "sharpe_gross_no_cost_oos": 0.001,
+      "max_dd_oos": -0.2171,
+      "oos_ann": {
+        "sharpe": -0.3014,
+        "ann_return": -0.0088,
+        "ann_vol": 0.0294,
+        "years": 24.0675
+      },
+      "turnover_sides_per_year_oos": 23.1,
+      "full_path_net": {
+        "sharpe": -0.0695,
+        "ann_return": -0.002,
+        "ann_vol": 0.0292,
+        "years": 48.1349
+      },
+      "full_path_gross": {
+        "sharpe": 0.1527,
+        "ann_return": 0.0045,
+        "ann_vol": 0.0292,
+        "years": 48.1349
+      },
+      "regime_pre_2019_net": {
+        "sharpe": -0.0139,
+        "ann_return": -0.0004,
+        "ann_vol": 0.0295,
+        "years": 40.9762
+      },
+      "regime_2019_end_net": {
+        "sharpe": -0.4066,
+        "ann_return": -0.0113,
+        "ann_vol": 0.0277,
+        "years": 7.1587
+      },
+      "per_year_full_path_net_sharpe": {
+        "1980": -1.609,
+        "1981": 0.977,
+        "1982": 1.547,
+        "1983": -0.438,
+        "1984": 1.256,
+        "1985": 0.402,
+        "1986": 1.085,
+        "1987": 0.095,
+        "1988": -1.223,
+        "1989": 1.068,
+        "1990": 0.624,
+        "1991": -0.276,
+        "1992": -0.864,
+        "1993": -1.76,
+        "1994": 1.286,
+        "1995": 0.577,
+        "1996": 0.566,
+        "1997": 0.065,
+        "1998": 0.094,
+        "1999": 1.087,
+        "2000": -0.567,
+        "2001": -0.307,
+        "2002": -1.877,
+        "2003": -0.806,
+        "2004": -1.059,
+        "2005": -0.123,
+        "2006": -0.147,
+        "2007": -0.151,
+        "2008": 1.878,
+        "2009": -1.162,
+        "2010": 0.379,
+        "2011": -0.114,
+        "2012": 0.629,
+        "2013": -0.132,
+        "2014": -0.324,
+        "2015": -0.834,
+        "2016": 0.349,
+        "2017": -0.061,
+        "2018": -1.066,
+        "2019": 0.234,
+        "2020": -0.724,
+        "2021": -0.619,
+        "2022": -0.86,
+        "2023": 0.149,
+        "2024": -0.882,
+        "2025": 0.7,
+        "2026": 0.024
+      },
+      "dose_response": {
+        "dose_variable": "month-end-window coupon + maturing principal / outstanding (payment session k <= 3)",
+        "sample_months": [
+          "1990-01",
+          "2026-05",
+          437
+        ],
+        "slope_bp_per_sd_dose": 1.2867,
+        "t_nw12": 0.334,
+        "t_hc0": 0.3252,
+        "n_months": 437.0,
+        "pass": 0.0,
+        "report_only": {
+          "within_year_fe": {
+            "slope_bp_per_sd": 0.4991,
+            "t_nw12": 0.14
+          },
+          "whole_month_dose_podAO_contaminated": {
+            "slope_bp_per_sd": 0.0313,
+            "t_nw12": 0.0093
+          },
+          "positive_minus_zero_dose_months": {
+            "mean_a_bp": 1.9558,
+            "mean_b_bp": -15.009,
+            "diff_bp": 16.9648,
+            "t_welch": 0.9301,
+            "n_a": 416.0,
+            "n_b": 21.0
+          },
+          "share_zero_dose_months": 0.0481,
+          "window_bp_by_dose_tercile_positive_months": {
+            "low": 10.4648,
+            "mid": -3.6408,
+            "high": -0.9968
+          },
+          "next_month_first_session_bp_rolled_minus_not": {
+            "mean_a_bp": -4.6912,
+            "mean_b_bp": -2.2609,
+            "diff_bp": -2.4303,
+            "t_welch": -0.4813,
+            "n_a": 126.0,
+            "n_b": 311.0
+          },
+          "by_era": {
+            "1990-01..1997-12": {
+              "mean_dose_pct": 0.7956,
+              "mean_window_bp": 5.1893,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 5.7382,
+                "mean_b_bp": -4.8008,
+                "diff_bp": 10.539,
+                "t_welch": 0.5205,
+                "n_a": 91.0,
+                "n_b": 5.0
+              }
+            },
+            "1998-01..2008-12": {
+              "mean_dose_pct": 0.6592,
+              "mean_window_bp": 0.7251,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 3.3013,
+                "mean_b_bp": -45.278,
+                "diff_bp": 48.5793,
+                "t_welch": 1.3632,
+                "n_a": 125.0,
+                "n_b": 7.0
+              }
+            },
+            "2009-01..2026-12": {
+              "mean_dose_pct": 0.5533,
+              "mean_window_bp": -0.4567,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": -0.6061,
+                "mean_b_bp": 2.8624,
+                "diff_bp": -3.4684,
+                "t_welch": -0.113,
+                "n_a": 200.0,
+                "n_b": 9.0
+              }
+            }
+          },
+          "corr_dose_vs_podAO_ext_ratio": -0.0013
+        }
+      },
+      "placebo": {
+        "statistic": "gross full-path Sharpe",
+        "real": 0.1527,
+        "placebo_mean": 0.1643,
+        "placebo_p95": 0.3759,
+        "p_value": 0.5405,
+        "n_draws": 1000.0,
+        "pass": 0.0
+      },
+      "exposure_share_of_sessions_full_path": 0.138,
+      "cost": {
+        "market": "us.stock",
+        "scenario": "central",
+        "one_way_bps_per_leg": 2.8000000000000003,
+        "x2_one_way_bps_per_leg": 5.6000000000000005
+      }
+    },
+    "negative_control_calendar_only": {
+      "arm": "month_end_reinvest",
+      "book": "podAO month_end_extension (unchanged)",
+      "verdict": "REJECT",
+      "verdict_label": "REJECT",
+      "death_cause": "reinvestment dose slope +1.29 bp/sd, NW t 0.33 (need > 0 and >= 1.65)",
+      "criteria": {
+        "P1_harness_verdict_PASS": true,
+        "P2_oos_sharpe_ge_0.368": true,
+        "P3_worst_fold_ge_-0.5": true,
+        "P4_2x_cost_ge_0.22": true,
+        "P5_dose_response_nw_t_ge_1.65": false,
+        "P6_placebo_p_le_0.05": true,
+        "P7_regimes_both_positive": true
+      },
+      "failed_criteria": [
+        "P5_dose_response_nw_t_ge_1.65"
+      ],
+      "harness_verdict": "PASS",
+      "gates": [
+        {
+          "name": "data_quality",
+          "severity": "ok",
+          "message": "no impossible returns"
+        },
+        {
+          "name": "truncation_invariance",
+          "severity": "ok",
+          "message": "no lookahead (swept truncate 20..22)"
+        },
+        {
+          "name": "trade_mode",
+          "severity": "ok",
+          "message": "long_only, supported"
+        },
+        {
+          "name": "deflated_sharpe",
+          "severity": "ok",
+          "message": "Sharpe 0.99, P(real|3 trials)=1.00 (need 0.95)"
+        },
+        {
+          "name": "crowding",
+          "severity": "ok",
+          "message": "2 prior 'ust_supply_calendar'"
+        },
+        {
+          "name": "scoring_coverage",
+          "severity": "ok",
+          "message": "no target event declared; scored 2003-04-02..2026-06-30"
+        },
+        {
+          "name": "realized_beta",
+          "severity": "ok",
+          "message": "not a cross-sectional long/short book; realized beta skipped"
+        },
+        {
+          "name": "report_beta_dominated",
+          "severity": "ok",
+          "message": "alpha Sharpe +0.69 (alpha survives the benchmark)"
+        },
+        {
+          "name": "financing_disclosure",
+          "severity": "ok",
+          "message": "net exposure +0.14 financed at 1.74%/yr (0.24%/yr charged into the ratios)"
+        }
+      ],
+      "n_trials": 3,
+      "sharpe_5f_oos_net": 0.9854,
+      "dsr_prob_k3": 1.0,
+      "oos_span": [
+        "2003-04-02",
+        "2026-06-30"
+      ],
+      "oos_years": 24.07,
+      "breakeven_sharpe_k3_oos_window": 0.509,
+      "breakeven_sharpe_k3_admission_46y": 0.368,
+      "folds": [
+        {
+          "start": "2003-04-02",
+          "end": "2007-11-23",
+          "sharpe": 0.5554,
+          "ann_return": 0.0173,
+          "ann_vol": 0.0312,
+          "years": 4.8135
+        },
+        {
+          "start": "2007-11-26",
+          "end": "2012-07-18",
+          "sharpe": 1.579,
+          "ann_return": 0.0467,
+          "ann_vol": 0.0296,
+          "years": 4.8135
+        },
+        {
+          "start": "2012-07-19",
+          "end": "2017-03-13",
+          "sharpe": 1.0376,
+          "ann_return": 0.0316,
+          "ann_vol": 0.0305,
+          "years": 4.8135
+        },
+        {
+          "start": "2017-03-14",
+          "end": "2021-11-04",
+          "sharpe": 1.0284,
+          "ann_return": 0.0298,
+          "ann_vol": 0.029,
+          "years": 4.8135
+        },
+        {
+          "start": "2021-11-05",
+          "end": "2026-06-30",
+          "sharpe": 0.7471,
+          "ann_return": 0.0216,
+          "ann_vol": 0.0289,
+          "years": 4.8135
+        }
+      ],
+      "per_fold_oos_sharpe": [
+        0.5554,
+        1.579,
+        1.0376,
+        1.0284,
+        0.7471
+      ],
+      "worst_fold": 0.5554,
+      "sharpe_oos_engine_1x_recheck": 1.0639,
+      "sharpe_2x_cost": 0.8466,
+      "sharpe_gross_no_cost_oos": 1.279,
+      "max_dd_oos": -0.0417,
+      "oos_ann": {
+        "sharpe": 0.9854,
+        "ann_return": 0.0294,
+        "ann_vol": 0.0298,
+        "years": 24.0675
+      },
+      "turnover_sides_per_year_oos": 23.1,
+      "full_path_net": {
+        "sharpe": 1.2125,
+        "ann_return": 0.0362,
+        "ann_vol": 0.0299,
+        "years": 48.1349
+      },
+      "full_path_gross": {
+        "sharpe": 1.4265,
+        "ann_return": 0.0427,
+        "ann_vol": 0.0299,
+        "years": 48.1349
+      },
+      "regime_pre_2019_net": {
+        "sharpe": 1.2544,
+        "ann_return": 0.0378,
+        "ann_vol": 0.0302,
+        "years": 40.9762
+      },
+      "regime_2019_end_net": {
+        "sharpe": 0.9595,
+        "ann_return": 0.0269,
+        "ann_vol": 0.0281,
+        "years": 7.1587
+      },
+      "per_year_full_path_net_sharpe": {
+        "1980": -0.064,
+        "1981": 2.144,
+        "1982": 2.723,
+        "1983": 1.097,
+        "1984": 2.404,
+        "1985": 1.505,
+        "1986": 2.207,
+        "1987": 1.403,
+        "1988": 0.199,
+        "1989": 2.29,
+        "1990": 1.869,
+        "1991": 0.896,
+        "1992": 0.259,
+        "1993": -0.493,
+        "1994": 2.318,
+        "1995": 2.109,
+        "1996": 2.034,
+        "1997": 1.297,
+        "1998": 1.414,
+        "1999": 2.309,
+        "2000": 0.754,
+        "2001": 0.815,
+        "2002": -0.321,
+        "2003": 0.419,
+        "2004": 0.248,
+        "2005": 1.295,
+        "2006": 0.999,
+        "2007": 0.88,
+        "2008": 3.029,
+        "2009": 0.378,
+        "2010": 1.804,
+        "2011": 0.974,
+        "2012": 1.782,
+        "2013": 1.18,
+        "2014": 1.022,
+        "2015": 0.361,
+        "2016": 1.601,
+        "2017": 1.271,
+        "2018": 0.143,
+        "2019": 1.501,
+        "2020": 0.837,
+        "2021": 0.684,
+        "2022": 0.431,
+        "2023": 1.561,
+        "2024": 0.474,
+        "2025": 2.078,
+        "2026": 1.164
+      },
+      "dose_response": {
+        "dose_variable": "month-end-window coupon + maturing principal / outstanding (payment session k <= 3)",
+        "sample_months": [
+          "1990-01",
+          "2026-05",
+          437
+        ],
+        "slope_bp_per_sd_dose": 1.2867,
+        "t_nw12": 0.334,
+        "t_hc0": 0.3252,
+        "n_months": 437.0,
+        "pass": 0.0,
+        "report_only": {
+          "within_year_fe": {
+            "slope_bp_per_sd": 0.4991,
+            "t_nw12": 0.14
+          },
+          "whole_month_dose_podAO_contaminated": {
+            "slope_bp_per_sd": 0.0313,
+            "t_nw12": 0.0093
+          },
+          "positive_minus_zero_dose_months": {
+            "mean_a_bp": 34.9558,
+            "mean_b_bp": 17.991,
+            "diff_bp": 16.9648,
+            "t_welch": 0.9301,
+            "n_a": 416.0,
+            "n_b": 21.0
+          },
+          "share_zero_dose_months": 0.0481,
+          "window_bp_by_dose_tercile_positive_months": {
+            "low": 43.4648,
+            "mid": 29.3592,
+            "high": 32.0032
+          },
+          "next_month_first_session_bp_rolled_minus_not": {
+            "mean_a_bp": -4.6912,
+            "mean_b_bp": -2.2609,
+            "diff_bp": -2.4303,
+            "t_welch": -0.4813,
+            "n_a": 126.0,
+            "n_b": 311.0
+          },
+          "by_era": {
+            "1990-01..1997-12": {
+              "mean_dose_pct": 0.7956,
+              "mean_window_bp": 38.1893,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 38.7382,
+                "mean_b_bp": 28.1992,
+                "diff_bp": 10.539,
+                "t_welch": 0.5205,
+                "n_a": 91.0,
+                "n_b": 5.0
+              }
+            },
+            "1998-01..2008-12": {
+              "mean_dose_pct": 0.6592,
+              "mean_window_bp": 33.7251,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 36.3013,
+                "mean_b_bp": -12.278,
+                "diff_bp": 48.5793,
+                "t_welch": 1.3632,
+                "n_a": 125.0,
+                "n_b": 7.0
+              }
+            },
+            "2009-01..2026-12": {
+              "mean_dose_pct": 0.5533,
+              "mean_window_bp": 32.5433,
+              "positive_minus_zero_dose": {
+                "mean_a_bp": 32.3939,
+                "mean_b_bp": 35.8624,
+                "diff_bp": -3.4684,
+                "t_welch": -0.113,
+                "n_a": 200.0,
+                "n_b": 9.0
+              }
+            }
+          },
+          "corr_dose_vs_podAO_ext_ratio": -0.0013
+        }
+      },
+      "placebo": {
+        "statistic": "gross full-path Sharpe",
+        "real": 1.4265,
+        "placebo_mean": 0.3036,
+        "placebo_p95": 0.519,
+        "p_value": 0.001,
+        "n_draws": 1000.0,
+        "pass": 1.0
+      },
+      "exposure_share_of_sessions_full_path": 0.138,
+      "cost": {
+        "market": "us.stock",
+        "scenario": "central",
+        "one_way_bps_per_leg": 2.8000000000000003,
+        "x2_one_way_bps_per_leg": 5.6000000000000005
+      }
+    }
+  },
+  "controls_ok": true,
+  "verdict": "SYNTHETIC (controls only -- not evidence)"
+}

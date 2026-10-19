@@ -1,0 +1,37 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.security_master
+source: jqdata
+stage: raw
+path: meta/securities_stock.parquet
+grain: code
+schema:
+  code: object
+  display_name: object
+  name: object
+  start_date: datetime
+  end_date: datetime
+  type: object
+coverage:
+  start: snapshot (no history axis)
+  end: '2026-07-31'
+cadence: static
+freshness_sla_days: null
+adjustment: n/a
+timezone: naive
+pit: false
+legality:
+  min_rows: 1000
+provenance: >-
+  jqdata get_all_securities snapshots under ~/dataset/cn_stock/meta/: securities_stock (5,522
+  incl. 294 delisted; end_date 2200-01-01 = still listed), securities_etf (1,731), securities_fund (2,750),
+  securities_index (732), industries_def (1,210 industry codes across schemes),
+  industry_membership_sw_l1_current (5,210, CURRENT SW-L1 map) and trade_days (5,240 SSE trading
+  days 2005-01-04 -> 2026-07-31). Probed 2026-10-18.
+owner: cn-data
+notes: >-
+  start_date / end_date make securities_stock the A-share listing history (delisted names
+  included), so it IS usable to rebuild a survivorship-free universe; industry_membership_sw_l1_current
+  is NOT — it is today's map; use cn.industry_pit for history. trade_days is the canonical SSE
+  calendar for the jqdata axes. No dedicated src reader (cn_ashare derives codes from the
+  daily/price file names).

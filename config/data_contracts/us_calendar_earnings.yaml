@@ -24,11 +24,12 @@ adjustment: none (EPS as reported, in `currency`)
 timezone: naive
 pit: false
 legality:
-  min_rows: 1000
+  min_rows: 50     # the newest window file (scheduled earnings) holds ~70 rows; history files ~34k
 provenance: >-
-  EODHD /calendar/earnings, 403 on the old $29.99 tier and unlocked by the 2026-08-20
-  All-In-One key; pulled by xch into ~/dataset/eodhd/calendar/earnings in rolling windows.
-  49 files, ~30 MB shared with economic_events.
+  EODHD /calendar/earnings, 403 on the old $29.99 tier and unlocked by the 2026-08-20 All-In-One
+  key; pulled by xch into ~/dataset/eodhd/calendar/earnings in rolling windows. 49 files, ~30 MB
+  shared with economic_events. Probed 2026-10-18: 49 window files, last written 2026-08-17
+  (latest window earnings_2026_1217 reaches 2026-11-30).
 owner: us-data
 notes: >-
   the actual/estimate pair is what a REAL SUE needs — the announcement surprise the PEAD

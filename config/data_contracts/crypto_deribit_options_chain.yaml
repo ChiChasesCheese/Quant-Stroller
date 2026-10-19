@@ -1,0 +1,51 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: crypto.deribit_options_chain
+source: deribit
+stage: raw
+path: raw/deribit_options/{ccy}/{date}/{time}.parquet
+grain: snapshot ts x instrument
+schema:
+  ts: datetime
+  currency: object
+  instrument: object
+  right: object
+  strike: float
+  expiry: datetime
+  bid: float
+  ask: float
+  mid: float
+  mark_price: float
+  mark_iv: float
+  underlying_price: float
+  underlying_index: object
+  open_interest: float
+  volume: float
+  volume_usd: float
+  interest_rate: float
+  contract_size: float
+  tick_size: float
+coverage:
+  start: '2026-07-23'
+  end: rolling
+cadence: daily        # two full-chain snapshots per day (07:50 and 08:30 UTC)
+freshness_sla_days: 3
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 100
+provenance: >-
+  Deribit public get_book_summary_by_currency full option chain, snapshotted by
+  scripts/deribit_chain_archive.py (fornax crontab 07:50 + 08:30 UTC daily) into
+  ~/workspace/zc/data_lake/raw/deribit_options/<BTC|ETH>/<YYYY-MM-DD>/<HHMMSS>.parquet via
+  quant.data.options.deribit_chain.write_chain_snapshot. Probed 2026-10-18: BTC 81 days / 153
+  snapshots, ETH 83 days, 2026-07-23 -> 2026-10-18 (live), ~940 instruments per BTC snapshot,
+  15 MB total.
+owner: xa-data
+notes: >-
+  one of the few LIVE writers on fornax. Forward-only: history starts 2026-07-23 because Deribit
+  has no free historical chain — a backtest needs months more accumulation. Two snapshots per
+  day are not an intraday chain: never assume a fill between them. `mark_iv` is Deribit's
+  model IV (percent), not an inversion of `mid`. Read with
+  quant.data.options.deribit_chain.DeribitOptionChainStore.

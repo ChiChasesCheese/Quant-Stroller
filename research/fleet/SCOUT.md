@@ -1,6 +1,7 @@
 # Fleet idea pool (seed for the PM's queue evolution)
 
-Refreshed 2026-10-12 from a web scout (2024–2026 literature) + an internal ledger diagnosis.
+Refreshed 2026-10-12 from a web scout (2024–2026 literature) + an internal ledger diagnosis;
+weekly refresh 2026-10-19 (tick 15) added #14–#18.
 Admission still applies per ticket (CHARTER step 3). Magnitudes are as published, gross unless
 noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92% of past deaths).
 
@@ -29,9 +30,15 @@ noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92%
 | 10 | Gamma-conditioned end-of-day SPY momentum | Baltussen et al. 2021 JFE | options mirror (short) | decay documented |
 | 11 | US cross-sectional end-of-day reversal | Baltussen-Da-Soebhag 2025 | 1-min US bars | long-only |
 | 5/6 | Delta-hedged call writing / pre-earnings straddles | Zhan et al. 2022 RFS; Gao-Xing-Zhang 2018 | options mirror 85 names, 2023→ | evidence-horizon blocked |
+| 14 | (done) UST pre-auction dip, 2/5/10y | Lou-Yan-Zhang 2013 RFS (SR ~1 gross, 0.9 net) | FRED CMT + fiscaldata auctions 1979→ | podAO REJECT: cost + post-2013 decay |
+| 15 | UST month-end index extension | Hartley-Schwarz 2019 WP (SR ~1) | FRED CMT 1962→ | podAO: money real (OOS 0.52), extension dose wrong sign ⇒ qs-2ytu.29 reinvestment dose |
+| 16 | (done) US dividend-month premium | Hartzmark-Solomon 2013 JFE (+37bp/mo) | eodhd div/US 2000→ incl. delisted | podAP REJECT: gone post-publication |
+| 17 | Commodity-index roll front-running (GSCI/USO roll window) | Mou 2011; practitioner notes | needs US multi-maturity futures | DATA_GATED (see `us-commodity-carry.md`) |
+| 18 | UST auction dose = primary-dealer take-down share | LYZ mechanism; NY Fed dealer data 2008→ | fiscaldata `primary_dealer_takedown` | weak: podAO gross edge is post-auction recovery, decayed |
 
 **Do not re-run** (ledger REJECTs): pairs/cointegration, TSMOM variants, calendar dummies, static
 factor zoos, per-minute intraday, macro return timing, CN margin flow / 龙虎榜 / shareholder count
 / index add-delete / call auction / futures member rank, preannouncement drift (podF/F2/L, closed
-at 41 trials), overnight-ETF variants, crypto-only. **Short-vol** is data-blocked (US options
+at 41 trials), overnight-ETF variants, crypto-only, dividend-month premium (podAP, incl. yield/universe re-cuts),
+UST auction-dip timing (podAO). **Short-vol** is data-blocked (US options
 history = purchase decision qs-knh4; Deribit archive 75 days vs ~9.5y needed).

@@ -1,0 +1,34 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.index_weights
+source: jqdata
+stage: raw
+path: index_weights/{index}.parquet
+grain: index x date x code
+schema:
+  index: object
+  date: datetime
+  weight: float
+  display_name: object
+coverage:
+  start: '2010-01-04'
+  end: rolling
+cadence: monthly
+freshness_sla_days: 75
+adjustment: n/a
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  jqdata get_index_weights for hs300 / sz50 / zz500 / zz1000, monthly snapshots under
+  ~/dataset/cn_stock/index_weights/ (hs300: 198 month-ends 2010-01-04 -> 2026-06-01). Probed
+  2026-10-18.
+owner: cn-data
+notes: >-
+  MONTHLY weight snapshots — the membership itself is daily-PIT in cn.index_components; use this
+  only when you need weights (cap-weighted benchmark replication, index-tracking error). Between
+  snapshots weights drift with prices. TRAP: the files carry NO stock-code column (just index,
+  date, weight, display_name; the pandas index is a plain 0..n RangeIndex), so joining to
+  anything needs display_name -> code via cn.security_master, and Chinese short names change (ST
+  prefixes, renames) — expect unmatched rows. No src reader.

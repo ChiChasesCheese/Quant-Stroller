@@ -26,8 +26,12 @@ legality:
   min_rows: 100
 provenance: >-
   EODHD /eod-bulk-last-day/{exchange} (one request returns the whole exchange for the latest
-  trading day, ~50k rows for US). scripts/eodhd_archive.py `bulk` tier, one pull per exchange per
-  calendar day (done key bulk/<EX>/<YYYY-MM-DD>). Far cheaper than per-ticker eod for daily top-up.
+  trading day, ~50k rows for US). scripts/eodhd_archive.py `bulk` tier, one pull per exchange
+  per calendar day (done key bulk/<EX>/<YYYY-MM-DD>). Far cheaper than per-ticker eod for daily
+  top-up. NOT MATERIALIZED (probed 2026-10-18): no files for this path on fornax (data_lake,
+  ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch it on
+  demand, but there is no archive to read; treat the contract as a schema/semantics declaration
+  only.
 owner: us-data
 notes: >-
   freshness/top-up axis, NOT history — a snapshot per day. Full per-ticker history is eodhd_global_eod

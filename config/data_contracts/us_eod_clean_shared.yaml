@@ -1,0 +1,55 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+# Contract for the shared EODHD mirror (~/dataset/eodhd) that xch maintains on fornax — read-only.
+id: us.eod_clean_shared
+source: eodhd_shared
+stage: raw
+path: clean_us_20260917/prices.parquet
+grain: ticker x date
+schema:
+  ticker: object
+  date: datetime
+  open: float
+  high: float
+  low: float
+  close: float
+  adjusted_close: float
+  volume: int
+  adj_factor: float
+  adj_open: float
+  adj_high: float
+  adj_low: float
+  flag_placeholder: bool
+  flag_price_error: bool
+  flag_wrong_line: bool
+  flag_flat_run: bool
+  provisional: bool
+coverage:
+  start: '1962-01-02'
+  end: '2026-09-15'
+cadence: daily
+freshness_sla_days: null    # frozen dated snapshot (directory name carries the build date)
+adjustment: adjusted_close / adj_* = EODHD split+dividend adjusted; raw OHLC as delivered
+timezone: naive (exchange date)
+pit: true
+legality:
+  min_rows: 100000   # the scan samples ONE row group (~350k rows) of the 49.6M-row file
+provenance: >-
+  xch's cleaned build of EODHD US common stocks (NYSE / NASDAQ / AMEX / NYSE ARCA / BATS), active
+  + delisted, in ~/dataset/eodhd/clean_us_20260917/ (README.md + cleaning_report.json beside it).
+  ONE parquet, 49,629,513 rows, 1.75 GB, 1962-01-02 -> 2026-09-15; 22,903 tickers in
+  tickers.parquet (6,347 active + 16,556 delisted; tiers verified_clean 4,703 /
+  verified_errors_masked 569 / verified_minor 236 / unverified 15,468 / excluded 1,927). Siblings:
+  splits.csv (is_share_split), dividends.csv, calendar.csv (16,249 trading days). Also uploaded
+  as ~/aliyunpan/eodhd_us_clean_20260917.zip. Probed 2026-10-18.
+owner: us-data
+notes: >-
+  the best survivorship-free US daily panel on any host — but read the README first. (1) Use
+  tickers.parquet `tier` to pick quality: only verified_* tickers were cross-checked day by day
+  (vs Nasdaq + stockanalysis.com, 2016-09 -> 2026-09); everything before 2016-09 and all
+  delisted names are structurally cleaned only. (2) Masked values are NaN with a flag_* column
+  saying why — never ffill across them. (3) The last 5 sessions are `provisional` (EODHD revises
+  them). (4) No OTC / ETFs / units / warrants. (5) `code_reused_old_entity` in tickers marks
+  EODHD's `_old` codes. It is a FROZEN dated snapshot (no further builds while the mirror's key
+  is dead). Too big to read whole on a laptop — filter with pyarrow (columns + ticker/date
+  predicates). No src reader yet.

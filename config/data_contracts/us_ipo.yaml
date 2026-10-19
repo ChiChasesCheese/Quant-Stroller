@@ -24,14 +24,16 @@ pit: partial
 legality:
   min_rows: 500
 provenance: >-
-  stockanalysis.com/ipos/<year>/__data.json (the devalue-encoded SvelteKit payload
-  behind the public IPO-history table), normalized by
-  quant.data.ipo.source.parse_ipo_payload via scripts/ipo_archive.py. Companion
-  post-listing bars (ipo/ipo_bars.parquet) come from the same vendor's
-  /api/symbol/s/<code>/history endpoint through
-  quant.data.sources.stockanalysis_src.StockAnalysisSource. Both live in the
-  gitignored data/ipo/; scripts/ipo_archive.py writes an
-  ipo_archive_receipt.json survivorship audit next to them.
+  stockanalysis.com/ipos/<year>/__data.json (the devalue-encoded SvelteKit payload behind the
+  public IPO-history table), normalized by quant.data.ipo.source.parse_ipo_payload via
+  scripts/ipo_archive.py. Companion post-listing bars (ipo/ipo_bars.parquet) come from the same
+  vendor's /api/symbol/s/<code>/history endpoint through
+  quant.data.sources.stockanalysis_src.StockAnalysisSource. Both live in the gitignored
+  data/ipo/; scripts/ipo_archive.py writes an ipo_archive_receipt.json survivorship audit next
+  to them. NOT MATERIALIZED (probed 2026-10-18): no files for this path on fornax (data_lake,
+  ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch it on
+  demand, but there is no archive to read; treat the contract as a schema/semantics declaration
+  only.
 owner: us-data
 notes: >-
   WHY THIS VENDOR: it is the only reachable US source here that still serves

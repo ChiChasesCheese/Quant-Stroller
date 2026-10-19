@@ -26,8 +26,12 @@ timezone: UTC
 pit: true                         # ONLY via published_at — see notes
 legality:
   min_rows: 3
-provenance: CFTC publicreporting.cftc.gov Socrata API (keyless), vendor columns verbatim
-  + published_at stamped at archive time by quant.data.cot.cot_published_at.
+provenance: >-
+  CFTC publicreporting.cftc.gov Socrata API (keyless), vendor columns verbatim + published_at
+  stamped at archive time by quant.data.cot.cot_published_at. NOT MATERIALIZED (probed
+  2026-10-18): no files for this path on fornax (data_lake, ~/dataset,
+  ~/workspace/zc/quant/data) or in the Mac checkout — the code can fetch it on demand, but there
+  is no archive to read; treat the contract as a schema/semantics declaration only.
 owner: macro-data
 notes: 'THE misuse: joining on report_date_as_yyyy_mm_dd. The report snapshots Tuesday
   open interest but is RELEASED Friday 15:30 ET — a 3-day publication lag. pit=true

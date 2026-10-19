@@ -1,0 +1,37 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.northbound_flow
+source: akshare
+stage: raw
+path: northbound/northbound_flow_hist.parquet
+grain: date
+schema:
+  日期: object
+  当日成交净买额: float
+  买入成交额: float
+  卖出成交额: float
+  历史累计净买额: float
+  当日资金流入: float
+  当日余额: float
+  持股市值: float
+  沪深300: float
+coverage:
+  start: '2014-11-17'
+  end: rolling
+cadence: daily
+freshness_sla_days: 45
+adjustment: none
+timezone: Asia/Shanghai
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  akshare stock_hsgt_hist_em (沪深港通 northbound aggregate flow), one parquet under
+  ~/workspace/zc/data_lake/raw/northbound/northbound_flow_hist.parquet. Probed 2026-10-18: 2,706
+  rows, 2014-11-17 -> 2026-07-10, last written 2026-07-12.
+owner: cn-data
+notes: >-
+  after 2024-08-16 the exchanges stopped publishing intraday/daily net-buy figures, so the flow
+  columns (当日成交净买额 etc.) go empty/stale after that date even though rows continue — a
+  "northbound flow" signal past 2024-08 is reading a dead column. Aggregate market-level only;
+  per-stock holdings are cn.northbound_hold. No src reader.

@@ -1,0 +1,28 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax / the Mac that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: crypto.fear_greed
+source: repo
+stage: raw
+path: market_data/sentiment/CRYPTO_FNG.csv
+grain: date
+schema:
+  date: object
+  value: int
+coverage:
+  start: '2018-02-01'
+  end: rolling
+cadence: daily
+freshness_sla_days: null   # committed; refreshed by hand with scripts/seed_sentiment_data.py
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 1000
+provenance: >-
+  COMMITTED alternative.me Crypto Fear & Greed index, 3,070 daily rows 2018-02-01 -> 2026-07-02,
+  market_data/sentiment/CRYPTO_FNG.csv (+ .meta.json fetch envelope). Probed 2026-10-18.
+owner: xa-data
+notes: >-
+  read with quant.data.sentiment.store.SentimentStore. The index is published once a day from
+  the previous day's inputs — stamp it to the publication day before using it as a signal. Last
+  committed value is 2026-07-02; refresh before any forward use.

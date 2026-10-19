@@ -8,6 +8,9 @@ Three public, keyless vendors, each into its own ``<raw root>/raw/<vendor>/`` pa
   1954->). Fills the financing rate before the committed ``UST3M`` series starts (1990-01-09).
 * ``fred/DGS10.csv`` — FRED 10-year constant-maturity Treasury yield (%, daily, 1962->); the
   bond leg of podZ's equity-vs-bond rebalancing study (qs-2ytu.5).
+* ``fred/DGS2.csv``, ``fred/DGS5.csv`` — the 2y / 5y CMT yields (qs-2ytu.27, podAO).
+* ``fiscaldata/auctions_query_notes_bonds.csv`` — US Treasury note/bond auction results
+  1979-> (Fiscal Data ``auctions_query``): the PIT auction event table of podAO (qs-2ytu.27).
 * ``french/F-F_International_Countries{,_Wout_Div}.zip`` — Kenneth French's country portfolios
   (MSCI/Bloomberg-based, monthly, 1975->) with and WITHOUT dividends; ``with - without`` on the
   value-weighted market column is each country's dividend return.
@@ -44,6 +47,20 @@ SOURCES: tuple[tuple[str, str, str], ...] = (
     # bond leg of the equity-vs-bond month-end rebalancing pod is a CMT-10 total return
     # rebuilt from this yield (``quant.data.raw_carry.cmt_total_return``).
     ("fred", "DGS10.csv", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS10"),
+    # qs-2ytu.27 (podAO): 2y / 5y constant-maturity Treasury yields (H.15, %, daily; DGS2
+    # 1976->, DGS5 1962->) — the 2y/5y legs of the Treasury supply-calendar pod.
+    ("fred", "DGS2.csv", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS2"),
+    ("fred", "DGS5.csv", "https://fred.stlouisfed.org/graph/fredgraph.csv?id=DGS5"),
+    # qs-2ytu.27 (podAO): every nominal + TIPS + FRN Treasury NOTE/BOND auction 1979-> from
+    # Fiscal Data ``auctions_query`` (announcement / auction / issue dates, term, offering
+    # amount). One page: ~2.8k rows << the 10k page cap; the reader asserts it is not full.
+    (
+        "fiscaldata",
+        "auctions_query_notes_bonds.csv",
+        "https://api.fiscaldata.treasury.gov/services/api/fiscal_service/v1/accounting/od/"
+        "auctions_query?format=csv&filter=security_type:in:(Note,Bond)&sort=auction_date"
+        "&page%5Bsize%5D=10000",
+    ),
     (
         "french",
         "F-F_International_Countries.zip",

@@ -19,7 +19,9 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 50000
-provenance: jqdata balance/income/cashflow/indicator, 4 files ~281k rows
+provenance: >-
+  jqdata balance/income/cashflow/indicator, 4 files ~281k rows Probed 2026-10-18: statDate to
+  2026-03-31 (2026q1), pubDate to 2026-05-21; last written 2026-06-28.
 owner: cn-data
 notes: The 4 statements (balance/income/cashflow/indicator) share these PIT keys; each adds its
   own 100+ statement-specific columns. pubDate is the PIT anchor — align on pubDate not statDate or you leak

@@ -1,0 +1,30 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: xa.french_country_returns
+source: ken_french
+stage: raw
+path: raw/french/{file}.zip
+grain: country x month
+schema: {}            # zipped Ken French .csv/.dat tables, parsed on read (not row-sampled)
+coverage:
+  start: '1975-01-01'
+  end: rolling
+cadence: monthly
+freshness_sla_days: 120
+adjustment: total return (with dividends) vs price return (Wout_Div) — two files
+timezone: naive
+pit: false
+legality:
+  min_rows: 0
+provenance: >-
+  Ken French data library F-F_International_Countries.zip and
+  F-F_International_Countries_Wout_Div.zip (country market returns with / without dividends),
+  vendor-verbatim with manifest.jsonl under ~/workspace/zc/data_lake/raw/french/. Fetched
+  2026-10-12 (probed 2026-10-18).
+owner: macro-data
+notes: >-
+  read with quant.data.raw_carry.french_country_dividend_return / french_country_dividend_credit
+  (the dividend leg = with-div minus without-div; -99.99 is the library's missing-value code), used by quant.data.index_carry to turn price
+  indices into total-return series. Monthly and USD-denominated: never mix with local-currency
+  daily index levels without converting. The US Fama-French factor series live elsewhere
+  (xa.factor_returns, market_data/factors).

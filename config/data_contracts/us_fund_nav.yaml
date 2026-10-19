@@ -25,7 +25,8 @@ legality:
 provenance: >-
   EODHD /eod/{code}.US for symbols with Type in {FUND, Mutual Fund}. scripts/eodhd_archive.py
   `funds` tier (the core t1 tier excludes FUND types). Stored under eod/US/ so raw_bars reads a
-  fund NAV series like any ticker (VFINX etc.).
+  fund NAV series like any ticker (VFINX etc.). Probed 2026-10-18: shares raw/eodhd/eod/US with
+  us.eod — stalled at 2026-07-19 like it.
 owner: us-data
 notes: >-
   volume is typically 0 (funds don't trade intraday). NAV is the fund's daily close. Same parquet

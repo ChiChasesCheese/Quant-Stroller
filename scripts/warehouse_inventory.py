@@ -44,12 +44,24 @@ SOURCE_ROOTS: dict[str, str] = {
     "cftc_socrata": "~/workspace/zc/data_lake",
     "sec": "~/workspace/zc/quant/data",  # insider Form4 (committed repo baseline)
     "alfred": "~/workspace/zc/quant",  # macro vintages (committed MacroStore market_data/macro)
+    # lake-archived vendors whose contract paths read raw/<vendor>/... (qs-bx2k)
+    "histdata": "~/workspace/zc/data_lake",
+    "ibkr": "~/workspace/zc/data_lake",
+    "deribit": "~/workspace/zc/data_lake",
+    "fred": "~/workspace/zc/data_lake",
+    "ken_french": "~/workspace/zc/data_lake",
+    "shiller": "~/workspace/zc/data_lake",
+    # committed repo files (market_data/...) and the gitignored baseline cache
+    "repo": "~/workspace/zc/quant",
+    "macro_catalog": "~/workspace/zc/quant",
+    "baseline": "~/workspace/zc/quant",
 }
 
 # per-contract root overrides where source→root is too coarse (data lives off its source's
 # default root — e.g. northbound is akshare-sourced but archived under the eodhd data_lake).
 CONTRACT_ROOT_OVERRIDES: dict[str, str] = {
     "cn.northbound_hold": "~/workspace/zc/data_lake/raw",
+    "cn.northbound_flow": "~/workspace/zc/data_lake/raw",
 }
 
 
@@ -102,7 +114,19 @@ def build_inventory(contracts_dir: Path) -> dict[str, Any]:
         root_spec = CONTRACT_ROOT_OVERRIDES.get(str(cid)) or SOURCE_ROOTS.get(str(source))
         if root_spec is None:
             continue  # live/facade source, not file-backed → honestly un-materialized
-        axis = _scan_axis(Path(root_spec).expanduser(), _scan_subpath(str(path)))
+        root = Path(root_spec).expanduser()
+        single = root / str(path)
+        if "{" not in str(path) and single.is_file():
+            # a concrete single-file dataset (fund_portfolio.parquet, prices.parquet, ...): stat
+            # that file, not its parent dir — the parent may be a whole vendor root
+            st = single.stat()
+            axis: dict[str, Any] | None = {
+                "files": 1,
+                "mb": round(st.st_size / 1e6, 1),
+                "last_fetched": datetime.fromtimestamp(st.st_mtime, tz=UTC).date().isoformat(),
+            }
+        else:
+            axis = _scan_axis(root, _scan_subpath(str(path)))
         if axis is not None:
             axes[str(cid)] = axis
     host = os.uname().nodename if hasattr(os, "uname") else None

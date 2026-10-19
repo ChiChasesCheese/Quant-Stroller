@@ -19,6 +19,9 @@ timezone: naive
 pit: false
 legality:
   min_rows: 1
-provenance: EODHD exchange symbol lists (US/FOREX/CC/...), 6 JSON files
+provenance: >-
+  EODHD exchange symbol lists, raw/eodhd/symbol_lists/<EX>.json. Probed 2026-10-18 (qs-bx2k): 71
+  files = 68 exchange lists + US_delisted.json + _exchanges.json (eodhd.exchanges) + VFEX; last
+  written 2026-07-19.
 owner: us-data
 notes: JSON not parquet — universe reference.

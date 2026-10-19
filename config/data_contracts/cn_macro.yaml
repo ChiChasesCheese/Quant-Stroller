@@ -1,0 +1,30 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: cn.macro
+source: jqdata
+stage: raw
+path: macro/{table}.parquet
+grain: table x period (x area)
+schema: {}         # 15 heterogeneous jqdata macro tables — see provenance
+coverage:
+  start: '1949-01-01'
+  end: rolling
+cadence: monthly
+freshness_sla_days: null   # 15 heterogeneous tables keyed by stat_month/stat_year strings
+adjustment: none
+timezone: naive
+pit: false
+legality:
+  min_rows: 0
+provenance: >-
+  jqdata macro.* tables under ~/dataset/cn_stock/macro/ (15 files, 7.3 MB): MAC_CPI_MONTH
+  (2008-01 -> 2026-05), MAC_MONEY_SUPPLY_MONTH (1999-12 -> 2026-05), MAC_MANUFACTURING_PMI
+  (2005-01 -> 2026-02), MAC_INDUSTRY_GROWTH, MAC_FIXED_INVESTMENT, MAC_GOLD_FOREIGN_RESERVE,
+  MAC_LEND_RATE (daily-ish, 1986 -> 2026-07-03, 1.04M rows), MAC_SOCIAL_SCALE_FINANCE and yearly
+  tables (GDP by area, population, trade, fiscal, money supply, stock market). Probed 2026-10-18.
+owner: macro-data
+notes: >-
+  final-revised values keyed by statistical period (stat_month / stat_year), NOT by release
+  date — a signal that uses month M's CPI on the last day of month M has look-ahead of ~2 weeks.
+  Lag by the official release calendar before use. Yearly tables are reference context, not
+  signals. No src reader.

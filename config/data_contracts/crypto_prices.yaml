@@ -18,7 +18,12 @@ timezone: UTC
 pit: false
 legality:
   min_rows: 500
-provenance: fornax crypto_data npz (6167 pairs); loader crypto_panel tops by liquidity
+provenance: >-
+  fornax ~/dataset/crypto_data npz matrices (open/high/low/adjusted_close/volume) + pairs.txt +
+  timestamps.npy; loader quant.data.crossasset.crypto_panel (top by liquidity, since 2019-01-01
+  by default). Probed 2026-10-18 (qs-bx2k): 2,006 pairs (pairs.txt; the old "6167 pairs" was the
+  day count), 6,167 daily timestamps 2008-12-29 -> 2026-05-10; files last written 2026-06-29 —
+  frozen since.
 owner: xa-data
 notes: >-
   price panel complete (top ~150 by liquidity is a deliberate cut, not a gap). on-chain

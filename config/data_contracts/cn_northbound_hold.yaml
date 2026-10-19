@@ -12,8 +12,8 @@ schema:
   持股市值: float
   持股数量占A股百分比: float
 coverage:
-  start: '2014-11-17'
-  end: '2024-08-16'
+  start: '2024-05-16'
+  end: '2024-09-30'
 cadence: static
 freshness_sla_days: null
 adjustment: none
@@ -21,7 +21,16 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 50
-provenance: akshare stock_hsgt_individual_detail_em, hs300+zz500 constituents
+provenance: >-
+  akshare stock_hsgt_individual_detail_em, hs300+zz500 constituents, one parquet per code under
+  ~/workspace/zc/data_lake/raw/northbound/hold/ (1,740 files, ~100 MB, written 2026-07-12).
+  Probed 2026-10-18: EVERY file spans only 2024-05-16 -> 2024-09-30 (the endpoint's frozen
+  window) — the previously declared 2014-11-17 start was the aggregate-flow history
+  (cn.northbound_flow), not this.
 owner: cn-data
-notes: 'FROZEN: exchanges halted daily northbound disclosure 2024-08-16. per-stock, per-institution holding
-  detail. no more updates after the halt — end is fixed.'
+notes: >-
+  FROZEN, and SHORT: ~4.5 months (2024-05-16 -> 2024-09-30) of per-stock, per-institution
+  holding detail — the venue stopped daily northbound disclosure on 2024-08-16 and the endpoint
+  only serves this window, so there is NO long holdings history to backtest on. Aggregate daily
+  flow (2014-11-17 ->, but flow columns dead after 2024-08-16) is cn.northbound_flow. No src
+  reader.

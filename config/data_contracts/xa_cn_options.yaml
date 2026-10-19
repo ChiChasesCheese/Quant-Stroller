@@ -23,9 +23,11 @@ timezone: Asia/Shanghai
 pit: true
 legality:
   min_rows: 100
-provenance: fornax cn_options — daily/opt_daily_{year} (OHLCV+settle) + sibling greeks/greeks_{year}
+provenance: >-
+  fornax cn_options — daily/opt_daily_{year} (OHLCV+settle) + sibling greeks/greeks_{year}
   (delta/gamma/vega/theta/rho) + contract_info; loader cn_options_iv_panel (vectorized Newton BS
-  inversion for IV)
+  inversion for IV) Probed 2026-10-18: 12 yearly files 2015-02-09 -> 2026-07-31 (2026 alone
+  3.75M rows), greeks/ to 2026-07-31; last written 2026-08-17.
 owner: xa-data
 notes: THIS contract covers the daily OHLCV table. greeks live in the sibling greeks/ dir and have
   delta/gamma/vega/theta/rho but NO implied-vol column — the loader reconstructs IV via Black-Scholes.

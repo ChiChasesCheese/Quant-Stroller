@@ -22,9 +22,12 @@ pit: true
 legality:
   min_rows: 50
 provenance: >-
-  trends.google.com interest-over-time via the community pytrends client
-  ([trends] extra), normalized by quant.data.trends.source.normalize_iot and
-  snapshotted by TrendStore; parquet lives in gitignored data/trends/.
+  trends.google.com interest-over-time via the community pytrends client ([trends] extra),
+  normalized by quant.data.trends.source.normalize_iot and snapshotted by TrendStore; parquet
+  lives in gitignored data/trends/. NOT MATERIALIZED (probed 2026-10-18): no files for this path
+  on fornax (data_lake, ~/dataset, ~/workspace/zc/quant/data) or in the Mac checkout — the code
+  can fetch it on demand, but there is no archive to read; treat the contract as a
+  schema/semantics declaration only.
 owner: us-data
 notes: >-
   PIT death line: Google Trends interest is normalized 0-100 WITHIN the

@@ -1,0 +1,36 @@
+# Registered by qs-bx2k (2026-10-18 inventory pass) — facts probed on fornax that day.
+# See docs/deep/data-governance.md (catalog section). Edit freely; this is the source of truth.
+id: fx.eodhd_1h_shared
+source: eodhd_shared
+stage: raw
+path: fx_all/1h/{code}.parquet
+grain: code x datetime
+schema:
+  datetime: object     # "2020-10-11 23:00:00" string, UTC wall clock
+  open: float
+  high: float
+  low: float
+  close: float
+coverage:
+  start: '2020-10-11'
+  end: rolling
+cadence: hourly
+freshness_sla_days: 14
+adjustment: none
+timezone: UTC
+pit: true
+legality:
+  min_rows: 5000
+provenance: >-
+  EODHD /intraday interval=1h over the .FOREX universe, pulled by xch into
+  ~/dataset/eodhd/fx_all/1h — 961 codes (of the 994 daily codes in fx.eodhd_daily), ~38k bars
+  per major (EURUSD 37,989 rows, 2020-10-11 23:00 -> 2026-08-21 22:00 UTC). Directory last
+  written 2026-08-24 (probed 2026-10-18).
+owner: fx-data
+notes: >-
+  the widest hourly FX axis (961 codes) but it inherits every fx.eodhd_daily trap: most codes
+  are SYNTHETIC CROSSES and both directions of a pair are stored, so filter through
+  quant.data.fx's tradeable universe first. `volume` is all-null. Only back to 2020-10 (the
+  vendor's 1h limit). For the 113 IBKR-mapped pairs the independent feed is fx.ibkr_intraday;
+  for deeper hourly bid/ask use fx.ib_forex (from 2005); for minute/tick with a measured spread
+  use fx.histdata_m1q / fx.histdata_tick. No src reader yet.
