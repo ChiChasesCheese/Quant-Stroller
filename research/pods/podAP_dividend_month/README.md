@@ -70,7 +70,7 @@ empty).
 * **`period` census on members:** Quarterly 55,400 · None 2,551 (mostly 1990s regular
   quarterlies) · Monthly 1,479 · **Other 1,179** · Semi-annual 591 · Annual 396 · Weekly 60 ·
   **Special 1**. Fixed filter: drop `Other` and `Special` as non-recurring; keep everything else.
-* **Cross-section sizes** (target months 1997→): median 454 priced members, 355 payers, 110
+* **Cross-section sizes** (target months 1997→): median 454 priced members, 355 payers, 109
   predicted-month names; 2000: ~275 payers / ~83 predicted.
 * **PIT:** the ex-date (`date`) is the observation stamp. The predicted flag for month M uses
   only ex-dates in month M−12, the payer flag only M−12..M−1; both are fixed on the last session

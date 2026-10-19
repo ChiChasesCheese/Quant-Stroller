@@ -480,20 +480,21 @@
     }
   },
   "special_periods_excluded": [
-    "Other"
+    "Other",
+    "Special"
   ],
   "cross_section_sizes": {
     "first_target_month_with_payers": "1997-01",
     "median_members_priced": 454.0,
     "median_payers": 355.0,
-    "median_predicted": 110.0,
+    "median_predicted": 109.0,
     "min_predicted": 40,
-    "min_nonpredicted_payers": 6,
+    "min_nonpredicted_payers": 99,
     "by_year_median": {
       "1997": {
         "members_priced": 237.0,
-        "payers": 196.5,
-        "predicted": 68.0
+        "payers": 195.0,
+        "predicted": 60.5
       },
       "1998": {
         "members_priced": 351.5,
@@ -642,5 +643,5 @@
       }
     }
   },
-  "runtime_s": 48.2
+  "runtime_s": 50.0
 }
