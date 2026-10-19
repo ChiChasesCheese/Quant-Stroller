@@ -86,6 +86,21 @@ def load() -> tuple[pd.DataFrame, pd.DataFrame, dict[str, str]]:
         if best is not None and best_cov > 0.5:
             chosen[t] = best
     close = pd.DataFrame({t: px[c] for t, c in chosen.items()}).sort_index()
+    vol = pd.DataFrame({t: raw["volume"][c] for t, c in chosen.items()}).reindex(close.index)
+    # The raw zone carries level-shift adjustment artifacts on old reused/merged tickers (FE 1997
+    # x235 in one day, RRD 2001 x442, FBF 2002 x305, zero volume) that clean_panel blanks for a bar
+    # but cannot undo. Chain-link daily returns and zero any |r| > 35% day that is not
+    # volume-confirmed (>= 3x its 60d median) — an S&P 500 member essentially never moves that much
+    # on ordinary volume; real crashes/jumps trade heavy volume and are kept.
+    r = close.pct_change(fill_method=None)
+    med = vol.rolling(60, min_periods=20).median().shift(1)
+    artifact = (r.abs() > 0.35) & ~(vol >= 3.0 * med)
+    print(
+        f"zeroed {int(artifact.to_numpy().sum())} unconfirmed |r|>35% days "
+        f"across {int(artifact.any().sum())} names"
+    )
+    r = r.mask(artifact, 0.0)
+    close = (1.0 + r.fillna(0.0)).cumprod().where(close.notna())
     member = uni.membership_matrix(close.index).reindex(columns=close.columns, fill_value=False)
     return close, member, chosen
 
@@ -230,11 +245,13 @@ def main() -> None:
                 t1, t0 = ye[y - 1], ye[y - 2]
                 r = cl.loc[t1] / cl.loc[t0] - 1.0
                 top = r[(mem.loc[t1] > 0) & r.notna()].sort_values(ascending=False).head(n).index
-                nxt = cl.index[(cl.index > t1) & (cl.index <= ye[y])]
+                # decided at the Y-1 close (the engine shifts one bar) and held through the
+                # year's last bar; the next year's iteration overwrites that turnover bar. A
+                # window that ends mid-year simply holds to its end (no fake year-end).
+                rows = (cl.index >= t1) & (cl.index <= ye[y])
+                w.loc[rows] = 0.0
                 if len(top):
-                    w.loc[t1, top] = 1.0 / len(top)  # set at the Y-1 close (engine shifts 1 bar)
-                    w.loc[nxt[:-1], top] = 1.0 / len(top)
-            # the last partial year: decided at the last Y-1 close, held to the panel's end
+                    w.loc[rows, top] = 1.0 / len(top)
             return w
 
         return signal
