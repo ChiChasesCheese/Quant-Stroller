@@ -123,7 +123,7 @@ def main() -> int:
         .loc[pd.Period(START[:7], "M") : pd.Period("2026-06", "M")]
         .to_numpy()
     ).tz_localize("UTC")
-    mem = uni.membership_matrix(month_ends)
+    mem = uni.membership_matrix(month_ends).reindex(columns=codes, fill_value=False)
     data: dict[str, dict[str, Any]] = {}
     for i, code in enumerate(codes):
         data[code] = _load(code)
