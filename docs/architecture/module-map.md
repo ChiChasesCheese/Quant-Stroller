@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 25 · kernel 16 · wired 113 · tool 279 · test-only 3 · private 4(共 440 个模块)。
+**汇总**:entry 25 · kernel 16 · wired 113 · tool 280 · test-only 3 · private 4(共 441 个模块)。
 
 ### 基础 tier
 
@@ -171,7 +171,7 @@
 | `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
 | `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:44 · scripts:0 | runtime caller: scheduler |
-| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:24 · scripts:3 | — |
+| `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:25 · scripts:3 | — |
 | `quant.data.raw_carry` | 348 | tool | Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends. | src:0 · tests:1 · research:7 · scripts:0 | — |
 | `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.reconcile` | 277 | tool | Systematic cross-source reconciliation — the multi-vendor agreement layer. | src:0 · tests:3 · research:4 · scripts:0 | — |
@@ -183,6 +183,7 @@
 | `quant.data.sentiment.sources` | 1 | tool | Sentiment source adapters. Free-tier first: only Alternative.me is wired. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.sentiment.sources.alt_me_fng_src` | 88 | tool | Alternative.me crypto Fear & Greed source - free, keyless, daily. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.data.sentiment.store` | 139 | tool | Git-friendly sentiment store: one append-only CSV per series under | src:0 · tests:3 · research:1 · scripts:1 | — |
+| `quant.data.shared_calendar` | 57 | tool | Reader for the shared EODHD earnings calendar — contract ``us.calendar_earnings``. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.shared_intraday` | 128 | tool | Reader for the shared EODHD hourly mirror — contract ``us.intraday_1h_shared``. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.shortdata` | 13 | tool | FINRA 空头双轨数据线 — 半月频 short interest(存量)+ 日度 Reg SHO short volume(流量)。 | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.shortdata.finra` | 365 | wired | FINRA 双轨空头数据:URL/解析/归一化/幂等归档计划/加载(schema-on-read)。 | src:1 · tests:1 · research:1 · scripts:1 | — |
@@ -219,7 +220,7 @@
 | `quant.data.trends.pit` | 61 | wired | Point-in-time search-attention saturation over Trends snapshots. | src:1 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.trends.source` | 110 | tool | Google Trends interest-over-time → normalized as-of snapshot records. | src:0 · tests:2 · research:0 · scripts:1 | — |
 | `quant.data.trends.store` | 85 | wired | As-of snapshot store for Google Trends interest. | src:1 · tests:1 · research:1 · scripts:1 | — |
-| `quant.data.universe` | 187 | tool | Point-in-time S&P 500 membership — the antidote to survivorship bias. | src:0 · tests:5 · research:6 · scripts:2 | — |
+| `quant.data.universe` | 191 | tool | Point-in-time S&P 500 membership — the antidote to survivorship bias. | src:0 · tests:5 · research:6 · scripts:2 | — |
 | `quant.data.universe_pipeline` | 200 | tool | Composable point-in-time universe selection — a cross-sectional analog of | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.warehouse_report` | 799 | wired | quant.data.warehouse_report — 从活数据源动态生成的数据仓库状态页。 | src:1 · tests:1 · research:0 · scripts:0 | — |
 
@@ -341,11 +342,11 @@
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:24 · scripts:0 | — |
-| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:135 · scripts:1 | — |
+| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:136 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:105 · scripts:2 | — |
+| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:106 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 248 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |

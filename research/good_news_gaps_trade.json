@@ -1,0 +1,122 @@
+{
+ "S1_short_small_gap6_15d__fee30": {
+  "verdict": "REJECT",
+  "oos_sharpe": -0.3232973450642577,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..34)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe -0.33, P(real|4 trials)=0.01 (need 0.95)",
+   "crowding": "ok: 0 prior 'good_news_gap_fade'",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.06",
+   "report_beta_dominated": "ok: alpha Sharpe -0.28 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S1_short_small_gap6_15d__fee60": {
+  "verdict": "REJECT",
+  "oos_sharpe": -1.413592640831575,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..34)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe -1.42, P(real|8 trials)=0.00 (need 0.95)",
+   "crowding": "ok: 1 prior 'good_news_gap_fade'",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.06",
+   "report_beta_dominated": "ok: alpha Sharpe -1.37 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S1b_short_small_gap10_15d__fee30": {
+  "verdict": "REJECT",
+  "oos_sharpe": 0.07850632555252823,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..34)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe 0.08, P(real|12 trials)=0.09 (need 0.95)",
+   "crowding": "ok: 2 prior 'good_news_gap_fade'",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.06",
+   "report_beta_dominated": "ok: alpha Sharpe +0.11 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S1b_short_small_gap10_15d__fee60": {
+  "verdict": "REJECT",
+  "oos_sharpe": -0.7825029588979573,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..34)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe -0.79, P(real|16 trials)=0.00 (need 0.95)",
+   "crowding": "ok: 3 prior 'good_news_gap_fade'",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.06",
+   "report_beta_dominated": "ok: alpha Sharpe -0.75 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S2_short_earn_gapdown10_63d__fee30": {
+  "verdict": "REJECT",
+  "oos_sharpe": 0.15271084807157115,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..82)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe 0.15, P(real|36 trials)=0.00 (need 0.95)",
+   "crowding": "warn: 8 prior 'good_news_gap_fade' experiments \u2014 apply multiple-testing haircut",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.18",
+   "report_beta_dominated": "ok: alpha Sharpe +0.21 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S2_short_earn_gapdown10_63d__fee60": {
+  "verdict": "REJECT",
+  "oos_sharpe": -0.012759957095944935,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..82)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe -0.01, P(real|40 trials)=0.00 (need 0.95)",
+   "crowding": "warn: 8 prior 'good_news_gap_fade' experiments \u2014 apply multiple-testing haircut",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.18",
+   "report_beta_dominated": "ok: alpha Sharpe +0.04 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S2b_short_earn_gapdown3_6_63d__fee30": {
+  "verdict": "REJECT",
+  "oos_sharpe": -0.003956361554048515,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..82)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe -0.00, P(real|44 trials)=0.00 (need 0.95)",
+   "crowding": "warn: 8 prior 'good_news_gap_fade' experiments \u2014 apply multiple-testing haircut",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.10",
+   "report_beta_dominated": "ok: alpha Sharpe +0.04 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ },
+ "S2b_short_earn_gapdown3_6_63d__fee60": {
+  "verdict": "REJECT",
+  "oos_sharpe": -0.26244647099832435,
+  "gates": {
+   "data_quality": "fail: 239 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+   "truncation_invariance": "ok: no lookahead (swept truncate 20..82)",
+   "trade_mode": "ok: long_short, supported",
+   "deflated_sharpe": "fail: Sharpe -0.26, P(real|48 trials)=0.00 (need 0.95)",
+   "crowding": "warn: 8 prior 'good_news_gap_fade' experiments \u2014 apply multiple-testing haircut",
+   "scoring_coverage": "ok: no target event declared; scored 2009-10-09..2026-07-02",
+   "realized_beta": "ok: realized beta -0.10",
+   "report_beta_dominated": "ok: alpha Sharpe -0.21 (alpha survives the benchmark)",
+   "financing_disclosure": "ok: self-financing: net exposure +0.000 within 0.05, so a 0.00%/yr rate is the right rate"
+  }
+ }
+}
