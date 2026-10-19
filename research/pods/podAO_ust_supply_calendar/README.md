@@ -183,4 +183,104 @@ FORNAX_DIR=workspace/zc/pods-run-podAO scripts/pod_fleet.sh collect podAO_ust_su
 
 ## Run log (appended after pre-registration)
 
-## Results
+- **Data gate** (fornax, 2026-10-19, @7c551b9f → `results_data_gate.json`): 0 trials, before
+  this file was written. Raw archive written first (`scripts/carry_raw_archive.py`): `fred/DGS2.csv`
+  sha256 `48529b32…`, `fred/DGS5.csv` `01d7360c…`, `fiscaldata/auctions_query_notes_bonds.csv`
+  `2b0312ff…` (2,793 rows, 1979-10-31 → 2026-10-22).
+- **Pre-registration** committed at 872ba48a (README + eval.py + `results_synthetic.json`,
+  `controls_ok = true`). The only real run came after it.
+- **Run 1** (fornax @c404dff5 = pre-registration + a module-map regen, tmux
+  `pod_podAO_ust_supply_calendar`, run dir `~/workspace/zc/pods-run-podAO`, log
+  `research/logs/pod_podAO_ust_supply_calendar.log`, ≈1 min, finished). Panel 1980-01-02 →
+  2026-10-08, 11,694 sessions. Two scratch-ledger rows in
+  `research/pods/podAO_ust_supply_calendar/ledger/`, both family `ust_supply_calendar` and
+  `n_trials = n_trials_effective = 2`: `podAO_auction_dip_ust_cmt` (harness REJECT) and
+  `podAO_month_end_extension_ust_cmt`. The second row's own `verdict` is the **harness** verdict,
+  `PASS`, while the **pod** verdict is REJECT on P5. No parameter was touched after seeing the run,
+  and there was no re-run.
+
+## Results (run 1, `results_ust_cmt.json`)
+
+**Verdict: both arms REJECT. The family is charged k = 2. The execution gate was not run because
+no arm reached research PASS.**
+
+| # | check | `auction_dip` | `month_end_extension` |
+|---|---|---|---|
+| P1 | harness (DSR @ k=2, OOS 2003-05-28 → 2026-10-08, 23.2y, breakeven 0.449) | ✗ REJECT, DSR p 0.43 | ✓ PASS, DSR p **0.977** |
+| P2 | OOS net Sharpe ≥ 0.319 | ✗ **0.072** | ✓ **0.523** (1.5 %/yr at 2.9 % vol) |
+| P3 | worst fold ≥ −0.5 | ✗ −0.80 | ✓ −0.13 |
+| P4 | 2× cost ≥ 0.17 | ✗ −0.63 | ✓ 0.374 |
+| P5 | dose-response slope > 0, t ≥ 1.65 | ✗ t **+0.27** | ✗ t **−1.23** (wrong sign) |
+| P6 | random-day placebo p ≤ 0.05 | ✓ p 0.001 (gross SR 0.69 vs placebo p95 0.26) | ✓ p 0.001 (gross SR 0.77 vs p95 0.32) |
+| P7 | regime split > 0 / > 0 | ✗ pre-2013 0.25 / 2013+ **−0.39** | ✓ pre-2019 0.54 / 2019+ 0.56 |
+
+OOS folds (net): auction_dip 0.03 / 0.81 / −0.01 / 0.30 / **−0.80**; month_end_extension
+**−0.13** / 0.83 / 1.02 / 0.92 / 0.12. Gross OOS: 0.77 / 0.85.
+
+### Arm 1 `auction_dip`: the price pressure exists, but costs eat it and size does not explain it
+
+* **The effect is real gross.** Over the full path the gross Sharpe is 0.69, and the placebo with
+  the same event count and random dates gives 0.00 ± (p95 0.26), p = 0.001. Per event (PIT `L`,
+  gross): 2y **+4.4 bp** (t 1.9), 5y **+17.2 bp** (t 3.7), 10y **+16.0 bp** (t 2.2).
+* **Almost all of it is the post-auction recovery, not the pre-auction dip.** The pre leg (the
+  short) earns only 0.3 / 2.4 / 5.2 bp, against 4.1 / 14.7 / 10.7 bp for the post leg. Under PIT
+  the short can start only at the announcement, a median 3–4 sessions out, so most of the dip
+  has already happened by then (the data gate's fixed −5 window saw more of it).
+* **Cost kills it.** Four sides per event at 2.8 bp is 11.2 bp of sleeve notional, more than the
+  2y sleeve's entire gross and most of the 5y / 10y gross: OOS goes from 0.77 gross to **0.07**
+  net, and 2× cost gives −0.63. Turnover is 46 sides a year.
+* **No dose-response.** Event P&L does not rise with auction size relative to recent same-tenor
+  auctions: pooled t +0.27; per tenor 2y +0.80, 5y +0.03, 10y +0.18. LYZ's own size coefficient
+  was only marginal (t 1.71 with year fixed effects).
+* **Decay after publication.** Net Sharpe 0.25 before 2013-08 and **−0.39** after. The last fold
+  (2022–26) is −0.80.
+* **Month-end overlap** (report-only): 61 % of events have a post window that touches the last 3
+  sessions of the month, and they carry 50 % of the gross P&L. The other events still earn
+  +15.9 bp (t 2.9), so the auction effect is not only month-end.
+
+**Death cause (arm 1):** transaction cost against a small gross edge (gross OOS 0.77 → net 0.07,
+below the DSR breakeven 0.45), together with no auction-size dose-response and a negative
+post-publication regime.
+
+### Arm 2 `month_end_extension`: the month-end premium is real; the index-extension mechanism is not supported
+
+* By every money test this is a good book. Harness PASS at k = 2 (DSR p 0.977). OOS net **0.523**,
+  4 of 5 folds > 0.1, 2× cost 0.37, both regimes ≈ 0.55, 2019+ (post-HS) net **0.56**. The last 3
+  sessions are special: placebo p = 0.001, gross 0.77 against random 3-day windows' p95 of 0.32.
+  It is uncorrelated with the confirmed pension_rebal DM4 book (daily −0.03, weekly +0.05).
+* **But the dose goes the wrong way.** Months with more new-issue duration settling into the
+  month-end index rebalance earn **less**, not more. Slope −5.5 bp per log-unit, t **−1.23**.
+  Window return by extension tercile: low **24.5** / mid 14.3 / high 15.3 bp. Refunding months
+  (Feb/May/Aug/Nov, when the new 10y/30y enter) earn **12.0 bp** against **21.1 bp** in the other
+  months. Every issue counted was announced before the entry close (0 % unannounced).
+* So the pre-registered P5 fails. The book earns a month-end premium, but the evidence does not
+  tie it to index duration extension. By the ledger's rule that makes it a **calendar dummy**
+  until a mechanism-dose is shown, and calendar dummies are on the do-not-run list. Read
+  honestly, the HS effect replicates (data gate: 0.21 %/month on the last 3 days, 1990–2018) and
+  survives out of sample, but its *cause* is something other than the extension size this pod
+  could measure.
+
+**Death cause (arm 2):** pre-registered P5. Dose-response t −1.23 (needs ≥ +1.65), with
+P1–P4, P6 and P7 all passing. This is a mechanism REJECT, not a money REJECT.
+
+### Correlations (full-path net, report-only)
+
+auction_dip vs month_end_extension: daily +0.11. vs pension_rebal DM4 (1996-03 → 2026-07):
+auction_dip +0.01 daily / +0.04 weekly; month_end_extension −0.03 / +0.05.
+
+### Next (each a NEW, charged trial in `ust_supply_calendar`, cumulative k = 3, …)
+
+1. **Month-end with a different, pre-registered mechanism-dose** (most informative). The money is
+   there; what is missing is the dose. Candidates: (a) month-end **coupon and principal
+   reinvestment** (mid-month and month-end coupon dates, and maturing notes' cash returned to
+   holders who reinvest by month end), measurable from the same auction table; (b) **index
+   aging** (duration lost by the index over the month, including bonds rolling below 1y). The
+   new-issue measure tested here ignores both. A dose that passes would turn arm 2 into a
+   mechanism book. If none does, it stays a calendar effect, which the ledger does not admit.
+2. **Auction arm, cost-light form**: post-auction long only (`i0+1 … i0+L`) on 5y / 10y, which
+   carries ~85 % of the gross at half the sides. It must carry its own term-premium control,
+   because it is long duration. Without a size dose, P5 would still fail, so this only makes
+   sense alongside (3).
+3. **Auction dose measured as dealer take-down** (`primary_dealer_accepted / total_accepted`,
+   2008-06+ in the same file, ≈18y) rather than size, which is closer to the LYZ "dealers absorb supply"
+   mechanism.

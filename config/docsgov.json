@@ -115,6 +115,7 @@
    "sue_pead": null,
    "sue_pead_broad": null,
    "trend_decay_horizon": null,
+   "ust_supply_calendar": "docs/ideas/ust-supply-calendar.md",
    "vault_illiq_momentum_21_126": null,
    "vault_qlib_expr": null,
    "vault_ta_momentum": null,
@@ -795,6 +796,10 @@
     "last_reviewed": "2026-10-13"
    },
    {
+    "path": "docs/ideas/ust-supply-calendar.md",
+    "last_reviewed": "2026-10-19"
+   },
+   {
     "path": "docs/ideas/cn-predicted-st-filter.md",
     "last_reviewed": "2026-10-12"
    },
@@ -1455,6 +1460,10 @@
     "type": "idea"
    },
    "docs/ideas/pension-rebalancing.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/ust-supply-calendar.md": {
     "owner": "research",
     "type": "idea"
    },
