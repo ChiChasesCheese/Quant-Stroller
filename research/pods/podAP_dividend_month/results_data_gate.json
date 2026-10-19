@@ -1,0 +1,647 @@
+{
+  "pod": "podAP_dividend_month",
+  "ticket": "qs-2ytu.28",
+  "kind": "data gate (0 trials, no returns, no run_experiment)",
+  "window": [
+    "1996-01-01",
+    "2026-07-25"
+  ],
+  "universe": "SP500Universe PIT (market_data/reference/sp500_constituents.csv)",
+  "n_tickers": 1202,
+  "coverage_member_months": {
+    "all": {
+      "member_months": 182403,
+      "names": 1200,
+      "frac_priced": 0.8767,
+      "frac_with_div_record": 0.8671,
+      "frac_payer_12m": 0.6779,
+      "frac_payer_12m_among_priced": 0.771
+    },
+    "current_members": {
+      "member_months": 109401,
+      "names": 503,
+      "frac_priced": 0.9806,
+      "frac_with_div_record": 0.9342,
+      "frac_payer_12m": 0.8206,
+      "frac_payer_12m_among_priced": 0.8368
+    },
+    "former_members_delisted_or_exited": {
+      "member_months": 73002,
+      "names": 697,
+      "frac_priced": 0.7209,
+      "frac_with_div_record": 0.7665,
+      "frac_payer_12m": 0.464,
+      "frac_payer_12m_among_priced": 0.6367
+    },
+    "by_year": {
+      "1996": {
+        "member_months": 5850,
+        "names": 505,
+        "frac_priced": 0.4694,
+        "frac_with_div_record": 0.7744,
+        "frac_payer_12m": 0.3911,
+        "frac_payer_12m_among_priced": 0.8332
+      },
+      "1997": {
+        "member_months": 5856,
+        "names": 511,
+        "frac_priced": 0.5079,
+        "frac_with_div_record": 0.7867,
+        "frac_payer_12m": 0.4033,
+        "frac_payer_12m_among_priced": 0.7942
+      },
+      "1998": {
+        "member_months": 5885,
+        "names": 523,
+        "frac_priced": 0.7189,
+        "frac_with_div_record": 0.8019,
+        "frac_payer_12m": 0.4462,
+        "frac_payer_12m_among_priced": 0.6171
+      },
+      "1999": {
+        "member_months": 5894,
+        "names": 529,
+        "frac_priced": 0.7514,
+        "frac_with_div_record": 0.8224,
+        "frac_payer_12m": 0.4693,
+        "frac_payer_12m_among_priced": 0.6191
+      },
+      "2000": {
+        "member_months": 5908,
+        "names": 544,
+        "frac_priced": 0.7735,
+        "frac_with_div_record": 0.8326,
+        "frac_payer_12m": 0.5577,
+        "frac_payer_12m_among_priced": 0.7125
+      },
+      "2001": {
+        "member_months": 5945,
+        "names": 521,
+        "frac_priced": 0.7832,
+        "frac_with_div_record": 0.8279,
+        "frac_payer_12m": 0.5554,
+        "frac_payer_12m_among_priced": 0.6991
+      },
+      "2002": {
+        "member_months": 5935,
+        "names": 514,
+        "frac_priced": 0.8002,
+        "frac_with_div_record": 0.8369,
+        "frac_payer_12m": 0.5582,
+        "frac_payer_12m_among_priced": 0.69
+      },
+      "2003": {
+        "member_months": 5929,
+        "names": 503,
+        "frac_priced": 0.8148,
+        "frac_with_div_record": 0.8509,
+        "frac_payer_12m": 0.5763,
+        "frac_payer_12m_among_priced": 0.7007
+      },
+      "2004": {
+        "member_months": 5938,
+        "names": 513,
+        "frac_priced": 0.8385,
+        "frac_with_div_record": 0.8526,
+        "frac_payer_12m": 0.6046,
+        "frac_payer_12m_among_priced": 0.7162
+      },
+      "2005": {
+        "member_months": 5952,
+        "names": 511,
+        "frac_priced": 0.8461,
+        "frac_with_div_record": 0.8505,
+        "frac_payer_12m": 0.6136,
+        "frac_payer_12m_among_priced": 0.7204
+      },
+      "2006": {
+        "member_months": 5964,
+        "names": 526,
+        "frac_priced": 0.8548,
+        "frac_with_div_record": 0.8576,
+        "frac_payer_12m": 0.631,
+        "frac_payer_12m_among_priced": 0.7348
+      },
+      "2007": {
+        "member_months": 5966,
+        "names": 532,
+        "frac_priced": 0.8694,
+        "frac_with_div_record": 0.8783,
+        "frac_payer_12m": 0.6539,
+        "frac_payer_12m_among_priced": 0.7498
+      },
+      "2008": {
+        "member_months": 5975,
+        "names": 530,
+        "frac_priced": 0.887,
+        "frac_with_div_record": 0.8927,
+        "frac_payer_12m": 0.674,
+        "frac_payer_12m_among_priced": 0.7575
+      },
+      "2009": {
+        "member_months": 5987,
+        "names": 523,
+        "frac_priced": 0.9011,
+        "frac_with_div_record": 0.8903,
+        "frac_payer_12m": 0.6649,
+        "frac_payer_12m_among_priced": 0.7379
+      },
+      "2010": {
+        "member_months": 5977,
+        "names": 512,
+        "frac_priced": 0.9102,
+        "frac_with_div_record": 0.8934,
+        "frac_payer_12m": 0.6734,
+        "frac_payer_12m_among_priced": 0.7399
+      },
+      "2011": {
+        "member_months": 5965,
+        "names": 513,
+        "frac_priced": 0.9086,
+        "frac_with_div_record": 0.8969,
+        "frac_payer_12m": 0.7051,
+        "frac_payer_12m_among_priced": 0.776
+      },
+      "2012": {
+        "member_months": 5965,
+        "names": 514,
+        "frac_priced": 0.9194,
+        "frac_with_div_record": 0.9018,
+        "frac_payer_12m": 0.739,
+        "frac_payer_12m_among_priced": 0.8025
+      },
+      "2013": {
+        "member_months": 5964,
+        "names": 515,
+        "frac_priced": 0.9269,
+        "frac_with_div_record": 0.9049,
+        "frac_payer_12m": 0.7631,
+        "frac_payer_12m_among_priced": 0.8211
+      },
+      "2014": {
+        "member_months": 5978,
+        "names": 512,
+        "frac_priced": 0.9312,
+        "frac_with_div_record": 0.9078,
+        "frac_payer_12m": 0.7852,
+        "frac_payer_12m_among_priced": 0.841
+      },
+      "2015": {
+        "member_months": 6011,
+        "names": 526,
+        "frac_priced": 0.9363,
+        "frac_with_div_record": 0.9062,
+        "frac_payer_12m": 0.7852,
+        "frac_payer_12m_among_priced": 0.8387
+      },
+      "2016": {
+        "member_months": 6067,
+        "names": 532,
+        "frac_priced": 0.9547,
+        "frac_with_div_record": 0.9072,
+        "frac_payer_12m": 0.7875,
+        "frac_payer_12m_among_priced": 0.8249
+      },
+      "2017": {
+        "member_months": 6072,
+        "names": 532,
+        "frac_priced": 0.9681,
+        "frac_with_div_record": 0.9017,
+        "frac_payer_12m": 0.7983,
+        "frac_payer_12m_among_priced": 0.8246
+      },
+      "2018": {
+        "member_months": 6067,
+        "names": 529,
+        "frac_priced": 0.9753,
+        "frac_with_div_record": 0.892,
+        "frac_payer_12m": 0.7984,
+        "frac_payer_12m_among_priced": 0.8187
+      },
+      "2019": {
+        "member_months": 6060,
+        "names": 532,
+        "frac_priced": 0.9855,
+        "frac_with_div_record": 0.895,
+        "frac_payer_12m": 0.8153,
+        "frac_payer_12m_among_priced": 0.827
+      },
+      "2020": {
+        "member_months": 6060,
+        "names": 524,
+        "frac_priced": 0.9901,
+        "frac_with_div_record": 0.8987,
+        "frac_payer_12m": 0.8248,
+        "frac_payer_12m_among_priced": 0.831
+      },
+      "2021": {
+        "member_months": 6060,
+        "names": 524,
+        "frac_priced": 0.9903,
+        "frac_with_div_record": 0.8837,
+        "frac_payer_12m": 0.7718,
+        "frac_payer_12m_among_priced": 0.7774
+      },
+      "2022": {
+        "member_months": 6044,
+        "names": 526,
+        "frac_priced": 0.9929,
+        "frac_with_div_record": 0.8746,
+        "frac_payer_12m": 0.7833,
+        "frac_payer_12m_among_priced": 0.7869
+      },
+      "2023": {
+        "member_months": 6036,
+        "names": 521,
+        "frac_priced": 0.995,
+        "frac_with_div_record": 0.8713,
+        "frac_payer_12m": 0.7904,
+        "frac_payer_12m_among_priced": 0.7924
+      },
+      "2024": {
+        "member_months": 6037,
+        "names": 523,
+        "frac_priced": 0.9995,
+        "frac_with_div_record": 0.8612,
+        "frac_payer_12m": 0.8002,
+        "frac_payer_12m_among_priced": 0.8003
+      },
+      "2025": {
+        "member_months": 6038,
+        "names": 524,
+        "frac_priced": 1.0,
+        "frac_with_div_record": 0.8579,
+        "frac_payer_12m": 0.8104,
+        "frac_payer_12m_among_priced": 0.8104
+      },
+      "2026": {
+        "member_months": 3018,
+        "names": 512,
+        "frac_priced": 1.0,
+        "frac_with_div_record": 0.8539,
+        "frac_payer_12m": 0.8105,
+        "frac_payer_12m_among_priced": 0.8105
+      }
+    }
+  },
+  "total_return_check": {
+    "ex_events_checked": 60612,
+    "frac_scale_step_matches_dividend_within_10pct": 0.951,
+    "median_rel_err": -0.0,
+    "p05_p95_rel_err": [
+      -0.0056,
+      0.0025
+    ],
+    "reverse_dividend_sized_steps_on_member_days": 35163,
+    "reverse_unmatched_by_any_div_record": 1174,
+    "reverse_frac_unmatched": 0.0334,
+    "worst_unmatched_codes": [
+      [
+        "WFT",
+        {
+          "n_ex": 1,
+          "rev_steps": 397,
+          "rev_unmatched": 397
+        }
+      ],
+      [
+        "RRD",
+        {
+          "n_ex": 99,
+          "rev_steps": 424,
+          "rev_unmatched": 347
+        }
+      ],
+      [
+        "SXCL",
+        {
+          "n_ex": 0,
+          "rev_steps": 179,
+          "rev_unmatched": 179
+        }
+      ],
+      [
+        "CBE",
+        {
+          "n_ex": 52,
+          "rev_steps": 121,
+          "rev_unmatched": 80
+        }
+      ],
+      [
+        "FE",
+        {
+          "n_ex": 117,
+          "rev_steps": 170,
+          "rev_unmatched": 54
+        }
+      ],
+      [
+        "DIGI",
+        {
+          "n_ex": 0,
+          "rev_steps": 24,
+          "rev_unmatched": 24
+        }
+      ],
+      [
+        "CPWR",
+        {
+          "n_ex": 5,
+          "rev_steps": 21,
+          "rev_unmatched": 21
+        }
+      ],
+      [
+        "BLL",
+        {
+          "n_ex": 104,
+          "rev_steps": 97,
+          "rev_unmatched": 18
+        }
+      ],
+      [
+        "GDW",
+        {
+          "n_ex": 27,
+          "rev_steps": 25,
+          "rev_unmatched": 15
+        }
+      ],
+      [
+        "UN",
+        {
+          "n_ex": 0,
+          "rev_steps": 13,
+          "rev_unmatched": 13
+        }
+      ],
+      [
+        "FHN",
+        {
+          "n_ex": 114,
+          "rev_steps": 35,
+          "rev_unmatched": 8
+        }
+      ],
+      [
+        "HON",
+        {
+          "n_ex": 124,
+          "rev_steps": 126,
+          "rev_unmatched": 2
+        }
+      ],
+      [
+        "VNO",
+        {
+          "n_ex": 118,
+          "rev_steps": 74,
+          "rev_unmatched": 2
+        }
+      ],
+      [
+        "AOS",
+        {
+          "n_ex": 122,
+          "rev_steps": 37,
+          "rev_unmatched": 1
+        }
+      ],
+      [
+        "EP",
+        {
+          "n_ex": 12,
+          "rev_steps": 10,
+          "rev_unmatched": 1
+        }
+      ]
+    ]
+  },
+  "period_census": {
+    "Quarterly": 55400,
+    "None": 2551,
+    "Monthly": 1479,
+    "Other": 1179,
+    "Semiannual": 455,
+    "Annual": 396,
+    "SemiAnnual": 136,
+    "Weekly": 60,
+    "Unknown": 19,
+    "QUARTERLY": 2,
+    "Final": 2,
+    "2026-01-05": 1,
+    "Special": 1
+  },
+  "period_census_by_decade": {
+    "2000s": {
+      "None": 714,
+      "Other": 532,
+      "Quarterly": 16647,
+      "Annual": 204,
+      "Semiannual": 88,
+      "Unknown": 8,
+      "Monthly": 248,
+      "SemiAnnual": 55,
+      "QUARTERLY": 1
+    },
+    "2010s": {
+      "Quarterly": 20735,
+      "None": 549,
+      "Other": 367,
+      "Semiannual": 181,
+      "Annual": 128,
+      "Unknown": 11,
+      "Monthly": 633,
+      "SemiAnnual": 57,
+      "QUARTERLY": 1,
+      "Final": 2,
+      "Special": 1
+    },
+    "2020s": {
+      "Quarterly": 13623,
+      "Monthly": 548,
+      "Other": 178,
+      "Annual": 45,
+      "None": 155,
+      "SemiAnnual": 22,
+      "Semiannual": 169,
+      "2026-01-05": 1,
+      "Weekly": 60
+    },
+    "1990s": {
+      "None": 1133,
+      "Quarterly": 4395,
+      "Other": 102,
+      "Annual": 19,
+      "Semiannual": 17,
+      "Monthly": 50,
+      "SemiAnnual": 2
+    }
+  },
+  "special_periods_excluded": [
+    "Other",
+    "Special"
+  ],
+  "cross_section_sizes": {
+    "first_target_month_with_payers": "1997-01",
+    "median_members_priced": 454.0,
+    "median_payers": 355.0,
+    "median_predicted": 109.0,
+    "min_predicted": 40,
+    "min_nonpredicted_payers": 99,
+    "by_year_median": {
+      "1997": {
+        "members_priced": 237.0,
+        "payers": 195.0,
+        "predicted": 60.5
+      },
+      "1998": {
+        "members_priced": 351.5,
+        "payers": 217.0,
+        "predicted": 72.5
+      },
+      "1999": {
+        "members_priced": 367.0,
+        "payers": 228.5,
+        "predicted": 80.5
+      },
+      "2000": {
+        "members_priced": 380.5,
+        "payers": 275.0,
+        "predicted": 83.0
+      },
+      "2001": {
+        "members_priced": 387.0,
+        "payers": 271.5,
+        "predicted": 88.5
+      },
+      "2002": {
+        "members_priced": 396.5,
+        "payers": 273.0,
+        "predicted": 91.5
+      },
+      "2003": {
+        "members_priced": 399.0,
+        "payers": 280.0,
+        "predicted": 93.5
+      },
+      "2004": {
+        "members_priced": 415.0,
+        "payers": 297.0,
+        "predicted": 97.0
+      },
+      "2005": {
+        "members_priced": 418.0,
+        "payers": 299.0,
+        "predicted": 108.5
+      },
+      "2006": {
+        "members_priced": 424.0,
+        "payers": 313.0,
+        "predicted": 111.0
+      },
+      "2007": {
+        "members_priced": 430.5,
+        "payers": 323.5,
+        "predicted": 110.5
+      },
+      "2008": {
+        "members_priced": 440.5,
+        "payers": 334.0,
+        "predicted": 112.5
+      },
+      "2009": {
+        "members_priced": 448.0,
+        "payers": 334.0,
+        "predicted": 119.5
+      },
+      "2010": {
+        "members_priced": 453.5,
+        "payers": 337.5,
+        "predicted": 115.0
+      },
+      "2011": {
+        "members_priced": 451.5,
+        "payers": 349.0,
+        "predicted": 124.5
+      },
+      "2012": {
+        "members_priced": 456.5,
+        "payers": 364.5,
+        "predicted": 129.0
+      },
+      "2013": {
+        "members_priced": 460.0,
+        "payers": 376.0,
+        "predicted": 134.0
+      },
+      "2014": {
+        "members_priced": 464.0,
+        "payers": 390.0,
+        "predicted": 140.5
+      },
+      "2015": {
+        "members_priced": 467.0,
+        "payers": 393.0,
+        "predicted": 150.0
+      },
+      "2016": {
+        "members_priced": 482.5,
+        "payers": 398.0,
+        "predicted": 153.5
+      },
+      "2017": {
+        "members_priced": 489.5,
+        "payers": 404.5,
+        "predicted": 149.5
+      },
+      "2018": {
+        "members_priced": 493.0,
+        "payers": 405.0,
+        "predicted": 142.5
+      },
+      "2019": {
+        "members_priced": 497.0,
+        "payers": 410.0,
+        "predicted": 148.5
+      },
+      "2020": {
+        "members_priced": 500.0,
+        "payers": 416.5,
+        "predicted": 157.5
+      },
+      "2021": {
+        "members_priced": 500.0,
+        "payers": 387.5,
+        "predicted": 145.5
+      },
+      "2022": {
+        "members_priced": 500.0,
+        "payers": 394.5,
+        "predicted": 147.0
+      },
+      "2023": {
+        "members_priced": 500.0,
+        "payers": 396.0,
+        "predicted": 150.0
+      },
+      "2024": {
+        "members_priced": 503.0,
+        "payers": 402.0,
+        "predicted": 142.0
+      },
+      "2025": {
+        "members_priced": 503.0,
+        "payers": 407.0,
+        "predicted": 160.5
+      },
+      "2026": {
+        "members_priced": 503.0,
+        "payers": 408.0,
+        "predicted": 143.0
+      }
+    }
+  },
+  "runtime_s": 50.0
+}
