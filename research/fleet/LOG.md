@@ -2,6 +2,15 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-19 · tick 16 (code 67a148a3; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory: only the epic open, 0 in flight, 0 fleet PRs (tick 15's .27/.28/.29 closed, #776–#778 merged).
+- Admission (no ticket filed): SCOUT #18 UST dealer take-down dose → REJECT(admission) — family
+  `ust_supply_calendar` k=3 @~17y (NY Fed data 2008→) ⇒ breakeven 0.606, floor 0.456 vs prior net ≈0.07
+  (podAO auction-dip OOS net); a dose filter cannot lift a decayed net edge to the floor.
+- Every SCOUT row is now judged; #17 stays DATA_GATED. Web refresh gated until 10-26 (done 10-19).
+- Next: SCOUT refresh on/after 10-26 (non-US-rates, forced flow with a measurable dose, ≥15y); admit ≤ 3.
+
 ## 2026-10-19 · tick 15 (code 4aa0eef4 → main after #776/#777/#778; ledger_sync ok, CONFLICT 0; 4 trials charged, 4 rows promoted)
 
 - SCOUT weekly web refresh done (rows #14–#18). Admitted 3, launched 3 (serially: .29 was filed from .27's verdict):
