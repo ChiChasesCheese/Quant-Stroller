@@ -332,70 +332,94 @@ def _short_sleeve(
     return w
 
 
+_TRADE_CTX: dict[str, Any] = {}
+
+SLEEVES = (
+    ("S1_short_small_gap6_15d", "small_gapup", 0.06, 15, "IWM"),
+    ("S1b_short_small_gap10_15d", "small_gapup", 0.10, 15, "IWM"),
+    ("S2_short_earn_gapdown10_63d", "earn_gapdown", -0.10, 63, "SPY"),
+    ("S2b_short_earn_gapdown3_6_63d", "earn_gapdown", -0.06, 63, "SPY"),
+)
+FEES = (30.0, 60.0)
+
+
+def _earnings_mask(q: dict[str, pd.DataFrame], gap: pd.DataFrame, thr: float) -> pd.DataFrame:
+    ev = earnings_events(q)
+    m = pd.DataFrame(False, index=q["close"].index, columns=q["close"].columns)
+    col = {k: i for i, k in enumerate(m.columns)}
+    g = gap.to_numpy()
+    arr = m.to_numpy()
+    lo_, hi_ = (-1.0, -0.10) if thr == -0.10 else (-0.06, -0.03)
+    for r in ev.itertuples(index=False):
+        j = col[r.code]
+        for i in event_sessions(r.i0, r.on_session, r.timing):
+            if i < len(m) and np.isfinite(g[i, j]) and lo_ <= g[i, j] <= hi_:
+                arr[i, j] = True
+                break
+    return pd.DataFrame(arr, index=m.index, columns=m.columns)
+
+
+def _make_signal(kind: str, thr: float, hold: int, etf: str) -> Any:
+    def signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
+        cl = b["close"]
+        p = _TRADE_CTX["p"]
+        q = {k: v.loc[: cl.index[-1]] for k, v in p.items()}  # everything recomputed on the window
+        _, sm, el = tiers(q)
+        gap = q["open"] / q["close"].shift(1) - 1.0
+        ev = sm & (gap >= thr) if kind == "small_gapup" else _earnings_mask(q, gap, thr) & el
+        w = _short_sleeve(q, ev.fillna(False), hold, etf)
+        return w.reindex(index=cl.index, columns=cl.columns).fillna(0.0)
+
+    return signal
+
+
+def _precompute(k: int) -> Any:
+    from quant.experiment.harness import precompute_experiment
+
+    (name, kind, thr, hold, etf), fee = _TRADE_CTX["jobs"][k]
+    return precompute_experiment(
+        _make_signal(kind, thr, hold, etf),
+        _TRADE_CTX["bundle"],
+        family=FAMILY,
+        lookback=63,
+        holding=hold,
+        n_trials=N_TRIALS,
+        fee_bps=fee,
+        market="us.stock",
+        exp_id=f"{FAMILY}__{name}__fee{int(fee)}",
+    )
+
+
 def trade() -> None:
-    from quant.experiment.harness import run_experiment
+    """Stage A in forked workers (data loaded once, shared copy-on-write), stage B serially in
+    declared order — the qs-u201 contract, so the family's DSR charge is never under-read."""
+    import multiprocessing as mp
+
+    from quant.experiment.harness import finish_experiment
     from quant.experiment.ledger import LedgerRoot
 
     p = load(rescue=False)
-    c = p["close"]
-    bundle = {"close": pd.concat([c, p["etf_close"][["SPY", "IWM"]]], axis=1)}
-
-    def mk(kind: str, thr: float, hold: int, etf: str):
-        def signal(b: dict[str, pd.DataFrame]) -> pd.DataFrame:
-            cl = b["close"]
-            q = {k: v.loc[: cl.index[-1]] for k, v in p.items()}
-            _, sm, el = tiers(q)
-            gap = q["open"] / q["close"].shift(1) - 1.0
-            ev = sm & (gap >= thr) if kind == "small_gapup" else earnings_mask(q, gap, thr) & el
-            w = _short_sleeve(q, ev.fillna(False), hold, etf)
-            return w.reindex(index=cl.index, columns=cl.columns).fillna(0.0)
-
-        return signal
-
-    def earnings_mask(q: dict[str, pd.DataFrame], gap: pd.DataFrame, thr: float) -> pd.DataFrame:
-        ev = earnings_events(q)
-        m = pd.DataFrame(False, index=q["close"].index, columns=q["close"].columns)
-        col = {k: i for i, k in enumerate(m.columns)}
-        g = gap.to_numpy()
-        arr = m.to_numpy()
-        lo_, hi_ = (-1.0, -0.10) if thr == -0.10 else (-0.06, -0.03)
-        for r in ev.itertuples(index=False):
-            j = col[r.code]
-            for i in event_sessions(r.i0, r.on_session, r.timing):
-                if i < len(m) and np.isfinite(g[i, j]) and lo_ <= g[i, j] <= hi_:
-                    arr[i, j] = True
-                    break
-        return pd.DataFrame(arr, index=m.index, columns=m.columns)
-
+    _TRADE_CTX["p"] = p
+    _TRADE_CTX["bundle"] = {
+        "close": pd.concat([p["close"], p["etf_close"][["SPY", "IWM"]]], axis=1)
+    }
+    _TRADE_CTX["jobs"] = [(sl, fee) for sl in SLEEVES for fee in FEES]
+    with mp.get_context("fork").Pool(len(_TRADE_CTX["jobs"])) as pool:
+        pres = pool.map(_precompute, range(len(_TRADE_CTX["jobs"])))
     report: dict[str, Any] = {}
-    for name, kind, thr, hold, etf in (
-        ("S1_short_small_gap6_15d", "small_gapup", 0.06, 15, "IWM"),
-        ("S1b_short_small_gap10_15d", "small_gapup", 0.10, 15, "IWM"),
-        ("S2_short_earn_gapdown10_63d", "earn_gapdown", -0.10, 63, "SPY"),
-        ("S2b_short_earn_gapdown3_6_63d", "earn_gapdown", -0.06, 63, "SPY"),
-    ):
-        for fee in (30.0, 60.0):
-            res = run_experiment(
-                mk(kind, thr, hold, etf),
-                bundle,
-                family=FAMILY,
-                lookback=63,
-                holding=hold,
-                n_trials=N_TRIALS,
-                ledger_root=LedgerRoot.canonical(),
-                fee_bps=fee,
-                market="us.stock",
-                exp_id=f"{FAMILY}__{name}__fee{int(fee)}",
-            )
-            gates = {g.name: f"{g.severity.value}: {g.message}" for g in res.gates}
-            report[f"{name}__fee{int(fee)}"] = {
-                "verdict": res.verdict,
-                "oos_sharpe": res.sharpe,
-                "gates": gates,
-            }
-            print(name, fee, res.verdict, round(res.sharpe, 3))
-            for k, v in gates.items():
-                print("   ", k, v)
+    for ((name, *_), fee), pre in zip(_TRADE_CTX["jobs"], pres, strict=True):
+        res = finish_experiment(
+            pre, ledger_root=LedgerRoot.canonical(), source_script="research/good_news_gaps_e2e.py"
+        )
+        gates = {g.name: f"{g.severity.value}: {g.message}" for g in res.gates}
+        report[f"{name}__fee{int(fee)}"] = {
+            "verdict": res.verdict,
+            "oos_sharpe": res.sharpe,
+            "gates": gates,
+        }
+        print(name, fee, res.verdict, round(res.sharpe, 3), flush=True)
+        for k, v in gates.items():
+            print("   ", k, v, flush=True)
     (OUT.parent / "good_news_gaps_trade.json").write_text(json.dumps(report, indent=1, default=str))
 
 
