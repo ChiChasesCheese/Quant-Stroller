@@ -34,7 +34,7 @@ noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92%
 | 15 | UST month-end index extension | Hartley-Schwarz 2019 WP (SR ~1) | FRED CMT 1962→ | podAO: money real (OOS 0.52), extension dose wrong sign ⇒ qs-2ytu.29 reinvestment dose |
 | 16 | (done) US dividend-month premium | Hartzmark-Solomon 2013 JFE (+37bp/mo) | eodhd div/US 2000→ incl. delisted | podAP REJECT: gone post-publication |
 | 17 | Commodity-index roll front-running (GSCI/USO roll window) | Mou 2011; practitioner notes | needs US multi-maturity futures | DATA_GATED (see `us-commodity-carry.md`) |
-| 18 | UST auction dose = primary-dealer take-down share | LYZ mechanism; NY Fed dealer data 2008→ | fiscaldata `primary_dealer_takedown` | weak: podAO gross edge is post-auction recovery, decayed |
+| 18 | UST auction dose = primary-dealer take-down share | LYZ mechanism; NY Fed dealer data 2008→ | fiscaldata `primary_dealer_takedown` | REJECT(admission) tick 16: k=3 @17y breakeven 0.606 vs prior net ≈0.07 |
 
 **Do not re-run** (ledger REJECTs): pairs/cointegration, TSMOM variants, calendar dummies, static
 factor zoos, per-minute intraday, macro return timing, CN margin flow / 龙虎榜 / shareholder count
