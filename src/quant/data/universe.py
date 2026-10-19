@@ -44,9 +44,13 @@ def _yahoo_code(ticker: str) -> str:
 
 class SP500Universe:
     def __init__(self, path: Path | str | None = None) -> None:
-        df = pd.read_csv(Path(path) if path else _DEFAULT_PATH)
+        # keep_default_na=False: pandas' NA tokens (NA, NAN, NULL, ...) are real tickers and
+        # would otherwise become NaN, breaking every sorted()/set() over the universe (qs-m85d)
+        df = pd.read_csv(
+            Path(path) if path else _DEFAULT_PATH, dtype={"ticker": str}, keep_default_na=False
+        )
         df["start_date"] = pd.to_datetime(df["start_date"], utc=True)
-        df["end_date"] = pd.to_datetime(df["end_date"], utc=True)  # NaT = still a member
+        df["end_date"] = pd.to_datetime(df["end_date"].replace("", None), utc=True)  # NaT = member
         self._df = df
 
     def members_on(self, d: datetime | str | pd.Timestamp) -> set[str]:

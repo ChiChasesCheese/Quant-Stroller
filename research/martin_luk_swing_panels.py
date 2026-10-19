@@ -16,6 +16,7 @@ Universe rule (no look-ahead in *what is traded*):
 Usage on fornax (from the repo checkout, zc env)::
 
     python research/martin_luk_swing_panels.py --out ~/workspace/zc/bscratch/qs-3sbv
+    python research/martin_luk_swing_panels.py --out ~/workspace/zc/bscratch/qs-m85d --min-dv 2e6
 """
 
 from __future__ import annotations
@@ -25,6 +26,7 @@ import json
 import re
 from concurrent.futures import ProcessPoolExecutor
 from datetime import UTC, datetime
+from functools import partial
 from pathlib import Path
 
 import pandas as pd
@@ -36,14 +38,14 @@ START = datetime(2009, 1, 1, tzinfo=UTC)
 END = datetime(2026, 7, 3, tzinfo=UTC)
 
 
-def _scan(code: str) -> dict[str, object] | None:
+def _scan(code: str, min_dv: float = MIN_DV) -> dict[str, object] | None:
     from quant.data.raw import raw_bars
 
     d = raw_bars("US", code, basis="raw")  # raw prints: $volume must be raw close x raw shares
     if len(d) < 60:
         return None
     dv = (d["close"] * d["volume"]).rolling(20).median()
-    ok = (dv >= MIN_DV) & (d["close"] >= MIN_PX)
+    ok = (dv >= min_dv) & (d["close"] >= MIN_PX)
     if not bool(ok.any()):
         return None
     dates = d["ts"].dt.tz_localize(None)
@@ -53,6 +55,12 @@ def _scan(code: str) -> dict[str, object] | None:
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("--out", type=Path, required=True)
+    ap.add_argument(
+        "--min-dv",
+        type=float,
+        default=MIN_DV,
+        help="ever-liquid bar ($, 20d median raw $vol); qs-m85d used 2e6 for a small-cap universe",
+    )
     args = ap.parse_args()
     out: Path = args.out.expanduser()
     out.mkdir(parents=True, exist_ok=True)
@@ -65,7 +73,8 @@ def main() -> None:
     cands = [c for c in files if c in common or c.removesuffix("_old") in common]
     print(f"lake files matching regex={len(files)} common-stock candidates={len(cands)}")
     with ProcessPoolExecutor(32) as ex:
-        rows = [r for r in ex.map(_scan, cands, chunksize=64) if r is not None]
+        scan = partial(_scan, min_dv=args.min_dv)
+        rows = [r for r in ex.map(scan, cands, chunksize=64) if r is not None]
     uni = pd.DataFrame(rows).sort_values("ticker").reset_index(drop=True)
     n_old = int(uni["ticker"].str.endswith("_old").sum())
     n_dead = int((uni["end_date"] < pd.Timestamp("2026-06-01")).sum())

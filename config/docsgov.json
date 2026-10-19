@@ -205,7 +205,8 @@
    "qs_b4b_news_sentiment": "docs/ideas/xs-news-sentiment.md",
    "cn_ew_bench": null,
    "macroflow_ml_timing": null,
-   "martin_luk_swing": "docs/ideas/martin-luk-swing.md"
+   "martin_luk_swing": "docs/ideas/martin-luk-swing.md",
+   "good_news_gap_fade": "docs/ideas/good-news-gaps.md"
   }
  },
  "freshness": {
@@ -816,6 +817,10 @@
    {
     "path": "docs/ideas/dividend-month-premium.md",
     "last_reviewed": "2026-10-19"
+   },
+   {
+    "path": "docs/ideas/good-news-gaps.md",
+    "last_reviewed": "2026-10-19"
    }
   ]
  },
@@ -1378,6 +1383,10 @@
     "type": "idea"
    },
    "docs/ideas/martin-luk-swing.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/good-news-gaps.md": {
     "owner": "research",
     "type": "idea"
    },
