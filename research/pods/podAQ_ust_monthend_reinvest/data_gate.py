@@ -145,13 +145,17 @@ def check_c(auctions: pd.DataFrame) -> dict[str, Any]:
     }
 
 
-def check_d(auctions: pd.DataFrame) -> dict[str, Any]:
+def check_d(auctions: pd.DataFrame, cal: sp.BondCalendar) -> dict[str, Any]:
+    """Matched on the payment SESSION: a month-end on a weekend matures on the calendar day but
+    the new issue settles (and the old one is paid) on the next session."""
     a = sp.nominal_coupon_auctions(auctions)
     a = a[a["est_pub_held_mat_by_type_amt"].fillna(0) > 0]
     a = a[np.asarray(pd.DatetimeIndex(a["maturity_date"]).tz_convert(None).is_month_end)]
+    a = a.assign(sess=cal.pos_on_or_after(a["issue_date"]))
     cf = cfm.cash_flows(auctions)
-    princ = cf[cf["kind"] == "principal"].groupby("pay_date")["amount"].sum()
-    by_date = a.groupby("issue_date")["est_pub_held_mat_by_type_amt"].first()
+    cf = cf[cf["kind"] == "principal"].assign(sess=cal.pos_on_or_after(cf["pay_date"]))
+    princ = cf.groupby("sess")["amount"].sum()
+    by_date = a.groupby("sess")["est_pub_held_mat_by_type_amt"].first()
     rec = princ.reindex(by_date.index).fillna(0.0)
     ok = by_date > 0
     ratio = (rec[ok] / by_date[ok]).replace([np.inf, -np.inf], np.nan).dropna()
@@ -228,7 +232,7 @@ def main() -> int:
         "A_maturity_clustering": check_a(auctions),
         "B_coupon_dates_vs_vendor": check_b(auctions),
         "C_outstanding_vs_vendor": check_c(auctions),
-        "D_maturing_vs_vendor": check_d(auctions),
+        "D_maturing_vs_vendor": check_d(auctions, cal),
         "E_dose_series": check_e(auctions, cal),
     }
     ok = out["A_maturity_clustering"]["A_ok"] and out["B_coupon_dates_vs_vendor"]["B_ok"]
