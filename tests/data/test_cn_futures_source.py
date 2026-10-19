@@ -116,3 +116,17 @@ def test_default_source_for_cn_futures_is_cn_futures_source() -> None:
     from quant.data.ingest import default_source_for
 
     assert isinstance(default_source_for(_IC), CNFuturesSource)
+
+
+def test_variety_daily_returns_dated_contracts_only(tmp_path: Path) -> None:
+    """All dated contracts of a variety in long format; splices and other varieties excluded."""
+    from quant.data.sources.cn_futures_src import cn_futures_variety_daily
+
+    for code in ("IC2401.CCFX", "IC2402.CCFX", "IC9999.CCFX", "IF2401.CCFX"):
+        _make_fixture(tmp_path, code=code)
+    df = cn_futures_variety_daily("IC", root=tmp_path)
+    assert list(df.columns) == ["ts", "code", "open", "close", "volume", "open_interest"]
+    assert set(df["code"]) == {"IC2401.CCFX", "IC2402.CCFX"}
+    assert len(df) == 6  # 3 traded days x 2 contracts; the NaN padding row is dropped
+    assert df["ts"].dt.tz is not None and df["ts"].is_monotonic_increasing
+    assert cn_futures_variety_daily("IH", root=tmp_path).empty

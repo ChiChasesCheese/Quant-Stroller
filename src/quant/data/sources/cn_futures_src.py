@@ -51,6 +51,36 @@ def is_continuous_splice(code: str) -> bool:
     return bool(m and m.group("digits") in CONTINUOUS_SUFFIXES)
 
 
+def cn_futures_variety_daily(variety: str, *, root: str | Path | None = None) -> pd.DataFrame:
+    """Every DATED contract of one variety (``IF``), long format: ``ts, code, open, close,
+    volume, open_interest`` (raw, contracts as traded; untraded rows dropped).
+
+    For studies that must pick a contract per day themselves — e.g. a same-contract overnight
+    return (open_t / close_{t-1} of ONE contract) without the roll jumps a vendor splice carries.
+    The splices (``8888``/``9999``/``0000``) are excluded; ``pre_close`` is not returned (it is
+    the prior settlement, not the prior close)."""
+    cols = ["ts", "code", "open", "close", "volume", "open_interest"]
+    base = cn_archive_root(root) / "cn_futures" / "daily"
+    frames = []
+    for fp in sorted(base.glob(f"{variety.upper()}*.parquet")):
+        code = fp.stem
+        m = _CONTRACT.match(code)
+        if m is None or m.group("variety").upper() != variety.upper() or is_continuous_splice(code):
+            continue
+        df = pd.read_parquet(fp, columns=["date", "open", "close", "volume", "open_interest"])
+        df = df[df["close"].notna() & (df["close"] > 0) & df["open"].notna()]
+        if df.empty:
+            continue
+        frames.append(df.assign(code=code))
+    if not frames:
+        return pd.DataFrame({c: pd.Series(dtype=float) for c in cols})
+    out = pd.concat(frames, ignore_index=True)
+    out["ts"] = pd.to_datetime(out["date"], utc=True).dt.floor("D")
+    for c in ("open", "close", "volume", "open_interest"):
+        out[c] = pd.to_numeric(out[c], errors="coerce").astype("float64")
+    return out.sort_values(["ts", "code"]).reset_index(drop=True)[cols]
+
+
 class CNFuturesSource(DataSource):
     name = "cn_futures_parquet"
     supported_markets = ("cn.futures",)
