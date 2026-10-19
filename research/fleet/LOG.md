@@ -2,6 +2,30 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-19 · tick 15 (code 4aa0eef4 → main after #776/#777/#778; ledger_sync ok, CONFLICT 0; 4 trials charged, 4 rows promoted)
+
+- SCOUT weekly web refresh done (rows #14–#18). Admitted 3, launched 3 (serially: .29 was filed from .27's verdict):
+  qs-2ytu.27 `ust_supply_calendar` k=2 @46y (breakeven 0.319, prior ~0.45); .28 `dividend_month_premium`
+  k=1 @25y (0.43, prior ~0.4); .29 same family k=3 (0.368 full / 0.519 on the 23.2y OOS; observed 0.523).
+- **#776 podAO REJECT**: auction-dip OOS net 0.07 (gross 0.77, placebo p 0.001, 2× −0.63, post-2013 −0.39,
+  size dose t +0.27) ⇒ cost + decay. Month-end extension OOS net **0.523** (DSR p 0.977, folds −0.13/0.83/1.02/
+  0.92/0.12, 2× 0.37, pre/post-2019 0.54/0.56, ρ to DM4 −0.03) but index-extension dose wrong sign (t −1.23) ⇒
+  mechanism REJECT. CMT replicates both papers in-sample (data gate: DGS2/DGS5 + fiscaldata auctions archived).
+- **#777 podAP REJECT**: OOS 2013–2026 net −0.25 (DSR p 0.077, 2× −0.61); spread +6.5bp/mo full vs paper +37,
+  +3.6 OOS; yield dose t 3.0 full-sample only ⇒ post-publication decay vs ~4.3bp/mo turnover cost.
+- **#778 podAQ REJECT**: reinvestment-flow dose (PIT coupons + maturing principal) t 0.68 < 1.65; cash pushed
+  past month-end still earns 17.1 vs 22.0bp ⇒ month-end Treasury premium stays a calendar effect; line closed
+  (pre-registered "no third story"). Ledger rows of podAO-ME/podAQ say PASS (harness); pod verdict is REJECT.
+- Death causes: cost+decay (auction), mechanism/calendar (month-end ×2), publication decay (dividend month).
+  No follow-ups filed: the only live lead (month-end premium) is closed by its own pre-registration; SCOUT #18
+  (dealer take-down dose) stays weak. Queue empty again.
+- Mirror hygiene: canonical holds 7 `martin_luk_swing` rows (non-fleet #762/#775, unmerged, no ideas mapping)
+  — kept out of the mirror so docsgov stays green; that PR must refresh the mirror itself.
+- Reported by podAP, needs a red probe before any bug ticket (ADR-0012): `ohlcv_panels("us.stock")` 2000–2026
+  fails the open/close basis audit on COHR/OWENQ/SGID/SNDK/VRT; `ohlcv_panels(audit=…)` is not passed through.
+  `pod_fleet.sh deploy` wipes the gitignored scratch ledger — back it up before redeploy (now in pod prompts).
+- Next: SCOUT refresh 10-26 (non-US-rates, forced-flow with a measurable dose); admit ≤ 3.
+
 ## 2026-10-18 · tick 14 (code e1e67f1f, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Inventory unchanged from ticks 10–13: only the epic open, 0 in flight, 0 fleet PRs.
