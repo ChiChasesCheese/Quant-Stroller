@@ -1,0 +1,572 @@
+{
+ "family": "martin_luk_swing",
+ "n_trials": 6,
+ "fee_bps": 20.0,
+ "spy": {
+  "sharpe": 0.8607628950705852,
+  "cagr": 0.1471174609365009,
+  "maxdd": -0.33717395815769335,
+  "vol": 0.17792142299764696
+ },
+ "base": {
+  "gate": {
+   "verdict": "REJECT",
+   "oos_sharpe": -0.11394666699671321,
+   "gates": {
+    "data_quality": "fail: 56 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+    "truncation_invariance": "ok: no lookahead (swept truncate 20..39)",
+    "trade_mode": "ok: long_only, supported",
+    "deflated_sharpe": "fail: Sharpe -0.11, P(real|6 trials)=0.05 (need 0.95)",
+    "crowding": "ok: 0 prior 'martin_luk_swing'",
+    "scoring_coverage": "ok: no target event declared; scored 2017-09-28..2026-07-02",
+    "realized_beta": "ok: not a cross-sectional long/short book; realized beta skipped",
+    "report_beta_dominated": "ok: alpha Sharpe -0.33 (alpha survives the benchmark)",
+    "financing_disclosure": "ok: net exposure +0.28 financed at 2.64%/yr (0.75%/yr charged into the ratios)"
+   },
+   "exp_id": "martin_luk_swing__base"
+  },
+  "full_sample": {
+   "stats": {
+    "sharpe": -0.23143030856729094,
+    "cagr": -0.05284127318521614,
+    "maxdd": -0.6128279842362344,
+    "vol": 0.17118048957064608
+   },
+   "since_2020": {
+    "sharpe": -0.031033612602313018,
+    "cagr": -0.028997546670208263,
+    "maxdd": -0.6080474781723957,
+    "vol": 0.2137205587808537
+   },
+   "yearly": {
+    "2009": -0.2886,
+    "2010": -0.0997,
+    "2011": -0.1405,
+    "2012": -0.022,
+    "2013": 0.064,
+    "2014": 0.013,
+    "2015": -0.213,
+    "2016": 0.1663,
+    "2017": -0.0913,
+    "2018": 0.087,
+    "2019": -0.1089,
+    "2020": 0.8517,
+    "2021": -0.2185,
+    "2022": -0.229,
+    "2023": -0.0326,
+    "2024": -0.1074,
+    "2025": -0.0524,
+    "2026": -0.0949
+   },
+   "avg_gross": 0.2287104222314843,
+   "trades": {
+    "n": 1202,
+    "per_year": 69.52185273159145,
+    "win_rate": 0.2820299500831947,
+    "avg_win_pct": 0.11430819509710646,
+    "avg_loss_pct": -0.04560349835325022,
+    "avg_R": -0.035351806765935495,
+    "median_R": -1.266213588075703,
+    "p90_R": 4.403341386784974,
+    "max_R": 54.6710605491943,
+    "share_R_from_top5pct": 0.549573405870617,
+    "avg_stop_pct": 0.024711366381491386,
+    "avg_days": 5.439267886855241,
+    "by_setup": {
+     "size": {
+      "ep": 3,
+      "pb": 1199
+     },
+     "mean": {
+      "ep": -0.707,
+      "pb": -0.034
+     }
+    },
+    "exit_mix": {
+     "stop": 865,
+     "ema9_trail": 337
+    }
+   },
+   "dsr_n_trials": {
+    "sharpe": -0.23278299568017735,
+    "prob": 0.011720431458664367
+   }
+  },
+  "trades_2025": {
+   "n": 131,
+   "per_year": 131.0,
+   "win_rate": 0.2748091603053435,
+   "avg_win_pct": 0.1352553025175215,
+   "avg_loss_pct": -0.047972155773848474,
+   "avg_R": 0.17477444137620685,
+   "median_R": -1.101525496589998,
+   "p90_R": 7.923075230165425,
+   "max_R": 24.424448356327016,
+   "share_R_from_top5pct": 0.4177447963873548,
+   "avg_stop_pct": 0.025189002094350377,
+   "avg_days": 5.526717557251908,
+   "by_setup": {
+    "size": {
+     "pb": 131
+    },
+    "mean": {
+     "pb": 0.175
+    }
+   },
+   "exit_mix": {
+    "stop": 95,
+    "ema9_trail": 36
+   }
+  }
+ },
+ "no_market_filter": {
+  "gate": {
+   "verdict": "REJECT",
+   "oos_sharpe": -0.08430374977414876,
+   "gates": {
+    "data_quality": "fail: 56 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+    "truncation_invariance": "ok: no lookahead (swept truncate 20..39)",
+    "trade_mode": "ok: long_only, supported",
+    "deflated_sharpe": "fail: Sharpe -0.09, P(real|12 trials)=0.03 (need 0.95)",
+    "crowding": "ok: 1 prior 'martin_luk_swing'",
+    "scoring_coverage": "ok: no target event declared; scored 2017-09-28..2026-07-02",
+    "realized_beta": "ok: not a cross-sectional long/short book; realized beta skipped",
+    "report_beta_dominated": "ok: alpha Sharpe -0.37 (alpha survives the benchmark)",
+    "financing_disclosure": "ok: net exposure +0.41 financed at 2.64%/yr (1.07%/yr charged into the ratios)"
+   },
+   "exp_id": "martin_luk_swing__no_market_filter"
+  },
+  "full_sample": {
+   "stats": {
+    "sharpe": -0.1725510916700161,
+    "cagr": -0.05531006518736492,
+    "maxdd": -0.7408110040604527,
+    "vol": 0.20630747132392296
+   },
+   "since_2020": {
+    "sharpe": 0.013441723817461455,
+    "cagr": -0.03159470377512186,
+    "maxdd": -0.7408110040604525,
+    "vol": 0.2674702522737675
+   },
+   "yearly": {
+    "2009": -0.222,
+    "2010": -0.1196,
+    "2011": -0.132,
+    "2012": -0.049,
+    "2013": 0.071,
+    "2014": -0.0406,
+    "2015": -0.2256,
+    "2016": 0.1746,
+    "2017": -0.0995,
+    "2018": 0.1742,
+    "2019": -0.1843,
+    "2020": 1.0414,
+    "2021": -0.334,
+    "2022": -0.3431,
+    "2023": -0.0899,
+    "2024": -0.0099,
+    "2025": 0.2932,
+    "2026": -0.2196
+   },
+   "avg_gross": 0.3167237872112906,
+   "trades": {
+    "n": 1601,
+    "per_year": 92.59940617577197,
+    "win_rate": 0.31043098063710184,
+    "avg_win_pct": 0.11597035765290412,
+    "avg_loss_pct": -0.04701312966722798,
+    "avg_R": 0.059780869404471554,
+    "median_R": -1.2664181599205022,
+    "p90_R": 5.085707979793026,
+    "max_R": 55.5142793594306,
+    "share_R_from_top5pct": 0.5318660238479648,
+    "avg_stop_pct": 0.024960520693988256,
+    "avg_days": 5.741411617738914,
+    "by_setup": {
+     "size": {
+      "ep": 7,
+      "pb": 1594
+     },
+     "mean": {
+      "ep": -0.832,
+      "pb": 0.064
+     }
+    },
+    "exit_mix": {
+     "stop": 1107,
+     "ema9_trail": 488,
+     "delist": 6
+    }
+   },
+   "dsr_n_trials": {
+    "sharpe": -0.1735595395665922,
+    "prob": 0.021688121050391987
+   }
+  }
+ },
+ "pullback_only": {
+  "gate": {
+   "verdict": "REJECT",
+   "oos_sharpe": -0.11920262743030956,
+   "gates": {
+    "data_quality": "fail: 56 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+    "truncation_invariance": "ok: no lookahead (swept truncate 20..39)",
+    "trade_mode": "ok: long_only, supported",
+    "deflated_sharpe": "fail: Sharpe -0.12, P(real|18 trials)=0.01 (need 0.95)",
+    "crowding": "ok: 2 prior 'martin_luk_swing'",
+    "scoring_coverage": "ok: no target event declared; scored 2017-09-28..2026-07-02",
+    "realized_beta": "ok: not a cross-sectional long/short book; realized beta skipped",
+    "report_beta_dominated": "ok: alpha Sharpe -0.34 (alpha survives the benchmark)",
+    "financing_disclosure": "ok: net exposure +0.28 financed at 2.64%/yr (0.74%/yr charged into the ratios)"
+   },
+   "exp_id": "martin_luk_swing__pullback_only"
+  },
+  "full_sample": {
+   "stats": {
+    "sharpe": -0.2304696279598456,
+    "cagr": -0.052659812980200504,
+    "maxdd": -0.6118422197351716,
+    "vol": 0.17111341166349972
+   },
+   "since_2020": {
+    "sharpe": -0.038138723643423245,
+    "cagr": -0.030454240658655207,
+    "maxdd": -0.6118422197351727,
+    "vol": 0.21365068140960686
+   },
+   "yearly": {
+    "2009": -0.2886,
+    "2010": -0.094,
+    "2011": -0.1405,
+    "2012": -0.022,
+    "2013": 0.0712,
+    "2014": 0.013,
+    "2015": -0.213,
+    "2016": 0.1663,
+    "2017": -0.0913,
+    "2018": 0.087,
+    "2019": -0.1089,
+    "2020": 0.8517,
+    "2021": -0.2185,
+    "2022": -0.229,
+    "2023": -0.0435,
+    "2024": -0.1059,
+    "2025": -0.0524,
+    "2026": -0.0949
+   },
+   "avg_gross": 0.2272655674478418,
+   "trades": {
+    "n": 1200,
+    "per_year": 69.4061757719715,
+    "win_rate": 0.2816666666666667,
+    "avg_win_pct": 0.11463126455161081,
+    "avg_loss_pct": -0.045609675975163966,
+    "avg_R": -0.03545836189182593,
+    "median_R": -1.2663947437559324,
+    "p90_R": 4.4066751316132144,
+    "max_R": 54.6710605491943,
+    "share_R_from_top5pct": 0.5496540503992269,
+    "avg_stop_pct": 0.024696044171123508,
+    "avg_days": 5.425,
+    "by_setup": {
+     "size": {
+      "pb": 1200
+     },
+     "mean": {
+      "pb": -0.035
+     }
+    },
+    "exit_mix": {
+     "stop": 864,
+     "ema9_trail": 336
+    }
+   },
+   "dsr_n_trials": {
+    "sharpe": -0.2318166975967888,
+    "prob": 0.01184402712152625
+   }
+  }
+ },
+ "ep_only": {
+  "gate": {
+   "verdict": "REJECT",
+   "oos_sharpe": 0.13386618606278936,
+   "gates": {
+    "data_quality": "fail: 56 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+    "truncation_invariance": "ok: no lookahead (swept truncate 20..39)",
+    "trade_mode": "ok: long_only, supported",
+    "deflated_sharpe": "fail: Sharpe 0.13, P(real|24 trials)=0.03 (need 0.95)",
+    "crowding": "ok: 3 prior 'martin_luk_swing'",
+    "scoring_coverage": "ok: no target event declared; scored 2017-09-28..2026-07-02",
+    "realized_beta": "ok: not a cross-sectional long/short book; realized beta skipped",
+    "report_beta_dominated": "ok: alpha Sharpe +0.13 (alpha survives the benchmark)",
+    "financing_disclosure": "ok: self-financing: net exposure +0.002 within 0.05, so a 0.00%/yr rate is the right rate"
+   },
+   "exp_id": "martin_luk_swing__ep_only"
+  },
+  "full_sample": {
+   "stats": {
+    "sharpe": -0.27717852587395775,
+    "cagr": -0.00102671554434286,
+    "maxdd": -0.030035379014875296,
+    "vol": 0.0036816975694679397
+   },
+   "since_2020": {
+    "sharpe": 0.15690916578535297,
+    "cagr": 0.0007665734927950751,
+    "maxdd": -0.008658606639614042,
+    "vol": 0.004961504638275429
+   },
+   "yearly": {
+    "2009": -0.0075,
+    "2010": -0.0061,
+    "2011": -0.0028,
+    "2012": 0.0,
+    "2013": -0.0034,
+    "2014": 0.0,
+    "2015": 0.0,
+    "2016": -0.003,
+    "2017": 0.0,
+    "2018": 0.0,
+    "2019": 0.0,
+    "2020": 0.0,
+    "2021": 0.0,
+    "2022": 0.0,
+    "2023": 0.001,
+    "2024": -0.0009,
+    "2025": -0.0057,
+    "2026": 0.0106
+   },
+   "avg_gross": 0.004655183350301182,
+   "trades": {
+    "n": 7,
+    "per_year": 0.425912043978011,
+    "win_rate": 0.14285714285714285,
+    "avg_win_pct": 0.005110719474640257,
+    "avg_loss_pct": -0.02646302023104352,
+    "avg_R": -1.0636705147208667,
+    "median_R": -1.057948916622852,
+    "p90_R": -0.2583053696699315,
+    "max_R": 0.2542365758251705,
+    "share_R_from_top5pct": 1.0,
+    "avg_stop_pct": 0.022376344887163224,
+    "avg_days": 14.285714285714286,
+    "by_setup": {
+     "size": {
+      "ep": 7
+     },
+     "mean": {
+      "ep": -1.064
+     }
+    },
+    "exit_mix": {
+     "stop": 5,
+     "delist": 1,
+     "ema9_trail": 1
+    }
+   },
+   "dsr_n_trials": {
+    "sharpe": -0.27950650736646604,
+    "prob": 0.022248090120320665
+   }
+  }
+ },
+ "base_intraday_stops": {
+  "params": {
+   "risk": 0.005,
+   "max_w": 0.25,
+   "gross": 1.0,
+   "min_dv": 50000000.0,
+   "min_px": 3.0,
+   "min_adr": 0.05,
+   "max_stop": 0.05,
+   "market_filter": true,
+   "pullback": true,
+   "ep": true,
+   "stop_mode": "intraday",
+   "fee_bps": 20.0
+  },
+  "full_sample": {
+   "stats": {
+    "sharpe": -0.1611802057928233,
+    "cagr": -0.03164418678490544,
+    "maxdd": -0.5616230121140597,
+    "vol": 0.1395763219363621
+   },
+   "since_2020": {
+    "sharpe": 0.12109204325967862,
+    "cagr": 0.005378704909757115,
+    "maxdd": -0.42517410179754656,
+    "vol": 0.1867781099365485
+   },
+   "yearly": {
+    "2009": -0.2004,
+    "2010": -0.0774,
+    "2011": -0.0485,
+    "2012": -0.0319,
+    "2013": -0.0777,
+    "2014": -0.0261,
+    "2015": -0.1488,
+    "2016": 0.1273,
+    "2017": -0.0781,
+    "2018": 0.0793,
+    "2019": -0.0548,
+    "2020": 0.2763,
+    "2021": 0.0255,
+    "2022": -0.1176,
+    "2023": -0.1126,
+    "2024": -0.0097,
+    "2025": -0.0352,
+    "2026": 0.0574
+   },
+   "avg_gross": 0.16178069950264204,
+   "trades": {
+    "n": 1294,
+    "per_year": 74.85484637313905,
+    "win_rate": 0.17001545595054096,
+    "avg_win_pct": 0.13594110269673215,
+    "avg_loss_pct": -0.024201673995734176,
+    "avg_R": 0.12757133752113622,
+    "median_R": -1.0,
+    "p90_R": 2.7024343043427463,
+    "max_R": 49.380869628400674,
+    "share_R_from_top5pct": 0.6767632977299745,
+    "avg_stop_pct": 0.024911587219492933,
+    "avg_days": 3.7797527047913446,
+    "by_setup": {
+     "size": {
+      "ep": 6,
+      "pb": 1288
+     },
+     "mean": {
+      "ep": -1.417,
+      "pb": 0.135
+     }
+    },
+    "exit_mix": {
+     "stop": 909,
+     "ema9_trail": 213,
+     "stop_gap": 172
+    }
+   },
+   "dsr_n_trials": {
+    "sharpe": -0.16212218400869577,
+    "prob": 0.025211090869288494
+   }
+  }
+ },
+ "base_rescue_panel": {
+  "gate": {
+   "verdict": "REJECT",
+   "oos_sharpe": -0.1213603641410299,
+   "gates": {
+    "data_quality": "fail: 1699 bars with |return|>100% \u2014 uncleaned corrupt ticks",
+    "truncation_invariance": "ok: no lookahead (swept truncate 20..39)",
+    "trade_mode": "ok: long_only, supported",
+    "deflated_sharpe": "fail: Sharpe -0.12, P(real|30 trials)=0.01 (need 0.95)",
+    "crowding": "ok: 4 prior 'martin_luk_swing'",
+    "scoring_coverage": "ok: no target event declared; scored 2017-09-28..2026-07-02",
+    "realized_beta": "ok: not a cross-sectional long/short book; realized beta skipped",
+    "report_beta_dominated": "ok: alpha Sharpe -0.13 (alpha survives the benchmark)",
+    "financing_disclosure": "ok: net exposure +0.29 financed at 2.64%/yr (0.77%/yr charged into the ratios)"
+   },
+   "exp_id": "martin_luk_swing__base_rescue_panel"
+  },
+  "full_sample": {
+   "stats": {
+    "sharpe": -0.22702225389323977,
+    "cagr": -0.05433513667263978,
+    "maxdd": -0.6340225895814964,
+    "vol": 0.17694041046487616
+   },
+   "since_2020": {
+    "sharpe": -0.03450334437772013,
+    "cagr": -0.03164082865019657,
+    "maxdd": -0.6086687301912996,
+    "vol": 0.22142433702075875
+   },
+   "yearly": {
+    "2009": -0.2617,
+    "2010": -0.0869,
+    "2011": -0.1507,
+    "2012": -0.0333,
+    "2013": 0.0555,
+    "2014": 0.0205,
+    "2015": -0.2385,
+    "2016": 0.1757,
+    "2017": -0.0972,
+    "2018": 0.0739,
+    "2019": -0.1027,
+    "2020": 0.7706,
+    "2021": -0.2312,
+    "2022": -0.2324,
+    "2023": -0.0108,
+    "2024": -0.0621,
+    "2025": -0.1323,
+    "2026": -0.0348
+   },
+   "avg_gross": 0.2363799523248993,
+   "trades": {
+    "n": 1242,
+    "per_year": 71.8353919239905,
+    "win_rate": 0.28180354267310787,
+    "avg_win_pct": 0.11502823030555334,
+    "avg_loss_pct": -0.0462210373511368,
+    "avg_R": -0.05165073980720678,
+    "median_R": -1.274479768806996,
+    "p90_R": 4.456393074063445,
+    "max_R": 54.6710605491943,
+    "share_R_from_top5pct": 0.5492052068913207,
+    "avg_stop_pct": 0.024747005899625488,
+    "avg_days": 5.463768115942029,
+    "by_setup": {
+     "size": {
+      "ep": 4,
+      "pb": 1238
+     },
+     "mean": {
+      "ep": 0.007,
+      "pb": -0.052
+     }
+    },
+    "exit_mix": {
+     "stop": 895,
+     "ema9_trail": 347
+    }
+   },
+   "dsr_n_trials": {
+    "sharpe": -0.22834916562821472,
+    "prob": 0.012207295507233646
+   }
+  }
+ },
+ "base_fee10": {
+  "stats": {
+   "sharpe": -0.10980093947222046,
+   "cagr": -0.03265665952977459,
+   "maxdd": -0.562209859517308,
+   "vol": 0.170270073007399
+  },
+  "since_2020": {
+   "sharpe": 0.11160319278897819,
+   "cagr": 0.0011723915413874852,
+   "maxdd": -0.5622098595173081,
+   "vol": 0.2127177483553219
+  }
+ },
+ "base_fee40": {
+  "stats": {
+   "sharpe": -0.4685726916894804,
+   "cagr": -0.09169609310197357,
+   "maxdd": -0.8135607133883804,
+   "vol": 0.17315661294515103
+  },
+  "since_2020": {
+   "sharpe": -0.3077194399624807,
+   "cagr": -0.08586475348117417,
+   "maxdd": -0.7147412083901552,
+   "vol": 0.215982836953372
+  }
+ }
+}
