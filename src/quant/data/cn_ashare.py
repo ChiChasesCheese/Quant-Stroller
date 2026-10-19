@@ -326,6 +326,24 @@ def cn_index_close(code: str, *, root: str | Path | None = None) -> pd.Series:
     return pd.Series(df["close"].to_numpy(dtype=float), index=ts).sort_index()
 
 
+def cn_index_ohlc(code: str, *, root: str | Path | None = None) -> pd.DataFrame:
+    """Daily ``open/high/low/close`` of a jqdata index, UTC ``ts`` sorted; untraded rows dropped.
+
+    The OHLC sibling of :func:`cn_index_close` for session decompositions (overnight =
+    open / prior close, intraday = close / open). Index levels need no adjustment. Empty frame
+    when this host does not carry the index."""
+    cols = ["ts", "open", "high", "low", "close"]
+    fp = cn_root(root) / "index_daily" / f"{code}.parquet"
+    if not fp.is_file():
+        return pd.DataFrame({c: pd.Series(dtype=float) for c in cols})
+    df = pd.read_parquet(fp, columns=["date", "open", "high", "low", "close"])
+    df = df[df["close"].notna() & df["open"].notna()]
+    out = pd.DataFrame({"ts": pd.to_datetime(df["date"], utc=True)})
+    for c in cols[1:]:
+        out[c] = pd.to_numeric(df[c], errors="raise").to_numpy(dtype=float)
+    return out.sort_values("ts").drop_duplicates("ts", keep="last").reset_index(drop=True)
+
+
 def cn_iter_price_frames(
     codes: Iterable[str],
     *,
