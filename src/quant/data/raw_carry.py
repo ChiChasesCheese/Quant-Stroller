@@ -131,6 +131,8 @@ _AUCTIONS_FILE = "auctions_query_notes_bonds.csv"
 _AUCTIONS_PAGE_CAP = 10_000
 _AUCTION_DATES = ("announcemt_date", "auction_date", "issue_date", "maturity_date")
 _AUCTION_FLAGS = ("reopening", "inflation_index_security", "floating_rate")
+_AUCTION_OPTIONAL_DATES = ("first_int_payment_date",)
+_AUCTION_OPTIONAL_NUMS = ("int_rate", "currently_outstanding", "est_pub_held_mat_by_type_amt")
 
 
 def treasury_auctions(*, root: Path | str | None = None) -> pd.DataFrame:
@@ -142,6 +144,12 @@ def treasury_auctions(*, root: Path | str | None = None) -> pd.DataFrame:
     ``auction_date`` / ``issue_date`` / ``maturity_date`` (UTC midnight), ``offering_amt`` and
     ``total_accepted`` (USD, float), and the booleans ``reopening`` /
     ``inflation_index_security`` / ``floating_rate``. Sorted by ``auction_date``; empty off-host.
+
+    Cash-flow fields (qs-2ytu.29): ``int_rate`` (annual coupon, percent), the vendor anchors
+    ``currently_outstanding`` (a reopened CUSIP's amount outstanding before the reopening) and
+    ``est_pub_held_mat_by_type_amt`` (publicly held amount maturing on the issue date), both
+    USD, and ``first_int_payment_date`` (UTC midnight). They are optional in the file: a column
+    the archive lacks comes back all-missing rather than failing the read.
 
     The archive is a single API page; a file holding the full page cap was truncated by the
     vendor and is refused rather than read as complete.
@@ -160,10 +168,14 @@ def treasury_auctions(*, root: Path | str | None = None) -> pd.DataFrame:
     out["original_security_term"] = orig
     for col in _AUCTION_DATES:
         out[col] = pd.to_datetime(raw[col].replace({"null": None, "": None}), utc=True)
-    for col in ("offering_amt", "total_accepted"):
-        out[col] = pd.to_numeric(
-            raw[col].replace({"null": None, "": None}), errors="coerce"
-        ).astype(float)
+    for col in _AUCTION_OPTIONAL_DATES:
+        vals = raw[col] if col in raw else pd.Series("", index=raw.index)
+        out[col] = pd.to_datetime(vals.replace({"null": None, "": None}), utc=True)
+    for col in ("offering_amt", "total_accepted", *_AUCTION_OPTIONAL_NUMS):
+        vals = raw[col] if col in raw else pd.Series("", index=raw.index)
+        out[col] = pd.to_numeric(vals.replace({"null": None, "": None}), errors="coerce").astype(
+            float
+        )
     for col in _AUCTION_FLAGS:
         out[col] = raw[col].str.strip().str.lower().eq("yes")
     return out.sort_values("auction_date", kind="stable").reset_index(drop=True)
