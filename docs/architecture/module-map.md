@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 25 · kernel 16 · wired 113 · tool 277 · test-only 3 · private 4(共 438 个模块)。
+**汇总**:entry 25 · kernel 16 · wired 113 · tool 278 · test-only 3 · private 4(共 439 个模块)。
 
 ### 基础 tier
 
@@ -39,7 +39,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:39 · tests:32 · research:13 · scripts:8 | runtime caller: papertrack |
+| `quant.config` | 409 | kernel | ``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests | src:39 · tests:32 · research:13 · scripts:9 | runtime caller: papertrack |
 
 **`quant.core`** —— Symbol / 交易日历 / MarketStructure / audit(GateResult+Severity)
 
@@ -66,6 +66,7 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.data` | 66 | tool | Front door for the data plane (qs-e1nu.20). | src:0 · tests:3 · research:0 · scripts:0 | — |
+| `quant.data.alpaca_bars` | 315 | tool | Alpaca SIP minute bars — raw archiver + reader (contract ``us.intraday_1m_alpaca``). | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.data.archive_health` | 682 | tool | EODHD archive health monitor + cheap pipeline repair — the cron half of the lake. | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:5 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |
