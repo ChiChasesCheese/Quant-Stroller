@@ -175,6 +175,7 @@ nav:
       - 净增发(股本稀释)因子: ideas/net-share-issuance.md
       - "冠军波段系统 Martin Luk(紧止损动量 · REJECT)": ideas/martin-luk-swing.md
       - "看到利好就追(高开 / 小盘跳空 / 财报跳空 · REJECT)": ideas/good-news-gaps.md
+      - "每年只买上一年涨幅冠军(动量极致版 · 不推荐)": ideas/annual-champion.md
       - "CN 限售解禁供给冲击(机制 confirmed / 形态 REJECT)": ideas/cn-lockup-expiry.md
       - "美股隔夜异象(DEMOTE)": ideas/overnight-anomaly.md
       - CN 开盘集合竞价失衡: ideas/cn-call-auction.md
