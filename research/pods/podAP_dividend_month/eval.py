@@ -55,7 +55,7 @@ from quant.backtest.engine import VectorEngine
 from quant.backtest.metrics import compute_metrics
 from quant.core.cost_model import cost_bps
 from quant.core.market_structure import ConstructFn
-from quant.data.quality import Severity
+from quant.data.quality import Severity, audit_panels
 from quant.experiment.harness import run_experiment
 from quant.experiment.stats import breakeven_sharpe
 
@@ -101,7 +101,11 @@ def load_real() -> tuple[dict[str, pd.DataFrame], pd.DataFrame, dict[str, Any]]:
     from quant.data.raw import raw_bars, raw_dividends
 
     t0 = time.time()
-    panels = ohlcv_panels(MARKET, pd.Timestamp(START, tz="UTC"), pd.Timestamp(END, tz="UTC"))
+    panels = ohlcv_panels(
+        MARKET, pd.Timestamp(START, tz="UTC"), pd.Timestamp(END, tz="UTC"), audit=False
+    )
+    panels, basis_dropped = _drop_basis_inconsistent(panels)
+    audit_panels(panels).raise_if_failed()  # the full, unwaived panel gate on what we trade
     close = panels["close"]
     if close.empty:
         raise FileNotFoundError("us.stock raw panel empty — run on fornax")
@@ -119,11 +123,34 @@ def load_real() -> tuple[dict[str, pd.DataFrame], pd.DataFrame, dict[str, Any]]:
     print(f"events loaded ({time.time() - t0:.0f}s)", flush=True)
     diag = {
         "panel_shape": list(close.shape),
+        "dropped_open_close_basis_inconsistent": basis_dropped,
         "span": [str(idx.min().date()), str(idx.max().date())],
         "names_with_regular_dividend_in_panel": int((ex.sum() > 0).sum()),
         "regular_ex_events_in_panel": int(ex.to_numpy().sum()),
     }
     return {"close": close, "exdiv": ex}, evy, diag
+
+
+def _drop_basis_inconsistent(
+    panels: dict[str, pd.DataFrame],
+) -> tuple[dict[str, pd.DataFrame], list[str]]:
+    """README amendment A1: the canonical us.stock panel over 2000-2026 FAILs its own unwaivable
+    ``panel_field_basis_consistency`` check (open vs close adjustment basis) on a handful of
+    names. Drop exactly those names (an outcome-blind data-quality exclusion read off the audit,
+    before any signal or return is computed), then the caller re-runs the FULL panel audit."""
+    dropped: list[str] = []
+    for _ in range(50):
+        chk = next(
+            c for c in audit_panels(panels).checks if c.name == "panel_field_basis_consistency"
+        )
+        if chk.severity is not Severity.FAIL:
+            break
+        cols = [str(c) for c in chk.detail.get("columns", [])]
+        if not cols:
+            break
+        dropped += cols
+        panels = {f: p.drop(columns=cols, errors="ignore") for f, p in panels.items()}
+    return panels, sorted(dropped)
 
 
 def synthetic_bundle(

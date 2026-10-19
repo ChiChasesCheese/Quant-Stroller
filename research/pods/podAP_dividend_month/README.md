@@ -82,6 +82,13 @@ empty).
   adjusted (total-return) closes, PIT S&P 500 mask, `repair_adjustment_artifacts` + `clean_panel`
   + `audit_panels`. The admission window. Dividend events are counted inside the panel only
   (`in_window`), so the first month with a 12-month payer history is **2001-01**.
+  * **Amendment A1 (2026-10-19, before any signal or return was computed; 0 trials):** run 0
+    (@1329558a) died inside `ohlcv_panels` — the canonical panel FAILs its own unwaivable
+    `panel_field_basis_consistency` check (*"5 of 953 columns disagree on open/close adjustment
+    basis"*). The pod now loads with `audit=False`, drops exactly the columns that check names
+    (an outcome-blind data-quality exclusion; the list is written to
+    `diagnostics.dropped_open_close_basis_inconsistent`), and then runs the **full**
+    `audit_panels(...).raise_if_failed()` on the remaining panel. Nothing else changed.
 * **Events:** regular ex-dividend events = `raw_dividends(code)` minus `period ∈ {Other,
   Special}`, stamped on the first XNYS session ≥ ex-date. Not membership-masked (a dividend paid
   before a name joined the index is public information).
