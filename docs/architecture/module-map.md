@@ -31,7 +31,7 @@
 `uv run python -m quant.docsgov all`(挂进 pre-push·CI 的硬闸集合)。
 
 <!-- AUTOGEN:MODULE_MAP:BEGIN -->
-**汇总**:entry 25 · kernel 16 · wired 113 · tool 278 · test-only 3 · private 4(共 439 个模块)。
+**汇总**:entry 25 · kernel 16 · wired 113 · tool 279 · test-only 3 · private 4(共 440 个模块)。
 
 ### 基础 tier
 
@@ -49,7 +49,7 @@
 | `quant.core.audit` | 28 | kernel | Shared audit vocabulary for data quality and experiment gates. | src:6 · tests:9 · research:0 · scripts:0 | — |
 | `quant.core.bd_cli` | 69 | kernel | Shared beads (``bd``) CLI helpers — actor attribution + binary resolve. | src:2 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.core.clock` | 313 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:18 · tests:3 · research:23 · scripts:0 | runtime caller: papertrack |
+| `quant.core.clock` | 313 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:19 · tests:3 · research:23 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:10 · tests:13 · research:26 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
 | `quant.core.financing` | 314 | kernel | Financing on net exposure — the cost a non-self-financing book actually pays (qs-be5w). | src:4 · tests:4 · research:6 · scripts:0 | — |
 | `quant.core.instruments` | 64 | kernel | instrument_spec — ``config/markets/*.yaml`` is the single source of truth for per-market | src:5 · tests:4 · research:2 · scripts:0 | runtime caller: execution.engine |
@@ -66,7 +66,7 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.data` | 66 | tool | Front door for the data plane (qs-e1nu.20). | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.data.alpaca_bars` | 315 | tool | Alpaca SIP minute bars — raw archiver + reader (contract ``us.intraday_1m_alpaca``). | src:0 · tests:1 · research:0 · scripts:1 | — |
+| `quant.data.alpaca_bars` | 315 | tool | Alpaca SIP minute bars — raw archiver + reader (contract ``us.intraday_1m_alpaca``). | src:0 · tests:1 · research:1 · scripts:1 | — |
 | `quant.data.archive_health` | 682 | tool | EODHD archive health monitor + cheap pipeline repair — the cron half of the lake. | src:0 · tests:1 · research:0 · scripts:1 | — |
 | `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:6 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |
@@ -183,6 +183,7 @@
 | `quant.data.sentiment.sources` | 1 | tool | Sentiment source adapters. Free-tier first: only Alternative.me is wired. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.sentiment.sources.alt_me_fng_src` | 88 | tool | Alternative.me crypto Fear & Greed source - free, keyless, daily. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.data.sentiment.store` | 139 | tool | Git-friendly sentiment store: one append-only CSV per series under | src:0 · tests:3 · research:1 · scripts:1 | — |
+| `quant.data.shared_intraday` | 128 | tool | Reader for the shared EODHD hourly mirror — contract ``us.intraday_1h_shared``. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.shortdata` | 13 | tool | FINRA 空头双轨数据线 — 半月频 short interest(存量)+ 日度 Reg SHO short volume(流量)。 | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.shortdata.finra` | 365 | wired | FINRA 双轨空头数据:URL/解析/归一化/幂等归档计划/加载(schema-on-read)。 | src:1 · tests:1 · research:1 · scripts:1 | — |
 | `quant.data.shortdata.panels` | 47 | wired | PIT 对齐与研究面板(轨 A ΔSI / days-to-cover,轨 B short-volume-ratio)。 | src:1 · tests:1 · research:1 · scripts:0 | — |
@@ -339,12 +340,12 @@
 | `quant.experiment.decay_monitor` | 365 | wired | DecayMonitor:把散落的 alpha-decay / live-vs-paper 证据收成一个深模块出口。 | src:2 · tests:3 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:22 · scripts:0 | — |
+| `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:24 · scripts:0 | — |
 | `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:135 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
 | `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:103 · scripts:2 | — |
+| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:105 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 248 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |
