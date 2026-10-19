@@ -183,7 +183,10 @@ def earnings_events(p: dict[str, pd.DataFrame]) -> pd.DataFrame:
     ok = d0 < len(days)
     on[ok] = days[d0[ok]] == rd[ok]
     out = cal.assign(i0=d0, on_session=on)
-    out = out[(out["i0"] > 0) & (out["i0"] < len(days) - 1)]
+    # keep reports dated on the window's last session (their candidate sessions past the end are
+    # dropped by the callers' bounds check) — dropping them made a truncated window disagree with
+    # the full run at its final bar, which the truncation gate correctly flagged as look-ahead
+    out = out[(out["i0"] > 0) & (out["i0"] < len(days))]
     return out.reset_index(drop=True)
 
 
@@ -390,7 +393,7 @@ def _precompute(k: int) -> Any:
     )
 
 
-def trade() -> None:
+def trade(only: str | None = None) -> None:
     """Stage A in forked workers (data loaded once, shared copy-on-write), stage B serially in
     declared order — the qs-u201 contract, so the family's DSR charge is never under-read."""
     import multiprocessing as mp
@@ -403,7 +406,9 @@ def trade() -> None:
     _TRADE_CTX["bundle"] = {
         "close": pd.concat([p["close"], p["etf_close"][["SPY", "IWM"]]], axis=1)
     }
-    _TRADE_CTX["jobs"] = [(sl, fee) for sl in SLEEVES for fee in FEES]
+    _TRADE_CTX["jobs"] = [
+        (sl, fee) for sl in SLEEVES for fee in FEES if only is None or sl[0].startswith(only)
+    ]
     with mp.get_context("fork").Pool(len(_TRADE_CTX["jobs"])) as pool:
         pres = pool.map(_precompute, range(len(_TRADE_CTX["jobs"])))
     report: dict[str, Any] = {}
@@ -420,14 +425,18 @@ def trade() -> None:
         print(name, fee, res.verdict, round(res.sharpe, 3), flush=True)
         for k, v in gates.items():
             print("   ", k, v, flush=True)
-    (OUT.parent / "good_news_gaps_trade.json").write_text(json.dumps(report, indent=1, default=str))
+    path = OUT.parent / "good_news_gaps_trade.json"
+    merged = json.loads(path.read_text()) if path.exists() else {}
+    merged.update(report)
+    path.write_text(json.dumps(merged, indent=1, default=str))
 
 
 def main() -> None:
     ap = argparse.ArgumentParser()
     ap.add_argument("cmd", choices=["study", "trade"])
+    ap.add_argument("--only", default=None, help="trade: run sleeves whose name starts with this")
     a = ap.parse_args()
-    study() if a.cmd == "study" else trade()
+    study() if a.cmd == "study" else trade(a.only)
 
 
 if __name__ == "__main__":
