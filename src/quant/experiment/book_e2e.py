@@ -30,9 +30,11 @@ import pandas as pd
 
 from quant.backtest.book_engine import (
     BookBacktestResult,
+    BookCurrency,
     BookMarket,
     BookNautilusEngine,
     RiskGate,
+    book_account_currency,
     book_periods_per_year,
     enforce_by_market,
     markets_by_code,
@@ -51,6 +53,8 @@ class _BookEngine(Protocol):
         market: BookMarket = ...,
         periods_per_year: int | None = ...,
         rebalance_on: pd.DatetimeIndex | None = ...,
+        currency: BookCurrency | None = ...,
+        fx_translated: bool = ...,
     ) -> BookBacktestResult: ...
 
 
@@ -125,6 +129,9 @@ def book_e2e_check(
     rebalance_on: pd.DatetimeIndex | None = None,
     engine: _BookEngine | None = None,
     risk: RiskGate | None = None,
+    currency: BookCurrency | None = None,
+    fx_translated: bool = False,
+    account_currency: str | None = None,
 ) -> BookE2E:
     """Run the book whole through the event engine and compare against the vectorized book.
 
@@ -156,7 +163,17 @@ def book_e2e_check(
     full-history bars had every pre-slice bar counted as a flat year-fraction -- #736's OOS gap
     read -107 bps/yr where the window's real gap was -224.7. A panel that spans the bars (the
     usual call, warm-up rows included) is unaffected: a strategy that *chooses* to be flat
-    inside its own index still pays that time. The span used is returned on ``BookE2E.span``."""
+    inside its own index still pays that time. The span used is returned on ``BookE2E.span``.
+
+    **Currency guard (qs-2ytu.26).** Both paths book every column into ONE currency, so a
+    column quoted in another (a CNY leg in a USD book, a TO listing's CAD bars) would drop its
+    FX P&L from the verdict silently. Each column's currency is ``currency`` where it names
+    one, else its market yaml's (``trading.currency``); the ledger is ``account_currency``
+    (``None`` -> the one currency the columns share). A mismatch raises ``ValueError`` before
+    either path runs, unless ``fx_translated=True`` declares those bars already converted into
+    the account currency. ``account_currency`` also builds the default engine (like ``risk``);
+    a supplied ``engine`` checks against its own. Callers whose market currency is the account
+    currency (every single-market book) are unaffected."""
     widx = _naive_index(weights.index)
     if len(widx):
         bars_by_code = trim_bars_to_span(bars_by_code, widx.min(), widx.max())
@@ -170,10 +187,19 @@ def book_e2e_check(
     if engine is None:
         # None -> the engine resolves each column's yaml fee itself (the same `fees` above)
         engine = BookNautilusEngine(
-            starting_balance=starting_balance, commission_bps=fee_bps, risk=risk
+            starting_balance=starting_balance,
+            commission_bps=fee_bps,
+            risk=risk,
+            account_currency=account_currency,
         )
 
     priced = {str(c): b for c, b in bars_by_code.items() if str(c) in map(str, weights.columns)}
+    book_account_currency(
+        {c: m for c, m in markets.items() if c in priced},
+        currency=currency,
+        account_currency=account_currency,
+        fx_translated=fx_translated,
+    )
     close = naive_panel(priced, "close") if priced else pd.DataFrame()
     w = weights.copy()
     w.index = widx
@@ -192,6 +218,8 @@ def book_e2e_check(
         market=market,
         periods_per_year=periods_per_year,
         rebalance_on=rebalance_on,
+        currency=currency,
+        fx_translated=fx_translated,
     )
     e2e_cagr = float(book.metrics.cagr)
     gap_bps = (e2e_cagr - vector_cagr) * 1e4

@@ -129,6 +129,11 @@ class TradingConfig(_StrictModel):
     instrument_kind: StrictStr | None = None
     contract_size: Number | None = None
     short_margin_pct: Number | None = None
+    # Quote currency of the market's bars (qs-2ytu.26), e.g. USD / CNY. ``None`` = per
+    # instrument (an FX / crypto pair is quoted in its quote leg) -- see
+    # ``quant.core.instruments.quote_currency``. The whole-book ledger refuses a column whose
+    # currency is not the account's unless the caller declares the bars FX-translated.
+    currency: StrictStr | None = None
 
 
 class FeesConfig(_StrictModel):
@@ -258,6 +263,7 @@ def _resolve_trading(trading: dict[str, Any]) -> dict[str, Any]:
         "instrument_kind": str(trading.get("instrument_kind", "linear")),
         "contract_size": float(trading.get("contract_size", 1.0)),
         "short_margin_pct": trading.get("short_margin_pct"),
+        "currency": trading.get("currency"),
     }
 
 

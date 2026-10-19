@@ -12,6 +12,7 @@ trading:
   price_limit_pct: null
   lot_size: 5.0                    # CLOB 最小挂单 ~5 shares
   tick_size: 0.01                  # 部分市场 0.001;保守默认
+  currency: USDC                   # shares settle in USDC (qs-2ytu.26)
 fees:                              # 2026-03 费率 V2;年内已两改 → 改表不改码
   taker_bps: 100                   # feeType 未知时的缺省(finance/politics 档)
   maker_bps: 0                     # maker 永远免费(+返佣,返佣不建模)

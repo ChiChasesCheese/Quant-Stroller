@@ -462,7 +462,9 @@ def _equity_from_spec(market_full: str, code: str, venue: str):  # type: ignore[
     return Equity(
         instrument_id=InstrumentId(symbol=Symbol(code), venue=Venue(venue)),
         raw_symbol=Symbol(code),
-        currency=USD,  # no per-market currency in the yaml today; USD matches prior behavior
+        # a LABEL only: the book ledger is kept in Python, and its currency is checked against
+        # the yaml's trading.currency in book_engine.book_account_currency (qs-2ytu.26)
+        currency=USD,
         price_precision=precision,
         price_increment=Price(spec.tick_size, precision=precision),
         lot_size=Quantity.from_int(int(spec.lot_size)),

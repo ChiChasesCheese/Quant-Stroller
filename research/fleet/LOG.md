@@ -2,6 +2,90 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-19 · tick 15 (code 4aa0eef4 → main after #776/#777/#778; ledger_sync ok, CONFLICT 0; 4 trials charged, 4 rows promoted)
+
+- SCOUT weekly web refresh done (rows #14–#18). Admitted 3, launched 3 (serially: .29 was filed from .27's verdict):
+  qs-2ytu.27 `ust_supply_calendar` k=2 @46y (breakeven 0.319, prior ~0.45); .28 `dividend_month_premium`
+  k=1 @25y (0.43, prior ~0.4); .29 same family k=3 (0.368 full / 0.519 on the 23.2y OOS; observed 0.523).
+- **#776 podAO REJECT**: auction-dip OOS net 0.07 (gross 0.77, placebo p 0.001, 2× −0.63, post-2013 −0.39,
+  size dose t +0.27) ⇒ cost + decay. Month-end extension OOS net **0.523** (DSR p 0.977, folds −0.13/0.83/1.02/
+  0.92/0.12, 2× 0.37, pre/post-2019 0.54/0.56, ρ to DM4 −0.03) but index-extension dose wrong sign (t −1.23) ⇒
+  mechanism REJECT. CMT replicates both papers in-sample (data gate: DGS2/DGS5 + fiscaldata auctions archived).
+- **#777 podAP REJECT**: OOS 2013–2026 net −0.25 (DSR p 0.077, 2× −0.61); spread +6.5bp/mo full vs paper +37,
+  +3.6 OOS; yield dose t 3.0 full-sample only ⇒ post-publication decay vs ~4.3bp/mo turnover cost.
+- **#778 podAQ REJECT**: reinvestment-flow dose (PIT coupons + maturing principal) t 0.68 < 1.65; cash pushed
+  past month-end still earns 17.1 vs 22.0bp ⇒ month-end Treasury premium stays a calendar effect; line closed
+  (pre-registered "no third story"). Ledger rows of podAO-ME/podAQ say PASS (harness); pod verdict is REJECT.
+- Death causes: cost+decay (auction), mechanism/calendar (month-end ×2), publication decay (dividend month).
+  No follow-ups filed: the only live lead (month-end premium) is closed by its own pre-registration; SCOUT #18
+  (dealer take-down dose) stays weak. Queue empty again.
+- Mirror hygiene: canonical holds 7 `martin_luk_swing` rows (non-fleet #762/#775, unmerged, no ideas mapping)
+  — kept out of the mirror so docsgov stays green; that PR must refresh the mirror itself.
+- Reported by podAP, needs a red probe before any bug ticket (ADR-0012): `ohlcv_panels("us.stock")` 2000–2026
+  fails the open/close basis audit on COHR/OWENQ/SGID/SNDK/VRT; `ohlcv_panels(audit=…)` is not passed through.
+  `pod_fleet.sh deploy` wipes the gitignored scratch ledger — back it up before redeploy (now in pod prompts).
+- Next: SCOUT refresh 10-26 (non-US-rates, forced-flow with a measurable dose); admit ≤ 3.
+
+## 2026-10-18 · tick 14 (code e1e67f1f, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory unchanged from ticks 10–13: only the epic open, 0 in flight, 0 fleet PRs.
+- Nothing to merge, resume, launch or evolve. SCOUT web refresh gated until 10-19 (last 10-12).
+  Next action unchanged: refresh SCOUT on/after 10-19, admit ≤ 3.
+
+## 2026-10-17 · tick 13 (code 944350e1, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory unchanged from ticks 10–12: only the epic open, 0 in flight, 0 fleet PRs.
+- Nothing to merge, resume, launch or evolve. SCOUT web refresh gated until 10-19 (last 10-12).
+  Next action unchanged: refresh SCOUT on/after 10-19, admit ≤ 3.
+
+## 2026-10-17 · tick 12 (code 963f94b5, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory unchanged from ticks 10–11: only the epic open, 0 in flight, 0 fleet PRs (#762 non-fleet draft).
+- Nothing to merge, resume, launch or evolve. SCOUT web refresh still gated until 10-19 (last 10-12).
+  Next action unchanged: refresh SCOUT on/after 10-19, admit ≤ 3.
+
+## 2026-10-16 · tick 11 (code f2dd3284, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory unchanged from tick 10: 0 fleet tickets open besides the epic, 0 in flight, 0 fleet PRs (#762 non-fleet draft).
+- Nothing to merge, resume, launch or evolve (no verdicts). SCOUT.md fully judged; weekly web refresh still
+  gated until 10-19 (last 10-12). Next action unchanged: refresh SCOUT on/after 10-19, admit ≤ 3.
+
+## 2026-10-16 · tick 10 (code 9fe95ecd, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory: 0 fleet tickets open besides the epic, 0 in flight, 0 fleet PRs (#762 is a non-fleet draft, not ours).
+- Nothing to merge, resume or launch. No verdicts this tick ⇒ no death-cause follow-ups to file.
+- Queue seeding: every SCOUT.md row has already been judged (#1/#2/#3/#9/#13 run; #4/#7/#11 inadmissible
+  on inherited k; #5/#6/#8/#10 data- or overlay-blocked). The weekly web refresh is not yet allowed (last
+  10-12 ⇒ next 10-19). Non-fleet `bd ready` research (qs-zi3f etc.) stays with its owners, as decided in tick 9.
+- Next tick: on/after 10-19, refresh SCOUT.md (long-history / non-CN-equity / forced-flow mechanisms,
+  ≥10y reachable, families absent from the ledger), then run admission on ≤ 3 candidates.
+
+## 2026-10-15 · tick 9 (code 32b47cf2 → main after #765; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
+
+- Start: no pods in flight, no open PRs; queue = .24 only. Ran three 0-trial pods SERIALLY, each one filed from
+  the previous verdict (.24 → .25 → .26); all collected and merged in-tick. No `run_experiment` calls.
+- **#763 podAL NO-ADOPT** (qs-2ytu.24) — DM4 DE-bond leg: EXHD, the deepest Bund-only candidate (2.05× EXHC ADV;
+  EXHE Pfandbriefe excluded as not-Bund, disclosed), β-scaled s 0.526. Cuts DE fill cost 3.8 → 0.8 bps/yr @$500k,
+  but pre-registered |E2| shrink is 1.6 bps (−2.3 → +0.7) < 2; TE +0.19 pp. Spec stays podAK variant A.
+  CAD residual ≈ 15% NAV while the CA sleeve is open: −8.4 bps/yr OOS (t −0.65), vol 50 bps/yr.
+- **#764 podAM PASS-unchanged** (qs-2ytu.25) — FX P&L IS inside the confirmed DM4 numbers: every lineage dump
+  feeds USD-translated bars (podAD `to_usd_bars`); engine books 1.000 of the residual FX move, e2e = vector to 0.0
+  bps (probe `test_qs_2ytu_25` green, control 0.000). FX costs ≈ −9.8 bps/yr (FX-out counterfactual SR 0.737 vs
+  0.703 confirmed). CAD-residual hedge passes all 3 pre-registered checks (TE −0.063 pp), net ≈ flat at the
+  equity fee ⇒ recommended execution rule (fund the CA sleeve in CAD / forward); breakeven 0.641 + ~0.2 sizing stand.
+- **#765 podAN DONE** (qs-2ytu.26, src) — `trading.currency` in market yaml + `quote_currency()`;
+  `book_account_currency()` makes `BookNautilusEngine.run` / `book_e2e_check` refuse foreign-quoted columns unless
+  `fx_translated=True`; probe `test_qs_2ytu_26` red → green; 11 pod synthetic runs byte-identical; full suite green.
+  Limitation: local bars under `us.stock` with no `currency=` declared still pass ⇒ rule added to POD_BRIEF.
+- Confirmed books: podX IC deployable; podAD DM4 (XIU/XBB×s CA leg, EXHC DE leg, CAD residual hedge recommended).
+- Death causes: none (2 PASS/DONE, 1 NO-ADOPT on a pre-registered execution threshold). Stale
+  `podAA_min_ticket/results_synthetic.json` noted on qs-qrrd (not filed separately).
+- Admission notes (no tickets filed): SCOUT #4 CN VRP term-structure inherits `cn_option_var_harvest` k=46 @11.4y
+  ⇒ breakeven 1.153, no admissible prior. qs-zi3f (non-fleet) floor 0.667 @k=6, 13y vs IC-weighted excess 0.51 —
+  left to its owner. DM4 execution routing is exhausted at $500k (whole remaining gap −2.3 bps/yr).
+- Queue: EMPTY. Next tick: nothing to launch unless the **SCOUT web refresh (due 10-19)** produces an admissible
+  long-history / non-CN-equity mechanism; do not re-roll DM4 routing unless capital → $10M (new pre-reg).
+
 ## 2026-10-15 · tick 8 (code 8557c969 → main after #759; ledger_sync ok, CONFLICT 0; 0 trials charged, nothing to promote)
 
 - Start: no pods in flight, no open PRs; queue = .21 + .22 (both 0-trial). Filed **qs-2ytu.23** from podAD §Next 3.

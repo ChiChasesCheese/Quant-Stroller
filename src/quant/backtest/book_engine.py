@@ -42,7 +42,7 @@ from quant.backtest.metrics import BacktestResult, compute_metrics
 from quant.config import market_config
 from quant.core.clock import daily_periods_per_year
 from quant.core.cost_model import market_min_fee
-from quant.core.instruments import instrument_spec
+from quant.core.instruments import instrument_spec, quote_currency
 from quant.core.market_structure import (
     ConstructFn,
     MarketStructure,
@@ -124,6 +124,66 @@ def markets_by_code(market: BookMarket, codes: Iterable[object]) -> dict[str, st
     if missing:
         raise ValueError(f"book market mapping has no market for columns {missing}")
     return {c: named[c] for c in keys}
+
+
+#: The currency a book's bars are quoted in, when the market yaml cannot say (qs-2ytu.26). Same
+#: shape as :data:`BookMarket`: one ISO code for every column, or ``code -> currency`` for some
+#: (an unnamed column falls back to its market's :func:`~quant.core.instruments.quote_currency`).
+#: A DM4 pod feeding a TO listing under ``us.stock`` declares ``{"CA_EQ": "CAD"}`` here.
+BookCurrency = str | Mapping[str, str]
+
+
+def book_account_currency(
+    markets: Mapping[str, str],
+    *,
+    currency: BookCurrency | None = None,
+    account_currency: str | None = None,
+    fx_translated: bool = False,
+) -> str:
+    """Resolve the book ledger's currency and refuse bars quoted in any other (qs-2ytu.26).
+
+    The whole-book engine keeps ONE cash ledger and the vector book sums one return panel, so
+    every column's prices must be in the account's currency or the FX P&L of a foreign leg
+    silently drops out of the verdict (a CNY close added to USD cash as dollars). Each column's
+    currency is ``currency`` (when it names that column) else its market's
+    :func:`~quant.core.instruments.quote_currency`. ``account_currency=None`` takes the one
+    currency the columns share; a book spanning two currencies has no such default and is
+    refused, as :func:`book_periods_per_year` refuses two calendars.
+
+    A column quoted in a currency other than the account's is refused unless the caller
+    passes ``fx_translated=True``: the explicit statement that those bars were already
+    converted into the account currency at each bar's FX rate (podAD ``to_usd_bars``).
+    Returns the account currency."""
+    named = (
+        dict.fromkeys(markets, currency)
+        if isinstance(currency, str)
+        else {str(k): str(v) for k, v in (currency or {}).items()}
+    )
+    ccy = {c: named.get(c) or quote_currency(m, c) for c, m in markets.items()}
+    unknown = sorted(c for c, v in ccy.items() if v is None)
+    if unknown:
+        raise ValueError(
+            f"book currency unknown for columns {unknown}: their market quotes per instrument "
+            "-- declare it with currency= (qs-2ytu.26)"
+        )
+    known = {c: str(v).upper() for c, v in ccy.items()}
+    if account_currency is None:
+        found = sorted(set(known.values()))
+        if len(found) > 1:
+            raise ValueError(
+                f"book spans currencies {found} on one cash ledger: pass account_currency= and "
+                "FX-translate the other legs (fx_translated=True) -- qs-2ytu.26"
+            )
+        return found[0] if found else ""
+    account = account_currency.upper()
+    foreign = {c: v for c, v in known.items() if v != account}
+    if foreign and not fx_translated:
+        raise ValueError(
+            f"book ledger is {account} but columns are quoted in another currency {foreign}: "
+            "translate their bars into the account currency and pass fx_translated=True "
+            "(qs-2ytu.26)"
+        )
+    return account
 
 
 def book_periods_per_year(markets: Iterable[str]) -> int:
@@ -476,6 +536,7 @@ class BookNautilusEngine:
         random_seed: int | None = None,
         risk: RiskGate | None = None,
         order_rule: OrderRule | None = None,
+        account_currency: str | None = None,
     ) -> None:
         # $0.5M default: the propshop capital ceiling (CLAUDE.md 资金规模约束) — board-lot
         # granularity must be measured at the capital that will actually trade the book.
@@ -491,6 +552,9 @@ class BookNautilusEngine:
         self.risk = risk  # None -> no repo RiskManager gate (see class docstring, qs-snpp)
         # share-space min-ticket / ±b-lot filter on resizes (qs-2ytu.10); None -> identity
         self.order_rule = order_rule if order_rule is not None else OrderRule()
+        # currency of the ONE cash ledger (qs-2ytu.26); None -> the currency the book's columns
+        # share (us.stock USD, cn.stock / cn.futures CNY), see book_account_currency
+        self.account_currency = account_currency
 
     def run(
         self,
@@ -501,6 +565,8 @@ class BookNautilusEngine:
         periods_per_year: int | None = None,
         rebalance_on: pd.DatetimeIndex | None = None,
         tol: float = 1e-9,
+        currency: BookCurrency | None = None,
+        fx_translated: bool = False,
     ) -> BookBacktestResult:
         """``rebalance_on`` adds explicit trade dates on top of the panel's own change
         dates — a constant-weight book never *changes*, so without a schedule it
@@ -508,7 +574,13 @@ class BookNautilusEngine:
 
         ``market`` is one ``market_full`` for the whole book, or a per-column mapping for a
         mixed-market book (qs-k2rm): each column then trades on its own yaml's lot, fee and
-        structure, all on one shared cash account."""
+        structure, all on one shared cash account.
+
+        Currency guard (qs-2ytu.26): every priced column must be quoted in the account's
+        currency (``account_currency``), each column's currency being ``currency`` where it
+        names one, else its market yaml's. A foreign-quoted column raises ``ValueError``
+        unless ``fx_translated=True`` declares its bars already converted into the account
+        currency -- see :func:`book_account_currency`."""
         from quant.backtest.nautilus_engine import _clean_ohlc
 
         markets = markets_by_code(market, weights.columns)
@@ -545,6 +617,12 @@ class BookNautilusEngine:
                 )
         w = w.drop(columns=unpriced)
         markets = {c: m for c, m in markets.items() if c not in set(map(str, unpriced))}
+        book_account_currency(
+            markets,
+            currency=currency,
+            account_currency=self.account_currency,
+            fx_translated=fx_translated,
+        )
 
         bars_clean = {str(c): _clean_ohlc(b) for c, b in bars_by_code.items()}
         close = naive_panel(bars_by_code, "close")

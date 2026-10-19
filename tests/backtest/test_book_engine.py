@@ -716,6 +716,98 @@ class TestMixedMarketBook:
         pd.testing.assert_frame_equal(one.fills, mapped.fills)
 
 
+class TestCurrencyGuard:
+    """qs-2ytu.26: one cash ledger, one currency. A column quoted in another currency is refused
+    unless the caller declares its bars FX-translated (probe: tests/probes/test_qs_2ytu_26.py)."""
+
+    def test_single_currency_books_resolve_their_own_currency(self) -> None:
+        from quant.backtest.book_engine import book_account_currency
+
+        assert book_account_currency({"AAPL": "us.stock", "SPY": "us.stock"}) == "USD"
+        # a CN book's ledger is CNY, not a hard-coded USD (podR / podX / podW shapes)
+        assert book_account_currency({"IC2203.CCFX": "cn.futures"}) == "CNY"
+        mixed_cn = {"IC2203.CCFX": "cn.futures", "510500.XSHG": "cn.stock"}
+        assert book_account_currency(mixed_cn) == "CNY"
+        assert book_account_currency(mixed_cn, account_currency="cny") == "CNY"
+
+    def test_two_currencies_without_an_account_are_refused(self) -> None:
+        from quant.backtest.book_engine import book_account_currency
+
+        with pytest.raises(ValueError, match="spans currencies"):
+            book_account_currency({"SPY": "us.stock", "510500.XSHG": "cn.stock"})
+        # FX pairs are quoted in their quote leg: EURUSD in USD, USDJPY in JPY
+        with pytest.raises(ValueError, match=r"\['JPY', 'USD'\]"):
+            book_account_currency({"EURUSD": "fx.spot", "USDJPY": "fx.spot"})
+
+    def test_foreign_leg_needs_the_fx_translated_marker(self) -> None:
+        from quant.backtest.book_engine import book_account_currency
+
+        book = {"SPY": "us.stock", "510500.XSHG": "cn.stock"}
+        with pytest.raises(ValueError, match="fx_translated"):
+            book_account_currency(book, account_currency="USD")
+        assert book_account_currency(book, account_currency="USD", fx_translated=True) == "USD"
+        # a CN book handed a USD ledger is the same mismatch, the other way round
+        with pytest.raises(ValueError, match=r"510500\.XSHG"):
+            book_account_currency({"510500.XSHG": "cn.stock"}, account_currency="USD")
+
+    def test_per_column_currency_declares_a_local_listing(self) -> None:
+        from quant.backtest.book_engine import book_account_currency
+
+        # podAD shape: a TO listing traded on the us.stock rules, its bars left in CAD
+        book = {"US_EQ": "us.stock", "CA_EQ": "us.stock"}
+        assert book_account_currency(book) == "USD"  # undeclared: the yaml says USD
+        with pytest.raises(ValueError, match="CAD"):
+            book_account_currency(book, currency={"CA_EQ": "CAD"})
+        with pytest.raises(ValueError, match="fx_translated"):
+            book_account_currency(book, currency={"CA_EQ": "CAD"}, account_currency="USD")
+        assert (
+            book_account_currency(
+                book, currency={"CA_EQ": "CAD"}, account_currency="USD", fx_translated=True
+            )
+            == "USD"
+        )
+        assert book_account_currency(book, currency="GBP") == "GBP"  # a str names every column
+
+    def test_unknown_currency_must_be_declared(self) -> None:
+        from quant.backtest.book_engine import book_account_currency
+
+        opt = {"BTC-27DEC24-60000-C": "crypto.option"}  # premium in the coin: no market currency
+        with pytest.raises(ValueError, match="unknown"):
+            book_account_currency(opt)
+        assert book_account_currency(opt, currency="BTC") == "BTC"
+
+    def test_engine_refuses_a_foreign_leg_and_runs_it_once_translated(self) -> None:
+        pytest.importorskip("nautilus_trader")
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        n = 30
+        bars = {"SPY": _bars(n, 470.0, 480.0), "510500.XSHG": _bars(n, 0.76, 0.78)}
+        w = _panel(bars, {"SPY": [0.5] * n, "510500.XSHG": [0.4] * n})
+        market = {"SPY": "us.stock", "510500.XSHG": "cn.stock"}
+        engine = BookNautilusEngine(starting_balance=1e6, account_currency="USD")
+        with pytest.raises(ValueError, match="fx_translated"):
+            engine.run(w, bars, market=market, periods_per_year=252)
+        res = engine.run(w, bars, market=market, periods_per_year=252, fx_translated=True)
+        assert set(res.fills["code"]) == {"SPY", "510500.XSHG"}
+        # a CNY engine runs a CN book with no marker at all
+        cn = {"510500.XSHG": bars["510500.XSHG"]}
+        BookNautilusEngine(starting_balance=1e6, account_currency="CNY").run(
+            w[["510500.XSHG"]], cn, market="cn.stock"
+        )
+
+    def test_unpriced_column_is_not_judged(self) -> None:
+        pytest.importorskip("nautilus_trader")
+        from quant.backtest.book_engine import BookNautilusEngine
+
+        n = 30
+        bars = {"SPY": _bars(n, 470.0, 480.0)}  # the CNY leg has no bars: dropped, audited
+        w = _panel(bars, {"SPY": [0.5] * n, "510500.XSHG": [0.4] * n})
+        res = BookNautilusEngine(starting_balance=1e6).run(
+            w, bars, market={"SPY": "us.stock", "510500.XSHG": "cn.stock"}, periods_per_year=252
+        )
+        assert set(res.skipped["reason"]) == {"unpriced"}
+
+
 @pytest.mark.parametrize(
     ("market", "code"),
     [("us.stock", "AAPL"), ("cn.stock", "600000.XSHG"), ("cn.futures", "IC2509.CCFX")],

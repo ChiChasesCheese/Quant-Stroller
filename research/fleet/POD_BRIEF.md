@@ -45,8 +45,11 @@ fornax has no uv: the zc env python is used. Known data traps: jqdata index file
 `.XSHG/.XSHE` suffix; `audit_universe` keys must be `cn.stock.<code>`; cn_stock / cn_futures /
 cn_options end 2026-07-31; EODHD-derived US data ends 2026-07-25 (mirror eod to 09-22); Robinhood
 history is NOT point-in-time and pads beyond its real start with `interpolated` filler — never
-backtest on it. Long runs: launch, write the run dir + tmux session into the ticket notes
-(`bd update <id> --notes …`), push your branch, and hand back — the PM resumes you next tick.
+backtest on it. Non-USD listings fed under `us.stock` (TO/LSE/Xetra ETFs): translate the bars into
+the account currency and pass `currency={code: "<ccy>"}` + `fx_translated=True` to `book_e2e_check` —
+undeclared local bars still pass the #765 currency guard silently. Long runs: launch, write the run dir +
+tmux session into the ticket notes (`bd update <id> --append-notes …`; `--notes` replaces), push your
+branch, and hand back — the PM resumes you next tick.
 
 ## Ledger (the PM does the canonical step)
 

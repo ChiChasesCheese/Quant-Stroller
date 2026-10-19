@@ -19,6 +19,7 @@ trading:
   lot_size: 0.1                   # Deribit minimum order amount / increment = 0.1 contracts —
                                   # a hard structural floor; NOT relaxed for small capital
   tick_size: 0.0005               # 0.0005 BTC minimum price increment on the premium
+  currency: null                  # per contract: premium is quoted in the underlying coin (BTC/ETH)
   short_margin_pct: 0.15          # initial margin a SHORT contract locks, as a fraction of the
                                   # underlying's notional. Deribit's schedule tapers this toward a
                                   # 0.10 floor for deep-OTM strikes; 0.15 (the ATM rate) is the
