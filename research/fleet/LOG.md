@@ -2,6 +2,13 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-20 · tick 18 (code 6546ab27, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Inventory unchanged from ticks 16–17: only the epic open, 0 in flight, 0 fleet PRs, no open PRs at all.
+- Nothing to merge, resume, launch or evolve (no new verdicts). Every SCOUT row is judged (#17 DATA_GATED);
+  weekly web refresh gated until 10-26 (last 10-19).
+- Next: SCOUT refresh on/after 10-26 (non-US-rates, forced flow with a measurable dose, ≥15y); admit ≤ 3.
+
 ## 2026-10-20 · tick 17 (code 92732e72, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Inventory unchanged from tick 16: only the epic open, 0 in flight, 0 fleet PRs, no open PRs at all.
