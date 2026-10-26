@@ -1,0 +1,55 @@
+{
+ "pod": "podAR_cn_delivery_exit",
+ "ticket": "qs-2ytu.30",
+ "family_for_future_gate_pod": "cn_fut_delivery_exit",
+ "trials_charged": 0,
+ "run_experiment_calls": 0,
+ "sample": "2005-01..2013-06",
+ "holdout_reserved": "2013-07..2026-07 (gate pod); not loaded, printed or inspected",
+ "prereg": {
+  "window_sessions": 5,
+  "trade": "short near / long next (max-OI later same-lineage contract), 1 unit/leg, close(C-5)->close(C)",
+  "dose": "log(near OI / near ADV20 volume) at C-5; terciles within exchange; OLS + exchange FE, month-clustered t",
+  "liquidity": "both legs 20-session mean money >= 2e+07 CNY; traded at C-5 and C; no one-price session",
+  "cost": "per leg per side 1.5 bp + 1.0 tick (2x: double); 4 fills/event",
+  "sharpe": "monthly buckets by cutoff month, equal-weight event mean, empty months = 0, x sqrt(12)",
+  "rule_cells": {
+   "shfe_ltd_minus_3": "SHFE delivery >= 2011-07, \u4ea4\u5272\u7ec6\u5219 2011-03 \u7b2c\u56db\u6761 (pinned)",
+   "shfe_month_end_assumed": "SHFE delivery <= 2011-06, prior rule text NOT found (data defect)",
+   "dce_month_end": "DCE \u4ea4\u5272\u7ec6\u5219 \u7b2c\u56db\u6761, text pinned from 2007-10 copy",
+   "zce_month_end_assumed": "ZCE \u4ea4\u5272\u7ec6\u5219 \u7b2c\u516d\u6761, earliest text 2014-08 (data defect in-sample)"
+  }
+ },
+ "mode": "synthetic",
+ "positive_control": {
+  "planted_alpha_bps": 60.0,
+  "n_events": 363,
+  "net_sharpe": 2.095,
+  "gross_sharpe": 3.53,
+  "dose_t": 14.182,
+  "skips": {
+   "XSGE": {
+    "illiquid": 21,
+    "no_next": 4
+   },
+   "XDCE": {},
+   "XZCE": {}
+  }
+ },
+ "null_control": {
+  "planted_alpha_bps": 0.0,
+  "n_events": 363,
+  "net_sharpe": -2.214,
+  "gross_sharpe": -0.327,
+  "dose_t": -1.306,
+  "skips": {
+   "XSGE": {
+    "illiquid": 21,
+    "no_next": 4
+   },
+   "XDCE": {},
+   "XZCE": {}
+  }
+ },
+ "controls_ok": true
+}
