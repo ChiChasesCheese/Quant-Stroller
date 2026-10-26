@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-10-26 · tick 29 (code 845de7d8; ledger_sync ok; 0 trials charged, nothing to promote)
+
+- Inventory at start: only the epic open, 0 in flight, 0 fleet PRs (unchanged from ticks 16–28).
+- **Weekly SCOUT refresh** (web, 5 queries: forced flow / CN fund flow / COT hedging pressure / CN delivery
+  rules / 可转债强赎). Nothing new with a published long-history non-US magnitude. Added #19 (CN futures
+  delivery-month natural-person exit) and #20 (CN CB forced redemption, **DATA_GATED**: no CB data on fornax).
+- Admission: #19 has no prior ⇒ cannot gate. **ADMIT qs-2ytu.30 as a 0-trial, holdout-separated prior
+  measurement** (2005-01..2013-06 only; future gate sample 2013-07..2026-07 = 13.0y, k=2, breakeven 0.589,
+  floor 0.44; gate pod only if early net SR ≥ 0.44 AND dose t ≥ 1.65).
+- **podAR (#797) → REJECT(prior)**: 820 events, 5d short-near/long-next gross +6.3bp, net −12.0bp, net SR
+  −0.41 (2× −1.38), dose t 1.49 non-monotone (terciles −16/−7/−12bp); per exchange SHFE −0.52 / DCE −0.39 /
+  ZCE −0.02. Gate pod DENIED; post-2013 returns never inspected, so the holdout stays clean.
+- Death cause: **cost** (gross ≈ ⅓ of the ~17bp two-leg round trip) + **mechanism**: the near-contract OI
+  exit happens at the end of the month before delivery on every exchange, including SHFE post-2011 when
+  retail could stay longer ⇒ it is an all-account roll (position limits / lot multiples), not retail flow.
+  Data defect: 68% of event dates rely on an assumed rule (pre-2011 SHFE and pre-2014 ZCE text not found).
+- Evolve: no follow-up — cheaper combo orders can't lift 6bp gross over the cost floor, and the
+  mechanism isn't the one hypothesised. Queue has 0 admissible tickets; every SCOUT row is judged or data-gated.
+- Next: SCOUT web refresh on/after 11-02; until then idle unless a new data source lands (CB data /
+  US multi-maturity futures would unlock #20 / #17).
+
 ## 2026-10-25 · tick 28 (code 16a1f085, unchanged; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Inventory unchanged from ticks 16–27: only the epic open, 0 in flight, 0 fleet PRs, no open PRs at all.
