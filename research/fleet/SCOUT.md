@@ -1,7 +1,7 @@
 # Fleet idea pool (seed for the PM's queue evolution)
 
 Refreshed 2026-10-12 from a web scout (2024–2026 literature) + an internal ledger diagnosis;
-weekly refresh 2026-10-19 (tick 15) added #14–#18.
+weekly refresh 2026-10-19 (tick 15) added #14–#18; 2026-10-26 (tick 29) added #19–#20.
 Admission still applies per ticket (CHARTER step 3). Magnitudes are as published, gross unless
 noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92% of past deaths).
 
@@ -35,6 +35,8 @@ noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92%
 | 16 | (done) US dividend-month premium | Hartzmark-Solomon 2013 JFE (+37bp/mo) | eodhd div/US 2000→ incl. delisted | podAP REJECT: gone post-publication |
 | 17 | Commodity-index roll front-running (GSCI/USO roll window) | Mou 2011; practitioner notes | needs US multi-maturity futures | DATA_GATED (see `us-commodity-carry.md`) |
 | 18 | UST auction dose = primary-dealer take-down share | LYZ mechanism; NY Fed dealer data 2008→ | fiscaldata `primary_dealer_takedown` | REJECT(admission) tick 16: k=3 @17y breakeven 0.606 vs prior net ≈0.07 |
+| 19 | (done) CN futures delivery-month natural-person forced exit (near−next spread, OI/ADV dose) | exchange rulebooks only; no published magnitude | cn_futures per-contract OI 2005→ | podAR prior 2005–13 (0 trials): net SR −0.41, dose t 1.49, gross 6bp vs ~17bp spread round trip ⇒ gate pod DENIED; OI exit is all-account roll, not retail |
+| 20 | CN convertible-bond forced redemption (强赎) → underlying selling pressure, avoid-screen on zz1000 sleeve | broker event studies (2020→, 75 events); no academic magnitude | needs CB master + conversion data — **absent on fornax** | DATA_GATED (jqdata pull stopped 2026-08) |
 
 **Do not re-run** (ledger REJECTs): pairs/cointegration, TSMOM variants, calendar dummies, static
 factor zoos, per-minute intraday, macro return timing, CN margin flow / 龙虎榜 / shareholder count
