@@ -1,7 +1,7 @@
 {
  "pod": "podAR_cn_delivery_exit",
  "ticket": "qs-2ytu.30",
- "family_for_future_gate_pod": "cn_fut_delivery_exit",
+ "family_reserved_for_future_pod": "cn_fut_delivery_exit",
  "trials_charged": 0,
  "run_experiment_calls": 0,
  "sample": "2005-01..2013-06",

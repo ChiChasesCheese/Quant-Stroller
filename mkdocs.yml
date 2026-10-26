@@ -148,6 +148,7 @@ nav:
       - G10 FX value: ideas/fx-value.md
       - 中国商品期货 carry: ideas/cn-futures-carry.md
       - 会员持仓排名(CN 期货 · REJECT): ideas/cn-futures-member-positioning.md
+      - "CN 期货交割月自然人强制离场(先验 · 不放行)": ideas/cn-delivery-exit.md
       - 全球期货截面 carry(IB · 能源赌注): ideas/global-futures-carry.md
       - "全球债券期限 carry(构造闸 VALIDATED · 卡在宇宙口径 · 信号未跑)": ideas/global-bond-term-carry.md
       - 内部人交易(Form 4): ideas/insider-form4.md

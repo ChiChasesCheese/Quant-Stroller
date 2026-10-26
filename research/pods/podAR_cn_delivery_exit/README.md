@@ -111,3 +111,62 @@ uv run python research/pods/podAR_cn_delivery_exit/prior.py --synthetic
 FORNAX_DATASET=~/dataset PYTHONPATH=src ~/miniconda3/envs/zc/bin/python \
     research/pods/podAR_cn_delivery_exit/prior.py   # writes prior_2005_2013.json
 ```
+
+## Results (fornax run 2026-10-26, commit 79cb166f, `prior_2005_2013.json`)
+
+Loaded 1,813 DCE/SHFE/ZCE commodity contracts, 390,416 rows, calendar 2005-01-04 → 2013-06-28
+(truncated at load; nothing later was read into the analysis). 820 events pass every filter;
+all 100 sample months 2005-03 → 2013-06 contain at least one event.
+
+**Headline (all events, the one pre-registered rule): net Sharpe −0.41, dose t 1.49 → does
+NOT clear the PM's admission rule (needs ≥ 0.44 AND ≥ 1.65). Recommendation: deny the gate pod.**
+
+| set | events | mean 5-day return gross / net / 2× (t, month-clustered) | Sharpe gross / net / 2× | hit (net) | median cost, bp | dose t |
+|---|---|---|---|---|---|---|
+| **all** | **820** | +6.3 bp (0.92) / **−12.0 bp (−1.75)** / −30.2 bp (−4.38) | 0.58 / **−0.41** / −1.38 | 42% | 17.2 | **1.49** (+13 bp per log unit) |
+| SHFE | 477 | +7.5 (1.12) / −9.3 (−1.39) / −26.1 (−3.87) | 0.33 / −0.52 / −1.35 | 42% | 16.6 | 0.91 |
+| DCE | 165 | −3.1 (−0.14) / −25.7 (−1.16) / −48.2 (−2.17) | −0.03 / −0.39 / −0.74 | 44% | 21.6 | 1.24 |
+| ZCE | 178 | +11.9 (0.73) / −6.4 (−0.40) / −24.6 (−1.54) | 0.48 / −0.02 / −0.51 | 42% | 17.0 | 0.28 |
+| pinned-text subset | 264 | +3.8 (0.27) / −15.3 (−1.07) / −34.4 (−2.39) | −0.18 / −0.57 / −0.93 | 38% | — | 0.98 |
+
+By rule cell: SHFE LTD−3 (pinned, 2011-07+) 131 events, gross +18.7 bp (t 2.29) but net +2.7 bp
+(t 0.33), net Sharpe 0.07, 2× −0.57; SHFE month-end (assumed) 346, net Sharpe −0.57; DCE 165,
+−0.39; ZCE (assumed) 178, −0.02.
+
+Dose terciles (assigned within exchange, pooled): T1 (median log OI/ADV −0.23) gross +1.9 bp /
+net −16.3 bp; T2 (1.17) +11.1 / −7.4; T3 (1.91) +6.0 / −12.2. The response is not monotone:
+the positive pooled slope comes from T1 vs the rest, not from the high-dose tail. Secondary dose
+(near OI share): t −0.70 (SHFE −2.04, wrong sign).
+
+Per year (net Sharpe of monthly buckets): 2005 −2.44 · 2006 −0.29 · 2007 −0.03 · 2008 −0.70 ·
+2009 −0.90 · 2010 −1.92 · 2011 +0.90 · 2012 +0.99 · 2013H1 +1.14. The 2011+ turn coincides with
+the SHFE LTD−3 rule cell entering the sample. It was not pre-registered as a split, it covers
+2.5 years, and the per-event net means behind it are +3.5 to +25 bp. It must not be used to
+re-scope a gate pod onto the holdout, because that would be a fork chosen after looking.
+
+**Rule fingerprint (OI only).** Median log change of near OI inside the pre-registered window vs
+inside the alternative-cutoff window: SHFE LTD−3 cell −0.17 vs **−0.27** (the month-end window is
+faster even after 2011-07); SHFE pre-2011 −0.25 vs −0.16; DCE −0.09 vs −0.07; ZCE −0.11 vs −0.07.
+On all three exchanges the near contract's OI falls hardest into the end of the month before
+delivery, and that includes SHFE after its retail cutoff moved to LTD−3. So the visible exit is
+the general pre-delivery-month position-limit / lot-multiple cliff that binds every account, not
+a separable natural-person flow. The fingerprint therefore cannot confirm the two assumed rule
+cells (SHFE pre-2011-07, ZCE in-sample). It also suggests the dated retail exit is not the
+dominant OI event the hypothesis assumed.
+
+**Death cause.** The gross effect is weak (+6 bp per 5-day window, t 0.9; best in the one pinned
+SHFE cell, +19 bp, t 2.3), about a third of the round-trip cost of a two-leg spread (~17 bp at
+1.5 bp + 1 tick per fill), and the dose does not order returns. Cost-dominated, not dose-carried.
+
+**Data defects (stated, not repaired).** (1) SHFE's natural-person cutoff before the 2011-07
+contracts could not be pinned to a primary text; the 2011 notice only says it was "adjusted".
+(2) No ZCE 交割细则 text earlier than the 2014-08-08 version was found. (3) DCE text is pinned
+only from the 2007-10 copy. 556 of the 820 events (68%: SHFE pre-2011 346, ZCE 178, DCE before
+2007-11 32) sit on an assumed rule date. The pinned-text subset (264) is no better (net Sharpe
+−0.57).
+
+Skips (contracts with a cutoff in sample): SHFE near untraded at entry/exit 99, illiquid 42,
+one-price session 10, short history 10, no next 1; DCE near untraded 173, illiquid 130,
+one-price 4, short history 7; ZCE near untraded 84, illiquid 124, one-price 1, short history 8,
+no next 1. Synthetic controls (`results_synthetic.json`): planted 60 bp × dose → gross Sharpe 3.5,
+dose t 14.2; null → dose t −1.3, gross Sharpe −0.33.

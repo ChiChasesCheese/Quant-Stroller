@@ -415,7 +415,7 @@ def header() -> dict[str, Any]:
     return {
         "pod": "podAR_cn_delivery_exit",
         "ticket": "qs-2ytu.30",
-        "family_for_future_gate_pod": FAMILY,
+        "family_reserved_for_future_pod": FAMILY,
         "trials_charged": TRIALS_CHARGED,
         "run_experiment_calls": 0,
         "sample": "2005-01..2013-06",

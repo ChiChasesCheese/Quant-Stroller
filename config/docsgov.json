@@ -209,7 +209,8 @@
    "martin_luk_swing": "docs/ideas/martin-luk-swing.md",
    "good_news_gap_fade": "docs/ideas/good-news-gaps.md",
    "annual_champion": "docs/ideas/annual-champion.md",
-   "momentum_robust": "docs/ideas/annual-champion.md"
+   "momentum_robust": "docs/ideas/annual-champion.md",
+   "cn_fut_delivery_exit": "docs/ideas/cn-delivery-exit.md"
   }
  },
  "freshness": {
@@ -828,6 +829,10 @@
    {
     "path": "docs/ideas/annual-champion.md",
     "last_reviewed": "2026-10-19"
+   },
+   {
+    "path": "docs/ideas/cn-delivery-exit.md",
+    "last_reviewed": "2026-10-26"
    }
   ]
  },
@@ -1510,6 +1515,10 @@
     "type": "idea"
    },
    "docs/ideas/dividend-month-premium.md": {
+    "owner": "research",
+    "type": "idea"
+   },
+   "docs/ideas/cn-delivery-exit.md": {
     "owner": "research",
     "type": "idea"
    }
