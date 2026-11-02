@@ -2,6 +2,16 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-02 · tick 43 (code 97b606a1; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- **Fornax is back:** this tick's sync reached it (same 584, →left 0, →right 0, CONFLICT 0), which closes tick 42's
+  unreachable warning. The ledger did not move during the outage.
+- Inventory: only the epic open, 0 in flight, 0 fleet PRs. Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets. Every SCOUT row is judged or DATA_GATED; no commit has touched `config/data_contracts`
+  since 10-18. SCOUT was refreshed last tick, so the next web refresh is on/after 11-09.
+- **Needs Chi:** the fleet has had no pod to run since tick 29. Only new data can restart it: fund holdings (#22),
+  US multi-maturity futures (#17) or CN CB (#20). Until then, a lower tick cadence would save sessions.
+
 ## 2026-11-02 · tick 42 (code 3e7666f1; ledger_sync FAILED: fornax unreachable; 0 trials charged, nothing to promote)
 
 - **Ledger sync:** not a row conflict. `ssh 152.136.38.232:10083` timed out at the tick's sync and on 3 retries
