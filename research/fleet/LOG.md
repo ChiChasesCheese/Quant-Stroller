@@ -2,6 +2,27 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-02 · tick 42 (code 3e7666f1; ledger_sync FAILED: fornax unreachable; 0 trials charged, nothing to promote)
+
+- **Ledger sync:** not a row conflict. `ssh 152.136.38.232:10083` timed out at the tick's sync and on 3 retries
+  during the tick, so the canonical ledger was not compared. Launching is stopped this tick per CHARTER step 0.
+  The last good sync was 11-01 14:00Z (same 584, CONFLICT 0). That 14:00Z run then hit the Claude session limit
+  and wrote no log entry.
+- Inventory: only the epic open, 0 in flight, 0 fleet PRs, no open PRs at all. Nothing to merge or resume.
+- **Weekly SCOUT refresh** (web, 5 queries: forced selling / CN fund window dressing / COT hedging pressure /
+  FX month-end fix / insider decay). No new idea has both a long-history published magnitude and reachable data.
+  Added #21 and #22.
+- Admission: **#21 FX 4pm-fix → REJECT(admission)**, no ticket. k=3 (ledger max; podZ reserved this slot), T 21.3y
+  → 10.7y scored, breakeven 0.764, floor 0.614. Melvin-Prins in-sample ≈5bp gross per event gives PM estimates
+  of net ≈0.9 undecayed and ≈0.2 at half the gross (assumed 1.8bp cost, 5 effective currencies; not measured).
+  Scored half is all post-sample and post-2015 fix reform, and Barclays reports declining fix-window returns
+  (qualitative). A 0-trial prior on the unscored half would mostly re-measure the published sample, so it is not worth a pod.
+- **#22 fund forced-sale pressure → DATA_GATED**: no fund-level holdings on either side (US no contract; CN podAH).
+- Queue: 0 admissible tickets. Data that would unlock work: fund holdings (#22), US multi-maturity
+  futures (#17), CN CB (#20).
+- Next: re-run sync once fornax answers; next SCOUT refresh on/after 11-09. Fornax down does not block anything
+  queued today, but Chi should check it if sync still fails next tick.
+
 ## 2026-11-01 · tick 41 (code 0d4db04f; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Inventory: only the epic open, 0 in flight, 0 fleet PRs, no open PRs at all (unchanged since tick 29).
