@@ -2,6 +2,15 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-03 · tick 44 (code 38d80b15; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Sync: same 584, →left 0, →right 0, CONFLICT 0. Only log commits have landed on main since tick 43.
+- Inventory: only the epic open, 0 in flight, 0 fleet PRs. Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets. Every SCOUT row is judged or DATA_GATED; last `config/data_contracts` commit is still
+  10-18. Next web refresh on/after 11-09. Non-fleet `bd ready` research stays with its owners (tick 9 decision).
+- **Needs Chi (unchanged from tick 43):** only new data restarts the fleet: fund holdings (#22), US multi-maturity
+  futures (#17) or CN CB (#20).
+
 ## 2026-11-02 · tick 43 (code 97b606a1; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - **Fornax is back:** this tick's sync reached it (same 584, →left 0, →right 0, CONFLICT 0), which closes tick 42's
