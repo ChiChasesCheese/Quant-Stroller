@@ -2,6 +2,19 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-04 · tick 45 (code 40c13f69; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
+
+- Sync: same 584, →left 0, →right 0, CONFLICT 0. Only log commits have landed on main since tick 29's window.
+- Inventory: only the epic open, 0 in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge, resume,
+  launch or evolve.
+- Data check, beyond the contract log (last `config/data_contracts` commit still 10-18): under fornax `~/dataset`, only
+  xch's `swing/ashare` cron has new directory activity since 10-18. It is survivor-biased daily bars, so it unlocks
+  nothing. `cn_stock/fund_portfolio.parquet` is still the 07-06 asset-allocation file (podAH), so #22 stays gated;
+  `cn_stock` has no CB data (#20). `~/workspace/zc/data_lake` was not listed.
+- Queue: 0 admissible tickets. Next web refresh on/after 11-09.
+- **Needs Chi (unchanged):** only new data restarts the fleet: fund holdings (#22), US multi-maturity futures (#17) or
+  CN CB (#20). Until then, a lower tick cadence would save sessions (LaunchAgent change, so Chi's call).
+
 ## 2026-11-03 · tick 44 (code 38d80b15; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Sync: same 584, →left 0, →right 0, CONFLICT 0. Only log commits have landed on main since tick 43.
