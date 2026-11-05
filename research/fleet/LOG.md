@@ -2,6 +2,25 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-05 · tick 46 (code c6e04611; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit archive down
+
+- Sync: same 584, →left 0, →right 0, CONFLICT 0. Inventory: only the epic open, 0 in flight, 0 fleet PRs, no `pod_`
+  tmux sessions on fornax. Nothing to merge, resume, launch or evolve.
+- **Deribit chain archive has been down since 10-28 (non-fleet, feeds qs-y1na).** Last snapshot 10-27 08:30Z. Every
+  fetch from 10-28 07:50Z to 11-04 08:31Z failed (4/4 per day; ConnectTimeout / Errno 101). Controls on 11-05: fornax to
+  www and test.deribit.com time out, fornax to GitHub and Baidu return 200, chi-mini to www.deribit.com returns 200. So
+  this is fornax's route to Deribit, not the script or cron. The archive is forward-only, so the 8 days lost cannot be
+  refilled for free. It is past the contract's 3-day SLA, and no earlier tick caught it (tick 45 did not list
+  `data_lake`). Earlier gaps 09-13 to 10-11: BTC 7 days, ETH 5. Noted on qs-y1na.2; nothing changed on fornax.
+- Data check, including `data_lake` this time: alpaca `bars_1m` (10-18, contract #771) only holds requested
+  (date, ticker) pairs, and #11 died on inherited k (~17 `intraday_reversal*` trials), not data. fred and fiscaldata
+  are podAO's pulls. `~/dataset`: only `swing/ashare`, as tick 45. `fund_portfolio.parquet` is still 07-06 (#22); no CB
+  files in `cn_stock` (#20). No unlock.
+- Queue: 0 admissible tickets. Next web refresh on/after 11-09.
+- **Needs Chi:** (1) Deribit collection: restore fornax's route, or collect from chi-mini and sync to fornax (needs a
+  new LaunchAgent, so Chi's call). Each day of delay loses another day. (2) Unchanged: only new data restarts the fleet
+  (#22, #17, #20); until then, a lower tick cadence would save sessions.
+
 ## 2026-11-04 · tick 45 (code 40c13f69; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE
 
 - Sync: same 584, →left 0, →right 0, CONFLICT 0. Only log commits have landed on main since tick 29's window.
