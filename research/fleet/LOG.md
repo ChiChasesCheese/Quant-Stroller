@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-05 · tick 47 (code e25d632a; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
+
+- Sync: same 584, →left 0, →right 0, CONFLICT 0. Inventory: only the epic open, 0 in flight, 0 fleet PRs, no `pod_`
+  tmux sessions on fornax. Nothing to merge, resume, launch or evolve.
+- **Deribit chain archive, still down (non-fleet, feeds qs-y1na).** Today's 08:31Z cron also failed; coverage still
+  ends 10-27 (BTC 90d, ETH 92d), so 9 collection days are now lost (10-28 to 11-05). Controls at 14:0xZ, 15s timeout:
+  fornax to www and test.deribit.com time out, fornax to api.github.com and Baidu return 200, chi-mini to
+  www.deribit.com returns 200. Fornax to github.com also timed out in this one probe, so the fault may not be
+  Deribit-only. Nothing changed on fornax.
+- Data check: last `config/data_contracts` commit is still 10-18. Under `~/dataset` and `data_lake` (depth 3), the only
+  directories touched since 11-04 are xch's `swing/ashare`. `fund_portfolio.parquet` is still 07-06 (#22); no CB files
+  in `cn_stock` (#20). No unlock.
+- Queue: 0 admissible tickets. Next web refresh on/after 11-09.
+- **Needs Chi (unchanged from tick 46):** (1) Deribit collection: restore fornax's route, or collect from chi-mini and
+  sync to fornax (needs a new LaunchAgent, so Chi's call). Each day of delay loses another day. (2) Only new data
+  restarts the fleet (#22, #17, #20); until then, a lower tick cadence would save sessions.
+
 ## 2026-11-05 · tick 46 (code c6e04611; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit archive down
 
 - Sync: same 584, →left 0, →right 0, CONFLICT 0. Inventory: only the epic open, 0 in flight, 0 fleet PRs, no `pod_`
