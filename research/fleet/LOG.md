@@ -2,6 +2,18 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-07 · tick 50 (code e35a5de7; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
+
+- Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
+  resume, launch or evolve.
+- **Deribit is still unreachable from fornax (non-fleet; feeds qs-y1na).** fornax to www.deribit.com returns curl 000
+  (15s); fornax to api.github.com returns 200. `raw/deribit_options/{BTC,ETH}` still ends 10-27 (11 days lost).
+- Data check: the last `config/data_contracts` commit is still 10-18 (#771). The only directories touched since 11-06
+  under `~/dataset` / `data_lake` (depth 3) are xch's `swing/ashare`. No unlock (#22, #17, #20 unchanged).
+- Queue: 0 admissible tickets. Next web refresh on or after 11-09.
+- **Needs Chi (unchanged since tick 46):** restore Deribit collection (fix fornax's route, or collect from chi-mini;
+  that needs a new LaunchAgent). This is the 8th idle tick in a row; a lower tick cadence would save sessions.
+
 ## 2026-11-06 · tick 49 (code 4244a893; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
