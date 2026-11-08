@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-08 · tick 52 (code e11bc14f; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit root cause found
+
+- Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
+  resume, launch or evolve.
+- **Deribit outage root cause = DNS poisoning on fornax, not routing (non-fleet; feeds qs-y1na).** fornax's resolver
+  (systemd-resolved 127.0.0.53) answers www.deribit.com with 157.240.2.36 (a Meta range) and 2001::6ca0:a5bd, both
+  bogus; chi-mini resolves 104.18.4.240 / 104.18.5.240 (Cloudflare). With the IP pinned
+  (`curl --resolve www.deribit.com:443:104.18.4.240`), fornax gets **HTTP 200**. Clocks agree (02:01Z both).
+  `raw/deribit_options/{BTC,ETH}` still ends 10-27 (12 days lost).
+- Data check: the last `config/data_contracts` commit is still 10-18. The only `~/dataset` directories touched are xch's
+  `swing/ashare`. No unlock (#22, #17, #20 unchanged).
+- Queue: 0 admissible tickets. Next web refresh on or after 11-09.
+- **Needs Chi:** the fix is small but outside the fleet's fornax scope: a `/etc/hosts` pin or a trusted/DoH resolver on fornax
+  (sudo), or pass `--resolve` / a pinned IP in the collector (Cloudflare IPs can rotate, so a resolver fix is safer).
+  This is the 10th idle tick in a row; a lower tick cadence would save sessions.
+
 ## 2026-11-07 · tick 51 (code c4e23463; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
