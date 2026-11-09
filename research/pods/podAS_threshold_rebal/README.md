@@ -157,3 +157,75 @@ FORNAX_DATASET=~/dataset PYTHONPATH=src ~/miniconda3/envs/zc/bin/python \
 `pod_fleet.sh run` launches `eval.py`, which this measurement pod does not have (same as podAR); the
 tmux command above is its equivalent, with the same session and log names so `status` and `wait`
 work.
+
+## Results (fornax run 2026-11-09, commit 5b853305, `results_prior.json`)
+
+Panel 1988-01-04 → 2007-12-31, 5,043 sessions (20.01y); 46 equity sessions have no bond print (podZ
+convention). The script's holdout asserts passed at the raw-frame and panel level; nothing later was
+read into the analysis. `causal_truncation_check` ok on all four signals (5 cuts, 0.0 worst diff).
+Cross-check: the calendar arm reproduces podZ's published 1988-2007 net Sharpe (0.1606; ann return
+1.32%, vol 8.24%), so the data, costs and timing line up with podZ.
+
+**Rule outcome: not met. (a) intercept HAC t = 0.77 (needs ≥ 2.0) and (b) net Sharpe at 2× cost =
+−0.061 (needs > 0). Neither leg clears. The PM decides admission; this pod claims no verdict.**
+
+| threshold arm, 1988–2007 | Sharpe | ann return | ann vol |
+|---|---|---|---|
+| gross | 0.408 | 3.22% | 7.90% |
+| **net, central (2.8 bp)** | **0.174** | 1.37% | 7.89% |
+| net, 2× cost (5.6 bp) | **−0.061** | −0.48% | 7.88% |
+
+| spanning regression (net on net controls, NW lags 9, n = 5,042) | coef | HAC t |
+|---|---|---|
+| intercept | 0.45 bp/day, 1.14%/yr | **0.77** |
+| calendar arm (`eqbond_me5_sign`) | 0.221 | 2.42 |
+| equity MTD reversal | −0.037 | −0.40 |
+| R² | 0.043 | |
+
+Diagnostic with **gross** controls: intercept t 0.60 (1.14% → 0.89%/yr). It does not change the
+outcome.
+
+Controls on the same window: calendar net SR 0.161 (gross 0.323), equity MTD net SR 0.208 (gross
+0.370); the two controls' daily net correlation is 0.66.
+
+Correlation of the threshold arm's net daily return: with the calendar arm 0.206, with the equity
+MTD reversal 0.115.
+
+Skew and concentration: daily net skew +0.94. Best month 1998-09 (+14.1% sum of daily returns),
+which is 52% of the arm's total summed return; **Sharpe excluding it = 0.086**.
+
+Trades: the position is continuous (the δ = 0 band re-marks every day), so
+`position_change_days_per_year` is 252 and `gross_turnover_per_year_both_legs` is 66.1 sides/year
+(mean |position| per leg 0.28). Cost is therefore 1.85%/yr at central, 58% of the gross return.
+The paper's check on band frequency is a little lower here: δ = 0 → 252/yr (same), 1.1% → 8.6/yr
+(paper ≈ 12), 2.5% → 2.2/yr (paper ≈ 4). Different sample and legs, reported as is.
+
+| year | net SR | gross SR | | year | net SR | gross SR |
+|---|---|---|---|---|---|---|
+| 1988 | 1.96 | 2.38 | | 1998 | −0.24 | −0.05 |
+| 1989 | 0.45 | 0.71 | | 1999 | −0.28 | 0.11 |
+| 1990 | −0.09 | 0.27 | | 2000 | 1.61 | 1.85 |
+| 1991 | −0.45 | −0.07 | | 2001 | −0.50 | −0.25 |
+| 1992 | 0.57 | 0.96 | | 2002 | −0.48 | −0.28 |
+| 1993 | 1.02 | 1.49 | | 2003 | 0.19 | 0.51 |
+| 1994 | −0.94 | −0.55 | | 2004 | 0.03 | 0.42 |
+| 1995 | −0.35 | 0.09 | | 2005 | 1.40 | 1.85 |
+| 1996 | −2.17 | −1.81 | | 2006 | −0.17 | 0.25 |
+| 1997 | 0.88 | 1.08 | | 2007 | 1.43 | 1.71 |
+
+Subperiods (declared diagnostic): before the paper's sample (1988-01 → 1997-09-09, 2,449 days) net
+SR **0.006**, 2× −0.355, gross 0.366, intercept t 0.29. Overlap with the paper (1997-09-10 → 2007,
+2,593 days) net SR **0.250**, 2× 0.021, gross 0.478, intercept t 0.75. The overlap half is
+stronger, but the paper's own sample sits inside it, so it does not count as independent support.
+Neither half clears rule (a).
+
+**Reading, within the sample.** Gross, the arm has a modest positive Sharpe (0.41), but after costs
+it is 0.17, one month is over half of its summed return, and the intercept against the calendar arm
+and the equity-MTD reversal is 0.77 HAC t (annualized 1.1%, SE about 1.5%). The arm loads on the
+calendar arm (t 2.42), not on the equity-MTD reversal once the calendar arm is in. In 1988–2007
+there is no evidence of information beyond the two controls. This is one 20-year window that
+excludes both crises the paper credits, so it does not speak to the paper's crisis-payoff claim.
+
+**Limits.** Not blind (see Disclosure). The spanned control does not demonstrate spanning power
+(see Synthetic controls). The paper trades futures; cash-index and CMT legs are podZ's proxy. The
+holdout has not been opened. 0 trials charged; no ledger rows; no `run_experiment`.
