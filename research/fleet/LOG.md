@@ -2,6 +2,19 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-09 · tick 54 (code 4ae3c60d; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
+
+- Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
+  resume, launch or evolve.
+- Queue: 0 admissible tickets; every SCOUT row is already judged or data-gated. No web search (tick 53 refreshed today);
+  next refresh on or after 11-16.
+- Data check: the last `config/data_contracts` commit is still 10-18. The only `~/dataset` / `data_lake` directories (depth 3)
+  touched in the last day are xch's `swing/ashare`. `fund_portfolio.parquet` still 07-06. No unlock (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/{BTC,ETH}` still ends 10-27 (13 days lost). fornax curl 000 at
+  14:01Z; its resolver now answers 2001::c73b:95ef, a third bogus address after ticks 52 and 53, consistent with DNS poisoning.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo). A
+  lower tick cadence would still save sessions.
+
 ## 2026-11-09 · tick 53 (code 72ae1776; ledger_sync ok; 0 trials charged, nothing to promote) — podAS REJECT(prior), SCOUT refresh #23
 
 - Inventory at start: only the epic open, 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax.
