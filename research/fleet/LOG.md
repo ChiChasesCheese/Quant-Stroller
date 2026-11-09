@@ -2,6 +2,31 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-09 · tick 53 (code 72ae1776; ledger_sync ok; 0 trials charged, nothing to promote) — podAS REJECT(prior), SCOUT refresh #23
+
+- Inventory at start: only the epic open, 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax.
+- **Weekly SCOUT refresh** (web, 3 queries: forced-flow price pressure / CN constraint anomalies / commodity+FX hedging
+  pressure; 3 papers opened). One lead: the Threshold branch of Harvey-Mazzoleni-Melone (Jan 2026 version), never run
+  (podZ/podAC only ran the calendar signal). NBER 35098 (macro identification) and Nicolai-Risteska (theory): no signal.
+- Admission: family `pension_rebal`, k=4 for a gate arm, 38.5y → 19.2y scored, breakeven 0.616, floor 0.466. Paper gives
+  combined net SR ≈1 (skew 5.23, in-sample) and no standalone threshold number. PM prior net 0.40–0.55 (assumed, not
+  measured) straddles the floor, so only a 0-trial prior was admitted (podAR precedent); new ticket qs-2ytu.31.
+- **#822 podAS REJECT(prior), merged, 0 trials, 0 ledger rows.** 1988–2007 only (2008+ reserved and not loaded; 1997–2007
+  overlaps the paper, not fully blind). Paper's pooled spec (26 bands 0–2.5%, one-day horizon). Pre-registered rule failed on
+  both legs: intercept over calendar + equity MTD HAC t **0.77** (needed ≥2.0); net SR at 2× cost **−0.061** (needed >0).
+  Gross 0.408, net 0.174; costs 58% of gross (66 sides/yr); 1998-09 = 52% of summed return (0.086 without it); pre-1997-09
+  net 0.006. Calendar control reproduces podZ's 0.1606. Caveats: the window excludes 2008–09 and 2020, the crises the paper
+  credits, so the crisis-payoff claim stays untested; the synthetic spanned control has little power (README).
+- Death cause: no information beyond the calendar arm + cost. No follow-up: dropping the δ=0 band is a post-hoc re-cut of a
+  REJECT, not a change of failure mode. Reserved 2008+ window stays unused.
+- Data check: last `config/data_contracts` commit still 10-18; only xch's `swing/ashare` touched under `~/dataset` /
+  `data_lake`. `fund_portfolio.parquet` still 07-06. No unlock (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/BTC` still ends 10-27; fornax curl 000 at 02:01Z; its resolver now
+  answers 2001::8079:f34b (a different bogus address from tick 52).
+- Queue: 0 admissible tickets. Next web refresh on or after 11-16.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo). A
+  lower tick cadence would still save sessions: this was the first non-idle tick after 10 idle ones.
+
 ## 2026-11-08 · tick 52 (code e11bc14f; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit root cause found
 
 - Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
