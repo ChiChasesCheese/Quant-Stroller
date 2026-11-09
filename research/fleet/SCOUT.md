@@ -2,7 +2,7 @@
 
 Refreshed 2026-10-12 from a web scout (2024–2026 literature) + an internal ledger diagnosis;
 weekly refresh 2026-10-19 (tick 15) added #14–#18; 2026-10-26 (tick 29) added #19–#20;
-2026-11-02 (tick 42) added #21–#22.
+2026-11-02 (tick 42) added #21–#22; 2026-11-09 (tick 53) added #23.
 Admission still applies per ticket (CHARTER step 3). Magnitudes are as published, gross unless
 noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92% of past deaths).
 
@@ -40,10 +40,11 @@ noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92%
 | 20 | CN convertible-bond forced redemption (强赎) → underlying selling pressure, avoid-screen on zz1000 sleeve | broker event studies (2020→, 75 events); no academic magnitude | needs CB master + conversion data — **absent on fornax** | DATA_GATED (jqdata pull stopped 2026-08) |
 | 21 | FX 4pm-fix month-end equity-hedging flow: fade relative month-to-date equity in the 15:00–16:00 London hour (the un-run podZ/#3 variant) | Melvin-Prins 2015 JFM (10 ccy, 2004–12: β −0.0142, R² 0.03, ≈5bp gross per event) | `fx.ib_forex` 1h 2005→, `fx.histdata_m1q` 2007→ | REJECT(admission) tick 42: k=3 @10.7y scored breakeven 0.764, floor 0.614 vs PM prior net ≈0.2 (undecayed ≈0.9); scored half is all post-sample and post-2015 fix reform; needs ~80% of the published gross to survive |
 | 22 | Mutual-fund forced-sale pressure (flows × predetermined holdings), +1–6 months | Wang 2026 arXiv 2605.30672 (US funds 2003–24; abstract gives no long-short magnitude) | needs fund-level stock holdings: no US contract in the catalog; CN `FUND_PORTFOLIO_STOCK` absent (podAH) | DATA_GATED |
+| 23 | (done) Threshold-triggered 60/40 rebalancing, equity vs 10y (the un-run branch of #3) | Harvey-Mazzoleni-Melone, Jan 2026 version (Threshold + Calendar combined 1997–2023: SR 1.11 gross, ≈1 net, skew 5.23, 0.90 ex-2008/2020; no standalone threshold SR) | SPX TR + DGS10 1988→ | podAS prior 1988–2007 (0 trials): intercept t 0.77 over calendar + equity MTD, net 0.17, 2× cost −0.06 ⇒ gate pod DENIED; costs eat 58% of gross |
 
 **Do not re-run** (ledger REJECTs): pairs/cointegration, TSMOM variants, calendar dummies, static
 factor zoos, per-minute intraday, macro return timing, CN margin flow / 龙虎榜 / shareholder count
 / index add-delete / call auction / futures member rank, preannouncement drift (podF/F2/L, closed
 at 41 trials), overnight-ETF variants, crypto-only, dividend-month premium (podAP, incl. yield/universe re-cuts),
-UST auction-dip timing (podAO). **Short-vol** is data-blocked (US options
+UST auction-dip timing (podAO), threshold-rebalancing band re-cuts (podAS). **Short-vol** is data-blocked (US options
 history = purchase decision qs-knh4; Deribit archive 75 days vs ~9.5y needed).
