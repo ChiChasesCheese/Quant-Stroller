@@ -86,6 +86,10 @@ and for both control arms, and the result is written into the JSON.
   (short the spread after an equity-led month, last five sessions, flat otherwise).
 * **Equity MTD reversal**: podAC's control, `breadth.market_weights(close, "US", control=True)` in
   `research/pods/podAC_pension_breadth/breadth.py` (same book, keyed on the equity-only MTD sign).
+  Implementation note, added before the first real-data run: `breadth.calendar_sessions` starts in
+  1994 (podAC's panel begins in 1996), which would silently drop 1988–1993 from this control, so
+  `prior.py` widens `breadth.CAL_START` to podZ's 1985 before the first call. The control's
+  definition is unchanged; `prior.py` asserts no calendar gap.
 
 ### Costs
 
@@ -133,6 +137,12 @@ A positive control with a planted next-day reversal on the pooled signal; a null
 returns); and a spanned negative control where the planted effect is the equity-MTD month-end
 reversal, the case rule (a) exists to catch. `results_synthetic.json` records them. Code path equals
 the real run.
+
+Known limit of the spanned control, recorded before the first real-data run: at podAC's planted
+amplitude the threshold arm earns almost nothing from a month-end effect keyed on the equity-MTD
+sign (its gross Sharpe stays negative and its correlation with the controls is about 0.15), so the
+control passes without demonstrating that the regression *removes* a shared return. It confirms the
+code path and the absence of false positives only; it is not evidence of spanning power.
 
 ## Run
 

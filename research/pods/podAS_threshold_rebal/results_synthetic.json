@@ -1,0 +1,50 @@
+{
+ "pod": "podAS_threshold_rebal",
+ "ticket": "qs-2ytu.31",
+ "family_reserved_for_future_pod": "pension_rebal",
+ "trials_charged": 0,
+ "run_experiment_calls": 0,
+ "sample": "1988-01-04..2007-12-31",
+ "holdout_reserved": "2008-01-01 onward (gate pod); not loaded, printed or inspected",
+ "not_fully_blind": "1997-09-10..2007-12-31 overlaps the paper's own sample; the calendar control's 1988-2007 net Sharpe (0.16) was already published by podZ",
+ "prereg": {
+  "signal": "paper eq. 2: mean over 26 bands delta in 0.0%..2.5% step 0.1% of B.1 S^delta_t = f(W^delta_{t-1}, R_t) - 60%; W resets to 60% when |W_{t-1} - 60%| >= delta (next-day rebalance)",
+  "position": "-S_t / 1.5% equity-minus-bond notional, re-set daily; one-day horizon",
+  "timing": "S_t uses data through close t; the position earns t+1 onward",
+  "initial_state": "W = 60% on 1988-01-04, no burn-in",
+  "cost": "2.8 bp one-way per leg on sum(|dw|), 2x = 5.6 bp (podZ/podAC _full_path)",
+  "rule": "(a) OLS threshold net on calendar net and eq-MTD net, intercept HAC t >= 2.0 (Newey-West, lags = floor(4 (T/100)^(2/9))) AND (b) net SR at 2x cost > 0, 1988-2007"
+ },
+ "mode": "synthetic",
+ "positive_control": {
+  "intercept_t": 9.431,
+  "net_sharpe_central": 1.7048,
+  "gross_sharpe": 2.1031,
+  "net_sharpe_2x_cost": 1.3055,
+  "corr_net_with_calendar_net": 0.1674,
+  "corr_net_with_eq_mtd_net": 0.1453,
+  "rule_both_met": true,
+  "causal_truncation_ok": true
+ },
+ "null_control": {
+  "intercept_t": -3.132,
+  "net_sharpe_central": -0.7238,
+  "gross_sharpe": -0.3744,
+  "net_sharpe_2x_cost": -1.0728,
+  "corr_net_with_calendar_net": 0.2359,
+  "corr_net_with_eq_mtd_net": 0.2272,
+  "rule_both_met": false,
+  "causal_truncation_ok": true
+ },
+ "spanned_negative_control": {
+  "intercept_t": -3.251,
+  "net_sharpe_central": -0.5834,
+  "gross_sharpe": -0.2283,
+  "net_sharpe_2x_cost": -0.9382,
+  "corr_net_with_calendar_net": 0.1821,
+  "corr_net_with_eq_mtd_net": 0.1422,
+  "rule_both_met": false,
+  "causal_truncation_ok": true
+ },
+ "controls_ok": true
+}
