@@ -2,6 +2,18 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-11 · tick 57 (code 541242eb; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
+
+- Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
+  fornax. Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets; every SCOUT row is already judged or data-gated. No web search (next refresh on or after 11-16).
+- Data check: last `config/data_contracts` commit still 10-18; only xch's `swing/ashare` touched under `~/dataset` /
+  `data_lake` (depth 3, last day). `fund_portfolio.parquet` still 07-06. No unlock (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/{BTC,ETH}` still ends 10-27 (15 days lost). fornax curl 000 at
+  02:02Z; resolver now answers 2001::c73b:95ca, a sixth bogus address.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo). A
+  lower tick cadence would still save sessions (14 of the last 15 ticks idle).
+
 ## 2026-11-10 · tick 56 (code ba65d761; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open. 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on fornax. Nothing to merge,
