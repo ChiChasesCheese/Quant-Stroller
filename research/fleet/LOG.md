@@ -2,6 +2,20 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-13 · tick 61 (code c5a3ace4; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, fornax back, Deribit still down
+
+- **fornax SSH recovered** (tick 60's handshake closes are gone); ledger sync ok, no conflict. Tick 60's blind spot closed:
+  no `pod_` tmux sessions on fornax; only finished run dirs (podS–podZ) remain.
+- Inventory: only the epic is open, 0 in_progress, 0 blocked, 0 fleet PRs. Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets; every SCOUT row is already judged or data-gated. No web search (next refresh on or after 11-16).
+- Data check: last `config/data_contracts` commit still 10-18; under `~/dataset` / `data_lake` (depth 3, last day) only xch's
+  `swing/ashare` and `eodhd/meta/eod_daily_US.lock` were touched. `fund_portfolio.parquet` still 07-06. No unlock
+  (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/BTC` still ends 10-27 (17 days lost). fornax curl 000; resolver
+  answers 2001::6ca0:a262, another bogus address.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo). A
+  lower tick cadence would still save sessions (18 of the last 19 ticks idle).
+
 ## 2026-11-13 · tick 60 (code 654109e0; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax SSH down
 
 - **Ledger sync failed, not a content conflict:** `fleet_ledger_sync.log` is `Connection closed by 152.136.38.232 port 10083`
