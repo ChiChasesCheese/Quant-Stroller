@@ -2,6 +2,19 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-13 · tick 60 (code 654109e0; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax SSH down
+
+- **Ledger sync failed, not a content conflict:** `fleet_ledger_sync.log` is `Connection closed by 152.136.38.232 port 10083`
+  + rsync EOF. Three more ssh attempts from the PM got the same close during the handshake. The local replica is unchanged
+  from tick 59 (`same`, 0 conflicts then). Per charter step 0: no launches this tick.
+- Inventory (bd + GitHub only): only the epic is open, 0 in_progress, 0 fleet PRs. Nothing to merge, resume, launch or evolve.
+  Fornax-side state (`pod_` tmux sessions, run dirs) could NOT be checked; none existed at tick 59.
+- Queue: 0 admissible tickets; SCOUT unchanged, no web search (next refresh on or after 11-16).
+- Not checked this tick (need fornax): data-lake unlocks (#22, #17, #20) and Deribit `raw/deribit_options` (ended 10-27 at
+  tick 59).
+- **Needs Chi:** (1) if the next tick also fails ssh, look at fornax / its port-10083 forward; (2) unchanged from tick 52 —
+  fix fornax DNS for Deribit (needs sudo); (3) a lower tick cadence would still save sessions (17 of the last 18 ticks idle).
+
 ## 2026-11-12 · tick 59 (code d980f2f1; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
