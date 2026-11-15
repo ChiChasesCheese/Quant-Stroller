@@ -2,6 +2,21 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-15 · tick 65 (code 10672875; ledger_sync ERROR → retried ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
+
+- **Ledger sync error was transient, not a content conflict:** `fleet_ledger_sync.log` = fornax `Connection closed by remote
+  host` + rsync EOF. At 14:02Z, three PM ssh probes all got through; a manual `scripts/sync_ledger.sh` rerun gave `→left 0 ·
+  →right 0 · same 584 · CONFLICT 0`. No launch was blocked by it (the queue is empty anyway).
+- Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
+  fornax. Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets; every SCOUT row is already judged or data-gated. No web search (next refresh on or after 11-16).
+- Data check: last `config/data_contracts` commit still 10-18; under `~/dataset` / `data_lake` (depth 3, last day) only the
+  `eodhd/meta/eod_daily_US.lock` file was touched. No unlock (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/BTC` still ends 10-27 (19 days lost). fornax curl 000 at 14:02Z;
+  resolver now answers 2001::ade7:c6b, another bogus address.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo). A
+  lower tick cadence would still save sessions (22 of the last 23 ticks idle).
+
 ## 2026-11-15 · tick 64 (code 14f2bd91; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
