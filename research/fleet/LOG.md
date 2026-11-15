@@ -2,6 +2,18 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-15 · tick 64 (code 14f2bd91; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
+
+- Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
+  fornax (ssh fine at 02:00Z). Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets; every SCOUT row is already judged or data-gated. No web search (next refresh on or after 11-16).
+- Data check: last `config/data_contracts` commit still 10-18; under `~/dataset` / `data_lake` (depth 3, last day) only the
+  `eodhd/meta/eod_daily_US.lock` file was touched. No unlock (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/BTC` still ends 10-27 (19 days lost). fornax curl 000 at 02:00Z;
+  resolver now answers 2001::9a5c:1061, another bogus address.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo). A
+  lower tick cadence would still save sessions (21 of the last 22 ticks idle).
+
 ## 2026-11-14 · tick 63 (code 5bb52ec5; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
