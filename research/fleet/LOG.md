@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-16 · tick 66 (code b2ea1170; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE + weekly scout, Deribit still down
+
+- Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
+  fornax (ssh fine at 02:00Z). Nothing to merge, resume or launch.
+- **Weekly SCOUT refresh (2 web searches):** one new mechanism, SCOUT #24 Anomaly-Driven Demand (Posselt-Kjær 2026,
+  factor-rebalancing price pressure). It is **REJECT(admission)**: new family k=1 @≈15y (EDGAR FSDS 2011→) gives breakeven
+  0.559, floor 0.409, vs PM prior net ≤0.3 (≈100% monthly turnover; secondary-source SR 0.61 gross). No ticket opened. The
+  other hit (trend weakening post-2009, arXiv 2607.01550) is TSMOM = do-not-run.
+- Data check: last `config/data_contracts` commit still 10-18. New-in-last-day under `~/dataset`: `swing/ashare` (universe,
+  manifest, watchlist), a routine daily refresh of a 531-row (≈2.1y) A-share set. Too short for the DSR gate, so not an unlock.
+  #22, #17 and #20 are unchanged.
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/BTC` still ends 10-27 (20 days lost). fornax curl 000 at 02:00Z;
+  resolver answers 2001::b92d:639, again a bogus address.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo).
+  Queue is empty, with no admissible SCOUT row. A lower tick cadence would save sessions (23 of the last 24 ticks idle).
+
 ## 2026-11-15 · tick 65 (code 10672875; ledger_sync ERROR → retried ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - **Ledger sync error was transient, not a content conflict:** `fleet_ledger_sync.log` = fornax `Connection closed by remote
