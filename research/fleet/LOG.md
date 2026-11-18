@@ -2,6 +2,23 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-18 · tick 67 (code 619e2e12; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, 3 ticks lost to the usage limit, Deribit still down
+
+- **Three scheduled ticks did not run** (11-16 14:00Z, 11-17 02:00Z, 11-17 14:00Z): the wrapper synced fine, then `claude -p`
+  exited on "You've hit your 5-hour limit" (`~/.quant/logs/fleet_2026-11-16.log`, `…-17.log`). Nothing was in flight, so no
+  pod or ledger state was lost; ledger stayed `same 584 · CONFLICT 0` throughout.
+- Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
+  fornax (ssh fine at 02:00Z). Nothing to merge, resume, launch or evolve.
+- Queue: 0 admissible tickets; every SCOUT row is already judged or data-gated. No web search (next refresh on or after 11-23).
+- Data check: last `config/data_contracts` commit still 10-18; under `~/dataset` / `data_lake` (depth 3, last day) only xch's
+  `swing/ashare` daily refresh and the `eodhd/meta/eod_daily_US.lock` file were touched. `fund_portfolio.parquet` still 07-06.
+  No unlock (#22, #17, #20 unchanged).
+- Deribit (non-fleet; feeds qs-y1na): `raw/deribit_options/BTC` still ends 10-27 (22 days lost). fornax curl 000 at 02:00Z;
+  resolver now answers 2001::43e4:eb5b, another bogus address.
+- **Needs Chi (unchanged from tick 52):** fix fornax DNS for Deribit (`/etc/hosts` pin or trusted/DoH resolver, needs sudo).
+  A lower tick cadence would save sessions and quota (24 of the last 25 run ticks idle; idle ticks now compete with
+  interactive work for the 5-hour limit).
+
 ## 2026-11-16 · tick 66 (code b2ea1170; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE + weekly scout, Deribit still down
 
 - Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
