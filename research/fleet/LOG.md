@@ -2,6 +2,19 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-23 · tick 77 (code fde68772; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down
+
+- **fornax ssh timed out** (152.136.38.232:10083, 4 tries over ~10 min from 02:00 UTC; the host answers ping and
+  chi-mini's own network is fine) ⇒ `sync_ledger.sh` failed on connect, not on a content conflict. Per step 0 no pods
+  launched; nothing was eligible anyway.
+- Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs. fornax `pod_` tmux
+  sessions, the data check and the Deribit check could NOT be run this tick (last known: tick 76).
+- Weekly SCOUT refresh (3 web searches: forced-flow / CN institutional flow / rates-commodity-FX rebalancing): no new
+  mechanism — only #22, #23, #24 resurfaced, plus a 2007–25 Treasury-ETF rotation (static timing, do-not-re-run
+  class). No row added; queue stays at 0 admissible tickets. Next refresh on or after 11-30.
+- **Needs Chi:** if fornax ssh is still down next tick, check the port-10083 forward / sshd on fornax. Unchanged from
+  tick 52: fornax DNS for Deribit (needs sudo), and a lower tick cadence (34 of the last 35 run ticks idle).
+
 ## 2026-11-22 · tick 76 (code be1b3ed9; ledger_sync ok; 0 trials charged, nothing to promote) — IDLE, Deribit still down
 
 - Inventory: only the epic is open (41 fleet tickets closed). 0 pods in flight, 0 fleet PRs, no `pod_` tmux sessions on
