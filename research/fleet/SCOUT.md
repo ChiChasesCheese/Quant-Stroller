@@ -3,6 +3,7 @@
 Refreshed 2026-10-12 from a web scout (2024–2026 literature) + an internal ledger diagnosis;
 weekly refresh 2026-10-19 (tick 15) added #14–#18; 2026-10-26 (tick 29) added #19–#20;
 2026-11-02 (tick 42) added #21–#22; 2026-11-09 (tick 53) added #23; 2026-11-16 (tick 66) added #24.
+2026-11-23 (tick 77): nothing new.
 Admission still applies per ticket (CHARTER step 3). Magnitudes are as published, gross unless
 noted. "Long history" = ≥10y reachable, which is what clears the DSR gate (92% of past deaths).
 
