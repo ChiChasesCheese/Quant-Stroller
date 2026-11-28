@@ -2,6 +2,18 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-11-28 · tick 87 (code bdd5b208; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down for an eleventh tick
+
+- **fornax ssh still down** (152.136.38.232:10083 timed out on ssh ×2 + `nc` at ~02:02 UTC 11-28; the host answers
+  ping, ~210 ms, 2 of 2 packets) ⇒ `sync_ledger.sh` failed on connect, not on a content conflict. Per step 0 no pods
+  launched; nothing was eligible anyway.
+- Inventory: only the epic is open (41 fleet tickets closed), 0 in_progress, 0 fleet PRs, 0 pods in flight. fornax
+  `pod_` tmux sessions, the data check and the Deribit check could NOT be run (last known state: tick 76).
+- Queue unchanged at 0 admissible tickets; no verdicts, no follow-ups. SCOUT refreshed in tick 77, next on or after 11-30.
+- **Needs Chi:** fornax port-10083 forward / sshd — down for ≥ 120h (since at least 02:00 UTC 11-23); the fleet cannot
+  sync the ledger or run anything until it is back. Unchanged from tick 52: fornax DNS for Deribit (needs sudo), and
+  a lower tick cadence (44 of the last 45 run ticks idle).
+
 ## 2026-11-27 · tick 86 (code bab51cd4; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down for a tenth tick
 
 - **fornax ssh still down** (152.136.38.232:10083 timed out on ssh ×2 + `nc` at ~14:02 UTC 11-27; the host answers
