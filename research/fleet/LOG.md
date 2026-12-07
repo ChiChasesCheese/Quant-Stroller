@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-12-07 · tick 105 (code 0d7f5f3a; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down for a twenty-ninth tick; SCOUT weekly refresh (#26)
+
+- **fornax ssh still down** (152.136.38.232:10083 timed out on ssh + `nc` at ~02:02 UTC 12-07; the host answers
+  ping, ~195 ms, 2 of 2 packets) ⇒ `sync_ledger.sh` failed on connect, not on a content conflict. Per step 0 no pods
+  launched; nothing was eligible anyway.
+- Inventory: only the epic is open (41 fleet tickets closed), 0 in_progress, 0 fleet PRs, 0 pods in flight. fornax
+  `pod_` tmux sessions, the data check and the Deribit check could NOT be run (last known state: tick 76).
+- **SCOUT weekly refresh** (3 web searches): no new 2026 paper beyond #22/#23/#25. Added **#26** VIX-futures ETP
+  rebalancing pressure (Todorov, BIS WP 952; SR 1.78 is a search-summary figure, paper not read) — NOT ADMITTED:
+  per-contract VX futures and ETP AUM are not in the data catalog, and it is a sibling of #25/#17. No ticket created.
+- Queue unchanged at 0 admissible tickets; no verdicts, no follow-ups. SCOUT #25 still un-ticketed: its admission
+  needs the canonical ledger's family trial count. Next SCOUT refresh due on or after 12-14.
+- **Needs Chi:** fornax port-10083 forward / sshd — down for ≥ 336h (since at least 02:00 UTC 11-23); the fleet cannot
+  sync the ledger or run anything until it is back. Unchanged from tick 52: fornax DNS for Deribit (needs sudo), and
+  a lower tick cadence (this tick is idle like nearly every tick since 11-23).
+
 ## 2026-12-06 · tick 104 (code 38142264; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down for a twenty-eighth tick
 
 - **fornax ssh still down** (152.136.38.232:10083 timed out on ssh + `nc` at ~14:02 UTC 12-06; the host answers
