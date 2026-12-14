@@ -2,6 +2,22 @@
 
 Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
+## 2026-12-14 · tick 116 (code 3cd2700b; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down for a fortieth tick; SCOUT weekly refresh (#27)
+
+- **fornax ssh still down** (152.136.38.232:10083 timed out on ssh + `nc` at ~02:02 UTC 12-14; the host answers
+  ping, ~196 ms, 2 of 2 packets) ⇒ `sync_ledger.sh` failed on connect, not on a content conflict. Per step 0 no pods
+  launched; nothing was eligible anyway.
+- Inventory: only the epic is open, 0 in_progress, 0 fleet PRs, 0 pods in flight. fornax `pod_` tmux sessions, the
+  data check and the Deribit check could NOT be run (last known state: tick 76).
+- **SCOUT weekly refresh** (3 web searches): one addition, **#27 market-wide dividend-payment price pressure**
+  (Hartzmark-Solomon, AER 2025; multiplier ≈1.9 per a search summary, paper not read, no strategy Sharpe found) —
+  NOT ADMITTED: single-asset market timing (inherits the calendar / macro-timing trials, count needs the canonical
+  ledger) and sibling of the dead #16. The CN-structural and hedging-pressure searches returned nothing new.
+- Queue unchanged at 0 admissible tickets; no verdicts, no follow-ups. Next SCOUT refresh on or after 12-21.
+- **Needs Chi:** fornax port-10083 forward / sshd — down for ≥ 500h (since at least 02:00 UTC 11-23); the fleet cannot
+  sync the ledger or run anything until it is back. Unchanged from tick 52: fornax DNS for Deribit (needs sudo), and
+  a lower tick cadence (this tick is idle like nearly every tick since 11-23).
+
 ## 2026-12-12 · tick 115 (code 9c4d0ebd; ledger_sync ERROR — fornax unreachable; 0 trials charged, nothing to promote) — IDLE, fornax ssh down for a thirty-ninth tick
 
 - **fornax ssh still down** (152.136.38.232:10083 timed out on ssh + `nc` at ~02:02 UTC 12-12; the host answers
