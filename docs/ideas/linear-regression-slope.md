@@ -82,13 +82,18 @@ bar 才成交。全程只用 t 时刻及以前的数据,严格因果(截断闸�
 原帖的规则和"斜率为正就持多"**不是同一条**,所以两条都跑了,同一 family、同一网格、
 累计计费(`linreg_slope`:86 条 ledger 记录,累计 charged `n_trials` = **188**):
 
+> **2026-12-15 复审:这 86 条记录不在正式 ledger 里。** `~/.quant/ledger`(584 个文件)和
+> `research/ledger_snapshot.parquet` 里 `linreg_slope` 都是 0 行;脚本、两份收据和这批运行都只留在
+> PR #670 的分支上(已关闭、未合入)。后果:以后再测这个 family 会从 0 条先验试验起算,DSR 门槛
+> 比应有的低。补记(188 次 charge-only)跟踪在 qs-ail0。
+
 | 变体 | 规则 |
 |---|---|
 | `sign` | 斜率 > 0 持多、< 0 持空。多数二手转述的版本 |
 | `breakout` | **原帖的版本**:斜率翻转只**挂单**(记下最近两根收盘的高/低 `HH`/`LL`),价格**突破**了才进场;反向突破同时平多、反手空 |
 
 脚本 linreg_slope_e2e.py(`--variant sign|breakout`,同样留在上述分支),收据
-`research/logs/linreg_slope_matrix_{sign,breakout}_yahoo.json`。窗口固定 20(TA-Lib 默认),
+`research/logs/linreg_slope_matrix_{sign,breakout}_yahoo.json`(也只在该分支上)。窗口固定 20(TA-Lib 默认),
 窗口网格另做 charged sweep。`crypto@1mo` 只有 144 根月线,**跑之前**按样本长度跳过。
 
 **两条都是 REJECT:各 32 格 0 格过闸。**

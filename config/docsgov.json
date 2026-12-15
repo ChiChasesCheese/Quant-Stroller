@@ -681,7 +681,7 @@
    },
    {
     "path": "docs/agents/triage-labels.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-12-15",
     "window_days": 60
    },
    {
@@ -792,11 +792,11 @@
    },
    {
     "path": "docs/architecture/module-map.md",
-    "last_reviewed": "2026-08-18"
+    "last_reviewed": "2026-12-15"
    },
    {
     "path": "docs/ideas/linear-regression-slope.md",
-    "last_reviewed": "2026-09-13"
+    "last_reviewed": "2026-12-15"
    },
    {
     "path": "docs/ideas/pension-rebalancing.md",
