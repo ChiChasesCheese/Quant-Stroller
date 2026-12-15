@@ -64,7 +64,17 @@ def _run(tmp_path: Path, *, rsync_exit: int, uv_exit: int = 0) -> tuple[int, lis
         check=False,
     )
     calls = log.read_text(encoding="utf-8").splitlines() if log.exists() else []
+    _assert_gateway_brackets_tracking(calls)
     return proc.returncode, _tracked_books(calls), proc.stdout + proc.stderr
+
+
+def _assert_gateway_brackets_tracking(calls: list[str]) -> None:
+    """The gateway comes up before any book is tracked and the EXIT trap takes it down last."""
+    gateway = [c for c in calls if c.startswith("ib_gateway")]
+    assert gateway[:1] == ["ib_gateway up paper"], calls
+    assert calls[-1] == "ib_gateway down paper", calls
+    first_book = next((i for i, c in enumerate(calls) if c.startswith("uv")), len(calls))
+    assert calls.index("ib_gateway up paper") < first_book, calls
 
 
 def _tracked_books(calls: list[str]) -> list[str]:
