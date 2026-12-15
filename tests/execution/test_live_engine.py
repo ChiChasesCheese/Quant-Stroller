@@ -8,7 +8,7 @@ from quant.broker.paper import PaperBroker
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType
 from quant.execution.boot_reconcile import BootClearance
-from quant.execution.engine import LiveEngine, TickResult
+from quant.execution.engine import LiveEngine, TickResult, decision_client_id
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
 
@@ -313,3 +313,41 @@ def test_no_dry_run_flag_the_broker_behind_the_router_is_the_only_seam() -> None
 
     # … and paper-vs-live is spelled by the broker identity behind the router.
     assert isinstance(router.for_symbol(AAPL), PaperBroker)
+
+
+# --------------------------------------------------------------- per-decision ids (qs-rnyt)
+def _scoped_engine(scope: str | None) -> LiveEngine:
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    risk = RiskManager(max_position_pct=1.0, max_gross_exposure=2.0)
+    return LiveEngine(
+        BrokerRouter([broker]),
+        risk,
+        min_trade_notional=0.0,
+        clearance=_CLEARANCE,
+        client_id_scope=scope,
+    )
+
+
+def test_decision_client_id_is_venue_safe_and_deterministic() -> None:
+    cid = decision_client_id("book-20261215", 0, "us.stock.AAPL")
+    assert cid == decision_client_id("book-20261215", 0, "us.stock.AAPL")
+    assert len(cid) == 25 and cid.isalnum() and cid.startswith("q")
+    others = {
+        decision_client_id("book-20261216", 0, "us.stock.AAPL"),  # another run
+        decision_client_id("book-20261215", 1, "us.stock.AAPL"),  # another tick
+        decision_client_id("book-20261215", 0, "us.stock.MSFT"),  # another symbol
+    }
+    assert cid not in others and len(others) == 3
+
+
+def test_a_named_scope_rederives_the_same_ids_in_a_fresh_engine() -> None:
+    """A re-run of the same decisions (same scope, fresh process) yields the same ids."""
+    first = _scoped_engine("book-20261215").tick({AAPL: 100.0, MSFT: 50.0}, {AAPL: 0.1, MSFT: 0.1})
+    again = _scoped_engine("book-20261215").tick({AAPL: 100.0, MSFT: 50.0}, {AAPL: 0.1, MSFT: 0.1})
+    assert [o.client_id for o in first.submitted] == [o.client_id for o in again.submitted]
+
+
+def test_unscoped_engines_never_share_ids() -> None:
+    a = _scoped_engine(None).tick({AAPL: 100.0}, {AAPL: 0.1})
+    b = _scoped_engine(None).tick({AAPL: 100.0}, {AAPL: 0.1})
+    assert a.submitted[0].client_id != b.submitted[0].client_id

@@ -6,10 +6,30 @@ Adding a market = writing a new BaseBroker subclass.  Upper layers
 
 from __future__ import annotations
 
+import re
 from abc import ABC, abstractmethod
 
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderType, Position
+
+#: The strictest client-order-id rule among the venues we send to: OKX ``clOrdId`` takes 1-32
+#: ASCII letters and digits. Alpaca takes any id up to 128 characters, so an id that passes
+#: here is accepted everywhere.
+_VENUE_CLIENT_ID = re.compile(r"[A-Za-z0-9]{1,32}")
+
+
+def venue_client_id(order: Order) -> str | None:
+    """Our ``client_id`` as the venue's client order id, or ``None`` if it cannot be sent (qs-rnyt).
+
+    Sending it is what makes a submit idempotent at the venue: after a timeout the order can
+    be looked up by the id we chose, and a retry carrying the same id is refused as a
+    duplicate instead of filled twice. Ids built by the live engine always qualify
+    (:func:`quant.execution.engine.decision_client_id`). An id from another caller that does
+    not fit the rule is withheld rather than sent to be rejected, so that order goes out
+    without one, exactly as before.
+    """
+    cid = order.client_id
+    return cid if _VENUE_CLIENT_ID.fullmatch(cid) else None
 
 
 class BaseBroker(ABC):

@@ -45,7 +45,9 @@ production default.
 
 from __future__ import annotations
 
+import hashlib
 import math
+import uuid
 from dataclasses import dataclass, field
 from datetime import datetime
 
@@ -162,6 +164,21 @@ class TickResult:
     equity: float = 0.0
 
 
+def decision_client_id(scope: str, tick_seq: int, key: str) -> str:
+    """The order id for one decision: (scope, tick, symbol) (qs-rnyt).
+
+    ``scope`` names the run that owns the decisions, ``tick_seq`` counts ticks within that
+    run, ``key`` is the symbol. Different decisions get different ids, so the venue and the
+    local journal can tell a retry from a new order; the same decision re-derived (same
+    scope, same tick, same symbol) gets the same id, which is what lets a re-run recognise
+    an order it already sent. The format, ``q`` + 24 hex characters, is alphanumeric and
+    25 long, inside every venue's limit (OKX ``clOrdId``: 1-32 alphanumerics; Alpaca
+    ``client_order_id``: at most 128 characters).
+    """
+    digest = hashlib.blake2b(f"{scope}|{tick_seq}|{key}".encode(), digest_size=12)
+    return f"q{digest.hexdigest()}"
+
+
 @dataclass
 class LiveEngine:
     """Reconcile target weights against live positions in a single tick.
@@ -205,7 +222,17 @@ class LiveEngine:
     min_trade_notional: float = 0.0
     policy: ExecutionPolicy | None = None
     ac_batch: AcBatchConfig | None = None
+    # qs-rnyt: order ids are per decision (see :func:`decision_client_id`). A caller that
+    # can name its run (the daily flow: book + trading date) passes ``client_id_scope`` so a
+    # re-run derives the same ids; ``None`` draws a random scope per engine, which keeps
+    # every id unique but not reproducible across processes.
+    client_id_scope: str | None = field(default=None, kw_only=True)
     _pending: dict[str, _PendingChildren] = field(default_factory=dict, repr=False)
+    _scope: str = field(default="", init=False, repr=False)
+    _tick_seq: int = field(default=0, init=False, repr=False)
+
+    def __post_init__(self) -> None:
+        self._scope = self.client_id_scope or uuid.uuid4().hex
 
     def tick(
         self,
@@ -237,6 +264,8 @@ class LiveEngine:
             plan.setdefault(str(p.symbol), (p.symbol, 0.0))
 
         result = TickResult(equity=equity)
+        tick_seq = self._tick_seq
+        self._tick_seq += 1
 
         # 4. Reconcile in a deterministic order (stable replay / testability).
         for key in sorted(plan):
@@ -300,7 +329,7 @@ class LiveEngine:
                     continue
             if self.policy is not None:
                 order = self.policy.plan_order(
-                    client_id=f"live-{key}",
+                    client_id=decision_client_id(self._scope, tick_seq, key),
                     symbol=sym,
                     side=side,
                     qty=qty,
@@ -308,7 +337,7 @@ class LiveEngine:
                 ).to_order()
             else:
                 order = Order(
-                    client_id=f"live-{key}",
+                    client_id=decision_client_id(self._scope, tick_seq, key),
                     symbol=sym,
                     side=side,
                     type=OrderType.MARKET,

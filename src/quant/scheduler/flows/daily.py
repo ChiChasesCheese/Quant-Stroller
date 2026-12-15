@@ -534,6 +534,7 @@ def book_engine(
     cash: float | None = None,
     mode: VenueMode | None = None,
     clearance: BootClearance | None = None,
+    client_id_scope: str | None = None,
 ) -> tuple[LiveEngine, PaperBroker, BrokerRouter]:
     """Wire LiveEngine like ``papertrack.track._replay`` — identical knobs.
 
@@ -579,8 +580,20 @@ def book_engine(
         or BootClearance.for_simulated_venue(
             "book_engine: freshly built in-process PaperBroker, no persisted local state"
         ),
+        client_id_scope=client_id_scope,
     )
     return engine, broker, router
+
+
+def book_client_id_scope(spec: BookSpec, now: datetime | None) -> str | None:
+    """The order-id scope of one book rebalance: the book and its decision time (qs-rnyt).
+
+    A caller that pins ``now`` to the decision's as-of time gets order ids that a re-run of
+    the same decision re-derives exactly, so the venue and the journal can recognise an
+    order already sent. ``now=None`` (wall clock) has no reproducible decision time, so the
+    engine draws a random scope: ids stay unique, and a re-run cannot be recognised.
+    """
+    return None if now is None else f"{spec.name}:{now.isoformat()}"
 
 
 def resolve_book_targets(
@@ -694,8 +707,11 @@ def rebalance_book(
     equity, so ``MaxDrawdownStop`` has no history and cannot trigger on a single
     call — real multi-day history needs qs-1kr's persistence.
     """
+    scope = book_client_id_scope(spec, now)
     if broker is None:
-        engine, broker, _router = book_engine(spec, cash=cash, clearance=clearance)
+        engine, broker, _router = book_engine(
+            spec, cash=cash, clearance=clearance, client_id_scope=scope
+        )
     else:
         router = BrokerRouter([broker])
         risk = pretrade_gateway(
@@ -708,6 +724,7 @@ def rebalance_book(
             risk,
             min_trade_notional=spec.min_trade_notional,
             clearance=_venue_clearance(broker, router, clearance, caller="rebalance_book"),
+            client_id_scope=scope,
         )
 
     normalized_marks = _normalize_marks(marks)

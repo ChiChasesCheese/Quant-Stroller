@@ -60,7 +60,9 @@ def test_ccxt_submit_translates_order_and_maps_response() -> None:
     mock = MagicMock()
     mock.create_order.return_value = {"id": "o1", "filled": 0.5, "average": 100.0}
     order = _ccxt_broker(mock).submit(_order())
-    mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 1.0, None, {})
+    mock.create_order.assert_called_once_with(
+        "BTC/USDT", "market", "buy", 1.0, None, {"clientOrderId": "c1"}
+    )
     assert order.id == "o1"
     assert order.status == OrderStatus.PARTIAL  # sync ack + partial fill
     assert order.filled_qty == 0.5
@@ -120,7 +122,7 @@ def test_ccxt_submit_passes_post_only_param() -> None:
     )
     order = _ccxt_broker(mock).submit(o)
     mock.create_order.assert_called_once_with(
-        "BTC/USDT", "limit", "buy", 1.0, 99.0, {"postOnly": True}
+        "BTC/USDT", "limit", "buy", 1.0, 99.0, {"postOnly": True, "clientOrderId": "c1"}
     )
     assert order.id == "o2"
     # Sync venue ack with no status and zero fill → acked resting (qs-8ps),
@@ -136,7 +138,9 @@ def test_ccxt_submit_rounds_qty_via_amount_to_precision() -> None:
     broker = _ccxt_broker(mock, market=_btc_market(min_cost=None))
     order = broker.submit(_order())
     mock.amount_to_precision.assert_called_once_with("BTC/USDT", 1.0)
-    mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 0.123, None, {})
+    mock.create_order.assert_called_once_with(
+        "BTC/USDT", "market", "buy", 0.123, None, {"clientOrderId": "c1"}
+    )
     assert order.qty == 0.123
 
 
@@ -157,7 +161,9 @@ def test_ccxt_submit_rounds_limit_price_via_price_to_precision() -> None:
     )
     order = broker.submit(raw)
     mock.price_to_precision.assert_called_once_with("BTC/USDT", 50123.456)
-    mock.create_order.assert_called_once_with("BTC/USDT", "limit", "buy", 1.0, 50123.4, {})
+    mock.create_order.assert_called_once_with(
+        "BTC/USDT", "limit", "buy", 1.0, 50123.4, {"clientOrderId": "c1"}
+    )
     assert order.limit_price == 50123.4
 
 
@@ -271,6 +277,16 @@ def test_ccxt_positions_survives_ticker_error() -> None:
     assert positions[0].avg_price == 0.0
 
 
+def test_ccxt_withholds_a_client_id_the_venue_would_reject() -> None:
+    """qs-rnyt: an id outside 1-32 letters/digits goes out without clientOrderId, as before."""
+    mock = MagicMock()
+    mock.create_order.return_value = {"id": "o1", "filled": 0.0, "average": None}
+    o = _order()
+    o.client_id = "live-crypto.spot.BTC/USDT"
+    _ccxt_broker(mock).submit(o)
+    mock.create_order.assert_called_once_with("BTC/USDT", "market", "buy", 1.0, None, {})
+
+
 # ------------------------------------------------------------------ AlpacaBroker
 def _alpaca_broker(client: MagicMock):  # type: ignore[no-untyped-def]
     from quant.broker import alpaca as alpaca_mod
@@ -314,6 +330,7 @@ def test_alpaca_submit_builds_request_and_maps_response() -> None:
     req = client.submit_order.call_args.args[0]
     assert req.symbol == "AAPL"
     assert float(req.qty) == 3.0
+    assert req.client_order_id == "c1"  # qs-rnyt: the venue can look the order up by our id
     assert order.id == "a1"
     assert order.status == OrderStatus.OPEN  # unknown vendor status → acked resting
 
@@ -451,3 +468,21 @@ def test_alpaca_acknowledge_polls_the_venue_for_current_state() -> None:
     assert got.status is OrderStatus.FILLED
     assert got.filled_qty == 2.0
     assert got.avg_fill_price == 410.5
+
+
+def test_alpaca_withholds_a_client_id_the_venue_rule_rejects() -> None:
+    """qs-rnyt: an id outside the shared venue rule is not sent; Alpaca assigns its own."""
+    client = MagicMock()
+    client.submit_order.return_value = MagicMock(
+        id="a1", status="accepted", filled_qty=0.0, filled_avg_price=None
+    )
+    _alpaca_broker(client).submit(
+        Order(
+            client_id="live-us.stock.AAPL",
+            symbol=Symbol.parse("us.stock.AAPL"),
+            side=OrderSide.BUY,
+            type=OrderType.MARKET,
+            qty=1.0,
+        )
+    )
+    assert client.submit_order.call_args.args[0].client_order_id is None

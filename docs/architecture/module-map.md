@@ -56,8 +56,8 @@
 | `quant.core.io` | 97 | kernel | Atomic file writes and tolerant JSONL reads — the tmp+fsync+``os.replace`` dance, once. | src:3 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.market_structure` | 322 | kernel | Market-structure layer — turn a *desired* weight panel into an *achievable* one. | src:8 · tests:8 · research:32 · scripts:0 | — |
 | `quant.core.research` | 39 | kernel | Neutral research contracts shared by strategy / backtest / experiment. | src:3 · tests:2 · research:2 · scripts:0 | — |
-| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:56 · tests:85 · research:90 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
-| `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:41 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
+| `quant.core.symbols` | 43 | kernel | Symbol — market-prefixed instrument identifier. | src:56 · tests:86 · research:90 · scripts:2 | runtime caller: execution.engine, papertrack, scheduler |
+| `quant.core.types` | 115 | kernel | Core value types. All time-bearing types are timezone-aware UTC. | src:20 · tests:42 · research:2 · scripts:0 | runtime caller: execution.engine, scheduler |
 
 ### 数据 tier(raw/bars/panel 的唯一看门人)
 
@@ -438,13 +438,13 @@
 |---|---|---|---|---|---|
 | `quant.execution` | 53 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.execution._boot_seal` | 120 | private | Private mint capability for :class:`~quant.execution.boot_reconcile.BootClearance` (qs-e1nu.1). | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.execution.boot_reconcile` | 535 | wired | boot_reconcile — the institutional-grade startup check between local state and a venue. | src:2 · tests:15 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.boot_reconcile` | 535 | wired | boot_reconcile — the institutional-grade startup check between local state and a venue. | src:2 · tests:16 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.broker_exec_client` | 364 | tool | broker_exec_client -- wrap any :class:`~quant.broker.base.BaseBroker` as a Nautilus | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.execution.broker_factory` | 241 | wired | broker_factory — resolve ``venue_mode`` into concrete ``BaseBroker`` instances. | src:2 · tests:8 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.commands` | 130 | entry | ``quant.execution``'s CLI surface — the kill switch (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.execution.cost_drift` | 217 | wired | TCA→cost_profile drift patrol — normalizes the calibration loop `#412` left manual. | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: scheduler |
 | `quant.execution.drift_attribution` | 257 | wired | drift_attribution -- why did the live book earn less than the paper it was promoted on | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.execution.engine` | 426 | wired | LiveEngine — a single reconcile *tick*, the cross-sectional analog of | src:2 · tests:18 · research:4 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.engine` | 455 | wired | LiveEngine — a single reconcile *tick*, the cross-sectional analog of | src:2 · tests:19 · research:4 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.fill_log` | 178 | wired | Durable append-only log of realized fills — the data source a cost patrol can actually eat. | src:1 · tests:3 · research:0 · scripts:0 | runtime caller: scheduler |
 | `quant.execution.heartbeat` | 151 | tool | LiveHeartbeat — outer while/cron loop around ``LiveEngine.tick``. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.execution.ib_node` | 437 | tool | ib_node -- Interactive Brokers inside a Nautilus live TradingNode (qs-lve.19). | src:0 · tests:2 · research:2 · scripts:1 | — |
@@ -452,8 +452,8 @@
 | `quant.execution.optimal_execution` | 78 | tool | Optimal execution — the Almgren-Chriss liquidation schedule. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.execution.policy` | 156 | tool | ExecutionPolicy — Strategy↔Broker seam for when & what order type. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.execution.protections` | 216 | wired | Protections — auto-lock state machine, freqtrade's ``plugins/protections`` analog. | src:2 · tests:8 · research:8 · scripts:0 | runtime caller: papertrack, scheduler |
-| `quant.execution.risk` | 382 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:23 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
-| `quant.execution.router` | 255 | wired | Route orders to the appropriate broker based on symbol.market_full. | src:2 · tests:19 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.risk` | 382 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:24 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.router` | 255 | wired | Route orders to the appropriate broker based on symbol.market_full. | src:2 · tests:20 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.tca` | 213 | wired | Realized TCA — decision / arrival / fill three prices -> cost_profiles backfill. | src:1 · tests:6 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.execution.trade_db` | 582 | wired | TradeDB — sqlite journal for orders/fills (freqtrade ``persistence`` analog). | src:1 · tests:12 · research:1 · scripts:0 | runtime caller: scheduler |
 | `quant.execution.trading_node` | 129 | wired | trading_node — assemble our Strategy inside a real Nautilus live TradingNode (qs-lve.17). | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: papertrack |
@@ -465,11 +465,11 @@
 |---|---|---|---|---|---|
 | `quant.broker` | 10 | test-only | — | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.broker._position_math` | 62 | private | Shared average-price / flip math for the paper brokers (qs-6yyk.16). | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.broker.alpaca` | 180 | wired | Alpaca broker adapter. Handles US equities + crypto via a single account. | src:1 · tests:4 · research:0 · scripts:0 | — |
-| `quant.broker.base` | 103 | wired | BaseBroker — the extension point for supporting new markets/venues. | src:5 · tests:8 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.broker.ccxt_broker` | 200 | wired | CCXT-based crypto broker adapter. Supports 150+ exchanges via a single API. | src:1 · tests:5 · research:0 · scripts:0 | — |
+| `quant.broker.alpaca` | 188 | wired | Alpaca broker adapter. Handles US equities + crypto via a single account. | src:1 · tests:5 · research:0 · scripts:0 | — |
+| `quant.broker.base` | 123 | wired | BaseBroker — the extension point for supporting new markets/venues. | src:5 · tests:8 · research:0 · scripts:0 | runtime caller: scheduler |
+| `quant.broker.ccxt_broker` | 202 | wired | CCXT-based crypto broker adapter. Supports 150+ exchanges via a single API. | src:1 · tests:6 · research:0 · scripts:0 | — |
 | `quant.broker.order_state` | 115 | tool | Explicit order lifecycle + in-flight confirmation barrier. | src:0 · tests:4 · research:0 · scripts:0 | — |
-| `quant.broker.paper` | 327 | wired | Minimal in-memory paper broker. | src:3 · tests:23 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.broker.paper` | 327 | wired | Minimal in-memory paper broker. | src:3 · tests:24 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.broker.paper_options` | 641 | wired | In-memory paper broker for crypto **options** — the `crypto.option` order path. | src:3 · tests:6 · research:1 · scripts:0 | runtime caller: papertrack, scheduler |
 
 ### 呈现 tier(薄壳)
@@ -551,7 +551,7 @@
 | `quant.scheduler` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.scheduler.commands` | 117 | entry | ``quant.scheduler``'s CLI surface — the jungle autoloop cron entry (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.scheduler.flows` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.scheduler.flows.daily` | 1293 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:9 · research:1 · scripts:0 | — |
+| `quant.scheduler.flows.daily` | 1310 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:9 · research:1 · scripts:0 | — |
 
 ### 旁路 / 专项轴
 

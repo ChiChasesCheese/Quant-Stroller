@@ -8,7 +8,7 @@ from __future__ import annotations
 
 from typing import cast
 
-from quant.broker.base import BaseBroker
+from quant.broker.base import BaseBroker, venue_client_id
 from quant.broker.order_state import advance
 from quant.config import settings
 from quant.core.symbols import Symbol
@@ -67,9 +67,16 @@ class AlpacaBroker(BaseBroker):
         side = AlpacaSide.BUY if order.side == OrderSide.BUY else AlpacaSide.SELL
         sym = _to_alpaca_symbol(order.symbol)
         tif = TimeInForce.DAY if order.symbol.market_full == "us.stock" else TimeInForce.GTC
+        cid = venue_client_id(order)  # qs-rnyt: the venue can look the order up by our id
         req: MarketOrderRequest | LimitOrderRequest
         if order.type == OrderType.MARKET:
-            req = MarketOrderRequest(symbol=sym, qty=order.qty, side=side, time_in_force=tif)
+            req = MarketOrderRequest(
+                symbol=sym,
+                qty=order.qty,
+                side=side,
+                time_in_force=tif,
+                client_order_id=cid,
+            )
         else:
             if order.limit_price is None:
                 raise ValueError("limit_price required for LIMIT order")
@@ -79,6 +86,7 @@ class AlpacaBroker(BaseBroker):
                 side=side,
                 time_in_force=tif,
                 limit_price=order.limit_price,
+                client_order_id=cid,
             )
         # submit_order returns Order | RawData(dict); we always call with the
         # default raw_data=False, so it is an Order model.
