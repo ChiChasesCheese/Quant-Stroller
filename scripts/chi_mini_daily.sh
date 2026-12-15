@@ -13,6 +13,10 @@
 #
 # Usage: scripts/chi_mini_daily.sh            # all steps
 #        SKIP_FORNAX=1 scripts/chi_mini_daily.sh
+#
+# Exit codes: 0 all steps ok · 1 at least one book failed to track · 2 only the fornax mirror
+# failed (every book was still tracked). Step 2 never reads step 1's mirror, so a failed mirror
+# is reported, not allowed to stop the tracking (qs-140a).
 set -euo pipefail
 
 REPO="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -22,11 +26,16 @@ cd "$REPO"
 
 echo "== $(date -u +%FT%TZ) chi_mini_daily @ $(git rev-parse --short HEAD)"
 
+mirror_rc=0
 if [ -z "${SKIP_FORNAX:-}" ]; then
   mkdir -p "$HOME/.quant/from_fornax/papertrack"
-  rsync -az --timeout=120 -e "ssh -o BatchMode=yes -o ConnectTimeout=30" \
-    "$FORNAX:.quant/papertrack/" "$HOME/.quant/from_fornax/papertrack/"
-  echo "fornax mirror: $(ls "$HOME/.quant/from_fornax/papertrack" | tr '\n' ' ')"
+  if rsync -az --timeout=120 -e "ssh -o BatchMode=yes -o ConnectTimeout=30" \
+    "$FORNAX:.quant/papertrack/" "$HOME/.quant/from_fornax/papertrack/"; then
+    echo "fornax mirror: $(ls "$HOME/.quant/from_fornax/papertrack" | tr '\n' ' ')"
+  else
+    mirror_rc=$?
+    echo "WARN fornax mirror failed (rsync exit $mirror_rc); IB forward tracking continues" >&2
+  fi
 fi
 
 set -a; . "$REPO/.env"; set +a
@@ -38,4 +47,6 @@ for book in "${BOOKS[@]}"; do
   echo "-- forward track: $book"
   uv run python scripts/us_book_forward_track.py --book "$book" --no-gateway || rc=1
 done
-exit "$rc"
+if [ "$rc" -ne 0 ]; then exit 1; fi
+if [ "$mirror_rc" -ne 0 ]; then exit 2; fi
+exit 0
