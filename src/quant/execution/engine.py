@@ -223,9 +223,11 @@ class LiveEngine:
     policy: ExecutionPolicy | None = None
     ac_batch: AcBatchConfig | None = None
     # qs-rnyt: order ids are per decision (see :func:`decision_client_id`). A caller that
-    # can name its run (the daily flow: book + trading date) passes ``client_id_scope`` so a
-    # re-run derives the same ids; ``None`` draws a random scope per engine, which keeps
-    # every id unique but not reproducible across processes.
+    # can name its run passes ``client_id_scope`` so a re-run derives the same ids (the
+    # daily book path: book, moment and pinned decision time); ``None`` draws a random
+    # scope per engine, which keeps every id unique but not reproducible across processes.
+    # The tick counter restarts at 0 in every engine, so a pinned scope must name one
+    # tick, or one engine lifetime whose ticks always come in the same order.
     client_id_scope: str | None = field(default=None, kw_only=True)
     _pending: dict[str, _PendingChildren] = field(default_factory=dict, repr=False)
     _scope: str = field(default="", init=False, repr=False)

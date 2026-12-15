@@ -399,7 +399,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.papertrack` | 45 | tool | PaperTrack — replay a promoted book through the real execution loop, forever. | src:0 · tests:15 · research:6 · scripts:1 | — |
+| `quant.papertrack` | 45 | tool | PaperTrack — replay a promoted book through the real execution loop, forever. | src:0 · tests:16 · research:6 · scripts:1 | — |
 | `quant.papertrack.books` | 191 | tool | The books on the paper track, as :class:`BookSpec` factories. | src:0 · tests:11 · research:4 · scripts:2 | — |
 | `quant.papertrack.cn_pead` | 114 | tool | cn_pead — the deployable market-neutral guidance-PEAD book, as a paper-track BookSpec. | src:0 · tests:2 · research:2 · scripts:0 | — |
 | `quant.papertrack.commands` | 169 | entry | ``quant.papertrack``'s CLI surface — decision replay + shadow diff (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
@@ -444,18 +444,18 @@
 | `quant.execution.commands` | 130 | entry | ``quant.execution``'s CLI surface — the kill switch (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.execution.cost_drift` | 217 | wired | TCA→cost_profile drift patrol — normalizes the calibration loop `#412` left manual. | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: scheduler |
 | `quant.execution.drift_attribution` | 257 | wired | drift_attribution -- why did the live book earn less than the paper it was promoted on | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.execution.engine` | 455 | wired | LiveEngine — a single reconcile *tick*, the cross-sectional analog of | src:2 · tests:19 · research:4 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.engine` | 457 | wired | LiveEngine — a single reconcile *tick*, the cross-sectional analog of | src:2 · tests:19 · research:4 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.fill_log` | 178 | wired | Durable append-only log of realized fills — the data source a cost patrol can actually eat. | src:1 · tests:3 · research:0 · scripts:0 | runtime caller: scheduler |
 | `quant.execution.heartbeat` | 151 | tool | LiveHeartbeat — outer while/cron loop around ``LiveEngine.tick``. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.execution.ib_node` | 437 | tool | ib_node -- Interactive Brokers inside a Nautilus live TradingNode (qs-lve.19). | src:0 · tests:2 · research:2 · scripts:1 | — |
 | `quant.execution.live_arming` | 183 | tool | live_arming — the fail-closed guardrail between a configured venue and real money. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.execution.optimal_execution` | 78 | tool | Optimal execution — the Almgren-Chriss liquidation schedule. | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.execution.policy` | 156 | tool | ExecutionPolicy — Strategy↔Broker seam for when & what order type. | src:0 · tests:4 · research:0 · scripts:0 | — |
+| `quant.execution.policy` | 156 | tool | ExecutionPolicy — Strategy↔Broker seam for when & what order type. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.execution.protections` | 216 | wired | Protections — auto-lock state machine, freqtrade's ``plugins/protections`` analog. | src:2 · tests:8 · research:8 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.risk` | 382 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:24 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.router` | 255 | wired | Route orders to the appropriate broker based on symbol.market_full. | src:2 · tests:20 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.tca` | 213 | wired | Realized TCA — decision / arrival / fill three prices -> cost_profiles backfill. | src:1 · tests:6 · research:0 · scripts:0 | runtime caller: papertrack |
-| `quant.execution.trade_db` | 582 | wired | TradeDB — sqlite journal for orders/fills (freqtrade ``persistence`` analog). | src:1 · tests:12 · research:1 · scripts:0 | runtime caller: scheduler |
+| `quant.execution.trade_db` | 582 | wired | TradeDB — sqlite journal for orders/fills (freqtrade ``persistence`` analog). | src:1 · tests:13 · research:1 · scripts:0 | runtime caller: scheduler |
 | `quant.execution.trading_node` | 129 | wired | trading_node — assemble our Strategy inside a real Nautilus live TradingNode (qs-lve.17). | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.execution.wallets` | 87 | wired | Wallets — capital accounting + position sizing, freqtrade's ``wallets.py`` analog. | src:2 · tests:2 · research:1 · scripts:0 | runtime caller: papertrack |
 
@@ -551,7 +551,7 @@
 | `quant.scheduler` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.scheduler.commands` | 117 | entry | ``quant.scheduler``'s CLI surface — the jungle autoloop cron entry (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.scheduler.flows` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.scheduler.flows.daily` | 1310 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:9 · research:1 · scripts:0 | — |
+| `quant.scheduler.flows.daily` | 1323 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:10 · research:1 · scripts:0 | — |
 
 ### 旁路 / 专项轴
 

@@ -355,7 +355,7 @@ TERMINAL  = {FILLED, CANCELED, REJECTED, EXPIRED}
 | `record()` | venue 的 `order.id` | 已经拿到 venue id 的订单状态更新 / 成交 |
 | `record_submit()` | **我们自己签发的 `client_id`** | 发单**之前**;`client_id` 是 `order_lifecycle` 表的主键 |
 
-`client_id` 这把钥匙才是崩溃安全的关键:进程在「已发出、未收到 ack」时挂掉,venue id 根本不存在,只有我们自己生成的 id 存在。重启后 `is_recorded(client_id)` 让重放**跳过已发送的单**(`src/quant/execution/trade_db.py:277`)。引擎侧的签发规则是确定性的 `client_id=f"live-{key}"`(`src/quant/execution/engine.py:236`)——确定性是必需的,随机 UUID 在重放时对不上号。
+`client_id` 这把钥匙才是崩溃安全的关键:进程在「已发出、未收到 ack」时挂掉,venue id 根本不存在,只有我们自己生成的 id 存在。重启后 `is_recorded(client_id)` 让重放**跳过已发送的单**(`src/quant/execution/trade_db.py:277`)。引擎侧的签发规则(qs-rnyt):`decision_client_id(scope, tick_seq, key)`,即 (运行 scope, tick 序号, 标的) 的哈希,`q` + 24 位十六进制,并作为 Alpaca `client_order_id` / CCXT `clientOrderId` 发给 venue(`src/quant/execution/engine.py`)。同一决策重算得到同一个 id 的前提是调用方钉住 scope(`rebalance_book` 钉住 `now` 时用 书、时刻、决策时间);不钉的引擎每次随机,id 唯一但重放对不上号。注意:提交前落账(`record_submit`)在生产路径上**还没接上**(qs-b8ma):先要有在途单的解析器,否则开机对账会把书卡死。
 
 一句话答法:**幂等键必须由发起方生成,不能等接收方分配;否则「发出去了但不知道有没有到」这个状态就没有名字**。
 

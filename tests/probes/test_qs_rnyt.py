@@ -21,6 +21,9 @@
 
 from __future__ import annotations
 
+import re
+from datetime import UTC, datetime, timedelta, timezone
+from pathlib import Path
 from unittest.mock import MagicMock, patch
 
 from quant.broker.ccxt_broker import CCXTBroker
@@ -29,8 +32,12 @@ from quant.core.symbols import Symbol
 from quant.core.types import Order, OrderSide, OrderType
 from quant.execution.boot_reconcile import BootClearance
 from quant.execution.engine import LiveEngine
+from quant.execution.policy import ExecutionPolicy
 from quant.execution.risk import RiskManager
 from quant.execution.router import BrokerRouter
+from quant.execution.trade_db import TradeDB
+from quant.papertrack import BookSpec, Schedule
+from quant.scheduler.flows.daily import _run_book_path, book_client_id_scope
 
 AAPL = Symbol.parse("us.stock.AAPL")
 BTC = Symbol.parse("crypto.spot.BTC/USDT")
@@ -157,3 +164,101 @@ def test_ccxt_reader_positive_control() -> None:
     exchange = MagicMock()
     exchange.create_order("BTC/USDT", "market", "buy", 1.0, None, {"clientOrderId": "x1"})
     assert _ccxt_sent_client_id(exchange) == "x1"
+
+
+# ------------------------------------------------- the daily book path's scope (review of qs-rnyt)
+_ID = re.compile(r"q[0-9a-f]{24}")
+
+
+def _book(name: str = "rnyt_book") -> BookSpec:
+    return BookSpec(
+        name=name,
+        market="us.stock",
+        universe=("AAA",),
+        target_weights=lambda panel, asof, field: {"AAA": 0.50},
+        schedule=Schedule.daily(),
+        initial_cash=100_000.0,
+        max_position_pct=0.60,
+        max_gross_exposure=1.0,
+        slippage_bps=0.0,
+        min_trade_notional=0.0,
+        expected_fee_bps=0.0,
+    )
+
+
+def test_book_scope_names_the_book_the_moment_and_the_utc_instant() -> None:
+    spec = _book()
+    t = datetime(2024, 6, 3, 16, 0, tzinfo=UTC)
+    same_instant_elsewhere = t.astimezone(timezone(timedelta(hours=-4)))
+    assert book_client_id_scope(spec, t, "close") == book_client_id_scope(
+        spec, same_instant_elsewhere, "close"
+    )
+    assert book_client_id_scope(spec, t.replace(tzinfo=None), "close") == book_client_id_scope(
+        spec, t, "close"
+    )  # naive is read as UTC
+    others = {
+        book_client_id_scope(spec, t, "open"),  # another moment of the same bar
+        book_client_id_scope(spec, t + timedelta(days=1), "close"),  # another day
+        book_client_id_scope(_book("other"), t, "close"),  # another book
+    }
+    assert book_client_id_scope(spec, t, "close") not in others and len(others) == 3
+    assert book_client_id_scope(spec, None, "close") is None  # wall clock: random scope
+
+
+def _rebalance(tmp_path: Path, *, day: int, mark: float) -> list[str]:
+    _run_book_path(
+        _book(),
+        cash=100_000.0,
+        marks={"us.stock.AAA": mark},
+        target_weights={"AAA": 0.50},
+        panel=None,
+        asof=None,
+        mark_field="close",
+        now=datetime(2024, 6, day, 16, 0, tzinfo=UTC),
+        fetch_lookback_days=5,
+        trade_db_path=tmp_path / "trades.db",
+        fill_log_path=tmp_path / "fills.jsonl",
+    )
+    return [o.client_id for o in TradeDB(tmp_path / "trades.db").orders()]
+
+
+def test_the_daily_book_path_issues_a_fresh_venue_safe_id_each_day(tmp_path: Path) -> None:
+    _rebalance(tmp_path, day=3, mark=100.0)
+    ids = _rebalance(tmp_path, day=4, mark=200.0)  # doubled mark: a genuine resize
+    assert len(ids) == 2 and not _duplicates(ids)
+    assert all(_ID.fullmatch(cid) for cid in ids)
+
+
+def test_the_policy_path_issues_per_decision_ids_too() -> None:
+    broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
+    engine = LiveEngine(
+        BrokerRouter([broker]),
+        RiskManager(max_position_pct=1.0, max_gross_exposure=2.0),
+        policy=ExecutionPolicy(style="taker"),
+        min_trade_notional=0.0,
+        clearance=BootClearance.for_simulated_venue("probe: in-process PaperBroker"),
+    )
+    first = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
+    second = engine.tick({AAPL: 100.0}, {AAPL: 0.20})
+    ids = [o.client_id for o in (*first.submitted, *second.submitted)]
+    assert len(ids) == 2 and not _duplicates(ids)
+    assert all(_ID.fullmatch(cid) for cid in ids)
+
+
+def test_alpaca_limit_request_carries_our_client_id() -> None:
+    client = MagicMock()
+    client.submit_order.return_value = MagicMock(
+        id="a1", status="accepted", filled_qty=0.0, filled_avg_price=None
+    )
+    order = Order(
+        client_id=_VENUE_SAFE_ID,
+        symbol=AAPL,
+        side=OrderSide.BUY,
+        type=OrderType.LIMIT,
+        qty=1.0,
+        limit_price=99.5,
+    )
+    _alpaca_broker(client).submit(order)
+    req = client.submit_order.call_args.args[0]
+    assert _alpaca_sent_client_id(client) == _VENUE_SAFE_ID
+    assert float(req.limit_price) == 99.5

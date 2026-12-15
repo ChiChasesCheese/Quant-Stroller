@@ -585,15 +585,24 @@ def book_engine(
     return engine, broker, router
 
 
-def book_client_id_scope(spec: BookSpec, now: datetime | None) -> str | None:
-    """The order-id scope of one book rebalance: the book and its decision time (qs-rnyt).
+def book_client_id_scope(
+    spec: BookSpec, now: datetime | None, mark_field: str | None = None
+) -> str | None:
+    """The order-id scope of one book rebalance: book, moment and decision time (qs-rnyt).
 
     A caller that pins ``now`` to the decision's as-of time gets order ids that a re-run of
-    the same decision re-derives exactly, so the venue and the journal can recognise an
-    order already sent. ``now=None`` (wall clock) has no reproducible decision time, so the
-    engine draws a random scope: ids stay unique, and a re-run cannot be recognised.
+    the same decision re-derives exactly, so the venue can recognise an order already sent.
+    ``mark_field`` names the moment: a book that trades at the open AND the close of one bar
+    (``overnight_etf``) makes two decisions at one ``now``, and they must not share ids. The
+    time is normalised to UTC (naive values are taken as UTC), so one instant written in two
+    timezones is one scope. ``now=None`` (wall clock) has no reproducible decision time, so
+    the engine draws a random scope: ids stay unique, and a re-run cannot be recognised.
     """
-    return None if now is None else f"{spec.name}:{now.isoformat()}"
+    if now is None:
+        return None
+    ts = pd.Timestamp(now)
+    ts = ts.tz_localize("UTC") if ts.tzinfo is None else ts.tz_convert("UTC")
+    return f"{spec.name}:{mark_field or '-'}:{ts.isoformat()}"
 
 
 def resolve_book_targets(
@@ -680,6 +689,7 @@ def rebalance_book(
     manager: ProtectionManager | None = None,
     equity_curve: pd.Series | None = None,
     clearance: BootClearance | None = None,
+    mark_field: str | None = None,
 ) -> tuple[TickResult, BaseBroker]:
     """One production reconcile tick via ``protected_tick`` (``LiveEngine.tick`` + locks).
 
@@ -707,7 +717,7 @@ def rebalance_book(
     equity, so ``MaxDrawdownStop`` has no history and cannot trigger on a single
     call — real multi-day history needs qs-1kr's persistence.
     """
-    scope = book_client_id_scope(spec, now)
+    scope = book_client_id_scope(spec, now, mark_field)
     if broker is None:
         engine, broker, _router = book_engine(
             spec, cash=cash, clearance=clearance, client_id_scope=scope
@@ -799,6 +809,7 @@ def place_book_orders(
     manager: Any = None,
     equity_curve: Any = None,
     clearance: Any = None,
+    mark_field: str | None = None,
 ) -> TickResult:
     """Prefect task wrapper around :func:`rebalance_book` (mutates ``broker``).
 
@@ -828,6 +839,7 @@ def place_book_orders(
         manager=manager,
         equity_curve=equity_curve,
         clearance=clearance,
+        mark_field=mark_field,
     )
     for order in result.submitted:
         logger.info(
@@ -1133,6 +1145,7 @@ def _run_book_path(
             manager=flow_protection_manager(),
             equity_curve=eq_hist,
             clearance=clearance,
+            mark_field=mark_field,  # qs-rnyt: the moment is part of the order-id scope
         )
         pos = {str(p.symbol): p.qty for p in broker.positions()}
         acct = broker.account()

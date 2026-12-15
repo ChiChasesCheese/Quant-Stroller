@@ -120,6 +120,9 @@ def _pre_change_twin(spec: BookSpec, tmp_path: Path, *, day: int, mark: float) -
         manager=None,
         equity_curve=db.load_equity_curve(),
         clearance=clearance,
+        # qs-rnyt: the production path passes its mark field into the order-id scope, so
+        # the twin passes the same one; ids then match and the comparison stays exact.
+        mark_field="close",
     )
     acct = broker.account()
     db.save_account(acct.cash, broker.positions())
