@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Any
 
-from quant.broker.base import BaseBroker
+from quant.broker.base import BaseBroker, venue_client_id
 from quant.broker.order_state import advance
 from quant.core.symbols import Symbol
 from quant.core.types import Account, Order, OrderSide, OrderStatus, OrderType, Position
@@ -111,6 +111,8 @@ class CCXTBroker(BaseBroker):
         params: dict[str, object] = {}
         if order.post_only:
             params["postOnly"] = True  # ccxt unified; venue rejects if it would take
+        if (cid := venue_client_id(order)) is not None:
+            params["clientOrderId"] = cid  # qs-rnyt: ccxt unified; okx maps it to clOrdId
         resp = self._ex.create_order(code, otype, side, qty, price, params)
         order.id = str(resp.get("id"))
         # Sync venue response = ack; never leave the local book in SUBMITTED (in-flight).
