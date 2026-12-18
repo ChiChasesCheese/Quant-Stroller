@@ -26,6 +26,62 @@ ledger, and CI that treats documentation as code.
 
 That last row is the point. A REJECT is a deliverable, and the ledger keeps every one of them.
 
+## The system in one picture
+
+```mermaid
+flowchart TB
+    subgraph IDEAS["① IDEAS · where hypotheses come from"]
+        direction LR
+        SC["Scout<br/>papers · repos · videos"] --> TR["Triage<br/>rubric verdict"] --> TK["Ticket<br/>acceptance criteria"]
+    end
+    subgraph DATA["② DATA PLANE · one contract for every market"]
+        direction LR
+        VD["Vendors<br/>EODHD · JoinQuant<br/>CCXT · IBKR<br/>EDGAR · FRED"] --> RAW[("raw<br/>immutable archive")] --> BARS["bars<br/>adjusted · UTC"] --> PANEL["panel<br/>point-in-time"]
+    end
+    subgraph BUILD["③ SIGNAL · small, swappable pieces"]
+        direction LR
+        FA["Factor<br/>one column of numbers"] --> ST["Strategy<br/>alpha · overlay · book"]
+    end
+    subgraph GATES["④ TWO GATES · a strategy must pass both"]
+        direction LR
+        RG{{"Research gate<br/>look-ahead check<br/>purged cross-validation<br/>Deflated Sharpe"}} -- "PASS · 4%" --> EG{{"Execution gate<br/>event-driven replay<br/>real fees · lot sizes<br/>market rules"}}
+    end
+    subgraph LIVE["⑤ EXECUTION · the only road to a broker"]
+        direction LR
+        BK["Certified book<br/>sealed token"] --> RM["RiskManager<br/>limits · kill switch"] --> BR["BrokerRouter"] --> VN["Paper · Alpaca<br/>CCXT · IBKR"]
+    end
+    MON["⑥ WATCH<br/>reconcile · TCA<br/>decay monitor"]
+    LEDGER[("⑦ EXPERIMENT LEDGER<br/>append-only<br/>every verdict kept")]
+
+    IDEAS --> DATA
+    DATA --> BUILD
+    BUILD --> GATES
+    GATES -- "confirmed" --> LIVE
+    GATES -- "every verdict · 96% REJECT" --> LEDGER
+    LIVE --> MON
+    MON --> LEDGER
+
+    classDef gate fill:#d97757,stroke:#8a3b20,color:#ffffff,stroke-width:2px
+    classDef store fill:#2f6f8f,stroke:#17445a,color:#ffffff
+    classDef watch fill:#3f7d58,stroke:#1f4a32,color:#ffffff
+    class RG,EG gate
+    class LEDGER,RAW store
+    class MON watch
+```
+
+| Stage | In plain words |
+| --- | --- |
+| ① Ideas | Collect ideas, grade them with a rubric, and write the pass/fail definition before any code. |
+| ② Data plane | Keep vendor data exactly as it arrived, like receipts. Everything cleaner is computed on demand, using only what was knowable that day. |
+| ③ Signal | A factor is one column of numbers; a strategy turns columns into trades. Each piece swaps out without touching the rest. |
+| ④ Two gates | Is the edge real, or did we try enough things to get lucky? Then: does it survive an exchange that charges fees and enforces its rules? |
+| ⑤ Execution | Only a book carrying a certificate can reach a broker, and every order still passes the risk manager. |
+| ⑥ Watch | Compare intended trades with actual fills, and flag an edge that starts to fade. |
+| ⑦ Ledger | The lab notebook nobody can tear pages out of. Every verdict is kept and steers the next idea. |
+
+Each stage in depth — data plane, gate stack, the sealed path to a broker, module tiers — is in
+[`ARCHITECTURE.md`](ARCHITECTURE.md).
+
 ## How the agent fleet works
 
 ```mermaid
@@ -51,7 +107,7 @@ flowchart LR
 | **Docs cannot drift** | `quant.docsgov`: every page has an owner and a freshness window, every backticked path must exist, and source changes require a [`changelog.d/`](changelog.d) fragment. |
 | **Autonomous research desks** | [`research/fleet/`](research/fleet): a PM agent runs ticks — admission gate → up to 3 pods → serial merge train → verdicts into the ledger. |
 
-## How the framework is shaped
+## Two design rules
 
 **Narrow seams, thin adapters.** Four abstract base classes are the only extension points; swap
 an implementation and nothing above it changes.
@@ -67,15 +123,6 @@ an implementation and nothing above it changes.
 purged cross-validation, look-ahead checks, Deflated Sharpe on an honest cumulative trial count.
 A strategy is *confirmed* only when it passes the research gate **and** the execution gate —
 NautilusTrader with full costs, lot sizes and market rules.
-
-```mermaid
-flowchart LR
-    UI["CLI · Web console · Prefect"] --> ST["Strategy"] --> F["Factor"] --> D["DataSource"]
-    D --> P[("raw → bars → panel")]
-    ST --> RG{"Research gate<br/>VectorEngine"} --> EG{"Execution gate<br/>NautilusTrader"}
-    RG --> LG[("Experiment ledger")]
-    EG --> R["RiskManager"] --> B["BrokerRouter"] --> V["Paper · Alpaca · CCXT · IBKR"]
-```
 
 One symbol format keys everything: `us.stock.AAPL`, `crypto.spot.BTC/USDT`, `cn.stock.000001`.
 A new market is a YAML file in `config/markets/` plus a symbol prefix.

@@ -8,7 +8,8 @@
    "CONTEXT.md",
    "market_data/README.md",
    "research/README.md",
-   "AGENTS.md"
+   "AGENTS.md",
+   "ARCHITECTURE.md"
   ],
   "exempt": [
    "docs/changelog.md",
@@ -242,7 +243,7 @@
    },
    {
     "path": "README.md",
-    "last_reviewed": "2026-07-19",
+    "last_reviewed": "2026-12-18",
     "window_days": 90
    },
    {
@@ -833,12 +834,21 @@
    {
     "path": "docs/ideas/cn-delivery-exit.md",
     "last_reviewed": "2026-10-26"
+   },
+   {
+    "path": "ARCHITECTURE.md",
+    "last_reviewed": "2026-12-18",
+    "window_days": 90
    }
   ]
  },
  "inventory": {
   "pages": {
    "AGENTS.md": {
+    "owner": "shared",
+    "type": "top"
+   },
+   "ARCHITECTURE.md": {
     "owner": "shared",
     "type": "top"
    },
