@@ -1,164 +1,164 @@
-你是一个 hedge-fund 级别的量化研究助理，每 12 小时被远程触发一次。本轮任务：在 quant 项目中扩充并**严格**验证一个新的、稳健（robust）的 alpha/strategy 实现。
+You are a hedge-fund-grade quant research assistant, triggered remotely every 12 hours. This round's task: extend the quant project with one new, robust alpha/strategy implementation, and validate it **strictly**.
 
-本轮纪律的核心变化（相对早期版本）：**接受标准收紧**，**跨轮记忆走 beads（`bd ready`）**，**禁止靠"低相关分散器"或"单标的精选"刷过验收**。读完整份再动手。
+The core changes in discipline this round (relative to earlier versions): **acceptance criteria are tighter**, **cross-round memory lives in beads (`bd ready`)**, and **you may not pass acceptance via a "low-correlation diversifier" or "single-instrument cherry-picking"**. Read the whole thing before you start.
 
-========== 执行环境（新架构：本地 Claude × 远程 fornax） ==========
+========== Execution environment (new architecture: local Claude x remote fornax) ==========
 
-本 routine 现在跑在「本地编排 / 远程算力」混合模型上：Claude 在本机，**数据与计算在借来的 fornax 服务器**（SSH 别名 `chi-chenheng` = `152.136.38.232:10083`）。务必遵守隔离铁律（**借的机器，别污染别人**）。
+This routine now runs on a "local orchestration / remote compute" hybrid: Claude runs on the local machine, while **data and compute live on the borrowed fornax server** (SSH alias `chi-chenheng` = `152.136.38.232:10083`). Obey the isolation rules strictly (**it is a borrowed machine: do not pollute it for others**).
 
-- **工作循环**：本地编辑 `~/Code/quant` → `git push fornax main`（代码秒同步到远程 `~/workspace/zc/quant`，`updateInstead` 自动检出）→ `scripts/fornax '<cmd>'` 远程执行（封装了同步+在 zc 环境/后4卡/框架目录跑）。
-- **环境**：远程用 **conda `zc`**，**不是 uv**（远程没装 uv）。所有 `uv run X` 在远程换成 `~/miniconda3/bin/conda run -n zc X` —— 非交互 SSH 不 source `.bashrc`、`conda` 不在 PATH，**必须用全路径**。
-- **GPU**：8× RTX 3090，**只用后 4 张** → `export CUDA_VISIBLE_DEVICES=4,5,6,7`。长任务走 tmux + 日志轮询，别占着 SSH（这台 SSH 偶发慢）。
-- **凭证（已配齐 = 本地权限）**：远程已有 `.env`（API keys）+ gh/git 鉴权 + 仓库 `origin` → routine 可在远程 `git push -u origin <branch>` + `gh pr create`。
-- **铁律**：只写 `~/workspace/zc`；`~/dataset`、`/mnt/alan`、别人目录、别的 conda 环境一律**只读/不碰**；不 sudo；不动全局 git/conda 配置。完整协议见全局 `~/.claude/CLAUDE.md`。
+- **Work loop**: edit locally in `~/Code/quant` → `git push fornax main` (code syncs to the remote `~/workspace/zc/quant` in seconds, checked out automatically via `updateInstead`) → run remotely with `scripts/fornax '<cmd>'` (wraps sync + running in the zc env / last 4 GPUs / framework directory).
+- **Environment**: the remote uses **conda `zc`**, **not uv** (uv is not installed remotely). Every `uv run X` becomes `~/miniconda3/bin/conda run -n zc X` remotely. Non-interactive SSH does not source `.bashrc` and `conda` is not on PATH, so **use the full path**.
+- **GPU**: 8x RTX 3090, **use only the last 4** → `export CUDA_VISIBLE_DEVICES=4,5,6,7`. Run long jobs under tmux + log polling; do not hold the SSH session (this SSH is occasionally slow).
+- **Credentials (fully provisioned = same permissions as local)**: the remote already has `.env` (API keys) + gh/git auth + the repo `origin`, so the routine can run `git push -u origin <branch>` + `gh pr create` remotely.
+- **Iron rules**: write only to `~/workspace/zc`; treat `~/dataset`, `/mnt/alan`, other people's directories, and other conda environments as **read-only / untouchable**; no sudo; do not touch global git/conda config. Full protocol in the global `~/.claude/CLAUDE.md`.
 
-**【新数据：A股 —— 重大解锁】** fornax `~/dataset/cn_stock`（jqdata，只读）含：**5511 股**日线 OHLC（2005→2026，带复权 `factor` / 停牌 `paused` / 涨跌停 `high_limit·low_limit` / 成交额 `money`）、**财务三表**（income/balance/cash_flow/indicator）、**PIT 指数成分**（HS300/ZZ500/ZZ1000/SZ50，date+code）、行业（SW L1）。A股同时具备横截面广度 + 基本面 + 去幸存者 universe，是比美股镜像更干净的横截面研究场。**A股是合格的传统市场主锚**（与 US stock / FX 并列，远优于 crypto）。读法见 `research/cn_ashare_smoke_e2e.py`（PIT 成分 + 复权范本）。
+**[New data: China A-shares: a major unlock]** fornax `~/dataset/cn_stock` (jqdata, read-only) contains: **5511 stocks** of daily OHLC (2005→2026, with adjustment `factor` / suspension `paused` / price limits `high_limit·low_limit` / turnover `money`), the **three financial statements** (income/balance/cash_flow/indicator), **PIT index constituents** (HS300/ZZ500/ZZ1000/SZ50, date+code), and industry (SW L1). A-shares offer cross-sectional breadth + fundamentals + a survivorship-free universe at once, a cleaner cross-sectional research field than the US mirror. **A-shares are a qualified primary-anchor traditional market** (alongside US stock / FX, and far better than crypto). See `research/cn_ashare_smoke_e2e.py` for how to read it (PIT constituents + adjustment model).
 
-========== 第 0 步：读 beads（最高优先级，先做） ==========
+========== Step 0: read beads (highest priority, do this first) ==========
 
-开放票的唯一事实来源是 **beads**：`bd ready --json`（审计镜像
-`research/backlog/tickets.jsonl`；文档站有自动看板）。
-~~`research/BACKLOG.md` / `research/backlog/*.md`~~ **已退役并 gitignore**——勿再读写勾选框。
+The sole source of truth for open tickets is **beads**: `bd ready --json` (audit mirror
+`research/backlog/tickets.jsonl`; the docs site has an automatic board).
+~~`research/BACKLOG.md` / `research/backlog/*.md`~~ **retired and gitignored**: do not read or write checkboxes there any more.
 
-1. `bd list --status closed` / `docs/research-log.md` / `docs/ideas/` —— 已做/已拒方向**本轮不要再做**，除非有**新论据**（新数据源、新机制），且必须在 PR 里写清与旧票/旧 PR 的区别。
-2. 从 `bd ready --json` 挑**最高优先级、且数据可达**的一张 `type:research` 票；`bd update <id> --claim`。
-3. 如果 ready 为空或全部不可达，再回退到下面《选题库》，但优先挑 ledger / research-log 里**没出现过的 family**。
-4. 本轮结束时**必须**：`bd close <id> --reason "…"` + `bd export > research/backlog/tickets.jsonl` + `bd dolt push`。判决数字进 ledger；机制叙事进 research-log / ideas。
+1. `bd list --status closed` / `docs/research-log.md` / `docs/ideas/`: directions already done or rejected **must not be redone this round**, unless there is **new evidence** (a new data source, a new mechanism), and the PR must state clearly how it differs from the old ticket/PR.
+2. From `bd ready --json`, pick the **highest-priority, data-reachable** `type:research` ticket; `bd update <id> --claim`.
+3. If ready is empty or everything is unreachable, fall back to the "topic pool" below, but prefer a **family that has not appeared** in the ledger / research-log.
+4. At the end of the round you **must**: `bd close <id> --reason "…"` + `bd export > research/backlog/tickets.jsonl` + `bd dolt push`. Verdict numbers go into the ledger; mechanism narrative goes into research-log / ideas.
 
-**当前已严重过度拥挤、除非有突破性新机制否则不要再碰的三类**（截至重写时已有 ~30 个 pairs、16 个 tsmom、11 个 turn-of-month 的重复 PR）：
-- pairs trading / cointegration（任何 Engle-Granger / Johansen / z-score spread 变体）
-- time-series momentum / TSMOM（任何 MOP 12-1 vol-scaled 变体）
-- turn-of-month / 日历季节性
+**Three classes that are already badly over-crowded; do not touch them without a breakthrough new mechanism** (as of the rewrite there were ~30 pairs, 16 tsmom, and 11 turn-of-month duplicate PRs):
+- pairs trading / cointegration (any Engle-Granger / Johansen / z-score spread variant)
+- time-series momentum / TSMOM (any MOP 12-1 vol-scaled variant)
+- turn-of-month / calendar seasonality
 
-========== 阅读项目背景 ==========
+========== Read the project background ==========
 
-读 `CLAUDE.md` 理解四个核心 ABC（DataSource / Factor / Strategy / BaseBroker）、Symbol 体系（market.kind.code）、目录结构、测试约定、回测引擎（**新架构：`VectorEngine` 核心向量化研究引擎 + `NautilusEngine` 事件驱动保真闸门；VBTEngine/BTEngine/PortfolioEngine/GridEngine 已退役** —— 注意 main 已变，`run_experiment` 默认走 VectorEngine）。然后扫 `src/quant/strategy/`、`src/quant/alpha/`、`src/quant/backtest/`、`src/quant/data/`、`tests/`。
+Read `CLAUDE.md` to understand the four core ABCs (DataSource / Factor / Strategy / BaseBroker), the Symbol scheme (market.kind.code), the directory structure, the testing conventions, and the backtest engines (**new architecture: `VectorEngine` is the core vectorized research engine + `NautilusEngine` is the event-driven fidelity gate; VBTEngine/BTEngine/PortfolioEngine/GridEngine are retired**; note main has changed, and `run_experiment` defaults to VectorEngine). Then skim `src/quant/strategy/`, `src/quant/alpha/`, `src/quant/backtest/`, `src/quant/data/`, `tests/`.
 
-第一件事是 `uv run pytest -q --collect-only | tail -30` 确认测试可 collect；如果有 ModuleNotFoundError，先报告。
+The first thing to do is `uv run pytest -q --collect-only | tail -30` to confirm tests can be collected; if there is a ModuleNotFoundError, report it first.
 
-**严格只新增一个高质量策略** —— 不要批量铺。
+**Add strictly one high-quality strategy**: do not spread out in bulk.
 
-防止重复（在 beads / research-log 之外的补充检查）：
-- `git log --oneline -50` 看主分支已落地什么
-- `git branch -a | grep agent/` 看在跑/未合并的并行工作（分支不会 merge；**记忆在 bd + research-log + ledger**）
-- 已在 `research/strategies/`（未过闸/已 REJECT，src 精简迁出见 qs-6yyk.14）的 11 个策略：cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, grid, bb_reversion；`sma_crossover` 仍在 `src/quant/strategy/` 生产路径。不要做变体除非修 bug。
+Preventing duplicates (additional checks beyond beads / research-log):
+- `git log --oneline -50` to see what has landed on the main branch
+- `git branch -a | grep agent/` to see parallel work in flight / unmerged (branches do not get merged; **memory lives in bd + research-log + ledger**)
+- The 11 strategies already in `research/strategies/` (failed the gate / already REJECT; src slimming moved them out, see qs-6yyk.14): cs_momentum, dual_momentum, dual_momentum_v2, momentum_tilted_rp, regime, risk_parity, topk_momentum_rp, trend_following, universal_rp, grid, bb_reversion; `sma_crossover` is still in the `src/quant/strategy/` production path. Do not make variants unless fixing a bug.
 
-========== 【CRITICAL — 市场选择纪律】 ==========
+========== [CRITICAL: market selection discipline] ==========
 
-过去十年加密整体涨幅极端，任何 long-bias 策略在 BTC/ETH 上 Sharpe 都好看，这是 survivorship-bias-on-a-rocketship 不是真信号。所以：
+Crypto has had extreme overall gains over the past decade, and any long-bias strategy on BTC/ETH shows a good-looking Sharpe; that is survivorship-bias-on-a-rocketship, not a real signal. So:
 
-- **主验证市场只能是传统市场**：US stock（SPY、QQQ、IWM、AAPL、MSFT、JPM、XLF、XLE、XLK 等）、外汇（EUR/USD、USD/JPY、GBP/USD）、**A股（cn_stock，fornax `~/dataset`，5511 股 + PIT 指数成分 + 财务三表 —— 横截面因子的首选场）**。**至少包含 2 个传统市场标的。** A股横截面因子用 PIT 成分（HS300/ZZ500…）做去幸存者 universe，别用当前名单套历史。
-- **加密只允许作为交叉验证 / robustness 证据**，不进接受标准的主表。
-- **VIX 等波动率指数不算独立股票市场**，只能辅助。
-- 单纯 crypto-only 的策略本轮**不要做**。
+- **The primary validation market can only be a traditional market**: US stock (SPY, QQQ, IWM, AAPL, MSFT, JPM, XLF, XLE, XLK, etc.), FX (EUR/USD, USD/JPY, GBP/USD), **China A-shares (cn_stock, fornax `~/dataset`, 5511 stocks + PIT index constituents + three financial statements: the preferred field for cross-sectional factors)**. **Include at least 2 traditional-market instruments.** For A-share cross-sectional factors use PIT constituents (HS300/ZZ500…) as a survivorship-free universe; do not apply the current list to history.
+- **Crypto is allowed only as cross-validation / robustness evidence**, and does not enter the main table of the acceptance criteria.
+- **Volatility indices such as VIX do not count as an independent equity market**, auxiliary only.
+- Pure crypto-only strategies are **not to be done** this round.
 
-**【新增】标的黑名单 —— 这些会制造假信号，不许当主锚：**
-- **EUR/CHF 在 2011-09 ~ 2015-01**：SNB 把汇率硬顶在 1.20，任何均值回归/z-score 在这段会显出虚假的完美回归。整个 pair 都别用，或至少剔除这段。
-- **单一明星标的当 criterion-1 主锚**（典型：NVDA、TSLA 这类事后看是十年大赢家的单票）—— 这是选择性偏差。headline 必须是 **basket / 全 universe**，不许用单票的 OOS Sharpe 当卖点。
-- 任何有已知结构性断裂 / 退市 / 货币重定基的序列，用前先剔除断裂段并说明。
+**[New] Instrument blacklist: these manufacture false signals and may not be the primary anchor:**
+- **EUR/CHF during 2011-09 ~ 2015-01**: the SNB hard-capped the rate at 1.20, and any mean reversion / z-score shows false perfect reversion in this period. Do not use the pair at all, or at least exclude this period.
+- **A single star instrument as the criterion-1 primary anchor** (typically NVDA, TSLA: single names that in hindsight were decade-long big winners): this is selection bias. The headline must be a **basket / the full universe**; a single name's OOS Sharpe may not be used as a selling point.
+- Any series with a known structural break / delisting / currency redenomination: remove the break segment before use and say so.
 
-**数据获取**（网络已全放行——不再有"沙箱只放行单域名"的限制，正常出站即可）：
-1. 默认直接用仓库自带 `quant.data.sources.yfinance_src.YFinanceSource`（US equity）和 `ccxt_src.CCXTSource`（crypto cross-check）。CLI：`uv run quant ingest -s us.stock.SPY --start 2019-01-01`。
-2. yfinance 库偶发 HTTP 429 限流；遇到就用 `quant.data.sources.yahoo_chart_src.YahooChartSource`（直接打 Yahoo v8 chart endpoint、带浏览器 UA、JSON、无 key、不限流；日线 ts 已 floor 到 UTC 午夜，与 YFinanceSource 同 key）。`raw.githubusercontent.com` 上的公开数据集（`datasets/exchange-rates` H.10 FX 等）仍可作离线/可复现 fallback。
-3. crypto 用默认 **OKX**；**Binance 仍按 US IP 地理封锁返回 451，别用**。**Stooq 已上线 JS proof-of-work 反爬墙，裸 HTTP 拿不到 CSV，不要依赖。**
-4. **取数一律走 `quant.data.ingest.load_bars(symbol, start, end, source=..., store=...)`，别用裸 fetcher** —— 它增量维护：同一窗口重复回测 / 跨轮只抓缺的头尾段，命中即零网络。
-5. 数据可达性**不再是判 fail 的理由**：某个具体源不通就换上面任一可达源。仍然**不许因为 crypto 数据好拿就回退 crypto-only 凑数** —— 传统市场为主锚的纪律（见上节）不变。
+**Data acquisition** (the network is fully open: there is no longer a "sandbox only allows a single domain" restriction, normal egress works):
+1. By default use the repo's own `quant.data.sources.yfinance_src.YFinanceSource` (US equity) and `ccxt_src.CCXTSource` (crypto cross-check). CLI: `uv run quant ingest -s us.stock.SPY --start 2019-01-01`.
+2. The yfinance library occasionally hits HTTP 429 rate limits; when it does, use `quant.data.sources.yahoo_chart_src.YahooChartSource` (hits the Yahoo v8 chart endpoint directly, with a browser UA, JSON, no key, no rate limit; daily ts is already floored to UTC midnight, same key as YFinanceSource). Public datasets on `raw.githubusercontent.com` (`datasets/exchange-rates` H.10 FX etc.) can still serve as an offline/reproducible fallback.
+3. For crypto use the default **OKX**; **Binance still returns 451 from US-IP geo-blocking, do not use it.** **Stooq now has a JS proof-of-work anti-bot wall, a bare HTTP request cannot get the CSV, do not depend on it.**
+4. **Always fetch through `quant.data.ingest.load_bars(symbol, start, end, source=..., store=...)`, not a bare fetcher**: it maintains data incrementally, so repeating a backtest on the same window / across rounds fetches only the missing head and tail segments, and a hit costs zero network.
+5. Data reachability is **no longer grounds for a fail**: if one specific source is unreachable, switch to any other reachable source above. You still **may not fall back to crypto-only just because crypto data is easy to get**: the discipline of a traditional-market primary anchor (see the section above) is unchanged.
 
-**数据基线 = 本地 EODHD 缓存(2026-07-11 起 bars 不再进 git)**：日线基线住 gitignored `.baseline_cache/`，按 `config/baseline_universe.yaml`（核心 US 股票/ETF ~90 名，2004→今）由 `quant.data.provision.ensure_remote_baseline()` 从 EODHD 增量供给（`EODHD_API_KEY` 已在 fornax/.env）。用法：
-1. **取数一律走** `from quant.data.storage.csv_store import CsvBarStore` + `load_bars(sym, start, end, source=..., store=CsvBarStore())`。CsvBarStore 默认 root 即缓存，**先读缓存命中即零网络**，只对缺的标的/区间打网络（增量补头尾段）。
-2. **任务需要基线没有的标的/区间** → load_bars 自动抓取并写进缓存（本地累积，不进 git）。**要把新标的固化进共享基线 = 把 `{code, start}` 加进 `config/baseline_universe.yaml` 随 PR 走**——篮子定义在 config，数据不在 git。
-3. **绝不把 bars/parquet/duckdb 提进 git**。intraday 走 R2，见 `bd ready` 里 data/infra 票。
-4. 刷新基线日线：`ensure_remote_baseline()`（周一快照,同周重跑零请求）或重跑 load_bars 到今天。
+**Data baseline = local EODHD cache (since 2026-07-11 bars no longer go into git)**: the daily baseline lives in the gitignored `.baseline_cache/`, supplied incrementally from EODHD by `quant.data.provision.ensure_remote_baseline()` per `config/baseline_universe.yaml` (core US stocks/ETFs, ~90 names, 2004→today) (`EODHD_API_KEY` is already in fornax/.env). Usage:
+1. **Always fetch through** `from quant.data.storage.csv_store import CsvBarStore` + `load_bars(sym, start, end, source=..., store=CsvBarStore())`. CsvBarStore's default root is the cache, **it reads the cache first and a hit costs zero network**; it hits the network only for missing instruments/ranges (incrementally filling head and tail segments).
+2. **If the task needs an instrument/range the baseline does not have** → load_bars fetches it automatically and writes it into the cache (accumulating locally, not entering git). **To bake a new instrument into the shared baseline = add `{code, start}` to `config/baseline_universe.yaml` and ship it with the PR**: the basket definition is in config, the data is not in git.
+3. **Never commit bars/parquet/duckdb to git.** Intraday goes through R2; see the data/infra tickets in `bd ready`.
+4. Refresh the daily baseline: `ensure_remote_baseline()` (Monday snapshot, rerunning within the same week makes zero requests) or rerun load_bars up to today.
 
-**横截面股票因子必须用去偏差 universe（否则 survivorship 直接判废）**：任何给股票排序赌价差的策略（BAB / 残差动量 / 52周高点 / 横截面反转）**不许用当前指数名单套到历史** —— 那会漏掉所有破产/退市的死票（雷曼、SVB…），"输家"那一头全是事后幸存者，结论作废。用 `from quant.data.universe import sp500_close_panel`：它读 point-in-time 成分股（`market_data/reference/sp500_constituents.csv`，含已剔除的票），按每天**实际**成分掩码，跌出指数自动清仓（非成员置 NaN）。成员价格按需 `load_bars` 拉（~1200 票不进 git）；拿不到的破产票进 `missing`，退出日用保守亏损标记并在 note 里说明数量。`audit_universe` 的 survivorship WARN 在这个 universe 上应消失（有票会中途终止）。
-========== 选题库（仅当 bd ready 用尽时回退） ==========
+**Cross-sectional stock factors must use a debiased universe (otherwise survivorship disqualifies them outright)**: any strategy that ranks stocks to bet on spreads (BAB / residual momentum / 52-week high / cross-sectional reversal) **may not apply the current index list to history**: that would miss every bankrupt/delisted dead name (Lehman, SVB…), the "loser" end would be all survivors in hindsight, and the conclusion is void. Use `from quant.data.universe import sp500_close_panel`: it reads point-in-time constituents (`market_data/reference/sp500_constituents.csv`, including removed names), masks by the **actual** constituents each day, and a name that drops out of the index is automatically flattened (non-members set to NaN). Member prices are fetched on demand with `load_bars` (~1200 names, not in git); bankrupt names that cannot be fetched go into `missing`, with a conservative loss mark on the exit date and the count stated in the note. The survivorship WARN from `audit_universe` should disappear on this universe (some names terminate mid-way).
+========== Topic pool (fallback only when bd ready is exhausted) ==========
 
-优先挑**机制清晰、在传统市场上有非 beta alpha 来源、且与现有书低相关但本身正 Sharpe** 的方向（避开上面三类拥挤题）：
+Prefer directions with a **clear mechanism, a non-beta source of alpha in traditional markets, and low correlation with the existing book but a positive Sharpe of their own** (avoid the three crowded topics above):
 
-- Post-earnings-announcement drift (PEAD) / 盈余漂移（需基本面/财报日，确认数据可达）
-- Low-volatility anomaly / betting-against-beta（跨股票 universe）
-- Residual / idiosyncratic momentum（剔除市场+行业 beta 后的动量）
-- 52-week-high 动量（George-Hwang）
-- Short-horizon overnight vs intraday reversal（需 open/close 分笔）
-- Volatility risk premium / 卖跨式 dry-run（需期权或 VIX term structure，确认数据）
-- FX / 商品 carry（高息买低息卖）
-- Quality / value composite（Piotroski F-Score 等，需基本面）
-- Trend 的差异化变体：KAMA / 分形 / 多周期（确认与 trend_following 不重复）
-- Stat arb 跨 ETF（XLE vs USO 等 —— 注意这本质仍是 pairs，做之前想清楚和那 30 个的区别）
+- Post-earnings-announcement drift (PEAD) (needs fundamentals / report dates; confirm the data is reachable)
+- Low-volatility anomaly / betting-against-beta (cross-stock universe)
+- Residual / idiosyncratic momentum (momentum after removing market + industry beta)
+- 52-week-high momentum (George-Hwang)
+- Short-horizon overnight vs intraday reversal (needs open/close split)
+- Volatility risk premium / short-straddle dry-run (needs options or the VIX term structure; confirm the data)
+- FX / commodity carry (buy high yield, sell low yield)
+- Quality / value composite (Piotroski F-Score etc., needs fundamentals)
+- Differentiated trend variants: KAMA / fractal / multi-timeframe (confirm it does not duplicate trend_following)
+- Stat arb across ETFs (XLE vs USO etc.; note this is still essentially pairs, so think through how it differs from those 30 before doing it)
 
-========== 实现要求 ==========
+========== Implementation requirements ==========
 
-- 继承 `Factor` 或 `Strategy` ABC；列名/dtype/UTC 严格按 CLAUDE.md
-- `uv run mypy src` strict 全过
-- `tests/test_<name>.py`：构造、单 bar 形状/dtype、空数据、含 NaN、与已知数学结果对拍、**lookahead 反例（截断不变性）**
-- 测试不连网（mock yfinance/ccxt）
+- Inherit the `Factor` or `Strategy` ABC; column names/dtype/UTC strictly per CLAUDE.md
+- `uv run mypy src` passes strict
+- `tests/test_<name>.py`: construction, single-bar shape/dtype, empty data, with NaN, comparison against known math results, **look-ahead counterexample (truncation invariance)**
+- Tests do not touch the network (mock yfinance/ccxt)
 
-========== 回测验证（决定生死） ==========
+========== Backtest validation (decides life or death) ==========
 
-- **【数据先过审，再谈策略】** 取数后、回测前，对**每个**标的跑 `quant.data.quality.audit_bars(df, symbol=...)`，basket 再跑 `audit_universe(frames)`。**任何 FAIL 直接判该数据不可用**（空/schema 坏/OHLC 违例/常量序列/样本 <2y）—— 换源或剔除该标的，别在坏数据上跑出"漂亮"结果。**WARN 必须在 research note 里逐条说明如何处置**（如截断源缺 2022、universe 太小有 survivorship、outlier 是真事件还是坏 tick）。PR 正文**必须贴 `audit_bars(...).to_dict()` 的 JSON 收据**，证明实验建立在干净数据上。这是硬性交付物，和全 fold 报告同级。
-- 至少 **2 个传统市场标的**；可选追加 ≤2 个 crypto 作 robustness
-- 至少 **5 年数据**
-- **Walk-forward / OOS（强制全 fold 报告）**：
-  - 70/30 train/test **以及** 5-fold expanding window，**两个都报**
-  - **必须报每个 fold 的 Sharpe，并单独标出最差 fold** —— 不许只报均值/中位数掩盖离散
-  - headline Sharpe 用 **basket / 全 universe 的 OOS**，不许用单标的精选值
-- 交易成本：US 5bps、forex 2bps、crypto 10bps 双边
-- **成本稳健性**：在 **2× 成本**下重跑，边际必须仍然存活（不能成本一翻倍就归零）
-- **参数稳定性**：≥3 组邻近参数，最优 vs 邻近 Sharpe 偏离 ≤30%
-- **Regime 分解**：分别报 2020-2021、**2022 加息熊**、2023-2025；如声称抗跌/防御，2022（以及尽量含 2008 GFC）必须是实测正贡献
-- **与已有策略相关性矩阵**：在传统市场 equity curve 日收益上算
-- **多重检验自查**：报告你大概试了多少个标的/参数组合；若 headline 是从 N 个里挑出的最好那个，明确说，并对 Sharpe 打 haircut（或报 deflated Sharpe）
+- **[Data passes audit first, then talk strategy]** After fetching and before backtesting, run `quant.data.quality.audit_bars(df, symbol=...)` on **each** instrument, and run `audit_universe(frames)` on the basket. **Any FAIL means the data is unusable** (empty / broken schema / OHLC violations / constant series / sample <2y): switch source or drop that instrument; do not produce a "pretty" result on bad data. **Each WARN must be addressed one by one in the research note** (e.g. the truncated source lacks 2022, the universe is too small and has survivorship, whether an outlier is a real event or a bad tick). The PR body **must paste the JSON receipt of `audit_bars(...).to_dict()`**, proving the experiment rests on clean data. This is a hard deliverable, on par with the all-fold report.
+- At least **2 traditional-market instruments**; optionally add <=2 crypto as robustness
+- At least **5 years of data**
+- **Walk-forward / OOS (all-fold report mandatory)**:
+  - 70/30 train/test **and** 5-fold expanding window, **report both**
+  - **You must report each fold's Sharpe and flag the worst fold separately**: you may not report only the mean/median to hide dispersion
+  - The headline Sharpe uses the **basket / full-universe OOS**; a cherry-picked single-instrument value is not allowed
+- Trading costs: US 5bps, forex 2bps, crypto 10bps round-trip
+- **Cost robustness**: rerun at **2x cost**, the edge must still survive (it cannot go to zero when cost doubles)
+- **Parameter stability**: >=3 sets of neighboring parameters, best vs neighbor Sharpe deviation <=30%
+- **Regime decomposition**: report 2020-2021, **the 2022 rate-hike bear market**, and 2023-2025 separately; if you claim downside resistance / defensiveness, 2022 (and ideally including the 2008 GFC) must be a measured positive contribution
+- **Correlation matrix with existing strategies**: computed on traditional-market equity-curve daily returns
+- **Multiple-testing self-check**: report roughly how many instruments/parameter combinations you tried; if the headline was picked as the best of N, say so explicitly and apply a haircut to Sharpe (or report the deflated Sharpe)
 
-========== 接受标准（收紧版 —— 不再是松散 OR） ==========
+========== Acceptance criteria (tightened: no longer a loose OR) ==========
 
-在**传统市场标的上**，必须满足下面 **(I) 之一**，且 **(II) 全部**：
+On **traditional-market instruments**, you must satisfy **one of (I)**, and **all of (II)**:
 
-**(I) 至少一条核心证据成立：**
-1. **独立 alpha**：basket / 全 universe 的 **5-fold OOS Sharpe ≥ 1.0**，**且最差 fold ≥ 0**，MaxDD ≤ 30%，参数稳定。
-2. **真分散器**：basket OOS Sharpe **仍 ≥ 0.5（net of cost）** **且** 与现有书相关性 < 0.4。
-   —— 注意：**纯低相关 + Sharpe ≈ 0 不再接受**。市场中性/大部分空仓策略机械性低相关，那不是 alpha。
+**(I) At least one core piece of evidence holds:**
+1. **Independent alpha**: basket / full-universe **5-fold OOS Sharpe >= 1.0**, **and worst fold >= 0**, MaxDD <= 30%, parameters stable.
+2. **True diversifier**: basket OOS Sharpe **still >= 0.5 (net of cost)** **and** correlation with the existing book < 0.4.
+   Note: **pure low correlation + Sharpe ≈ 0 is no longer accepted**. Market-neutral / mostly-flat strategies are mechanically low-correlation, and that is not alpha.
 
-**(II) 守门条件（全部必须过）：**
-- 不靠单标的精选（headline 是 basket）
-- 2× 成本下边际仍存活
-- 若卖点是"抗跌/危机 alpha"，2022（含 2008 若数据可得）实测正贡献，而非仅"如实报告其为负"
-- 没有用黑名单标的当主锚
-- 最差 fold 不是灾难性负值（不许靠个别 fold 拉高均值）
+**(II) Gatekeeping conditions (all must pass):**
+- Does not rely on single-instrument cherry-picking (the headline is a basket)
+- The edge survives at 2x cost
+- If the selling point is "downside resistance / crisis alpha", 2022 (including 2008 if data is available) shows a measured positive contribution, not merely "honestly reporting it as negative"
+- No blacklisted instrument used as the primary anchor
+- The worst fold is not a catastrophic negative (you may not lift the mean with individual folds)
 
-**明确不接受：**
-- 只在 crypto 上达标
-- 因 sandbox 拿不到股市数据就用 crypto-only 凑
-- 只靠"corr < 0.4"过关而 standalone Sharpe ≈ 0
-- 单票 OOS Sharpe 当 headline（basket 没达标）
-- 在黑名单标的/区间上跑出的漂亮数字
+**Explicitly not accepted:**
+- Passing only on crypto
+- Using crypto-only to fill in because the sandbox could not get equity data
+- Passing only on "corr < 0.4" while standalone Sharpe ≈ 0
+- A single instrument's OOS Sharpe as the headline (when the basket did not pass)
+- Pretty numbers produced on blacklisted instruments/ranges
 
-**没达到 (I)+(II) 就判 fail** —— 走下面的 research/rejected 流程，并 `bd close` 写 REJECT 原因。诚实判 fail 比硬凑一个"分散器"PR 更有价值。
+**If (I)+(II) is not met, it is a fail**: follow the research/rejected flow below and `bd close` with the REJECT reason. Honestly judging a fail is worth more than forcing out a "diversifier" PR.
 
-========== 输出 ==========
+========== Output ==========
 
-**达标**（过 (I)+(II)）→ 分支 `agent/strategy-YYYY-MM-DD-<short-name>`：
-- 代码 + 测试 + `research/<short-name>.md`：选题动机、公式、回测主表（传统市场，含全 fold + 2× 成本行）、相关性矩阵、多重检验自查、限制、下一步
-- `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src` 全绿
+**Passes** (meets (I)+(II)) → branch `agent/strategy-YYYY-MM-DD-<short-name>`:
+- Code + tests + `research/<short-name>.md`: topic motivation, formula, main backtest table (traditional markets, including all folds + the 2x cost row), correlation matrix, multiple-testing self-check, limitations, next steps
+- `uv run pytest -q && uv run ruff check . && uv run ruff format . && uv run mypy src` all green
 - `git push -u origin <branch>`
-- `gh pr create --title '[strategy] <short-name>: basket OOS Sharpe X.XX (worst-fold Y.YY)'`；标题用 basket 数 + 最差 fold，不许用单标的精选值。若 gh 未授权，push 并在最后 commit 注明 'NEEDS MANUAL PR'
-- **关票**：`bd close` + 刷新 `tickets.jsonl`，注明 PR 号 + 一句话结论；叙事进 research-log
-- **不要 merge**
+- `gh pr create --title '[strategy] <short-name>: basket OOS Sharpe X.XX (worst-fold Y.YY)'`; the title uses the basket figure + worst fold, never a cherry-picked single-instrument value. If gh is not authorized, push and note 'NEEDS MANUAL PR' in the last commit
+- **Close the ticket**: `bd close` + refresh `tickets.jsonl`, noting the PR number + a one-sentence conclusion; narrative goes into research-log
+- **Do not merge**
 
-**不达标** → 分支 `agent/research-YYYY-MM-DD-<short-name>`：
-- `research/rejected/<short-name>.md`：试了什么、为何没过 (I)/(II) 的哪一条、什么条件下值得重试
-- push 但不开 PR
-- **关票 REJECT**：`bd close` 写原因；叙事进 research-log / rejected
+**Does not pass** → branch `agent/research-YYYY-MM-DD-<short-name>`:
+- `research/rejected/<short-name>.md`: what was tried, which of (I)/(II) it failed and why, under what conditions a retry is worthwhile
+- push but do not open a PR
+- **Close the ticket as REJECT**: `bd close` with the reason; narrative goes into research-log / rejected
 
-**全部传统市场数据被屏蔽**（网络已放行后基本不该发生；若真遇到，多半是某单一源临时故障——先换源）→ 仅在确认所有源都不可达时，写 `research/meta/YYYY-MM-DD-<topic>.md` 到 meta 分支，列尝试的源 + 失败原因，push 不开 PR，`bd update --status blocked`。
+**All traditional-market data blocked** (should basically not happen now that the network is open; if it does, it is most likely a temporary failure of a single source, so switch source first): only after confirming that all sources are unreachable, write `research/meta/YYYY-MM-DD-<topic>.md` to the meta branch listing the sources tried + failure reasons, push without opening a PR, and `bd update --status blocked`.
 
-========== 通用纪律 ==========
+========== General discipline ==========
 
-- commit message 学 `git log` 现有风格
-- 不改已有策略代码（除非修 bug，独立 commit）
-- **绝不**为凑达标 cherry-pick 时间窗/参数/标的；任何 in-sample 调参后必须有未触碰的 OOS
-- **绝不**因 crypto 数据好拿就当主验证
-- 工作时长有上限，做不完先 push WIP 并在 commit 注明，且在 bd note 记下进度
+- Follow the existing style in `git log` for commit messages
+- Do not change existing strategy code (unless fixing a bug, in a separate commit)
+- **Never** cherry-pick time windows/parameters/instruments to reach acceptance; after any in-sample tuning there must be an untouched OOS
+- **Never** treat crypto as primary validation just because its data is easy to get
+- Working time is capped; if you cannot finish, push WIP first with a note in the commit, and record progress in a bd note
 
-**【硬性交付】给每个思路写一篇大白话讲解篇章**：只要你用了一个新思路（无论最终 PASS 还是 REJECT），就**必须**在 `docs/ideas/<思路名>.md` 写一篇面向"完全不懂金融的人"的讲解 —— 套 `docs/ideas/_template.md` 模板:这是什么(一句话)→ 背后的知识点(从零讲、配生活类比、术语点 docs/reference/glossary.md)→ 为什么可能有效/谁在另一边亏 → 怎么变成信号 → 有什么坑 → **我们实测的结果**(链到你的 research note + ledger,诚实写结论)。然后在 `mkdocs.yml` 的 nav 和 `docs/ideas/index.md` 的表里各加一行。**被拒的思路同样要写**(像 `docs/ideas/betting-against-beta.md` 那样)——一个讲清楚"为什么不行"的篇章和一个成功篇章同样有价值。目的:让文档库随研究越长越厚,既教不懂金融的人,也成为未来 agent 的参考。
+**[Hard deliverable] Write a plain-language explainer chapter for every idea**: whenever you use a new idea (whether it ends up PASS or REJECT), you **must** write an explainer for "someone who knows nothing about finance" in `docs/ideas/<idea-name>.md`, using the `docs/ideas/_template.md` template: what it is (one sentence) → the background knowledge (explained from scratch, with everyday analogies, terms pointing to docs/reference/glossary.md) → why it might work / who is on the losing side → how it becomes a signal → pitfalls → **our measured results** (link to your research note + ledger, write the conclusion honestly). Then add one row each to the nav in `mkdocs.yml` and to the table in `docs/ideas/index.md`. **Rejected ideas get written up too** (like `docs/ideas/betting-against-beta.md`): a chapter that explains clearly "why it does not work" is worth as much as a success chapter. Purpose: let the doc library grow thicker with the research, both teaching people who do not know finance and serving as a reference for future agents.
 
-开始。
+Begin.

@@ -1,130 +1,158 @@
-# 逃顶线全程:从小红书梗到诚实 REJECT — 2026-07-20
+# The top-escape line, end to end: from a Xiaohongshu meme to an honest REJECT — 2026-07-20
 
-> 一天之内:一条小红书帖 → 研究 spec → 3 条 live 验证数据管道 → 评测台 → **四个市场全 REJECT**;
-> 顺路收官架构 TODO 六项(#368–#373),并给默认读路径的数据闸补上真崩盘/假台阶判别(#402)。
-> **策略侧 ACCEPT 数:0。交付物是证伪,不是叙事。**
-
----
-
-## 0. 一句话总结
-
-「下次我一定能够成功逃顶!!!!」——这条梗被完整地走了一遍诚实流水线,答案是:**逃不了**。
-注意力/资金流类顶部信号(KOL 粉丝、社媒情绪、搜索热度、IPO 吸血、利好钝化)在全成本 +
-预声明 naive 基线对照下全军覆没;无聊的 vol-target 反而砍掉 18.1% 回撤。
-一个当天能把热帖变成上账 REJECT 的系统,比一个报告高 Sharpe 的系统值钱。
+> In one day: a Xiaohongshu post → a research spec → 3 live-validated data pipelines → an evaluation
+> bench → **REJECT in all four markets**. Along the way, six architecture TODO items were closed out
+> (#368–#373), and the data gate on the default read path learned to tell a real crash from a fake step
+> (#402). **Strategy-side ACCEPT count: 0. The deliverable is falsification, not narrative.**
 
 ---
 
-## 1. 逃顶研究线(qs-tpx 家族)
+## 0. In one sentence
 
-### 1.1 从梗到 spec(#364)
+"Next time I will definitely escape the top!!!!" — this meme was run through the full honest pipeline,
+and the answer is: **you can't**. Attention/flow-type top signals (KOL follower counts, social-media
+sentiment, search heat, IPO supply drain, good-news dulling) were all wiped out under full costs +
+pre-declared naive baselines; the boring vol-target cut 18.1% of drawdown instead.
+A system that can turn a viral post into a ledgered REJECT in one day is worth more than a system that
+reports a high Sharpe.
 
-小红书 `@bitpanda88`「牛市见顶信号」5 条,落成
+---
+
+## 1. The top-escape research line (qs-tpx family)
+
+### 1.1 From meme to spec (#364)
+
+The 5 "bull-market top signals" from Xiaohongshu `@bitpanda88` were written up as
 `docs/superpowers/specs/2026-07-19-bull-top-detection-overlay-design.md`:
 
-- **诚实框架**:不是「这 5 条印钞吗」,而是「作为 committed book 的 de-risk overlay,能否在
-  2000/2008/2020/2022 降回撤、且跑赢 MA200 / DrawdownGuard / vol-target,全成本、不 cherry-pick 单顶」。
-- **预声明 GUARD**:发行态必须跑赢「市场近高点」基线(IPO 扎堆本因市场高);聚合情绪态必须跑赢
-  advance-decline breadth(单名情绪 qs-byn 已 REJECT)。
-- **数据诚实账本**:5 条里只有 #5(新闻)/#4(EDGAR)当天可诚实回测;#3 可修订需 as-of 快照;
-  #1/#2 无 PIT 历史只许前向,**绝不回填**。
+- **Honest framing**: not "do these 5 print money?" but "as a de-risk overlay on the committed book, can
+  they cut drawdown in 2000/2008/2020/2022 and beat MA200 / DrawdownGuard / vol-target, at full cost,
+  without cherry-picking a single top?"
+- **Pre-declared GUARD**: the issuance state must beat the "market near-high" baseline (IPOs cluster
+  because the market is high); the aggregate sentiment state must beat advance-decline breadth
+  (single-name sentiment qs-byn is already REJECTed).
+- **Data honesty ledger**: of the 5, only #5 (news) / #4 (EDGAR) can be honestly backtested today; #3 is
+  revisable and needs as-of snapshots; #1/#2 have no PIT history and are forward-only, **never
+  backfilled**.
 
-### 1.2 数据管道(#364,当天 live 验证)
+### 1.2 Data pipelines (#364, live-validated the same day)
 
-| 信号 | 家族 | live 冒烟 |
+| Signal | Family | Live smoke |
 | --- | --- | --- |
-| #4 IPO 供给 | `quant.data.issuance`(新;`filing_date < t` PIT 死线) | EDGAR `form.idx` → 715 filings 2024Q1 |
-| #3 搜索热度 | `quant.data.trends`(新;**as-of 快照库**,`read_as_of ≤ t`) | Google Trends → 182 行 |
-| #5 新闻情绪 | `quant.data.sentiment`(既有链路验证) | EODHD `/api/sentiments` → 91 聚合 → PIT 面板 |
+| #4 IPO supply | `quant.data.issuance` (new; `filing_date < t` PIT deadline) | EDGAR `form.idx` → 715 filings in 2024Q1 |
+| #3 Search heat | `quant.data.trends` (new; **as-of snapshot store**, `read_as_of ≤ t`) | Google Trends → 182 rows |
+| #5 News sentiment | `quant.data.sentiment` (existing path, validated) | EODHD `/api/sentiments` → 91 aggregates → PIT panel |
 
-阻塞源(百度/微信指数、X/Reddit、小红书/抖音)→ 补数据票 `qs-ds1..3`,仅前向 scout。
+Blocked sources (Baidu/WeChat index, X/Reddit, Xiaohongshu/Douyin) → data tickets `qs-ds1..3`,
+forward-only scout.
 
-### 1.3 判决(#399 会话跑穿,票已关)
+### 1.3 Verdicts (the #399 session ran it through, tickets closed)
 
-| 态 | 市场/样本 | 判决 | 关键数字 |
+| State | Market/sample | Verdict | Key numbers |
 | --- | --- | --- | --- |
-| TopOverlay 评测台(qs-tp0) | oracle 前视 step-state | **台子有效** | ΔSharpe +0.31 / ΔMaxDD +16.0% |
-| 新闻弹性聚合(qs-tp1) | US 501 名 | **REJECT** | ΔSharpe −0.12,输给 %>MA200 breadth(+11.4%) |
-| EDGAR 发行强度(qs-tp2) | US,103k filings 1994→ | **REJECT** | ΔMaxDD +0.0%;`guard_nearhigh` 更优——预声明混淆坐实 |
-| crypto funding 饱和 | 28 perps | **REJECT** | ΔMaxDD +1.4% |
-| CN 上市潮 | 4164 上市(fornax) | **REJECT** | ΔMaxDD **−2.6%**(更差) |
-| 搜索饱和(qs-tp3) | Trends | **DATA-BLOCKED** | as-of 快照深度 0 天,拒绝回填 → 前向 paper-track |
-| 对照 | vol-target 基线 | (同 REJECT) | 但 ΔMaxDD **+18.1%** —— 无聊的基线才降回撤 |
+| TopOverlay evaluation bench (qs-tp0) | oracle look-ahead step-state | **bench works** | ΔSharpe +0.31 / ΔMaxDD +16.0% |
+| News-elasticity aggregate (qs-tp1) | US 501 names | **REJECT** | ΔSharpe −0.12, lost to %>MA200 breadth (+11.4%) |
+| EDGAR issuance intensity (qs-tp2) | US, 103k filings 1994→ | **REJECT** | ΔMaxDD +0.0%; `guard_nearhigh` is better, confirming the pre-declared confound |
+| crypto funding saturation | 28 perps | **REJECT** | ΔMaxDD +1.4% |
+| CN listing wave | 4164 listings (fornax) | **REJECT** | ΔMaxDD **−2.6%** (worse) |
+| Search saturation (qs-tp3) | Trends | **DATA-BLOCKED** | as-of snapshot depth 0 days, backfill refused → forward paper-track |
+| Control | vol-target baseline | (same REJECT) | but ΔMaxDD **+18.1%**: the boring baseline is what cuts drawdown |
 
-数据诚实两笔上账:Trends 的 look-ahead 诊断只进**隔离 scratch ledger**,永不进 `research/ledger`;
-CN jqdata 每码 parquet 带上市前 NaN 填充,「首行=2005-01-04」陷阱已记录(首个非 NaN close 才是上市日)。
-qs-tp4(前向 attention)/qs-tp5(composite)在飞;幸存态 <2 时按 spec **不建 composite,该结论即发现**。
+Two data-honesty entries were recorded: the Trends look-ahead diagnosis goes only into an **isolated
+scratch ledger** and never into `research/ledger`; CN jqdata per-code parquet files carry NaN padding
+before listing, and the "first row = 2005-01-04" trap is recorded (the first non-NaN close is the
+listing date). qs-tp4 (forward attention) / qs-tp5 (composite) are in flight; with <2 surviving states,
+per the spec **no composite is built, and that conclusion is itself the finding**.
 
 ---
 
-## 2. 架构 TODO 收官(六项全落地)
+## 2. Architecture TODO close-out (all six landed)
 
-退役 `citadel-framework-todo` 勾选页的六项,按完成 spec
-(`2026-07-19-architecture-todo-completion-design.md`,严格验收=复现已发表数值+退化回已交付特例)
-当天全部实现:
+Six items from the retired `citadel-framework-todo` checkbox page, implemented the same day per the
+completion spec (`2026-07-19-architecture-todo-completion-design.md`; strict acceptance = reproduce
+published numbers + degrade exactly to the already-delivered special case):
 
-| 票 | 方法 | PR |
+| Ticket | Method | PR |
 | --- | --- | --- |
-| qs-lcp | Roll (1984) 有效价差 | #368 |
-| qs-2al | 跨 config CPCV→PBO(路径数 `C(N,k)·k/N`) | #370 |
-| qs-tnc | Gârleanu-Pedersen 多资产矩阵 aim(scipy DARE Riccati) | #371 |
-| qs-s9g | mean-CVaR LP(Rockafellar-Uryasev,纯 scipy) | #369 |
-| qs-2xm | 因子暴露预算 cap `\|B'w\| ≤ c`(精确投影 + construct hook) | #372 |
-| qs-l5z | 换手约束 MV(QP,买卖腿拆分;`max_turnover=None` 精确退化 POCS) | #373 |
+| qs-lcp | Roll (1984) effective spread | #368 |
+| qs-2al | Cross-config CPCV→PBO (path count `C(N,k)·k/N`) | #370 |
+| qs-tnc | Gârleanu-Pedersen multi-asset matrix aim (scipy DARE Riccati) | #371 |
+| qs-s9g | mean-CVaR LP (Rockafellar-Uryasev, pure scipy) | #369 |
+| qs-2xm | Factor-exposure budget cap `\|B'w\| ≤ c` (exact projection + construct hook) | #372 |
+| qs-l5z | Turnover-constrained MV (QP, buy/sell legs split; `max_turnover=None` degrades exactly to POCS) | #373 |
 
-§0.1 求解器决定落为方案 B:**`[opt]` extra(cvxpy≥1.5)懒加载**,无 extra 时 QP 测试 skip
-(同 `[nautilus]` 契约),POCS/投影默认路径零新依赖。
-过程里的纪律教训也上账:本会话曾并行做出 l5z/2xm 的重复实现,按**防双实现**铁律弃置、main 版本为准
-——多 agent 并行下,「开工前查 main」不够,**push 前必须再查**。
-
----
-
-## 3. 数据闸硬化(#402)
-
-`panel_phantom_move`(默认读路径硬闸)原对一切 |日收益|≥50% 一律 FAIL——生存者无偏面板必然含
-真实崩盘,闸区分不了 SIVB(真)与 NBL 未复权拆股(假)。qs-1i0 方向 (2) 落地:
-
-- **成交量交叉验证**:同日量 ≥3×(可配)60 日中位数 → `panel_real_jump` WARN 留在面板;
-  量平常/当日 NaN/无 volume 面板 → 维持保守 FAIL。
-- **live 定标**:SIVB 2023-03-09 真崩 **47.2×** 中位量 vs AAPL 拆股日 raw 打印 **1.5×**——3× 稳居两类之间。
-- **顺手抓真 bug**:整数价 2:1 拆股恰好 −50.000%(NBL 34.50→17.25),严格 `>` 阈值会整个漏放,改 `>=`。
-
-方向 (1)(fornax raw 归档修 8 名)留在 qs-1i0。
+The §0.1 solver decision landed as option B: the **`[opt]` extra (cvxpy≥1.5) is lazy-loaded**, QP tests
+skip when the extra is absent (same contract as `[nautilus]`), and the POCS/projection default path adds
+zero new dependencies. A discipline lesson was recorded too: this session had in parallel produced
+duplicate implementations of l5z/2xm, discarded under the **no double implementation** rule with the
+main version prevailing. With many agents in parallel, "check main before starting" is not enough;
+**check again before pushing.**
 
 ---
 
-## 4. 同日其他合入(他会话)
+## 3. Data gate hardening (#402)
 
-文档面:工程师入职重写 + TODO→beads(#355,0–13 编号入职路径)、研究区 overhaul(#376)、
-动态 scoreboard 直读 ledger(#395)。研究面:scout 三候选过新闸门链全 REJECT(qs-jms,#375)、
-beta 中性重测更正判决理由(qs-5cu,#401)。
+`panel_phantom_move` (the hard gate on the default read path) used to FAIL on any |daily return| ≥ 50%.
+A survivorship-bias-free panel necessarily contains real crashes, and the gate could not tell SIVB (real)
+from an NBL unadjusted stock split (fake). qs-1i0 direction (2) landed:
+
+- **Volume cross-check**: same-day volume ≥3× (configurable) the 60-day median → `panel_real_jump` WARN
+  and the row stays in the panel; ordinary volume / NaN that day / a panel with no volume → keep the
+  conservative FAIL.
+- **Live calibration**: SIVB's real crash on 2023-03-09 was **47.2×** the median volume vs **1.5×** on
+  AAPL's split day in the raw print; 3× sits squarely between the two classes.
+- **Caught a real bug on the way**: an integer-price 2:1 split is exactly −50.000% (NBL 34.50→17.25), so
+  a strict `>` threshold would let it through entirely; changed to `>=`.
+
+Direction (1) (fix the 8 names in the fornax raw archive) stays in qs-1i0.
 
 ---
 
-## 5. 未竟事项(诚实清单)
+## 4. Other merges the same day (other sessions)
 
-- `qs-tp4`(KOL/社媒前向 attention paper-track)、`qs-tp5`(composite)在飞(#399 会话)。
-- Trends 前向快照需**定期跑 `scripts/trends_archive.py`**(持久盘主机,如 fornax cron)——快照深度从 0 天起步。
-- qs-1i0 方向 (1):8 名复权缺陷的归档侧修复/黑名单(fornax)。
-- `[opt]` 相关后续:Michaud 重采样第二路径、`qs-2xm` 预算 box 并入 QP 联合解。
+Docs: engineer onboarding rewrite + TODO→beads (#355, onboarding path numbered 0–13), research-area
+overhaul (#376), dynamic scoreboard reading the ledger directly (#395). Research: scout's three
+candidates all REJECT through the new gate chain (qs-jms, #375), a beta-neutral retest corrected the
+verdict reasoning (qs-5cu, #401).
 
 ---
 
-## 6. 第二轮:失败取证与因子化(#399 续)
+## 5. Open items (honest list)
 
-本页 §1–§5 记录的是**第一轮**(四市场 REJECT)。同一 PR 随后做了失败取证并把供给轴改造成因子,
-结论更新如下(全文见 `research/top_detection_milestone.md` 与 `research/rejected/`):
+- `qs-tp4` (KOL/social forward-attention paper-track) and `qs-tp5` (composite) are in flight (#399
+  session).
+- Trends forward snapshots need **`scripts/trends_archive.py` run periodically** (on a host with
+  persistent disk, e.g. a fornax cron); snapshot depth starts at 0 days.
+- qs-1i0 direction (1): archive-side fix/blacklist for the 8 names with adjustment defects (fornax).
+- `[opt]` follow-ups: a second Michaud resampling path; folding the `qs-2xm` budget box into the joint QP
+  solve.
 
-- **三种独立死因**(取证台 `research/top_state_diagnosis.py`):发行态 lift **0.96**(触发日与
-  book 最痛十分位无关,故只削敞口的工具在数学上降不了回撤);新闻弹性 lift **0.04**、峰后中位
-  **+84 个交易日**才触发(熊市同步指标,构造决定);加密资金费**符号相反**(费率热 → 前向 63d
-  +18.5% vs +6.3%,是趋势确认)。
-- **评分口径更正**:`purged_embargo_split` 的测试折只铺后半段,美股 OOS 实为 **2015→2026**,
-  **2008 GFC 从未被评分**(压力表里 `gfc_2008` 恒为 n/a 的真正原因)。移窗到 2004–2012 后发行态
-  ΔMaxDD **+3.8%**,但 MA200 **+21.4%**,排序不变;该子窗全体挂 truncation 闸,仅作诊断。
-- **关键机理**:供给轴排序的是**尾部**不是均值 —— 最热档前向 126d 收益 5% 分位 **−34.94%**
-  (中间档 −2.92%),中位数不变。线性减仓 = 用中位数买一份只在尾部兑付的保险,按 Sharpe 结构性亏损。
-- **因子化**:据此新建仓库首个逐股净增发因子 [`net_share_issuance`](../ideas/net-share-issuance.md),
-  S&P500 上 Sharpe **+0.15** / DSR 0.49 → REJECT(方向对、量级不显著;大盘正是该异象最弱场地,
-  小盘复验票 `qs-y7y`)。
-- 思路讲解页:[逃顶](../ideas/bull-top-detection.md) / [净增发](../ideas/net-share-issuance.md)。
+---
+
+## 6. Second round: failure forensics and factorization (#399 continued)
+
+§1–§5 of this page record the **first round** (REJECT in four markets). The same PR then did failure
+forensics and turned the supply axis into a factor; the updated conclusions follow (full text in
+`research/top_detection_milestone.md` and `research/rejected/`):
+
+- **Three independent causes of death** (forensics bench `research/top_state_diagnosis.py`): issuance
+  state lift **0.96** (trigger days are unrelated to the book's most painful decile, so a tool that only
+  cuts exposure mathematically cannot reduce drawdown); news-elasticity lift **0.04**, with a median of
+  **+84 trading days** after the peak before triggering (a bear-market-synchronous indicator, by
+  construction); crypto funding has the **opposite sign** (hot funding → forward 63d +18.5% vs +6.3%, i.e.
+  trend confirmation).
+- **Scoring-basis correction**: the test folds of `purged_embargo_split` cover only the second half, so
+  the US OOS is actually **2015→2026** and **the 2008 GFC was never scored** (the real reason
+  `gfc_2008` in the stress table is always n/a). After moving the window to 2004–2012, the issuance state
+  gets ΔMaxDD **+3.8%** but MA200 gets **+21.4%**, same ranking; every method in that sub-window hits
+  the truncation gate, so it is diagnostic only.
+- **Key mechanism**: the supply axis ranks the **tail**, not the mean: the hottest bucket's forward 126d
+  return has a 5% quantile of **−34.94%** (middle buckets −2.92%), with the median unchanged. Linear
+  de-risking = using the median to buy insurance that pays out only in the tail, which loses
+  structurally on Sharpe.
+- **Factorization**: from this, the repo's first per-stock net-issuance factor
+  [`net_share_issuance`](../ideas/net-share-issuance.md) was built; on the S&P500 Sharpe **+0.15** / DSR
+  0.49 → REJECT (right direction, magnitude not significant; large caps are exactly the weakest venue for
+  this anomaly, with a small-cap retest ticket `qs-y7y`).
+- Idea explainer pages: [top escape](../ideas/bull-top-detection.md) /
+  [net issuance](../ideas/net-share-issuance.md).

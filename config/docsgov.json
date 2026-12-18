@@ -1438,62 +1438,6 @@
     "owner": "research",
     "type": "guide"
    },
-   "docs/interview/01-role-map.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/02-language-runtime.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/03-algorithms.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/04-systems-storage.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/05-system-design.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/06-design-patterns.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/07-domain-modeling.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/08-market-microstructure.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/09-research-infra.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/10-statistics-honesty.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/11-production-engineering.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/12-behavioral-narrative.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/appendix.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
-   "docs/interview/index.md": {
-    "owner": "shared",
-    "type": "interview"
-   },
    "docs/ideas/linear-regression-slope.md": {
     "owner": "research",
     "type": "idea"

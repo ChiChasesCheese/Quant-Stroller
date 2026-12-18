@@ -1,104 +1,134 @@
-# ADR-0012 · 工程主张必须携带可执行的证伪探针
+# ADR-0012 · Engineering claims must carry an executable falsification probe
 
-- **状态**:提案(2026-08-01)
-- **背景票**:qs-qi6c / qs-eqnr / qs-ge8a(撤回)/ qs-g8ml
+- **Status**: Proposed (2026-08-01)
+- **Background tickets**: qs-qi6c / qs-eqnr / qs-ge8a (retracted) / qs-g8ml
 
-## 处境
+## Situation
 
-2026-08-01 那轮 v0.8 架构评审跑了四个并行探索面 + fornax 数据面实测,产出大量带 file:line
-的缺陷主张。我对其中**实际跑过证伪检查**的 8 条做了统计:
+The v0.8 architecture review on 2026-08-01 ran four parallel exploration fronts plus measurement
+on the fornax data plane, and produced a large number of defect claims with file:line. I tallied
+the 8 of them on which a **falsification check was actually run**:
 
-| 主张 | 结果 |
+| Claim | Result |
 |---|---|
-| A股宇宙有幸存者偏差 | **证伪** —— 用 `max(date)` 量一个**按完整日历填充**的档案,量到的是填充策略 |
-| `is_st` 未来日期导致前视 | **证伪** —— 消费方 `reindex(index)` 已按调用方日期裁剪 |
-| 应把 `oi_slope` 排除出 `sr_std` | **被反例证伪** —— 会让 tranche4 从 REJECT 变 PASS,即洗试验数 |
-| `core` 传递依赖 `data` | **高估** —— 延迟导入在函数体内,无启动期耦合 |
-| IB 武装闸被绕过 | **成立,严重度需修正** —— 潜在 fail-open,非当时活着的实盘通路 |
-| Yahoo 未复权 / fill_log 崩溃 / 停更 / 列名不统一 | 成立 |
+| The A-share universe has survivorship bias | **Falsified**: using `max(date)` to measure an archive **filled by the full calendar** measures the fill policy |
+| `is_st` future dates cause look-ahead | **Falsified**: the consumer's `reindex(index)` already clips to the caller's dates |
+| `oi_slope` should be excluded from `sr_std` | **Falsified by a counter-example**: it would flip tranche4 from REJECT to PASS, i.e. launder the trial count |
+| `core` transitively depends on `data` | **Overstated**: the lazy import is inside a function body, with no startup-time coupling |
+| The IB arming gate is bypassed | **Holds, severity needs correction**: a latent fail-open, not a live trading path at the time |
+| Yahoo unadjusted / fill_log crash / stalled updates / inconsistent column names | Hold |
 
-**8 条里 3 条证伪、2 条修正 —— 62% 需要改。**
+**Of 8, 3 were falsified and 2 corrected: 62% needed changing.**
 
-关键在于:**每一条被证伪的主张,都离一次廉价的证伪检查只差一步**。D1 只需要「拿一只已知
-退市股,看它的行长什么样」;`is_st` 只需要「读一下消费方有没有裁剪」。失败模式不是判断力,
-而是**在跑那一步之前就先报了**。
+The point is that **every falsified claim was one cheap falsification check away**. D1 only needed
+"take a known delisted stock and look at what its rows look like"; `is_st` only needed "read
+whether the consumer clips". The failure mode is not judgment but **reporting before running that
+step**.
 
-而这个失败在没有长期记忆时会**反复发生**:同一个「缺陷」被重新发现、重新立票,
-即使它早已在别处被解决或被裁定过。
+And without long-term memory this failure **recurs**: the same "defect" is rediscovered and
+re-ticketed, even though it was already resolved or ruled on elsewhere.
 
-## 决定
+## Decision
 
-**一条没有可执行探针的工程主张是假设,不是发现。**
+**An engineering claim without an executable probe is a hypothesis, not a finding.**
 
-「探针」= 一段小代码,缺陷**存在时退出非零、被修好后退出零**。三条约束:
+A "probe" = a small piece of code that **exits non-zero when the defect exists and exits zero
+once it is fixed**. Four constraints:
 
-1. **探针先于主张。** 写不出让它变红的探针 ⇒ 你还没证明缺陷存在,不许立票。
-2. **探针必须有阳性对照。** 一个**必须**触发的用例。没有它,探针可能在量别的东西 ——
-   D1 的探针在填充档案上永远返回「无死名」,它从来没有能力答对。
-3. **探针留在仓里,不随票关闭而消失。** 修复 = 让探针变绿;此后它在 CI 里永久守着回归。
-4. **关票时探针不许还红着**(qs-1kwa,2026-08-30 补)。前三条只守**开票**方向,而闭环的另一条腿
-   **不会自己响**:strict xfail 在缺陷仍在时是*通过*的,所以「票已关闭 + 探针仍 XFAIL」在 CI 上
-   是一行安静的绿。`qs-zadr` 凭一个躺在未合并分支上的 commit 被关掉,躺了 7 天无人发现,实测
-   同形的还有另外 8 张。判据是**静态**的,而这正是它成立的原因:`xfail(strict=True)` 标记的存在
-   本身就是证据——缺陷若已修好,XPASS 早就逼着把它摘了。
-   故意留着的红**必须具名声明**:`reason="STANDING-RED qs-xxxx: ..."`。没有这个出口,这道闸会把
-   设计上的强制函数一并判死,变成一条「把一切都判错」的检测器——正是第 2 条要防的失效模式。
+1. **Probes before claims.** If you cannot write a probe that turns red, you have not proven the
+   defect exists, and you may not file a ticket.
+2. **A probe must have a positive control.** A case that **must** fire. Without it the probe may
+   be measuring something else: D1's probe on a filled archive always returns "no dead names", and
+   was never capable of answering correctly.
+3. **The probe stays in the repo and does not vanish when the ticket closes.** Fixing = making the
+   probe green; afterwards it permanently guards against regression in CI.
+4. **A probe must not still be red when a ticket is closed** (qs-1kwa, added 2026-08-30). The
+   first three only guard the direction of **opening** a ticket, while the other leg of the loop
+   **does not ring by itself**: a strict xfail *passes* while the defect is still present, so
+   "ticket closed + probe still XFAIL" is one quiet green line in CI. `qs-zadr` was closed on the
+   strength of a commit sitting on an unmerged branch, and sat there for 7 days unnoticed;
+   measurement found 8 more of the same shape. The criterion is **static**, and that is exactly
+   why it works: the very existence of the `xfail(strict=True)` marker is the evidence, since if
+   the defect were fixed, XPASS would already have forced the marker to be removed.
+   A red that is left deliberately **must be declared by name**: `reason="STANDING-RED qs-xxxx:
+   ..."`. Without this exit, the gate would also condemn designed-in forcing functions and become
+   a detector that "judges everything wrong", which is exactly the failure mode that rule 2 is
+   meant to prevent.
 
-## 为什么不是「多写文档」
+## Why not "write more documentation"
 
-**本轮已经证明散文文档会变成负债。** `ib_node.py:9-12` 断言 IB 走了武装闸 —— 那是假的,
-而且它比没有文档更危险,因为它让读者**停止核对**。`positions.py:19-24` 描述的常驻对账
-零生产调用方。文档描述意图,**探针描述事实**,而只有后者会在事实改变时报错。
+**This round already proved that prose documentation becomes a liability.** `ib_node.py:9-12`
+asserts that IB goes through the arming gate; that is false, and it is more dangerous than no
+documentation, because it makes readers **stop checking**. The resident reconciliation described
+at `positions.py:19-24` has zero production callers. Documentation describes intent, **probes
+describe fact**, and only the latter errors out when the facts change.
 
-推论:**能写成探针的断言不要写成文档。** 文档留给「为什么」,探针承担「是不是」。
+Corollary: **do not write as documentation an assertion that can be written as a probe.**
+Documentation is for "why", and probes carry "is it so".
 
-## 仓内已有的原型(这不是新发明,是推广)
+## Prototypes already in the repo (this is not a new invention, it is a generalization)
 
-- `tests/data/test_layer_discipline.py` —— 研究脚本不得直读 vendor 文件,**只能变短的白名单**
-- `test_legacy_allowlist_only_shrinks` —— 一条已修好却留着的豁免会被自身报出
-- `unpromoted_charges` / `pod_verdicts_without_ledger`(qs-rl86 / qs-pfpf)—— 计费漏洞的可执行断言
+- `tests/data/test_layer_discipline.py`: research scripts must not read vendor files directly,
+  **with an allowlist that can only shrink**
+- `test_legacy_allowlist_only_shrinks`: an exemption that has been fixed but left in place reports
+  itself
+- `unpromoted_charges` / `pod_verdicts_without_ledger` (qs-rl86 / qs-pfpf): executable assertions
+  of charging loopholes
 - `tests/architecture/test_import_linter_contract.py`
 
-这些**已经**是可执行的工程主张。ADR 做的是把它从「个别好实践」升为「立票的前置条件」。
+These **already are** executable engineering claims. What the ADR does is raise this from
+"individual good practice" to "a precondition for filing a ticket".
 
-## 配套的三项(同一决定的其他面)
+## Three companion items (other faces of the same decision)
 
-### 1 · 数据契约要声明「让朴素查询出错的语义」
+### 1 · Data contracts must declare "the semantics that make a naive query wrong"
 
-D1 的根因是档案**按完整日历填充、退市后为 NaN**,而没有任何地方声明这件事。
-`config/data_contracts/` 有 44 份 YAML,但 `validate_contract` **不在读路径上**
-(只有一个研究脚本调它)—— 契约存在却不约束。
+The root cause of D1 was that the archive is **filled by the full calendar and is NaN after
+delisting**, and nowhere was this declared. `config/data_contracts/` has 44 YAML files, but
+`validate_contract` is **not on the read path** (only one research script calls it): the contract
+exists but does not constrain.
 
-契约应当声明的不只是 schema,而是**填充策略、缺失语义、「最后一行」意味着什么**。
-若契约当初写了「price 面板按日历填充;存活性 = 最后一根 `paused==0`」,D1 第一次就会做对。
+A contract should declare not only the schema but the **fill policy, missing-value semantics, and
+what "the last row" means**. Had the contract originally said "the price panel is filled by
+calendar; liveness = the last bar with `paused==0`", D1 would have been done right the first
+time.
 
-### 2 · ADR 要能被评审读到
+### 2 · ADRs must be readable by reviews
 
-一次架构评审目前**无法知道某块地已被裁定过**。ADR 增加 `covers:` 字段(模块/路径列表),
-评审工具读它,把落在已裁定地面上的候选显式标出 —— 要么带着「为什么要重开这个 ADR」的论证,
-要么不提。这正是 `improve-codebase-architecture` 技能里「与 ADR 冲突要显式标注」的机器化。
+An architecture review currently **cannot know that some ground has already been ruled on**. ADRs
+gain a `covers:` field (a list of modules/paths), the review tooling reads it, and candidates
+that fall on already-ruled ground are explicitly flagged: either with an argument for "why this
+ADR should be reopened", or not raised. This is the mechanization of "a conflict with an ADR must
+be explicitly flagged" in the `improve-codebase-architecture` skill.
 
-### 3 · agent 编排:让 agent 交探针,不交散文
+### 3 · Agent orchestration: have agents hand in probes, not prose
 
-本轮四个 Explore agent 的**广度**极好,但它们交付的是**主张**,验证全部落在我这里,
-**串行且昂贵**。改法:
+The four Explore agents this round had excellent **breadth**, but what they delivered were
+**claims**, and all the verification fell on me, **serial and expensive**. The fix:
 
-- **agent 的交付物是每条发现的可运行证伪脚本**,不是段落。验证于是变成「跑一下」,可并行、廉价;
-- **对抗性验证强制化**:仓内 playbook 对研究主张早已要求「派 N 个持反对立场的检验者」。
-  工程主张适用同一条 —— 本轮手工做了一遍,结果是 62% 的修正率,这个数字本身就是它必须强制的理由;
-- **搜索也要计费**:同一个子系统被评审第 5 次,应当可见。否则会反复重找、重立同一批票 ——
-  这与 `family_history` 对研究方向做的事完全同构。
+- **An agent's deliverable is a runnable falsification script for each finding**, not paragraphs.
+  Verification then becomes "just run it", parallel and cheap;
+- **Make adversarial verification mandatory**: the in-repo playbook already requires, for research
+  claims, "dispatch N testers holding the opposing position". The same applies to engineering
+  claims; doing it by hand this round gave a 62% correction rate, and that number is itself the
+  reason it must be enforced;
+- **Search must also be charged**: the 5th review of the same subsystem should be visible.
+  Otherwise the same batch of tickets is repeatedly rediscovered and refiled, which is exactly
+  isomorphic to what `family_history` does for research directions.
 
-## 后果
+## Consequences
 
-**代价**:立一张架构票变贵了(要先写出能变红的探针)。这是**有意**的 ——
-62% 的修正率说明便宜的票大部分是错的,而错票的下游成本远高于写探针。
+**Cost**: filing an architecture ticket becomes more expensive (a probe that turns red must be
+written first). This is **intentional**: a 62% correction rate says most cheap tickets are wrong,
+and the downstream cost of a wrong ticket is far higher than writing a probe.
 
-**收益**:
-- 主张可复跑 ⇒ 不需要长期记忆也不会想当然;
-- 修复有客观完成判据 ⇒ 「修好了」不再是自述;
-- 探针留仓 ⇒ 同一缺陷不可能悄悄回归,也不会被重新发现两次;
-- 撤回是一等公民 —— D1 被撤回时留下的是「为什么那个测量方法是错的」,而不只是一张关掉的票。
+**Benefits**:
+- Claims are re-runnable, so nothing is taken for granted even without long-term memory;
+- Fixes have an objective completion criterion, so "fixed" is no longer self-reported;
+- Probes stay in the repo, so the same defect cannot quietly regress or be rediscovered twice;
+- Retraction is first-class: when D1 was retracted, what was left behind was "why that
+  measurement method was wrong", not just a closed ticket.
 
-**不做**:不追求 100% 覆盖。探针针对**被主张过的**缺陷,不是每一行代码。
-一道对所有在建工作常亮的闸等于没有闸(这条教训在 qs-pfpf 的白名单设计里已经付过学费)。
+**Not doing**: we do not pursue 100% coverage. Probes target **claimed** defects, not every line
+of code. A gate that is always lit for all work in progress is no gate (this lesson was already
+paid for in the allowlist design of qs-pfpf).

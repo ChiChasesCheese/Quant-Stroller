@@ -1,148 +1,136 @@
-# quant
+# Quant-Stroller
 
-多市场量化研究框架 —— **美股 + 加密优先**，按市场扩展（A 股 / FX / 永续等）不改策略代码。
-面向 propshop（资金 <$0.5M）：验收 = 可复现证据（闸门 + ledger + 测试契约），不是叙事。
+[![CI](https://github.com/ChiChasesCheese/Quant-Stroller/actions/workflows/ci.yml/badge.svg)](https://github.com/ChiChasesCheese/Quant-Stroller/actions/workflows/ci.yml)
+![Python](https://img.shields.io/badge/python-3.11%2B-blue)
+[![uv](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/uv/main/assets/badge/v0.json)](https://github.com/astral-sh/uv)
+[![Ruff](https://img.shields.io/endpoint?url=https://raw.githubusercontent.com/astral-sh/ruff/main/assets/badge/v2.json)](https://github.com/astral-sh/ruff)
+![mypy](https://img.shields.io/badge/mypy-strict-blue)
+![Built with Claude Code](https://img.shields.io/badge/built%20with-Claude%20Code-d97757)
 
-完整手册见 [mkdocs 站点](https://chichasescheese.github.io/Quant-Stroller/)；Agent 操作手册见 [`CLAUDE.md`](CLAUDE.md) / [`docs/for-agents.md`](docs/for-agents.md)。
+**A multi-market quant research and execution framework, built by a supervised fleet of coding
+agents — where every claim has to survive a gate.**
 
-## 为什么是这个形状
+Quant-Stroller is a prop-shop-style research stack for a small book (< $0.5M): data → factors →
+strategies → gated backtests → paper and live execution, across US equities, crypto, FX, China
+A-shares and futures. Almost all of it was written by AI agents working tickets in parallel under
+human supervision. The interesting part is not that agents wrote it. It is the machinery that
+keeps what they write *true*: executable probes, statistical gates, an append-only experiment
+ledger, and CI that treats documentation as code.
 
-多数开源量化框架把数据、因子、回测、执行捆成一座塔（VNPY / Qlib / Zipline…）。换一层就疼。
-本仓用 **窄 ABC + 薄适配器**：
+| | |
+| --- | --- |
+| **Code** | ~82k lines of typed Python (`mypy --strict`) + a React/TypeScript research console |
+| **Tests** | 4,800+ tests in 600+ files, plus 75 executable defect probes |
+| **Delivery** | 880+ pull requests · 530+ tickets · 13 ADRs · 4 tagged releases |
+| **Research record** | 560 gated experiments across 166 strategy families → **539 REJECT, 21 PASS** |
 
-- 换数据商 → 实现 `DataSource`
-- 新交易场所 → 实现 `BaseBroker`
-- 新市场 → 加 `config/markets/<name>.yaml` + 日历项
+That last row is the point. A REJECT is a deliverable, and the ledger keeps every one of them.
 
-Broker 之上（策略 / 风险 / 调度 / 研究台）与具体市场无关。
+## How the agent fleet works
 
-## 分层（现状）
-
+```mermaid
+flowchart LR
+    T["Ticket<br/>with acceptance criteria"] --> S["Supervisor<br/>plans, never writes code"]
+    S -->|"one ticket = one worktree"| W["Worker agents<br/>in parallel, WIP-capped"]
+    W --> PR["Pull request"]
+    PR --> G{"Gates<br/>hooks → CI → probes → docs"}
+    G -->|"review findings"| W
+    G -->|"green"| M["Squash-merge"]
+    M --> L["Ledger · changelog · ticket closed"]
 ```
-App         React 研究台 (FastAPI) / CLI
-Scheduler   Prefect flows（ingest → signal → order → reconcile）
-Execution   RiskManager · BrokerRouter · LiveEngine.tick
-Broker      BaseBroker  ├─ PaperBroker
-                        ├─ AlpacaBroker（美股 + 加密）
-                        └─ CCXTBroker（现货/永续；默认 okx）
-Backtest    VectorEngine（研究闸：purged-CV / DSR / PBO）
-            + NautilusEngine（执行闸）+ BookNautilusEngine（整书）
-Strategy    Strategy ABC → 信号（引擎无关）
-Alpha       Factor ABC + 横截面 / 公式闸 / 系统化特征
-Data        DataSource ABC · raw→bars→panel · BarStore
-            默认 SoT = fornax raw（`RawSource`）；EODHD/CCXT/Yahoo 为 opt-in
-Core        Symbol(market, kind, code) · 日历 · MarketStructure
+
+| Practice | What enforces it |
+| --- | --- |
+| **One source of agent instructions** | [`CLAUDE.md`](CLAUDE.md) is canonical. [`AGENTS.md`](AGENTS.md) only bootstraps other tools and routes work by model strength. [`CONTEXT.md`](CONTEXT.md) pins the vocabulary. |
+| **Supervisor–worker, not a swarm** | One ticket → one git worktree → one PR. A `PreToolUse` hook in [`.claude/hooks/`](.claude/hooks) blocks the supervisor from editing the primary checkout. |
+| **Tickets are the only backlog** | A [beads](https://github.com/steveyegge/beads) dependency graph: `ready` → `claim` → PR → `close`. No TODO comments, no markdown checklists. |
+| **Probes before claims** | No bug ticket without a failing executable probe and a positive control in [`tests/probes/`](tests/probes). Fixing the bug turns CI red until the ticket is closed ([ADR-0012](docs/adr/0012-findings-carry-executable-probes.md)). |
+| **Layered gates** | [`.githooks/`](.githooks) (ruff, mypy, strict docs build, probes) → required CI check → import-linter tier contracts. |
+| **Review is a loop** | `quant.review` turns AI-reviewer, human and CI findings into a structured inbox and action plan, worked item by item. A merge gate decides on CI state, not on opinion. |
+| **Workflows are code** | [`.claude/skills/`](.claude/skills): `resolve-ticket` (ticket → merged PR), `consume-review`, `mirror-adapter-test`, `coverage-gap`, `weak-model-maintenance`. |
+| **Docs cannot drift** | `quant.docsgov`: every page has an owner and a freshness window, every backticked path must exist, and source changes require a [`changelog.d/`](changelog.d) fragment. |
+| **Autonomous research desks** | [`research/fleet/`](research/fleet): a PM agent runs ticks — admission gate → up to 3 pods → serial merge train → verdicts into the ledger. |
+
+## How the framework is shaped
+
+**Narrow seams, thin adapters.** Four abstract base classes are the only extension points; swap
+an implementation and nothing above it changes.
+
+| Seam | File | Contract |
+| --- | --- | --- |
+| `DataSource` | `src/quant/data/base.py` | `fetch_bars` → UTC-sorted OHLCV |
+| `Factor` | `src/quant/alpha/base.py` | one column from bars |
+| `Strategy` | `src/quant/strategy/base.py` | engine-agnostic entry/exit signals |
+| `BaseBroker` | `src/quant/broker/base.py` | submit / cancel / positions / account |
+
+**Evidence over narrative.** Every experiment goes through one chokepoint (`run_experiment`):
+purged cross-validation, look-ahead checks, Deflated Sharpe on an honest cumulative trial count.
+A strategy is *confirmed* only when it passes the research gate **and** the execution gate —
+NautilusTrader with full costs, lot sizes and market rules.
+
+```mermaid
+flowchart LR
+    UI["CLI · Web console · Prefect"] --> ST["Strategy"] --> F["Factor"] --> D["DataSource"]
+    D --> P[("raw → bars → panel")]
+    ST --> RG{"Research gate<br/>VectorEngine"} --> EG{"Execution gate<br/>NautilusTrader"}
+    RG --> LG[("Experiment ledger")]
+    EG --> R["RiskManager"] --> B["BrokerRouter"] --> V["Paper · Alpaca · CCXT · IBKR"]
 ```
 
-Symbol：`<market>.<kind>.<code>` —— `us.stock.AAPL`、`crypto.spot.BTC/USDT`、`cn.stock.000001`。
+One symbol format keys everything: `us.stock.AAPL`, `crypto.spot.BTC/USDT`, `cn.stock.000001`.
+A new market is a YAML file in `config/markets/` plus a symbol prefix.
 
-**Confirmed** = 研究闸 **且** 执行闸（`quant.experiment.promote`）。
+## Quickstart
 
-## 安装
-
-需要 Python 3.11+ 与 [uv](https://docs.astral.sh/uv/)。
+Requires Python 3.11+ and [uv](https://docs.astral.sh/uv/).
 
 ```bash
-uv sync --extra dev --extra backtest --extra scheduler --extra nautilus
-git config core.hooksPath .githooks
-cp .env.example .env   # 按需填 ALPACA_API_KEY / EODHD_API_KEY 等
-```
+uv sync --extra dev --extra backtest
 
-按需 extras：`--extra web`（研究台）、`--extra ml`、`--extra qlib`、`--extra ta`、`--extra docs`。
-
-## 快速开始
-
-```bash
-# 拉日线（cache-first）
-uv run quant ingest -s us.stock.AAPL --start 2020-01-01
-uv run quant ingest -s crypto.spot.BTC/USDT --start 2020-01-01
-
-uv run quant symbols
-uv run quant backtest -s us.stock.AAPL --fast 20 --slow 50   # 需 [nautilus]
+# Every experiment the fleet has run, and what killed it (reads the committed ledger)
 uv run quant scoreboard
 
-# Web 研究台（主界面）
-uv sync --extra web
-uv run uvicorn quant.web.app:app --port 8000
-cd frontend && npm install && npm run dev   # :5173 → /api
+# End to end on public data: ingest → execution-realistic backtest
+uv run quant ingest -s crypto.spot.BTC/USDT --start 2023-01-01 --exchange coinbase
+uv run quant backtest -s crypto.spot.BTC/USDT --fast 20 --slow 50
 ```
 
-`quant --help` 列出全部 CLI。工程师入职路径见 [`docs/engineer/index.md`](docs/engineer/index.md)。
+US equity, FX and A-share research reads a private raw archive on the research host, so those
+markets need your own vendor keys (see `.env.example`).
 
-## 目录
+## Repository map
 
 ```
-src/quant/
-├── core/          Symbol / 日历 / MarketStructure
-├── data/          DataSource · sources/ · storage/ · raw · quality
-├── alpha/         Factor ABC + 横截面 / 特征 / 广度
-├── strategy/      Strategy ABC + ExitPolicy
-├── backtest/      VectorEngine / NautilusEngine / BookNautilusEngine
-├── experiment/    run_experiment · ledger · promote · gate_book · DecayMonitor
-├── portfolio/     构造 / allocation(pod book) / kelly / factor_risk
-├── risk/          因子风险模型 F1–F5
-├── broker/        BaseBroker · Paper / Alpaca / CCXT
-├── execution/     LiveEngine · RiskManager · optimal_execution
-├── scheduler/     Prefect flows
-├── web/           FastAPI 研究台
-├── scout/         想法漏斗（ADR-0005）
-├── config.py      Settings（pydantic-settings）
-└── cli.py         `quant` CLI
-
-config/markets/    us_stock / crypto_* / cn_stock / fx_spot / …
-docs/              mkdocs 手册（中文为主）
-research/          ledger / ideas / 研究报告（数据区可直推 main）
+src/quant/     core · data · alpha · strategy · backtest · experiment · portfolio · risk
+               broker · execution · review · docsgov · web · scout
+tests/         contracts as the spec; tests/probes holds executable defect claims
+config/        markets/ (sessions, fees, lot sizes) · data_contracts/ (97 dataset contracts)
+research/      experiment ledger mirror, pod write-ups, fleet charter and log
+docs/          ADRs, design specs, milestones, handbook
+frontend/      React + TypeScript research console
+warehouse/     dbt-duckdb models (isolated uv project)
+.claude/       agent settings, skills, hooks      .githooks/   local gates
 ```
 
-## 扩展
-
-### 新数据商
-
-1. `src/quant/data/sources/<vendor>_src.py` 继承 `DataSource`
-2. 实现 `fetch_bars(...) -> DataFrame`，列 `[ts, open, high, low, close, volume]`（UTC 排序）
-3. 声明 `supported_markets`；`ingest.default_source_for` 或直接实例化即可
-
-### 新券商
-
-1. `src/quant/broker/<venue>.py` 继承 `BaseBroker`
-2. 实现 `submit` / `cancel` / `positions` / `account`
-3. 在 `BrokerRouter` 注册；策略代码不动
-
-### 新市场
-
-1. `config/markets/<market>.yaml`（日历 / 会话 / 费率 / 手数）
-2. 新 Symbol 前缀（如 `cn.stock.000001`）
-3. DataSource +（可选）Broker 适配器
-4. 结构约束走 `MarketStructure.from_market(...).as_construct()`
-
-A 股现状：`cn.stock` 已在 yaml + jqdata/AkShare 拼接路径上；QMT/Tushare 实盘桥 **未做**（见下方未落地）。
-
-## 开发门槛
+## Quality gates
 
 ```bash
-uv run pytest            # 全量 ~3min；优先 scoped，见 tests/README.md
-uv run ruff check . && uv run ruff format . && uv run mypy src
-uv run --extra docs mkdocs build --strict
-uv run python -m quant.docsgov all
+uv run ruff check . && uv run ruff format --check . && uv run mypy src
+uv run pytest                        # full suite, about 3 minutes
+uv run python -m quant.probes        # every open defect claim still has a red probe
+uv run python -m quant.docsgov all   # documentation governance
 ```
 
-离线 bars 基线（需 `EODHD_API_KEY`）→ gitignored `.baseline_cache/`；**勿提交** bars / parquet / duckdb。
+## Status
 
-## 能力对照（防 README 撒谎）
+A research platform with paper trading: books that pass both gates are forward-tracked on paper
+accounts. There is no real-money track record, and most ideas die at the Deflated Sharpe gate.
+The retrospectives in [`docs/milestones/`](docs/milestones) cover the failures as plainly as the
+wins.
 
-| 能力 | 状态 | 入口 |
-|---|---|---|
-| 双闸 promote（研究 AND 执行） | 现状 | `quant.experiment.promote` |
-| Pod book 两层风控 + 动态资金 | 现状 | `quant.portfolio.allocation` / `gate_book` |
-| Kelly / risk parity / HRP | 现状 | `portfolio.kelly` / `construction` |
-| 因子风险 F1–F5 + CLI | 现状 | `quant.risk` / `quant factor-report` |
-| Alpha158 风格系统化特征 | 现状 | `quant.alpha.systematic` / `catalog`（非「待接 Qlib」） |
-| CN 日线研究路径 | 现状 | `cn.stock` + jqdata/AkShare splice |
-| LiveEngine + paper_track | 现状 | `execution.engine` / `papertrack` |
-| Alpaca/CCXT **持续实盘闭环**告警入 ledger | 未落地 | beads `qs-av1`（需 live/paper feed） |
-| CCXT WebSocket（ccxt.pro）直播 | 未落地 | 无票则勿宣称 |
-| IBKR / QMT / 链上 DEX broker | 未落地 | DEX 数据轴评估见 `qs-dhj`；券商适配未开 |
-| 因子暴露**预算 cap**（非完全中和） | 未落地 | `qs-2xm` |
-| G-P 多资产矩阵 Riccati | 未落地 | `qs-tnc`（标量版已交付） |
+Entry-point documents — this README, the agent instructions, [ADRs](docs/adr) and milestones —
+are in English. The long-form research notebook under `docs/` and `research/` is largely in
+Chinese, the author's working language.
 
-开放工作只认 **beads（`bd`）**；`research/backlog/*.md` 已退役 + gitignore。
+Built by [@ChiChasesCheese](https://github.com/ChiChasesCheese) with Claude Code. Source is
+shared for review; all rights reserved.

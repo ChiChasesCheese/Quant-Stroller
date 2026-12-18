@@ -1,21 +1,21 @@
-# Claude Protocol hooks（本仓最小集）
+# Claude Protocol hooks (the minimal set for this repo)
 
-配置入口:`.claude/settings.json`。设计全文见
-`docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md` §4。
+Config entry: `.claude/settings.json`. The full design is in
+`docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md` §4.
 
-| Hook | 作用 |
+| Hook | Purpose |
 |---|---|
-| `block-main-checkout-write.sh` | `QUANT_AGENT_ROLE=orchestrator\|supervisor` 时禁止在主 checkout 上 Edit/Write |
+| `block-main-checkout-write.sh` | With `QUANT_AGENT_ROLE=orchestrator\|supervisor`, forbids Edit/Write on the primary checkout |
 
-环境变量:
+Environment variables:
 
-| 变量 | 默认 | 含义 |
+| Variable | Default | Meaning |
 |---|---|---|
-| `QUANT_AGENT_TOPOLOGY` | `supervisor` | 只承认 supervisor–worker |
-| `QUANT_AGENT_PEER_SWARM` | `off` | peer / agent-teams 默认关 |
-| `QUANT_AGENT_WIP_MAX` | `5` | 并发 in_progress 软上限 |
+| `QUANT_AGENT_TOPOLOGY` | `supervisor` | Recognizes only supervisor–worker |
+| `QUANT_AGENT_PEER_SWARM` | `off` | peer / agent-teams off by default |
+| `QUANT_AGENT_WIP_MAX` | `5` | Soft cap on concurrent in_progress |
 | `QUANT_AGENT_ROLE` | _(unset)_ | `supervisor` / `orchestrator` / `worker` |
-| `QUANT_AGENT_REQUIRE_WORKTREE` | _(unset)_ | `1` = 主 checkout 一律禁写 |
-| `QUANT_AGENT_ALLOW_MAIN_WRITE` | _(unset)_ | `1` = 逃生门（docs 杂务） |
+| `QUANT_AGENT_REQUIRE_WORKTREE` | _(unset)_ | `1` = always forbid writes on the primary checkout |
+| `QUANT_AGENT_ALLOW_MAIN_WRITE` | _(unset)_ | `1` = escape hatch (docs chores) |
 
-工人 agent:`.claude/agents/worker.md`（`isolation: worktree`）。
+Worker agent: `.claude/agents/worker.md` (`isolation: worktree`).

@@ -1102,7 +1102,7 @@ Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
 
 - Inventory at start: only the epic open, 0 in flight, 0 fleet PRs (unchanged from ticks 16–28).
 - **Weekly SCOUT refresh** (web, 5 queries: forced flow / CN fund flow / COT hedging pressure / CN delivery
-  rules / 可转债强赎). Nothing new with a published long-history non-US magnitude. Added #19 (CN futures
+  rules / convertible-bond forced redemption). Nothing new with a published long-history non-US magnitude. Added #19 (CN futures
   delivery-month natural-person exit) and #20 (CN CB forced redemption, **DATA_GATED**: no CB data on fornax).
 - Admission: #19 has no prior ⇒ cannot gate. **ADMIT qs-2ytu.30 as a 0-trial, holdout-separated prior
   measurement** (2005-01..2013-06 only; future gate sample 2013-07..2026-07 = 13.0y, k=2, breakeven 0.589,
@@ -1331,7 +1331,7 @@ Newest entry first. One entry per tick, ≤ 25 lines (CHARTER step 5).
   −3.3%/yr (2023/24 predicted-ST names +67%/+75%); no universe-wide year-clustered prior exists.
 - Launched 3 zero-trial pods (tick-6 candidates a/b + SCOUT #13 data check); all collected in-tick. Merge train:
   **#756 podAH DATA-FAIL** — FUND_PORTFOLIO_STOCK absent on fornax (fund_portfolio = asset allocation only); PIT
-  stand-in via stock-side top-10 证券投资基金 holders: 19.1y / 77 events, breakeven 0.701 ⇒ window-dressing alpha
+  stand-in via stock-side top-10 securities-investment-fund holders: 19.1y / 77 events, breakeven 0.701 ⇒ window-dressing alpha
   REJECT(admission): sell-timing prior SR ≈ 0.35 (tens of bps/event, 3 events/yr, 1–5d market beta) < 0.551.
   **#755 podAF PASS (engine fix)** — `_BookReplay` sized each name off a running per-bar NAV; now one NAV per
   rebalance ts: cheap500 B0 orders 48,100 → 43,051 (= twin), gap 15.08 → 0.00 bps/yr, every podAA arm exact;

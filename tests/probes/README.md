@@ -1,140 +1,159 @@
-# tests/probes — 缺陷主张的可执行形式
+# tests/probes — the executable form of a defect claim
 
-> **一条没有可执行探针的缺陷主张是假设,不是发现。**(ADR-0012)
+> **A defect claim with no executable probe is a hypothesis, not a finding.** (ADR-0012)
 
-依据是实测:一次架构评审的 8 条主张里 **3 条被证伪、2 条被修正**。每一条被证伪的主张都离一次
-廉价的证伪检查只差一步 —— 失败模式不是判断力,而是**在跑那一步之前就先报了**。
+The basis is measurement: of the 8 claims in one architecture review, **3 were falsified and 2 were
+corrected**. Every falsified claim was one cheap falsification check away from being caught; the
+failure mode is not judgment, it is **reporting before running that one step**.
 
-## 怎么写一个探针
+## How to write a probe
 
-文件名 `test_<票号,非标识符字符一律换下划线>.py`(`qs-e1nu.19` → `test_qs_e1nu_19.py`;
-理由见下面的坑一),里面**两样都要有**:
+The file is named `test_<ticket-id, non-identifier characters replaced by underscores>.py`
+(`qs-e1nu.19` → `test_qs_e1nu_19.py`; see pitfall one below for why). It needs **both** of these:
 
 ```python
 import pytest
 
-@pytest.mark.xfail(strict=True, reason="qs-xxxx: 一句话说清缺陷")
-def test_<缺陷不再存在的断言>() -> None:
-    ...          # 缺陷还在 -> 红 -> xfail 吸收;缺陷修好 -> 绿 -> XPASS -> CI 红,逼你收尾
+@pytest.mark.xfail(strict=True, reason="qs-xxxx: one sentence stating the defect")
+def test_<assertion_that_the_defect_is_gone>() -> None:
+    ...          # defect still there -> red -> xfail absorbs it; defect fixed -> green -> XPASS -> CI red, forcing you to wrap up
 
-def test_<检测逻辑真的会响>_positive_control() -> None:
-    ...          # 构造一个**必须**触发的情形
+def test_<the_detection_logic_really_fires>_positive_control() -> None:
+    ...          # construct a case that **must** trigger
 ```
 
-## 为什么是 strict xfail
+## Why strict xfail
 
-它让三件事同时成立,而且不需要任何人记得去做:
+It makes three things hold at once, without anyone needing to remember to do them:
 
-| 时刻 | 行为 |
+| Moment | Behavior |
 |---|---|
-| 立票时 | 探针红 → xfail 吸收 → CI 绿,但**主张已被记录且可复跑** |
-| 修好时 | 探针绿 → **XPASS → CI 红** → 强制回来删标记、关票 |
-| 伪造缺陷 | 立刻 XPASS → 写不出红探针就证明不了缺陷存在 |
+| Ticket filed | probe red → xfail absorbs → CI green, but the **claim is recorded and re-runnable** |
+| Fixed | probe green → **XPASS → CI red** → forces you back to remove the marker and close the ticket |
+| Fabricated defect | XPASS immediately → if you cannot write a red probe you cannot prove the defect exists |
 
-**探针因此同时是主张、验收判据、和永久的回归守卫。**
+**The probe is therefore at once the claim, the acceptance criterion, and a permanent regression guard.**
 
-## 阳性对照不是形式主义
+## The positive control is not formalism
 
-qs-ge8a(已撤回)用 `max(date)` 检验幸存者偏差,而档案是**按完整日历填充**的 —— 那个探针
-**从来没有能力答对**,但它看起来完全正常。阳性对照就是问一句:**给它一个已知的缺陷,它响不响?**
+qs-ge8a (withdrawn) tested survivorship bias with `max(date)`, but the archive is **filled over the
+full calendar**, so that probe **never had the ability to answer correctly**, yet it looked perfectly
+normal. The positive control asks one question: **given a known defect, does it fire?**
 
-## 两条踩过的坑(qs-e1nu.22,来自 qs-e1nu.19 的实测)
+## Two pitfalls we hit (qs-e1nu.22, from measurements on qs-e1nu.19)
 
-两条都是**闸自己**的洞,共同点是:闸看起来是绿的,而它守的东西已经不在了。
+Both are holes in **the gate itself**. What they share: the gate looks green while the thing it
+guards is no longer there.
 
-### 坑一 · 文件名就是模块名
+### Pitfall one · the filename is the module name
 
-pytest 默认 import 模式拿 basename 去 `import_module`,**点号在模块名里是包分隔符**:
-`test_qs_e1nu.19` 会被读成「包 `test_qs_e1nu` 下的模块 `19`」,实测 `ModuleNotFoundError`。
-`probe_path` 从此把标识符以外的字符**一律**归一成 `_`(此前只归一 `-`)。
-写探针时照做就行 —— 带点号的子票 id(`qs-xxxx.n`)是 bd 的常态。
+pytest's default import mode takes the basename to `import_module`, and **a dot in a module name is
+a package separator**: `test_qs_e1nu.19` is read as "module `19` under package `test_qs_e1nu`", and
+measurement gives `ModuleNotFoundError`. `probe_path` now normalizes **every** non-identifier
+character to `_` (previously it normalized only `-`). Just do the same when writing probes: sub-ticket
+ids with dots (`qs-xxxx.n`) are normal in bd.
 
-### 坑二 · `Skipped` 逃逸会让探针静默变哑
+### Pitfall two · a `Skipped` escape silently mutes the probe
 
-**`strict=True` 的 xfail 只裁决两种结局:红(吸收)和绿(XPASS,逼你收尾)。
-`skipped` 是它唯一不管的那一种。** 一条会把自己变成 skip 的探针,在 CI 上永远是一行安静的绿,
-和「查过了、没问题」长得一模一样 —— 这正是 qs-ge8a 那个「从来没有能力答对的探测器」换了身衣服。
+**A `strict=True` xfail rules on only two outcomes: red (absorbed) and green (XPASS, forcing you to
+wrap up). `skipped` is the one outcome it does not handle.** A probe that turns itself into a skip is
+a quiet green line on CI forever, indistinguishable from "checked, no problem": exactly the qs-ge8a
+"detector that never had the ability to answer correctly" in a new outfit.
 
-而 `Skipped` 继承的是 **`BaseException` 不是 `Exception`**,所以 `pytest.raises(SomeError)`
-**拦不住它**。qs-e1nu.19 的探针体里就是这个形状:被测的 fixture 会把「没 key」翻译成 skip,
-它穿过 `pytest.raises` 直接逃出探针。正确的写法是**就地把它翻译成一次失败**
+And `Skipped` inherits from **`BaseException`, not `Exception`**, so `pytest.raises(SomeError)`
+**cannot catch it**. This was the shape in the qs-e1nu.19 probe body: the fixture under test
+translates "no key" into a skip, which passed through `pytest.raises` and escaped the probe. The
+correct form is to **translate it into a failure on the spot**
 (`tests/probes/test_qs_e1nu_19.py:141-148`):
 
 ```python
 try:
     with pytest.raises(RawUnavailableError):
         _fixture_body()()
-except pytest.skip.Exception as exc:          # 点名要拦的异常,不要裸捕 BaseException
-    pytest.fail(f"非 auth 的失败被吞成了 skip:{exc}")
+except pytest.skip.Exception as exc:          # name the exception to catch; never bare-catch BaseException
+    pytest.fail(f"a non-auth failure was swallowed into a skip: {exc}")
 ```
 
-现在有两道机器闸兜着,**分工是刻意的**:
+Two machine gates now back this up, **with a deliberate division of labor**:
 
-| 闸 | 位置 | 抓什么 | 抓不到什么 |
+| Gate | Where | What it catches | What it cannot catch |
 |---|---|---|---|
-| AST 形状 | `quant.probes.probe_shape` → gap kind `silent-skip` | 探针文件**自己写得出来**的形状:`except BaseException` / 裸 `except`、`pytest.skip()` / `importorskip()`(尤其模块级)、压在主张上的 `mark.skip(if)` | 生产代码抛出的 `Skipped` |
-| 结局守卫 | `tests/probes/conftest.py` | 任何探针把自己报成 `skipped`(xfail 的那种除外) | 收集期就炸掉的文件 |
+| AST shape | `quant.probes.probe_shape` → gap kind `silent-skip` | shapes the probe file **can itself write**: `except BaseException` / bare `except`, `pytest.skip()` / `importorskip()` (especially at module level), `mark.skip(if)` pressed on the claim | a `Skipped` raised by production code |
+| Outcome guard | `tests/probes/conftest.py` | any probe that reports itself as `skipped` (except the xfail kind) | files that blow up at collection time |
 
-**文件里写得出来的形状归 AST,跑出来才知道的归结局。** 结局守卫刻意**没有**豁免开关:
-一个「这条可以 skip」的标记会立刻变成下一条哑探针的藏身处。环境真的供给不上,
-说明这条主张还不是可执行证据 —— 改成注入 / mock,不要在 CI 上换一行安静的绿。
+**Shapes that can be written in the file belong to the AST; what is only known by running belongs to
+the outcome guard.** The outcome guard deliberately has **no** exemption switch: a "this one may
+skip" marker would immediately become the hiding place for the next mute probe. If the environment
+really cannot supply it, that means the claim is not yet executable evidence: switch to injection /
+mocks, and do not swap in a quiet green line on CI.
 
-## 边界
+## Boundaries
 
-- **只门 `bug` 类票。** task/feature 说的是「应该有 X」,不是「X 是坏的」——
-  对它们要探针会让这道闸对所有在建工作常亮,而一道常亮的闸等于没有闸。
-- **不覆盖 refactor。** 「行为不变」的可执行形式是 characterization test,形状不同,
-  而且无法从 diff 可靠判断一次改动是不是 refactor。
-- 存量走 `quant.probes.LEGACY_UNPROBED_BUGS`,**只能变短** —— 一条已有探针却留在白名单里的票
-  会被闸自己报出来。
+- **Only `bug` tickets are gated.** A task/feature says "there should be X", not "X is broken";
+  demanding probes for them would keep this gate lit for all work under construction, and a gate
+  that is always lit is no gate.
+- **Refactors are not covered.** The executable form of "behavior unchanged" is a characterization
+  test, which has a different shape, and you cannot reliably tell from a diff whether a change is a
+  refactor.
+- The backlog goes through `quant.probes.LEGACY_UNPROBED_BUGS`, which **can only get shorter**: a
+  ticket that already has a probe but is still on the allowlist is reported by the gate itself.
 
-## 修好一条之后
+## After fixing one
 
-1. 探针 **XPASS** ⇒ CI 红(strict xfail 的本意);
-2. 摘掉 `xfail` 标记,让它转为**永久回归守卫**(探针不随票关闭而删除);
-3. `bd close <票号>`;
-4. **同一个 PR 里刷新票据镜像**:`bash scripts/refresh_ticket_mirror.sh`。
+1. The probe **XPASS** ⇒ CI red (the intent of strict xfail);
+2. Remove the `xfail` marker so it becomes a **permanent regression guard** (probes are not deleted
+   when the ticket closes);
+3. `bd close <ticket-id>`;
+4. **Refresh the ticket mirror in the same PR**: `bash scripts/refresh_ticket_mirror.sh`.
 
-第 4 步不是可选的。本地闸读 live `bd`,**CI 读已提交的镜像** —— 只做前三步会让 CI 报
-`no-claim`:镜像里那张票还开着,而探针已经没有主张了。这个顺序在 qs-q3dn 上真实踩过一次。
+Step 4 is not optional. The local gate reads live `bd`, **CI reads the committed mirror**: doing
+only the first three steps makes CI report `no-claim`: the ticket is still open in the mirror while
+the probe no longer asserts any claim. This ordering was hit for real on qs-q3dn.
 
-## 跑
+## Running
 
 ```bash
-uv run python -m quant.probes          # 退出码 1 = 有缺陷主张没有探针(或探针形状不对)
-uv run pytest tests/architecture/test_every_bug_claim_has_a_probe.py   # 闸自己的正反用例
-uv run pytest tests/probes             # 结局守卫在这里生效
+uv run python -m quant.probes          # exit code 1 = a defect claim has no probe (or the probe has the wrong shape)
+uv run pytest tests/architecture/test_every_bug_claim_has_a_probe.py   # the gate's own positive and negative cases
+uv run pytest tests/probes             # the outcome guard takes effect here
 ```
 
-## 反方向:票关了,探针还红着(qs-1kwa)
+## The reverse direction: ticket closed, probe still red (qs-1kwa)
 
-上面整页说的都是**开票**方向。闭环还有另一条腿,而它**不会自己响**:
-`xfail(strict=True)` 在缺陷仍在时是**通过**的,所以「票已关闭 + 探针仍 XFAIL」在 CI 上
-就是一行安静的绿。`qs-zadr` 凭一个躺在未合并分支上的 commit 被关掉,这个矛盾躺了 7 天。
+Everything above on this page is about the **open-ticket** direction. The loop has another leg, and
+it **does not fire on its own**: `xfail(strict=True)` **passes** while the defect is still there, so
+"ticket closed + probe still XFAIL" is a quiet green line on CI. `qs-zadr` was closed on the strength
+of a commit sitting on an unmerged branch, and that contradiction lay there for 7 days.
 
-`quant.probes` 现在两个方向都门:
+`quant.probes` now gates both directions:
 
-| 方向 | 判据 | gap kind |
+| Direction | Criterion | gap kind |
 |---|---|---|
-| 立票 | open 的 bug 票必须有形状正确的探针 | `missing` / `no-claim` / `no-control` / `silent-skip` |
-| 关票 | closed 的 bug 票,探针不许仍有 `xfail(strict=True)` | `closed-still-red` |
+| Filing a ticket | an open bug ticket must have a correctly shaped probe | `missing` / `no-claim` / `no-control` / `silent-skip` |
+| Closing a ticket | for a closed bug ticket, the probe may not still carry `xfail(strict=True)` | `closed-still-red` |
 
-**收尾顺序因此是有约束的**,两道闸从两侧夹住它:先摘标记再关票,`no-claim` 会红
-(探针什么都不断言了,而票还开着);先关票再摘标记,`closed-still-red` 会红。
-正确的做法是**同一次推送里做完**:修好 ⇒ XPASS ⇒ 摘 `xfail` 标记 ⇒ 关票 ⇒
-`scripts/refresh_ticket_mirror.sh` 刷镜像(CI 读的是镜像,本地读的是 live `bd`)。
+**The wrap-up order is therefore constrained**, with the two gates clamping it from both sides:
+remove the marker first and then close the ticket, and `no-claim` goes red (the probe asserts
+nothing while the ticket is still open); close the ticket first and then remove the marker, and
+`closed-still-red` goes red. The correct approach is to **do it all in one push**: fixed ⇒ XPASS ⇒
+remove the `xfail` marker ⇒ close the ticket ⇒ `scripts/refresh_ticket_mirror.sh` to refresh the
+mirror (CI reads the mirror, local reads live `bd`).
 
-### 故意留着的红要**具名声明**
+### Red left on purpose must be **declared by name**
 
-有些红是设计上的强制函数(例:一条主张留作某次迁移的强制收尾)。允许,但必须写出来:
+Some red is a forcing function by design (e.g. a claim kept as the mandatory wrap-up of a migration).
+That is allowed, but it must be written out:
 
 ```python
-@pytest.mark.xfail(strict=True, reason="STANDING-RED qs-xxxx: 留作 pod 迁移的强制收尾")
+@pytest.mark.xfail(strict=True, reason="STANDING-RED qs-xxxx: kept as the mandatory wrap-up of the pod migration")
 ```
 
-写在注释里不算数 —— 判据只读 `reason` 实参。于是「故意」变成 `rg "STANDING-RED" tests/probes`
-搜得到、可审计的声明,而不是靠人记得。
+Writing it in a comment does not count: the criterion reads only the `reason` argument. "On purpose"
+thereby becomes an auditable declaration findable with `rg "STANDING-RED" tests/probes`, rather than
+something people have to remember.
 
-存量(清点当日 9 张 closed 票的探针仍红)在 `quant.probes.LEGACY_CLOSED_STILL_RED`,
-每条带一句逐张读关票理由后写下的分类,**只能变短**。清一条的正确做法是二选一:修好缺陷,
-或者把票重开。**把一张假关票改标 `STANDING-RED` 来消红是不允许的。**
+The backlog (on the day of the inventory, 9 closed tickets still had red probes) is in
+`quant.probes.LEGACY_CLOSED_STILL_RED`, each entry carrying a one-line classification written after
+reading each ticket's closing reason, and it **can only get shorter**. The correct way to clear one is
+one of two: fix the defect, or reopen the ticket. **Relabeling a falsely-closed ticket `STANDING-RED`
+to clear the red is not allowed.**
