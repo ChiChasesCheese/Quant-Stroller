@@ -1,57 +1,76 @@
-# 验证:回测闸门 + 新旧管线 e2e 对比 —— 详细指引
+# Verification: backtest gates + old-vs-new pipeline e2e comparison: detailed guide
 
-验证是本流水线与通用 auto-resolver 最大的分野:通用票"测试绿 = 完成",量化票还要过
-**统计闸 + 执行闸 + (改管线时)新旧对账**。业界 agent 的头号失败模式是"标记完成但没
-验证/验证是假的"——对策是**闸门硬度阶梯**(业界共识):prompt 内自查 < 每轮重估的目标
-条件 < 确定性 hook/CI < 独立 fresh-context 验证者。本仓的实现:每道闸都留**机器可读收据**,
-且警惕 reward hacking —— 测试绿不等于测对了东西(压掉报错、mock 掉被测逻辑、在坏数据上
-跑出"漂亮"数字,都是绿色的假验证;`audit_bars` 先于回测正是为此)。
+Verification is the biggest difference between this pipeline and generic auto-resolvers: for a
+generic ticket "tests green = done", while a quant ticket must also pass the **statistical gate +
+execution gate + (when changing the pipeline) old-vs-new reconciliation**. The number-one failure
+mode of industry agents is "marked complete without verifying / the verification is fake". The
+countermeasure is the **gate hardness ladder** (industry consensus): in-prompt self-check < a goal
+condition re-evaluated each turn < deterministic hook/CI < an independent fresh-context verifier.
+This repo's implementation: every gate leaves a **machine-readable receipt**, and stays alert to
+reward hacking: green tests do not mean the right thing was tested (suppressing errors, mocking
+away the logic under test, and producing "pretty" numbers on bad data are all green fake
+verifications; `audit_bars` coming before the backtest exists for exactly this reason).
 
-## A. 策略票(strategy-research.md 出来的)
+## A. Strategy tickets (those coming out of strategy-research.md)
 
-完整纪律在 `routine.md`(收紧版验收标准 (I)+(II)),此处只列流水线挂载点:
+The full discipline is in `routine.md` (tightened acceptance criteria (I)+(II)); only the
+pipeline hook points are listed here:
 
-1. **数据先过审**:每个标的 `audit_bars(df, symbol=...).raise_if_failed()`,basket 加
-   `audit_universe`。FAIL = 数据不可用,换源或剔除;WARN 逐条在 research note 说明处置。
-   **PR 正文贴 `audit_bars(...).to_dict()` JSON 收据**(硬性交付物)。
-2. **research 闸**:`run_experiment(...)` —— 传 `market=` (自动年化 + trade_mode 闸 +
-   MarketStructure 约束)、`use_ledger_trials` 默认开(累计 DSR,ledger 记着历史 n_trials,
-   别绕过)。purged-CV / DSR / PBO 是本仓差异化能力,不许用裸 Sharpe 替代。
-3. **执行闸**:单策略 NautilusEngine;整书权重面板走 `book_e2e_check`(共享账户、手数取整、
-   涨跌停单压制)。两闸共享同一成本基础(`commission_bps` 对齐)。
-4. **`promote([Candidate(...)])`**:confirmed = research AND execution,判决写 ledger。
-5. 横截面票必须 PIT universe(`sp500_close_panel` / `cn_panel`);黑名单标的与
-   "单标的精选 headline"禁令见 routine.md。
+1. **Audit the data first**: for each symbol, `audit_bars(df, symbol=...).raise_if_failed()`, and
+   add `audit_universe` for a basket. FAIL = data unusable, switch source or drop; each WARN's
+   handling is explained in the research note. **Paste the `audit_bars(...).to_dict()` JSON
+   receipt in the PR body** (a mandatory deliverable).
+2. **Research gate**: `run_experiment(...)`: pass `market=` (automatic annualization + trade_mode
+   gate + MarketStructure constraints); `use_ledger_trials` is on by default (cumulative DSR; the
+   ledger remembers the historical n_trials, do not bypass it). purged-CV / DSR / PBO are this
+   repo's differentiating capability; a bare Sharpe must not replace them.
+3. **Execution gate**: for a single strategy, NautilusEngine; for a whole-book weight panel, go
+   through `book_e2e_check` (shared account, lot-size rounding, price-limit order suppression).
+   The two gates share the same cost basis (`commission_bps` aligned).
+4. **`promote([Candidate(...)])`**: confirmed = research AND execution; the verdict is written to
+   the ledger.
+5. Cross-sectional tickets must use a PIT universe (`sp500_close_panel` / `cn_panel`); for the
+   blacklisted symbols and the ban on a "single hand-picked symbol headline", see routine.md.
 
-## B. 工程票 —— 改到管线/引擎/数据层时的 past/new 对比(强制)
+## B. Engineering tickets: past/new comparison when touching the pipeline/engine/data layer (mandatory)
 
-**判据**:改动落在 `backtest/`、`experiment/`、`data/`(source/store/panel)、或任何会
-影响已有 ledger 数字复现的路径 → 本节强制;纯新增能力(不碰旧路径)可豁免,但要在 PR
-里明说"旧路径零改动,`git diff --stat` 佐证"。
+**Criterion**: the change lands in `backtest/`, `experiment/`, `data/` (source/store/panel), or
+any path that affects reproducing existing ledger numbers -> this section is mandatory; a purely
+additive capability (touching no old path) may be exempt, but the PR must say so explicitly:
+"old path untouched, backed by `git diff --stat`".
 
-操作(先例:`research/book_e2e_framework_compare.py` + 冻结的 `.json`):
+Procedure (precedent: `research/book_e2e_framework_compare.py` + the frozen `.json`):
 
-1. **冻结输入**:固定 symbol 集 + 时间窗 + 参数,写成可复跑脚本
-   `research/<name>_compare.py`(幂等,ledger 按 exp_id 去重)。
-2. **老路径 vs 新路径各跑一遍**,输出对齐到同一张表:核心数字(CAGR/Sharpe/MaxDD/成交数)
-   逐项 diff。
-3. **判定**:
-   - 数字逐位一致 → 直接通过(两份独立实现数字一致可当交叉验证,2026-07-04 撞车的意外收获);
-   - 有 diff → **解释到根因**(记账约定?成本模型?数据版本?),写进对比脚本 docstring。
-     不可解释的 diff = 验证不通过,回到实现。教训:旧 `sampled_e2e` 把记账约定差误报成
-     −711bps 执行 gap,真实 −32bps —— 对比框架自己也可能是错的,diff 大先怀疑对比方法。
-4. **冻结收据**:对比结果 JSON 落 `research/<name>_compare.json`(committed),PR 贴摘要表
-   **+ 对比图**(老 vs 新叠画 / diff 归因,硬性,见 `docs-viz-changelog.md`)——
-   总差一个数不够,图要能定位差异发生在哪段。
+1. **Freeze the input**: fix the symbol set + time window + parameters, written as a re-runnable
+   script `research/<name>_compare.py` (idempotent; the ledger dedups by exp_id).
+2. **Run the old path and the new path once each**, with output aligned into one table: a
+   line-by-line diff of the core numbers (CAGR/Sharpe/MaxDD/trade count).
+3. **Verdict**:
+   - numbers identical digit for digit -> pass directly (two independent implementations agreeing
+     can count as cross-validation, the unexpected upside of the 2026-07-04 collision);
+   - a diff exists -> **explain it to its root cause** (accounting convention? cost model? data
+     version?) and write it in the comparison script's docstring. An unexplainable diff =
+     verification fails; go back to the implementation. Lesson: the old `sampled_e2e` misreported
+     an accounting-convention difference as a -711bps execution gap when the real one was -32bps;
+     the comparison framework itself can also be wrong, so when a diff is large, suspect the
+     comparison method first.
+4. **Freeze the receipt**: write the comparison result JSON to `research/<name>_compare.json`
+   (committed), and paste the summary table **+ comparison chart** in the PR (old-vs-new overlay
+   / diff attribution, mandatory, see `docs-viz-changelog.md`): a single total-difference number
+   is not enough; the chart must locate in which segment the difference arises.
 
-## C. 数据票 —— 跨源对账
+## C. Data tickets: cross-source reconciliation
 
-改/加数据源时:与独立第二源对账(先例:`scripts/reconcile_eodhd_yahoo.py`,corr + 分拆日
-归位检查),收据进 PR。注意源间约定差(EODHD close 是 as-traded 原始价,对账要先做拆股
-基准折算)——**对账框架先自证,再谈数据对不对**。
+When changing/adding a data source, reconcile against an independent second source (precedent:
+`scripts/reconcile_eodhd_yahoo.py`, corr + a split-day alignment check), and put the receipt in
+the PR. Mind the convention differences between sources (EODHD close is the as-traded raw price,
+so reconciliation must first do a split-basis rebase): **let the reconciliation framework prove
+itself first, then talk about whether the data is right**.
 
-## 验证不过怎么办
+## What to do when verification fails
 
-诚实判 fail 是合法出口(比硬凑 PASS 更有价值,routine.md 原文):
-- 策略票 → `research/rejected/<名>.md` + backlog 移 REJECTED + docs/ideas 讲解页照写;
-- 工程票 → PR 转 draft 说明卡点,或缩小范围到能验证的子集重新分级。
+An honest fail is a legitimate exit (worth more than a forced PASS, per the original routine.md):
+- Strategy ticket -> `research/rejected/<name>.md` + move the backlog entry to REJECTED + still
+  write the docs/ideas explainer page;
+- Engineering ticket -> turn the PR to draft and explain the blocker, or shrink the scope to a
+  verifiable subset and re-tier.

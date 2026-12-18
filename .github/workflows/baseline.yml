@@ -1,12 +1,13 @@
 name: baseline
 
-# 远端基线 e2e(EODHD 供给 .baseline_cache):不再每 PR 跑(2026-07-13 拆自 ci.yml,
-# 票 qs-11b)—— 改为每周二一次(provision 的周一快照之后)+ 篮子/供给代码变更时 +
-# 手动触发。它验证的是"远端源与供给管道健康",与多数 PR 无关。
+# Remote-baseline e2e (EODHD supplies .baseline_cache): no longer runs on every PR (split out of
+# ci.yml 2026-07-13, ticket qs-11b). It now runs once a week on Tuesday (after provision's Monday
+# snapshot), when the basket/supply code changes, and on manual trigger. It verifies "the remote
+# source and supply pipeline are healthy", which is unrelated to most PRs.
 
 on:
   schedule:
-    - cron: "23 7 * * 2"   # 每周二 07:23 UTC,避开整点
+    - cron: "23 7 * * 2"   # every Tuesday 07:23 UTC, avoiding the top of the hour
   workflow_dispatch:
   push:
     branches: [main]

@@ -23,7 +23,7 @@ or architectural seams. Do not nitpick style when Ruff/mypy already gates it.
    - working backtick refs (`quant.*`, paths, `quant <cli>`) — `quant.docsgov refs`
 6. **Changelog + website** — any `src/quant/**` change must update
    `docs/changelog.md` in the **same PR** with a PR link and bullets. The React
-   web console 更新日志 tab reads that file verbatim — missing changelog =
+   web console Changelog tab reads that file verbatim — missing changelog =
    missing website update.
 7. **Terminology** — `CONTEXT.md` is canonical (`stack` not strategy-layer;
    `raw/bars/panel` not lake/L0–L2; one family name per research line).

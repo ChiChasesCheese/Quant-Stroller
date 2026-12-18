@@ -1,20 +1,20 @@
-# 把大数据 artifact 放上 Cloudflare R2
+# Putting large data artifacts on Cloudflare R2
 
-为什么:云端每轮 routine 是独立沙箱,不管的话每个都要重抓重建 ~15MB 的 PIT 数据集。R2(S3 兼容、**出站永久免费**)是这种"每轮都要 pull"的数据的正确归处。小的(成分股名单、日线基线)进 git;大的(PIT panel / intraday)进 R2。
+Why: each cloud routine run is an independent sandbox, so without this each one re-fetches and rebuilds the ~15MB PIT dataset. R2 (S3-compatible, **egress permanently free**) is the right home for data that every run must pull. Small things (constituent lists, the daily-bar baseline) go in git; large ones (PIT panel / intraday) go in R2.
 
-代码已就绪(`quant.data.storage.r2_artifacts` 的 `push_artifact` / `pull_artifact`)。下面是**只有你能做的 CF 侧设置**。
+The code is ready (`push_artifact` / `pull_artifact` in `quant.data.storage.r2_artifacts`). Below is the **CF-side setup only you can do**.
 
-## 1. 建 R2 bucket
-Cloudflare 仪表盘 → **R2 → Create bucket**,名字如 `quant-artifacts`。(R2 免费档 10GB,够用。)
+## 1. Create an R2 bucket
+Cloudflare dashboard → **R2 → Create bucket**, with a name such as `quant-artifacts`. (The R2 free tier is 10GB, which is enough.)
 
-## 2. 拿 S3 兼容凭证
-R2 → **Manage R2 API Tokens → Create API Token**,权限 **Object Read & Write**。创建后给你:
+## 2. Get S3-compatible credentials
+R2 → **Manage R2 API Tokens → Create API Token**, with **Object Read & Write** permission. After creation you get:
 - **Access Key ID**
-- **Secret Access Key**(只显示一次)
-- **Endpoint**:形如 `https://<account_id>.r2.cloudflarestorage.com`
+- **Secret Access Key**(shown only once)
+- **Endpoint**: of the form `https://<account_id>.r2.cloudflarestorage.com`
 
-## 3. 设环境变量
-本地 `.env` 或云端 secret 里设:
+## 3. Set environment variables
+In the local `.env` or in cloud secrets, set:
 ```bash
 R2_ENDPOINT_URL=https://<account_id>.r2.cloudflarestorage.com
 R2_BUCKET=quant-artifacts
@@ -22,7 +22,7 @@ R2_ACCESS_KEY_ID=<access key id>
 R2_SECRET_ACCESS_KEY=<secret>
 ```
 
-## 4. 装依赖 + 上传当前 canonical 数据集
+## 4. Install dependencies + upload the current canonical dataset
 ```bash
 uv sync --extra cloud
 uv run python -c "
@@ -31,14 +31,14 @@ print(push_artifact('sp500_pit_adjusted', '9bea68f524e0ce91', local_root='data/a
 "
 ```
 
-## 5. 云端沙箱按需 pull
+## 5. Cloud sandboxes pull on demand
 ```python
 from quant.data.storage.r2_artifacts import pull_artifact
 from quant.data.artifacts import load_artifact
-pull_artifact('sp500_pit_adjusted', '9bea68f524e0ce91', local_root='data/artifacts')  # 本地有则秒返回
+pull_artifact('sp500_pit_adjusted', '9bea68f524e0ce91', local_root='data/artifacts')  # returns instantly if present locally
 close = load_artifact('sp500_pit_adjusted', '9bea68f524e0ce91', root='data/artifacts')
 ```
 
-## 备注
-- 不配 R2 也能跑:`build_pit_artifact.py` 本地重建即可,R2 只是省掉跨沙箱重复抓取。
-- 凭证只读 env,不进代码;`data/` 仍 gitignored。
+## Notes
+- It runs without R2: just rebuild locally with `build_pit_artifact.py`; R2 only saves the repeated fetching across sandboxes.
+- Credentials are read from env only, never in code; `data/` stays gitignored.

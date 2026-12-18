@@ -170,7 +170,7 @@ web = [
 #   uv venv .venv-openbb && uv pip install --python .venv-openbb openbb
 # See docs/deep/openbb-integration.md.
 openbb = []
-# Google Trends attention axis (signal #3 of the 逃顶 top-detection family), via the
+# Google Trends attention axis (signal #3 of the market-top-detection family), via the
 # community pytrends client. Kept optional + lazy-imported: the hermetic tests run the
 # whole trends pipeline without it (pure normalize/store/pit), and the network source
 # imports pytrends only when a live pull is requested. Trends interest is revisable &
