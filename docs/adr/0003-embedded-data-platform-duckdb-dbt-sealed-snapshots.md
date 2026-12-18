@@ -1,71 +1,103 @@
-# 数据平台化:DuckDB 仓库 + dbt 转换 + 封印快照,一次性编排(不上 DB 服务/常驻 daemon)
+# Data platform: DuckDB warehouse + dbt transforms + sealed snapshots, one-shot orchestration (no DB server, no resident daemon)
 
-2026-07-12。契约层落地后(ADR 无关的 #210:`config/data_contracts` + 现实对账扫描),
-下一个缺口是**转换与编排**:目前 raw→bars→panel 是**读时 Python 视图**,ingest **不触发**
-任何下游,派生数据没有 schema 测试,也没有 history / rollback / lock。诉求是"pull 进来自动
-触发清洗→派生视图,clear schema、可回滚、带测试 DB,用业界最规范的方式"。
+2026-07-12. After the contract layer landed (#210, unrelated to this ADR: `config/data_contracts`
++ the reality reconciliation scan), the next gap is **transformation and orchestration**. Today
+raw→bars→panel are **Python views computed on read**, ingest **triggers nothing** downstream,
+derived data has no schema tests, and there is no history / rollback / lock. The ask is: "when
+data is pulled in, automatically trigger cleaning → derived views, with a clear schema,
+rollback, and a test DB, done the most standard industry way".
 
-本 ADR 定架构方向;落地是分阶段的(本轮只出 ADR + 一个跑通的薄切片)。
+This ADR fixes the architectural direction. Implementation is phased (this round delivers only
+the ADR plus one working thin slice).
 
-## 决策
+## Decision
 
-**采用"现代数据栈"的嵌入式版本**——把已有的 DuckDB 提升为仓库,dbt 接管转换,编排走
-一次性/命令式,history/rollback 用封印快照。核心约束:**在借来的 fornax 上零常驻服务、
-零污染 host**(全局铁律),且对 <$0.5M propshop 不过度工程。
+**Adopt the embedded version of the "modern data stack"**: promote the existing DuckDB to be the
+warehouse, let dbt own transformation, keep orchestration one-shot/imperative, and use sealed
+snapshots for history/rollback. The core constraint: **zero resident services and zero pollution
+of the host on the borrowed fornax** (global hard rule), and no over-engineering for a <$0.5M
+propshop.
 
-### 1. DuckDB = 仓库,且同时是测试仓库
+### 1. DuckDB = the warehouse, and also the test warehouse
 
-DuckDB(已是依赖 `duckdb>=1.0`)是嵌入式 OLAP:直接读 parquet、SQL 视图、零服务运维。
-**不上 DB 服务器**(Postgres/MySQL)——那要在借来的机器上跑常驻进程,违反铁律,且对我们
-的规模是负担。DuckDB 最漂亮的一点:**生产与测试同一引擎**——测试就是 `duckdb.connect()`
-一个临时文件、喂 fixture、跑同一套模型。"well tested with testing DB dependency" 在别的栈
-里要 docker 起库,在这里是零外部依赖、CI 秒跑。
+DuckDB (already a dependency, `duckdb>=1.0`) is an embedded OLAP engine: it reads parquet
+directly, supports SQL views, and needs zero service operations. **No DB server** (Postgres/MySQL):
+that would mean a resident process on a borrowed machine, which violates the hard rule and is a
+burden at our scale. The nicest property of DuckDB is that **production and test use the same
+engine**: a test is just `duckdb.connect()` on a temp file, loaded with fixtures, running the
+same models. "Well tested with a testing DB dependency" needs docker-launched databases in other
+stacks; here it is zero external dependencies and runs in seconds in CI.
 
-### 2. dbt-duckdb = 转换层(raw→staging→bars→panel 为 SQL 模型)
+### 2. dbt-duckdb = the transformation layer (raw→staging→bars→panel as SQL models)
 
-`raw→bars→panel` 从读时 Python 算,改成 **dbt 声明式 SQL DAG**:每层一个 model,带
-`schema.yml` 测试(唯一/非空/取值域/关系/新鲜度)、血缘图、增量物化、文档。"call view to
-get 派生 data" 直接就是 dbt model。dbt 放在**隔离的独立 `warehouse/` uv 项目**(自带
-`pyproject.toml` + `uv.lock`,沿用 qlib_lab 的一向式隔离:`src/quant` 零 dbt 依赖、主 env
-不装 dbt;删除 = 删 `warehouse/` + 一个 CI job)。**为什么不是主 env 的 `[warehouse]` extra**:
-dbt-core 会连带 bump 共享工具链(mypy/protobuf 等),放进根锁文件曾静默升级 mypy、打挂无关的
-strict 检查——独立锁文件是唯一干净的隔离。契约层(`config/data_contracts`)与 dbt
-`sources` 收敛:契约声明源、dbt sources 引用同一批数据集。
+`raw→bars→panel` moves from Python computed on read to a **declarative dbt SQL DAG**: one model
+per stage, with `schema.yml` tests (unique/not-null/accepted values/relationships/freshness),
+a lineage graph, incremental materialization, and docs. "Call a view to get derived data" is
+literally a dbt model. dbt lives in an **isolated, standalone `warehouse/` uv project** (its own
+`pyproject.toml` + `uv.lock`, following qlib_lab's one-way isolation: `src/quant` has zero dbt
+dependency, the main env does not install dbt, and removal = delete `warehouse/` plus one CI
+job). **Why not a `[warehouse]` extra in the main env**: dbt-core drags in bumps to the shared
+toolchain (mypy/protobuf etc.); putting it in the root lockfile once silently upgraded mypy and
+broke unrelated strict checks. A separate lockfile is the only clean isolation. The contract
+layer (`config/data_contracts`) and dbt `sources` converge: the contract declares the sources,
+and dbt sources reference the same datasets.
 
-### 3. 编排 = 一次性 / 命令式,不上常驻 daemon
+### 3. Orchestration = one-shot / imperative, no resident daemon
 
-**关键决策(直接回应"pull 完就停"):不跑常驻编排器。** Dagster/Prefect 的常驻 daemon 是为
-**无人值守定时 + sensor 轮询**存在的;我们只在开发时交互、要的是"pull→干活→退出"。因此:
+**Key decision (a direct answer to "stop once the pull is done"): no resident orchestrator.**
+The resident daemons of Dagster/Prefect exist for **unattended scheduling + sensor polling**.
+We only work interactively during development and want "pull → do the work → exit". So:
 
-- 核心循环连 Dagster/Prefect 都不需要——**dbt 自带 DAG + 选择性重建**:
-  `dbt build --select cn.price+` 只重建 cn.price 的下游。一次性、跑完退出。
-- 入口 `quant pipeline run <dataset>` 串:`ingest 增量 → contract validate(不过闸即停)
-  → dbt build --select <dataset>+ → dbt test → seal`。一条命令,跑完就停。
-- Prefect(已有 `quant.scheduler.flows`)只在哪天要**无人值守定时**时才加;即便那时,
-  cron + 这个一次性入口也够,不必上 daemon。
+- The core loop needs neither Dagster nor Prefect: **dbt brings its own DAG + selective
+  rebuild**: `dbt build --select cn.price+` rebuilds only cn.price and its downstream. One-shot,
+  exits when done.
+- The entry point `quant pipeline run <dataset>` chains: `incremental ingest → contract validate
+  (stop if the gate fails) → dbt build --select <dataset>+ → dbt test → seal`. One command, stops
+  when done.
+- Prefect (already present as `quant.scheduler.flows`) is added only if **unattended scheduling**
+  is ever needed; even then cron + this one-shot entry point is enough, with no daemon.
 
-### 4. history / rollback / lock = 封印快照(sealed snapshot)
+### 4. history / rollback / lock = sealed snapshots
 
-业界的 `_SUCCESS` marker(Spark)/ commit log(Delta/Iceberg)核心思想,极简手搓:
+The core idea of the industry `_SUCCESS` marker (Spark) / commit log (Delta/Iceberg), hand-rolled
+minimally:
 
-- raw 分区**不可变 + append-only**。
-- 一批 ingest+validate 过关 → 写封印清单 `_sealed.json`(批次 id / 时间 / 行数 /
-  checksum / 契约 verdict)。下游**只读已封印**分区 → 这就是"锁"。
-- **回滚** = 一个 `CURRENT` 指针指回上一封印;派生表从封印的 raw 重建(派生永远可从 raw 重造)。
-- 真要行级时间旅行再上 **Iceberg**(它就是把这套形式化);现在 YAGNI。
+- raw partitions are **immutable + append-only**.
+- A batch whose ingest+validate passes writes a seal manifest `_sealed.json` (batch id / time /
+  row count / checksum / contract verdict). Downstream **reads only sealed** partitions; this is
+  the "lock".
+- **Rollback** = a `CURRENT` pointer pointing back to the previous seal; derived tables are
+  rebuilt from the sealed raw (derived data can always be rebuilt from raw).
+- If row-level time travel is truly needed, adopt **Iceberg** (it is this scheme formalized);
+  YAGNI for now.
 
-## 为什么不是……
+## Why not ...
 
-- **Postgres/MySQL 服务器**:常驻进程污染借用 host、要运维、对单机 propshop 过度。DuckDB 嵌入式覆盖全部需求。
-- **Dagster/Prefect 常驻 daemon**:为无人值守而生;我们开发时一次性跑完即停,dbt 的 DAG 已给选择性重建。等真有无人值守定时需求再说。
-- **Apache Iceberg(现在)**:真时间旅行/ACID,但对当前研究阶段是重工程;封印快照先覆盖 lock/rollback,Iceberg 留作后续形式化。
-- **Databricks medallion(bronze/silver/gold)**:与 ADR-0002 同因——raw/bars/panel 已是本仓领域名词,不引新 jargon。
-- **一次性大重写**:改成分阶段——本 ADR + 薄切片验证,再逐数据集迁移;读时 Python 视图与 dbt 模型可共存过渡。
+- **A Postgres/MySQL server**: a resident process pollutes the borrowed host, needs operations,
+  and is overkill for a single-machine propshop. Embedded DuckDB covers every need.
+- **A resident Dagster/Prefect daemon**: built for unattended operation; we run one-shot during
+  development and stop, and dbt's DAG already gives selective rebuild. Revisit when there is a
+  real unattended-scheduling need.
+- **Apache Iceberg (now)**: real time travel/ACID, but heavy engineering for the current research
+  stage; sealed snapshots cover lock/rollback first, and Iceberg is left as later formalization.
+- **Databricks medallion (bronze/silver/gold)**: same reason as ADR-0002. raw/bars/panel are
+  already this repo's domain nouns, so no new jargon.
+- **A one-shot big rewrite**: phased instead. This ADR plus a thin-slice validation, then migrate
+  dataset by dataset; the read-time Python views and dbt models can coexist during the
+  transition.
 
 ## Consequences
 
-- 新增**独立 `warehouse/` uv 项目**(自带 `pyproject.toml` + `uv.lock`,`dbt-duckdb` 只在此解析)+ 一个隔离 CI job(仿 qlib-lab,`working-directory: warehouse` + 自有 `uv sync`);主 env 与根锁文件不含 dbt。
-- 薄切片(本轮):`cn.price` 源 → `stg_cn_price`(清洗:去 paused、pre_close 真收益)→ `bars_cn`(复权)+ schema 测试,用 DuckDB 临时库当测试仓库端到端跑通,当迁移模板。
-- 封印快照(`quant.data.snapshot`:`seal` / `current` / `rollback`)与 `quant pipeline run` 入口为后续阶段,ADR 定契约、分阶段实现。
-- 契约层与 dbt sources 收敛(单一数据集声明出处),不做两套。
-- 物理数据根、fornax archiver 不变;编排入口在本地/fornax 一次性跑,不引常驻服务。
+- A new **standalone `warehouse/` uv project** (its own `pyproject.toml` + `uv.lock`; `dbt-duckdb`
+  resolves only there) plus one isolated CI job (modeled on qlib-lab, `working-directory:
+  warehouse` + its own `uv sync`); the main env and the root lockfile contain no dbt.
+- Thin slice (this round): `cn.price` source → `stg_cn_price` (cleaning: drop paused, true
+  return from pre_close) → `bars_cn` (adjusted) + schema tests, run end to end with a temporary
+  DuckDB as the test warehouse, serving as the migration template.
+- Sealed snapshots (`quant.data.snapshot`: `seal` / `current` / `rollback`) and the `quant
+  pipeline run` entry point are later phases; the ADR fixes the contract and implementation is
+  phased.
+- The contract layer and dbt sources converge (one declaration of dataset provenance), not two
+  sets.
+- The physical data root and the fornax archiver are unchanged; the orchestration entry point
+  runs one-shot locally/on fornax and introduces no resident service.

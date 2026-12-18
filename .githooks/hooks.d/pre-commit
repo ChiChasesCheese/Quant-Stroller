@@ -1,15 +1,17 @@
 #!/bin/sh
-# 本地第一道闸(2026-07-13,票 qs-11b):commit 时按暂存路径条件化跑 lint/type/docs,
-# 把大部分失败挡在 push 之前 —— 私有仓 Actions 分钟是真钱,CI 是中立复核不是首次发现。
+# First local gate (2026-07-13, ticket qs-11b): at commit time, run lint/type/docs conditionally
+# on the staged paths, so most failures are caught before push. Private-repo Actions minutes are
+# real money; CI is a neutral re-check, not where failures are first found.
 #
-# 启用(每个 clone 一次):git config core.hooksPath .githooks
-# 逃生门:git commit --no-verify(赶进度可跳过,CI 仍会兜底)
-# 约定:钩子只 fail-loud,绝不自动改文件(ruff format 用 --check,修复动作留给你)。
+# Enable (once per clone): git config core.hooksPath .githooks
+# Escape hatch: git commit --no-verify (skip when in a hurry; CI still backstops)
+# Convention: hooks only fail loudly and never modify files (ruff format uses --check; fixing is
+# left to you).
 
 set -e
 
 if ! command -v uv >/dev/null 2>&1; then
-    echo "[pre-commit] uv 不在 PATH,跳过本地闸(CI 兜底)" >&2
+    echo "[pre-commit] uv not on PATH; skipping local gate (CI is the backstop)" >&2
     exit 0
 fi
 
@@ -22,25 +24,25 @@ docs_staged=$(echo "$staged" | grep -E '^(docs/|mkdocs\.yml$|mkdocs_hooks/|resea
 
 fail() {
     echo "" >&2
-    echo "[pre-commit] ✗ $1 —— 修好再提交,或 git commit --no-verify 跳过(CI 仍会查)" >&2
+    echo "[pre-commit] ✗ $1 -- fix it and commit again, or skip with git commit --no-verify (CI still checks)" >&2
     exit 1
 }
 
 if [ -n "$py_staged" ]; then
-    echo "[pre-commit] ruff check + format --check(暂存的 .py)"
+    echo "[pre-commit] ruff check + format --check (staged .py)"
     # shellcheck disable=SC2086
     echo "$py_staged" | tr '\n' '\0' | xargs -0 uv run ruff check -q || fail "ruff check"
     echo "$py_staged" | tr '\n' '\0' | xargs -0 uv run ruff format -q --check || fail "ruff format --check"
 fi
 
 if [ -n "$src_staged" ]; then
-    echo "[pre-commit] mypy src(strict;增量缓存后很快)"
+    echo "[pre-commit] mypy src (strict; fast once the incremental cache is warm)"
     uv run mypy src >/dev/null || fail "mypy src"
 fi
 
 if [ -n "$docs_staged" ]; then
-    echo "[pre-commit] mkdocs build --strict(文档面被改)"
+    echo "[pre-commit] mkdocs build --strict (docs surface changed)"
     uv run --extra docs mkdocs build --strict -q >/dev/null || fail "mkdocs --strict"
 fi
 
-echo "[pre-commit] ✓ 本地闸全绿"
+echo "[pre-commit] ✓ local gate all green"

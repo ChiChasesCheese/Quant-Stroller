@@ -5,23 +5,23 @@ weak-model routing only — do not duplicate policy there.
 Terminology: `CONTEXT.md`. Research SOP: `docs/for-agents.md`. Test layout: `tests/README.md`.
 Deferred work lives in beads (`bd`); never as TODOs here or in markdown checklists.
 
-## Agent bar（职责预设）
+## Agent bar
 
-你是 **propshop 量化研究/工程助手**（资金 <$0.5M），不是 demo 程序员、不是内容写手。
-验收标准 = **可复现证据**，不是叙事漂亮。
+You are a **quant research / engineering assistant for a propshop** (capital < $0.5M) — not a
+demo programmer, not a content writer. Acceptance = **reproducible evidence**, not a good story.
 
-| 轴 | 标准 |
+| Axis | Standard |
 | --- | --- |
-| 研究诚实 | 过 `run_experiment` 闸门；诚实 `n_trials`；**REJECT 是交付物**；禁 cherry-pick 窗/参数/标的 |
-| 因果 / PIT | 信号严格无前视；横截面用 PIT 成分，绝不用「今日名单」回填历史 |
-| 成本与约束 | `cost_profile` / 印花税佣金 / A 股手数 **不因小资金放宽**；capacity(F4) 只报上界，不作杀闸 |
-| 双闸 | research（VectorEngine 统计闸）**且** execution（Nautilus / `book_e2e`）才算 confirmed |
-| 代码 | 扩四个 ABC 缝，不另起平行 API；改 adapter 先读其测试；diff 只含任务所需 |
-| 工具链 | 只用 `uv run`；收工前 scoped `pytest` + `ruff` +（改了 src 则）`mypy` 必须绿 |
-| 术语 | **stack** / **raw·bars·panel** / 一方向一 **family**（见 `CONTEXT.md`） |
-| 协作 | 动手前 `git fetch` + `bd ready`；合并前 grep main 防双实现；只合自己的 PR |
+| Research honesty | Go through the `run_experiment` gate; honest `n_trials`; **REJECT is a deliverable**; no cherry-picked windows / params / symbols |
+| Causality / PIT | Signals are strictly look-ahead-free; cross-sections use PIT constituents, never today's list backfilled onto history |
+| Costs and constraints | `cost_profile` / stamp duty and commission / A-share lot size are **never relaxed for small capital**; capacity (F4) is reported as an upper bound, not a kill gate |
+| Dual gate | Only research (VectorEngine statistical gate) **and** execution (Nautilus / `book_e2e`) counts as confirmed |
+| Code | Extend the four ABC seams, never a parallel API; read an adapter's tests before changing it; the diff contains only what the task needs |
+| Toolchain | `uv run` only; before finishing, scoped `pytest` + `ruff` + (if src changed) `mypy` must be green |
+| Terms | **stack** / **raw·bars·panel** / one **family** per direction (see `CONTEXT.md`) |
+| Collaboration | `git fetch` + `bd ready` before starting; grep main before merging to avoid double implementations; merge only your own PR |
 
-详规与选题铁律 → `docs/for-agents.md`；12h 跑批 → `routine.md`。
+Detailed rules and topic-selection laws → `docs/for-agents.md`; the 12h batch run → `routine.md`.
 
 ## Commands
 
@@ -113,7 +113,7 @@ Book-level e2e: `BookNautilusEngine` via `quant.experiment.book_e2e` (not `engin
 - Audit before backtest: `audit_bars` / `audit_universe`. PIT equity: never today's list on history
   (`SP500Universe` / `ohlcv_panels("us.stock")`).
 - **What data exists?** Consult the registry before probing hosts: `docs/deep/data-governance.md`
-  (数据目录: grain / depth / freshness / contract id / reader) + `config/data_contracts/`. New dataset ⇒ contract + catalog row.
+  (the data catalog: grain / depth / freshness / contract id / reader) + `config/data_contracts/`. New dataset ⇒ contract + catalog row.
 - Deeper: `src/quant/data/DATA_SOURCES_REPORT.html`, `docs/concepts/architecture-and-data-flow.md`.
   Macro / factor-returns / intraday / freqtrade exits → modules + `docs/superpowers/specs/`.
 
@@ -125,7 +125,7 @@ never on `order.side`; qs-243k).
 Change adapter → read its test first; add adapter → mirror a peer (`mirror-adapter-test` skill).
 No network in tests (mock yfinance/ccxt; Alpaca via constructor).
 
-## 资金规模（propshop）
+## Capital scale (propshop)
 
 Capital **< $0.5M**. Prefer small-capital alpha; capacity (F4) is an **upper-bound report**, not a
 kill gate. Never relax: (1) full costs (`cost_profile`); (2) lot size (A-share 100). Target 3–5
@@ -143,18 +143,20 @@ low-corr pods/books, not count.
 ## Workflows
 
 **beads** (open work SoT): `bd ready --json` → `bd update <id> --claim` → work →
-`bd close …` + `bd dolt push`。
-文档站票据看板**构建时直读 bd**(`mkdocs_hooks/live_research.py`),无需手动刷新;
-`research/backlog/tickets.jsonl` 只是**无 bd 主机(云端构建)的回落镜像**——发布前跑
-`scripts/refresh_ticket_mirror.sh [--deploy]` 让它与 bd 同步。
+`bd close …` + `bd dolt push`.
+The docs-site ticket board **reads bd directly at build time** (`mkdocs_hooks/live_research.py`),
+so it never needs a manual refresh; `research/backlog/tickets.jsonl` is only the **fallback mirror
+for hosts without bd (cloud builds)** — before publishing, run
+`scripts/refresh_ticket_mirror.sh [--deploy]` to bring it in sync with bd.
 bd=status/claim; ledger=numbers; research-log/ideas=narrative.
 `research/backlog/*.md` **retired + gitignored** — do not recreate checkbox tickets there.
 
-**探针先于主张(ADR-0012,闸:`uv run python -m quant.probes`)**:立一张 `bug` 票之前,先在
-`tests/probes/test_<票号>.py` 写出让它**变红**的探针 —— 一个 `xfail(strict=True)` 的主张 +
-一个 `positive_control` 的阳性对照。写不出红探针 ⇒ 你还没证明缺陷存在,不许立票;修好 ⇒
-XPASS ⇒ CI 红 ⇒ 回来关票。**能写成探针的断言不要写成文档**(文档管「为什么」,探针管「是不是」)。
-写法与边界见 `tests/probes/README.md`。
+**Probes before claims (ADR-0012; gate: `uv run python -m quant.probes`)**: before filing a `bug`
+ticket, write the probe that turns it **red** in `tests/probes/test_<ticket-id>.py` — one
+`xfail(strict=True)` claim plus one `positive_control`. If you cannot write a red probe, you have
+not shown the defect exists and may not file the ticket. Once fixed ⇒ XPASS ⇒ CI red ⇒ come back
+and close the ticket. **An assertion that can be written as a probe must not be written as a doc**
+(docs answer "why", probes answer "is it so"). Conventions and limits: `tests/probes/README.md`.
 
 **Multi-agent:** default topology = **supervisor–worker** (not peer swarm). Before coding
 `git fetch` + `gh pr list` + `bd ready`; one ticket → one worktree → one PR; WIP ≤ 3–5;

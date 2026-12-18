@@ -115,7 +115,7 @@ warehouse/dbt_packages/
 warehouse/logs/
 warehouse/.user.yml
 
-# beads(bd)本地票库(Dolt 嵌入库,跨机同步走 refs/dolt/data;committed 镜像在 research/backlog/tickets.jsonl)
+# beads (bd) local ticket store (embedded Dolt DB; cross-machine sync goes through refs/dolt/data; the committed mirror is research/backlog/tickets.jsonl)
 .beads/
 AGENTS.bd.md
 
@@ -162,9 +162,10 @@ research/pods/**/exec_inputs/
 # live-arming sandbox-smoke attestations (qs-lve.6) — operator-local, never committed
 /.live_arming/
 
-# research/logs = local run products (research/README.md 分区表;README 白名单见
-# research/logs/README.md,tests/probes/test_qs_6yyk_11.py 钉住 `git ls-files research/logs`
-# == 白名单)。判决进 canonical ledger,不落这里 —— CI runner 的 git clean 会清空本目录(ADR-0009)。
+# research/logs = local run products (zone table in research/README.md; for the
+# README allowlist see research/logs/README.md; tests/probes/test_qs_6yyk_11.py pins
+# `git ls-files research/logs` == allowlist). Verdicts go to the canonical ledger, not here:
+# the CI runner's git clean wipes this directory (ADR-0009).
 research/logs/*
 !research/logs/README.md
 !research/logs/bond_recon_v2_20260809T074559Z.json

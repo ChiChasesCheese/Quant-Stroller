@@ -1,71 +1,72 @@
 ---
 name: consume-review
-description: 拉取 Cloud Reviewer(Bugbot)/人类/CI 评审 → 结构化 inbox → 按 ActionPlan 逐条修复。跨 Cursor Cloud / Claude Code / fornax 共用。用法 /consume-review [--pr N]
+description: Pull Cloud Reviewer (Bugbot) / human / CI reviews -> structured inbox -> fix item by item per the ActionPlan. Shared across Cursor Cloud / Claude Code / fornax. Usage /consume-review [--pr N]
 ---
 
-# consume-review —— 评审回流闭环
+# consume-review: the review feedback loop
 
-补上 resolve-ticket Step 8 里曾经的占位符 `subscribe_pr_activity`。
-事实来源是 GitHub PR 上的评论/检查(含 Cursor Bugbot);本仓库的
-`quant.review` 把它变成任意 coding agent 可读的 inbox + ActionPlan。
+Fills the placeholder `subscribe_pr_activity` that used to sit in resolve-ticket Step 8.
+The source of truth is the comments/checks on the GitHub PR (including Cursor Bugbot); this
+repo's `quant.review` turns them into an inbox + ActionPlan readable by any coding agent.
 
-## 硬性合并纪律(鲁棒性)
+## Hard merge discipline (robustness)
 
-**Bugbot 是 advisory，不是 merge gate。**
+**Bugbot is advisory, not a merge gate.**
 
-| 允许合并 | 不允许合并 |
+| Merge allowed | Merge not allowed |
 |---|---|
-| 本仓 GitHub Actions CI 全绿(`lint · type · test` / docs / …) | 本仓 CI 红 |
-| Bugbot check 缺席 / `neutral` / usage-limit / 没跑 | —（这些**从不**挡合并） |
+| This repo's GitHub Actions CI all green (`lint · type · test` / docs / ...) | This repo's CI red |
+| Bugbot check absent / `neutral` / usage-limit / did not run | n/a (these **never** block a merge) |
 
 ```bash
-uv run python -m quant.review merge-gate --pr <N> --json   # exit 0 ⇒ 可 squash-merge
+uv run python -m quant.review merge-gate --pr <N> --json   # exit 0 => OK to squash-merge
 ```
 
-额度用尽、on-demand 未开、Bugbot paused → 一律当噪声丢掉，**其他 agent 照常合并**。
-`review-sync` 默认 exit 0（同步成功即可）;只有显式 `--strict` 才因 open findings 置 1。
+Quota exhausted, on-demand off, Bugbot paused -> discard all of it as noise; **other agents merge
+as usual**. `review-sync` exits 0 by default (a successful sync is enough); only an explicit
+`--strict` sets exit 1 because of open findings.
 
-## 何时用
+## When to use
 
-- 已开 draft/ready PR,Bugbot 或人类留下了**可行动**评论
-- 本仓 CI 红了需要回流
-- 跨平台交接:另一个 agent 要接着修评审
+- A draft/ready PR is open and Bugbot or a human left **actionable** comments
+- This repo's CI is red and needs feeding back
+- Cross-platform handoff: another agent must continue fixing the review
 
-## 步骤
+## Steps
 
-1. **同步**(不挡合并)
+1. **Sync** (does not block merging)
 
 ```bash
 uv run python -m quant.review sync --pr <N> --json
 ```
 
-2. **合并闸**(只看本仓 CI)
+2. **Merge gate** (looks only at this repo's CI)
 
 ```bash
 uv run python -m quant.review merge-gate --pr <N> --json
 ```
 
-`merge_allowed: true` → 按 CLAUDE.md 纪律 squash-merge，**不要等 Bugbot**。
+`merge_allowed: true` -> squash-merge per the CLAUDE.md discipline; **do not wait for Bugbot**.
 
-3. **有真实 findings 时尽量清 inbox**(best-effort，不阻塞合并)
+3. **When there are real findings, clear the inbox where possible** (best-effort, does not block merging)
 
 ```bash
 uv run python -m quant.review plan --pr <N> --json
 ```
 
-| disposition | 动作 |
+| disposition | Action |
 |---|---|
-| `fix` | 改代码 + 补/修测试(TDD) |
-| `docs` | 补 docs 页、mkdocs nav、反引号链接 |
-| `changelog` | 更新 `docs/changelog.md` |
-| `argue` | 有证据才反驳 |
-| `skip` | nit / 已过时 / Bugbot infra |
+| `fix` | change code + add/fix tests (TDD) |
+| `docs` | add docs pages, mkdocs nav, backtick links |
+| `changelog` | update `docs/changelog.md` |
+| `argue` | rebut only with evidence |
+| `skip` | nit / outdated / Bugbot infra |
 
-4. **可选:跨平台立票** — `quant.review.coord.file_findings`
+4. **Optional: file tickets across platforms** -- `quant.review.coord.file_findings`
 
-## 反模式
+## Anti-patterns
 
-- 因为 Bugbot usage-limit / check NEUTRAL 而卡住不合并
-- 把 Bugbot 设成 branch protection required check
-- 只看 Bugbot Autofix、本地 agent 不读人类评论
-- `review-sync` 有 open findings 就当成 CI 红（默认不是）
+- Getting stuck and not merging because of a Bugbot usage-limit / NEUTRAL check
+- Making Bugbot a branch-protection required check
+- Looking only at Bugbot Autofix while the local agent does not read human comments
+- Treating open findings from `review-sync` as a red CI (by default they are not)

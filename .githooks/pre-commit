@@ -1,18 +1,22 @@
 #!/bin/sh
-# **自举分发器**(qs-indz)——真正的钩子体在 .githooks/hooks.d/pre-commit,这一层只解决
-# 「钩子体从哪棵工作树读」这一件事。
+# **Bootstrap dispatcher** (qs-indz). The real hook body is .githooks/hooks.d/pre-commit; this layer
+# solves exactly one thing: which worktree the hook body is read from.
 #
-# 为什么需要它:core.hooksPath 是**仓级**配置,被所有 worktree 共享。它存成**绝对路径**时
-# (`git config core.hooksPath /abs/path/.githooks`,实测是主 checkout 上的常见写法),
-# 每个 worktree agent 推送时执行的,是**主 checkout 当前停在哪个 commit** 上的那份钩子——
-# 而主 checkout 长期不在 main 上(它是人在用的工作副本)。净效果:ADR-0012 最早的拦截点
-# 对每一个 worktree worker 都是死的(qs-indz 实测:主 checkout 的 pre-push 52 行、跑
-# docsgov+resolve;main 上 59 行、跑 docsgov+probes+resolve —— probes 那道闸压根没跑)。
+# Why it exists: core.hooksPath is **repo-level** config, shared by all worktrees. When it is
+# stored as an **absolute path** (`git config core.hooksPath /abs/path/.githooks`, measured to be
+# the common setup on the primary checkout), every worktree agent that pushes runs the hook from
+# whatever commit the **primary checkout currently sits on**, and the primary checkout is rarely
+# on main (it is the working copy a human uses). Net effect: ADR-0012's earliest interception
+# point was dead for every worktree worker (measured in qs-indz: the primary checkout's pre-push
+# was 52 lines, running docsgov+resolve; main's was 59 lines, running docsgov+probes+resolve --
+# the probes gate never ran).
 #
-# 修法:钩子跟**被推送的那棵工作树**走,不跟某个 checkout 走。git 以工作树顶为 cwd 调用
-# 钩子,所以 `git rev-parse --show-toplevel` 给出的正是这次操作的工作树。
+# Fix: the hook follows the **worktree being pushed**, not any particular checkout. git invokes
+# hooks with the worktree top as cwd, so `git rev-parse --show-toplevel` is exactly the worktree
+# for this operation.
 #
-# 递归安全:re-exec 的目标是 hooks.d/ 里的**钩子体**,它自己不再分发,所以最多转手一次。
+# Recursion-safe: the re-exec target is the **hook body** in hooks.d/, which does not dispatch
+# again, so there is at most one hand-off.
 set -e
 
 self_dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd -P)
@@ -22,12 +26,12 @@ top=$(git rev-parse --show-toplevel 2>/dev/null || true)
 if [ -n "$top" ] && [ -x "$top/.githooks/hooks.d/pre-commit" ]; then
     worktree_body=$(CDPATH= cd -- "$top/.githooks/hooks.d" && pwd -P)/pre-commit
     if [ "$worktree_body" != "$body" ]; then
-        # 诚实地说出发生了什么:一次沉默的重定向和一道沉默失效的闸一样难查。
-        echo "[pre-commit] 钩子体取自本工作树:$worktree_body" >&2
-        echo "[pre-commit]   (core.hooksPath 指向 $self_dir —— 相对值 '.githooks' 可免去这次重定向)" >&2
+        # Say honestly what is happening: a silent redirect is as hard to debug as a silently dead gate.
+        echo "[pre-commit] hook body taken from this worktree: $worktree_body" >&2
+        echo "[pre-commit]   (core.hooksPath points at $self_dir; the relative value '.githooks' avoids this redirect)" >&2
         exec "$worktree_body" "$@"
     fi
 fi
 
-[ -x "$body" ] || { echo "[pre-commit] 找不到钩子体 $body —— 跳过(CI 兜底)" >&2; exit 0; }
+[ -x "$body" ] || { echo "[pre-commit] hook body $body not found; skipping (CI is the backstop)" >&2; exit 0; }
 exec "$body" "$@"

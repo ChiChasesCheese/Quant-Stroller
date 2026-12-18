@@ -1,28 +1,32 @@
 #!/bin/sh
-# 本地第二道闸(pre-push):push 前按 CI 口径跑 pre-commit 漏掉的**累积**文档/配置闸,
-# 把「本地绿、CI 红」挡在 push 之前。pre-commit 是逐 commit 的(ruff/mypy/mkdocs),
-# 但 docsgov 的 changelog-fragment-missing / inventory-missing 是「整分支 vs main」的累积判定
-# ——changelog 碎片可能在后一个 commit 才补,放 pre-commit 会误报,故归 pre-push。
+# Second local gate (pre-push): before push, run the **cumulative** docs/config gates that
+# pre-commit misses, using CI's criteria, so "green locally, red in CI" is caught before push.
+# pre-commit works per commit (ruff/mypy/mkdocs), but docsgov's changelog-fragment-missing /
+# inventory-missing are cumulative whole-branch-vs-main judgments: the changelog fragment may only
+# be added in a later commit, so running them in pre-commit would false-alarm. Hence pre-push.
 #
-# 启用:git config core.hooksPath .githooks(与 pre-commit 同一次设置即可)
-# 逃生门:git push --no-verify(赶进度可跳过,CI 仍会兜底)
-# 约定:只 fail-loud,绝不自动改文件(修复动作留给你)。
+# Enable: git config core.hooksPath .githooks (the same one-time setting as pre-commit)
+# Escape hatch: git push --no-verify (skip when in a hurry; CI still backstops)
+# Convention: only fail loudly, never modify files (fixing is left to you).
 #
-# 跑什么(对齐 CI `lint · type · test` 的非 pytest 步骤):
-#   - quant.docsgov all            —— 改 src 必加 changelog.d/*.md 碎片;新 doc 页必登记 inventory/freshness
-#   - scripts.resolve_market_configs --check —— 改 config/markets 或相关 src 后 resolved 快照须同步
-# 不跑 pytest(3000+ 用例太慢,交给 CI;历次卡点是文档闸不是测试)。
+# What runs (matching the non-pytest steps of CI `lint · type · test`):
+#   - quant.docsgov all            -- changing src requires a changelog.d/*.md fragment; a new doc
+#                                     page must be registered in inventory/freshness
+#   - scripts.resolve_market_configs --check -- after changing config/markets or related src, the
+#                                     resolved snapshot must be in sync
+# pytest is not run (3000+ cases is too slow; left to CI; past blockers were the docs gates, not
+# the tests).
 
 set -e
 
 if ! command -v uv >/dev/null 2>&1; then
-    echo "[pre-push] uv 不在 PATH,跳过本地闸(CI 兜底)" >&2
+    echo "[pre-push] uv not on PATH; skipping local gate (CI is the backstop)" >&2
     exit 0
 fi
 
-# 本次 push 相对 origin/main 的累积改动(与 CI 的 base 对齐)。origin/main 不存在时跳过。
+# Cumulative changes of this push relative to origin/main (aligned with CI's base). Skip if origin/main is absent.
 base=$(git merge-base HEAD origin/main 2>/dev/null || true)
-[ -z "$base" ] && { echo "[pre-push] 无 origin/main 基线,跳过(CI 兜底)" >&2; exit 0; }
+[ -z "$base" ] && { echo "[pre-push] no origin/main baseline; skipping (CI is the backstop)" >&2; exit 0; }
 
 changed=$(git diff --name-only "$base"...HEAD || true)
 [ -z "$changed" ] && exit 0
@@ -33,27 +37,28 @@ mkt_changed=$(echo "$changed" | grep -E '^(config/markets/|src/quant/config)' ||
 
 fail() {
     echo "" >&2
-    echo "[pre-push] ✗ $1 —— 修好再 push,或 git push --no-verify 跳过(CI 仍会查)" >&2
+    echo "[pre-push] ✗ $1 -- fix it and push again, or skip with git push --no-verify (CI still checks)" >&2
     exit 1
 }
 
-# docsgov 是全局判定(读整棵树 + 与 main 比 changelog),src 或 docs 改了就跑。
+# docsgov is a global judgment (reads the whole tree + compares the changelog with main); run it whenever src or docs changed.
 if [ -n "$src_changed" ] || [ -n "$docs_changed" ]; then
-    echo "[pre-push] docsgov all(changelog/​inventory 累积闸)"
+    echo "[pre-push] docsgov all (changelog/inventory cumulative gate)"
     uv run python -m quant.docsgov all || fail "docsgov all"
 fi
 
-# 探针闸(ADR-0012):每一张开放缺陷票都要有 tests/probes/test_<票>.py。
-# **无条件跑**,因为它判的是票据状态而不是代码 —— 一次"只改文档"的 push 之前同样可能刚立了
-# 一张没有探针的缺陷票。本地这一跑读的是 live 的 bd;CI 读的是滞后的镜像,所以这里才是
-# 新票被门到的**最早**时刻,CI 只是兜底。
-echo "[pre-push] probes(缺陷主张必须携带可执行探针)"
+# Probe gate (ADR-0012): every open bug ticket must have a tests/probes/test_<ticket>.py.
+# Runs **unconditionally**, because it judges ticket state, not code: a "docs-only" push may
+# just as well follow filing a bug ticket that has no probe. This local run reads the live bd;
+# CI reads a lagging mirror, so this is the **earliest** moment a new ticket gets gated, and CI
+# is only the backstop.
+echo "[pre-push] probes (a bug claim must carry an executable probe)"
 uv run python -m quant.probes || fail "quant.probes"
 
-# resolved market-config 快照:改了 config/markets 或 config 代码后须同步。
+# Resolved market-config snapshot: must be synced after changing config/markets or config code.
 if [ -n "$mkt_changed" ]; then
-    echo "[pre-push] resolve_market_configs --check(resolved 快照同步)"
+    echo "[pre-push] resolve_market_configs --check (resolved snapshot in sync)"
     uv run python -m scripts.resolve_market_configs --check >/dev/null || fail "resolve_market_configs --check"
 fi
 
-echo "[pre-push] ✓ 本地闸全绿"
+echo "[pre-push] ✓ local gate all green"

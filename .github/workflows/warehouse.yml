@@ -1,6 +1,6 @@
 name: warehouse
 
-# 只在 warehouse/ 隔离项目变更时跑(2026-07-13 拆自 ci.yml,票 qs-11b)。
+# Runs only when the isolated warehouse/ project changes (split out of ci.yml 2026-07-13, ticket qs-11b).
 
 on:
   push:

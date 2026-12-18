@@ -1,63 +1,68 @@
-# DecayMonitor · TrackingSink · Supervisor 编排 —— 架构定稿
+# DecayMonitor · TrackingSink · Supervisor orchestration: final architecture
 
-- 日期:2026-07-18
-- 状态:**IMPLEMENTED**(qs-1yp.2):`DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` +
-  daily patrol 常开 `promoted-decay` + `alert_decay_sink`(超阈 → notify) +
-  研究台中栏 `qs-pc6`/`qs-uxg` = `#328` `/reports/desk`
-- 决策人:用户确认（三栏研究台 / alpha decay monitoring / MLflow·W&B sidecar /
-  supervisor–worker 默认 / Claude Protocol 可配置）
-- 约束:ADR-0004（ledger 事件日志 SoT）· ADR-0001–0005 · `CONTEXT.md` 术语 ·
-  不另起平行 API
+- Date: 2026-07-18
+- Status: **IMPLEMENTED** (qs-1yp.2): `DecayMonitor`/`TrackingSink`/`DefaultDecayMonitor` +
+  daily patrol with `promoted-decay` always on + `alert_decay_sink` (over threshold → notify) +
+  research desk middle column `qs-pc6`/`qs-uxg` = `#328` `/reports/desk`
+- Decision maker: user confirmed (three-column research desk / alpha decay monitoring /
+  MLflow·W&B sidecar / supervisor–worker as default / configurable Claude Protocol)
+- Constraints: ADR-0004 (ledger event log SoT) · ADR-0001–0005 · `CONTEXT.md` terminology ·
+  no parallel API
 
-## 0. 一句话
+## 0. In one sentence
 
-把已散落的 **alpha decay / live-vs-paper** 证据收成一个深模块
-`DecayMonitor.evaluate → DecayReport`；MLflow/W&B 只做 **TrackingSink sidecar**；
-agent 编排写死 **supervisor–worker + 一票一 worktree**，peer swarm 默认禁用。
+Gather the already scattered **alpha decay / live-vs-paper** evidence into one deep module
+`DecayMonitor.evaluate → DecayReport`; MLflow/W&B serve only as a **TrackingSink sidecar**;
+agent orchestration is fixed as **supervisor–worker + one ticket per worktree**, with peer swarm
+disabled by default.
 
-## 1. 候选裁决（grilling 摘要）
+## 1. Candidate rulings (grilling summary)
 
-| # | 候选 | 裁决 | 理由 |
+| # | Candidate | Ruling | Reason |
 |---|---|---|---|
-| 1 | **DecayMonitor** | **先做** | 已有 `sharpe_decay` / `reconcile` / `incubation` / `papertrack`，缺长期监控接口；对生产诚实杠杆最高 |
-| 2 | 三栏研究台 | 随后 | Desk 吃 `DecayReport` + ledger + `routine_alerts`；先有投影再铺 UI |
-| 3 | TrackingSink (MLflow/W&B) | 可做、浅 | 不换 SoT；`NullSink` 默认；optional extra |
-| 4 | Claude Protocol / supervisor | **本次配置** | hooks + settings 硬化纪律，不引入运行时编排框架 |
-| 5 | ReportCard | 随 #2 | ledger→摘要卡；ideas 页自动摘要版 |
+| 1 | **DecayMonitor** | **Do first** | `sharpe_decay` / `reconcile` / `incubation` / `papertrack` already exist and what is missing is a long-term monitoring interface; highest leverage for production honesty |
+| 2 | Three-column research desk | Next | The desk consumes `DecayReport` + ledger + `routine_alerts`; build the projection before laying out the UI |
+| 3 | TrackingSink (MLflow/W&B) | Doable, shallow | Does not change the SoT; `NullSink` by default; optional extra |
+| 4 | Claude Protocol / supervisor | **Configured this round** | hooks + settings harden the discipline, without introducing a runtime orchestration framework |
+| 5 | ReportCard | With #2 | ledger → summary card; automatic summary version of the ideas page |
 
-**术语纠正**:业界说法是 **alpha decay / live-vs-backtest monitoring**，不是小库
-「2/3 投票衰减」。本仓已有半片实现——缺的是 **monitor 缝**，不是新算法。
+**Terminology correction**: the industry term is **alpha decay / live-vs-backtest monitoring**,
+not the small-library "2/3 vote decay". The repo already has half of the implementation; what is
+missing is a **monitor seam**, not a new algorithm.
 
 ---
 
-## 2. DecayMonitor（深模块）
+## 2. DecayMonitor (deep module)
 
-### 2.1 问题（浅 → 深）
+### 2.1 Problem (shallow → deep)
 
-**现在（浅）**:衰减逻辑碎在四处，无统一出口。
+**Now (shallow)**: the decay logic is scattered across four places, with no unified outlet.
 
-| 碎片 | 文件 | 回答的问题 |
+| Fragment | File | Question it answers |
 |---|---|---|
-| 信号半衰期 / IC 曲线 | `quant.alpha.decay` | 持仓该多长（sizing） |
-| OOS 半窗 Sharpe | `capacity.sharpe_decay` / `decay_gate` | promote 时点是否在烂 |
-| live vs paper | `experiment.reconcile` | 执行后边是否还在 |
-| 日历孵化 | `incubation_gate` | 决策后是否活过 min_days |
-| 重放 | `papertrack.run_track` | 产生 live/expected 流 |
+| Signal half-life / IC curve | `quant.alpha.decay` | How long the holding period should be (sizing) |
+| OOS half-window Sharpe | `capacity.sharpe_decay` / `decay_gate` | Whether it is rotting at the promote point |
+| live vs paper | `experiment.reconcile` | Whether the edge is still there after execution |
+| Calendar incubation | `incubation_gate` | Whether it survives min_days after the decision |
+| Replay | `papertrack.run_track` | Produces the live/expected streams |
 
-**深模块目标**:一个窄接口吃「book + 收益流」，吐出可投影的 `DecayReport`；
-promote / daily patrol / web 健康条 / notify **共享同一判决**。
+**Deep module goal**: a narrow interface that takes "book + return streams" and emits a
+projectable `DecayReport`; promote / daily patrol / web health bar / notify **share the same
+verdict**.
 
-### 2.2 边界（不做什么）
+### 2.2 Boundary (what it does not do)
 
-- **不**重写 `alpha.decay`（那是信号物理，给 GP trader；本模块是 **book 健康**）。
-- **不**把 capacity(F4) 变成杀闸（propshop：capacity 只报上界）。
-- **不**把 MLflow/W&B 当 verdict SoT。
-- **不**在 monitor 里拉 `DataSource` / 跑回测——调用方喂 Series。
+- **Does not** rewrite `alpha.decay` (that is signal physics, for the GP trader; this module is
+  **book health**).
+- **Does not** turn capacity (F4) into a kill gate (propshop: capacity reports only an upper
+  bound).
+- **Does not** treat MLflow/W&B as the verdict SoT.
+- **Does not** pull a `DataSource` or run a backtest inside the monitor: the caller feeds Series.
 
-### 2.3 接口（定稿）
+### 2.3 Interface (final)
 
 ```python
-# 拟落点: src/quant/experiment/decay_monitor.py
+# proposed location: src/quant/experiment/decay_monitor.py
 from dataclasses import dataclass
 from typing import Literal, Protocol
 import pandas as pd
@@ -69,20 +74,20 @@ Verdict = Literal["ok", "warn", "fail"]
 class DecayReport:
     book_id: str
     verdict: Verdict
-    # 点估计(可复用 capacity.sharpe_decay 字段)
+    # point estimates (can reuse the capacity.sharpe_decay fields)
     first_half_sharpe: float
     second_half_sharpe: float
     decay_ratio: float
-    # 决策后孵化(可选)
+    # post-decision incubation (optional)
     incubation_days: int | None
     incubation_sharpe: float | None
-    # live vs paper(可选;有 papertrack 时填)
+    # live vs paper (optional; filled when papertrack exists)
     reconcile: ReconcileResult | None
-    # 人类可读:谁亏 / 卡在哪 / 下一步
+    # human-readable: who loses / where it is stuck / next step
     who_loses: str          # e.g. "second-half Sharpe < 0.5× first"
     blocked_by: tuple[str, ...]  # e.g. ("oos_decay",) / ("incubation_days",)
     next_action: str        # e.g. "archive REJECT" / "keep incubating" / "OK — continue track"
-    detail: dict            # 原始数字,供 UI / TrackingSink
+    detail: dict            # raw numbers, for UI / TrackingSink
 
 class DecayMonitor(Protocol):
     def evaluate(
@@ -99,49 +104,49 @@ class DecayMonitor(Protocol):
     ) -> DecayReport: ...
 ```
 
-**默认实现** `DefaultDecayMonitor`:纯组合现有函数——
-`sharpe_decay` +（若有 live）`reconcile` +（若有 `decision_ts`）对 live/paper
-自决策日起切片跑 `incubation_gate`。**零新数学**。
+**Default implementation** `DefaultDecayMonitor`: a pure composition of existing functions:
+`sharpe_decay` + (if live exists) `reconcile` + (if `decision_ts` exists) `incubation_gate` run
+on live/paper slices starting from the decision date. **Zero new math**.
 
-**Adapters（缝的两端）**:
+**Adapters (the two ends of the seam)**:
 
-| Adapter | 角色 |
+| Adapter | Role |
 |---|---|
-| `FileDecaySink` | append `research/ops/decay_alerts.jsonl`（与 `routine_alerts` 同形） |
-| `NotifyDecaySink` | 复用 `NotificationManager` |
-| `alert_decay_sink` | 日巡:JSONL 全量 + `FilteringDecaySink(warn/fail)` → console/webhook |
-| Web projection | 研究台「24h 健康」条 + book 页读 `DecayReport` |
-| `NullSink` | 默认 |
+| `FileDecaySink` | append to `research/ops/decay_alerts.jsonl` (same shape as `routine_alerts`) |
+| `NotifyDecaySink` | reuses `NotificationManager` |
+| `alert_decay_sink` | daily patrol: full JSONL + `FilteringDecaySink(warn/fail)` → console/webhook |
+| Web projection | research desk "24h health" bar + book page read `DecayReport` |
+| `NullSink` | default |
 
-**接入点（不平行新 CLI）**:
+**Integration points (no parallel new CLI)**:
 
-1. `papertrack.run_track` 结束后可选 `monitor.evaluate(...)`。
-2. `scheduler.flows.daily` patrol **常开** `promoted-decay`(空输入 → ZERO 心跳;有
-   `decay_inputs` → 超阈走 notify)。
-3. desk 中栏渲染 `DecayReport` + 24h 健康条(`#328`)。
+1. `papertrack.run_track` can optionally call `monitor.evaluate(...)` when it finishes.
+2. The `scheduler.flows.daily` patrol has `promoted-decay` **always on** (empty input → ZERO
+   heartbeat; with `decay_inputs` → over threshold goes to notify).
+3. The desk middle column renders `DecayReport` + the 24h health bar (`#328`).
 
-### 2.4 深度检验
+### 2.4 Depth checks
 
-| 检验 | 结果 |
+| Check | Result |
 |---|---|
-| locality | 衰减阈值/文案只在 `decay_monitor.py` |
-| leverage | promote / patrol / UI / notify 共一面 |
-| 两 adapter | FileSink + Web → 缝值得存在 |
-| 删除测试 | 删 MLflow sink 零痛；删 DecayMonitor = 失去生产诚实出口 |
+| locality | Decay thresholds/wording live only in `decay_monitor.py` |
+| leverage | promote / patrol / UI / notify share one surface |
+| two adapters | FileSink + Web → the seam deserves to exist |
+| deletion test | Deleting the MLflow sink costs nothing; deleting DecayMonitor = losing the production-honesty outlet |
 
 ---
 
-## 3. TrackingSink（附属可视化，不升复杂度）
+## 3. TrackingSink (auxiliary visualization, no added complexity)
 
-### 3.1 决策
+### 3.1 Decision
 
-遵守 **ADR-0004**:ledger parquet = 写模型 SoT；scoreboard / MLflow / W&B = 派生投影。
-**禁止**把 verdict 权威迁到 tracker。
+Follow **ADR-0004**: ledger parquet = write-model SoT; scoreboard / MLflow / W&B = derived
+projections. **Forbid** moving verdict authority to a tracker.
 
-### 3.2 接口（定稿）
+### 3.2 Interface (final)
 
 ```python
-# 拟落点: src/quant/experiment/tracking.py
+# proposed location: src/quant/experiment/tracking.py
 from typing import Any, Mapping, Protocol
 from pathlib import Path
 
@@ -156,116 +161,125 @@ class TrackingSink(Protocol):
 class NullTrackingSink:
     def record_run(self, row, *, artifacts=None) -> None: ...
 
-# 可选 extra,懒导入:
+# optional extras, lazily imported:
 # class MlflowTrackingSink: ...
 # class WandbTrackingSink: ...
 ```
 
-**接线**:仅在 `ledger.record` **成功之后** 调用一次。失败吞掉并 log（sidecar 不得
-阻断研究闸）。默认 `NullTrackingSink`；`Settings.tracking_backend ∈ {null,mlflow,wandb}`。
+**Wiring**: called once, only **after** `ledger.record` **succeeds**. Failures are swallowed and
+logged (a sidecar must not block the research gate). Default `NullTrackingSink`;
+`Settings.tracking_backend ∈ {null,mlflow,wandb}`.
 
-**依赖**:`mlflow` / `wandb` 放 optional extra（可复用 `qlib_lab` 隔离经验——**主 env
-不强制装**）。实现体各 ≤ ~40 行薄适配。
+**Dependencies**: `mlflow` / `wandb` go in optional extras (can reuse the `qlib_lab` isolation
+experience; **the main env is not forced to install them**). Each implementation body is a thin
+adapter of <= ~40 lines.
 
-**复杂度上限**:一个 Protocol + Null + 至多两个 adapter；**不加**新实验 API、
-**不改** `run_experiment` 签名（kwargs / settings 注入 sink 即可）。
+**Complexity cap**: one Protocol + Null + at most two adapters; **no** new experiment API and
+**no change** to the `run_experiment` signature (injecting the sink via kwargs / settings is
+enough).
 
 ---
 
-## 4. Supervisor 编排与 Claude Protocol 配置
+## 4. Supervisor orchestration and Claude Protocol configuration
 
-### 4.1 默认拓扑（写死）
+### 4.1 Default topology (fixed)
 
 ```
 Supervisor (claim / spawn / verify / merge gate)
   ├─ Worker WT₁  (qs-aaa, isolation: worktree) → PR₁
   ├─ Worker WT₂  (qs-bbb, isolation: worktree) → PR₂
-  └─ ✗ 禁止写 main checkout
-Peer swarm / agent-teams 自由互聊  →  默认 OFF
+  └─ ✗ forbidden to write the main checkout
+Peer swarm / agent-teams chatting freely  →  default OFF
 ```
 
-**理由**（与 `research/meta/2026-07-11-agent-auto-resolver-survey.md` 一致）:
+**Rationale** (consistent with `research/meta/2026-07-11-agent-auto-resolver-survey.md`):
 
-- orchestrator–worker 增益主要来自**独立上下文窗口**，不是 agent 数量；
-- peer / debate token ~15× chat，只值高杠杆研究批判；
-- 本仓纪律已是「一票一 worktree 一 PR」——与 Claude Code 官方 worktree /
-  `isolation: worktree` **同构**，不必另引 CrewAI。
+- The gain of orchestrator–worker comes mainly from **independent context windows**, not from the
+  number of agents;
+- peer / debate token cost is ~15× chat and is only worth it for high-leverage research critique;
+- This repo's discipline is already "one ticket, one worktree, one PR", **isomorphic** to the
+  official Claude Code worktree / `isolation: worktree`, so there is no need to bring in CrewAI.
 
-### 4.2 开源支撑（选用什么）
+### 4.2 Open-source support (what to use)
 
-| 机制 | 用途 | 本仓取舍 |
+| Mechanism | Purpose | This repo's trade-off |
 |---|---|---|
-| **Claude Code `--worktree` / `isolation: worktree`** | 文件隔离 | **采用**（settings + worker agent） |
-| **Claude Code hooks** (`PreToolUse`, `WorktreeCreate`) | 硬拦 main / 定制 worktree | **采用** |
-| **beads claim + lease** | 任务租约、防卡死 | **已有** |
-| LangGraph `create_supervisor` | 通用图编排 | **不引入**（无 Python 运行时依赖必要） |
-| OpenHands / SWE-agent | 沙箱 resolver | 参考方法论；不替代 beads |
-| Claude **Agent Teams**（实验互聊） | peer 协调 | **默认禁用**；仅研究批判可人手开 |
+| **Claude Code `--worktree` / `isolation: worktree`** | File isolation | **Adopted** (settings + worker agent) |
+| **Claude Code hooks** (`PreToolUse`, `WorktreeCreate`) | Hard-block main / customize worktree | **Adopted** |
+| **beads claim + lease** | Task lease, prevent stalling | **Already exists** |
+| LangGraph `create_supervisor` | General graph orchestration | **Not introduced** (no need for a Python runtime dependency) |
+| OpenHands / SWE-agent | Sandbox resolver | Methodology reference; does not replace beads |
+| Claude **Agent Teams** (experimental chat between agents) | peer coordination | **Disabled by default**; can be turned on by hand only for research critique |
 
-### 4.3 配置落点（本次落地）
+### 4.3 Configuration landing points (landed this round)
 
-| 文件 | 作用 |
+| File | Purpose |
 |---|---|
-| `.claude/settings.json` | `worktree.baseRef=fresh`；WIP 提示；hooks 挂载 |
-| `.claude/agents/worker.md` | `isolation: worktree` 的默认工人 |
-| `.claude/hooks/block-main-checkout-write.sh` | PreToolUse:主 checkout 禁 Edit/Write |
-| `.worktreeinclude` | 复制 `.env` 进新 worktree |
-| `.gitignore` | 忽略 `.claude/worktrees/` |
-| `docs/guides/agent-ticket-workflow.md` | supervisor 默认 / peer OFF / WIP≤5 |
-| `CLAUDE.md` Multi-agent 段 | 一行硬纪律 |
+| `.claude/settings.json` | `worktree.baseRef=fresh`; WIP hint; hooks mounted |
+| `.claude/agents/worker.md` | The default worker with `isolation: worktree` |
+| `.claude/hooks/block-main-checkout-write.sh` | PreToolUse: forbid Edit/Write on the primary checkout |
+| `.worktreeinclude` | Copy `.env` into a new worktree |
+| `.gitignore` | Ignore `.claude/worktrees/` |
+| `docs/guides/agent-ticket-workflow.md` | supervisor default / peer OFF / WIP<=5 |
+| `CLAUDE.md` Multi-agent section | One line of hard discipline |
 
-**WIP 上限**:并发 in_progress ≤ **5**（推荐 3）；超限 supervisor 只排不 spawn。
-**弱模型路由**:继续 `AGENTS.md` 表——eng/docs → Auto/Composer；研究闸 / overlay /
-新 family → frontier。
+**WIP cap**: concurrent in_progress <= **5** (recommended 3); over the limit the supervisor only
+queues and does not spawn.
+**Weak-model routing**: keep using the `AGENTS.md` table: eng/docs → Auto/Composer; research gate
+/ overlay / new family → frontier.
 
-### 4.4 agent-flow（已接近，显式阶段名）
+### 4.4 agent-flow (already close, with explicit phase names)
 
 ```
-scout → triage → ticket → implement → review → ledger 回写
+scout → triage → ticket → implement → review → ledger write-back
 ```
 
-与 `resolve-ticket` skill / ADR-0005 scout funnel 对齐；有阶段就走
-`agent-flow`，不要扁平 peer 群聊。
+Aligned with the `resolve-ticket` skill / the ADR-0005 scout funnel; when there are phases, go
+through `agent-flow` and do not use a flat peer group chat.
 
 ---
 
-## 5. 研究台与 ReportCard（已落地 · `#328`）
+## 5. Research desk and ReportCard (landed · `#328`)
 
-中栏 evidence 已接 API + SPA(`/reports/desk`):
+The middle-column evidence is already wired to the API + SPA (`/reports/desk`):
 
-| 投影 | 入口 |
+| Projection | Entry point |
 |---|---|
-| 24h 健康条 | `GET /api/reports/desk/health` ← `DeskProjection.health` |
-| DecayReport | `GET /api/reports/desk/decay?book_id=` ← `DeskProjection.decay`(不重跑 monitor) |
+| 24h health bar | `GET /api/reports/desk/health` ← `DeskProjection.health` |
+| DecayReport | `GET /api/reports/desk/decay?book_id=` ← `DeskProjection.decay` (does not rerun the monitor) |
 | ReportCard | `GET /api/reports/desk/report-card?family=` ← `DeskProjection.report_card` |
 
-只读投影 adapter(`quant.experiment.desk_projection`,票 `qs-9hj`):path / JSONL /
-ledger 细节收在 `FileDeskProjection`;web/desk 路由只依赖 `DeskProjection`
-Protocol,不直接碰 `DEFAULT_DECAY_ALERT_PATH`。
+A read-only projection adapter (`quant.experiment.desk_projection`, ticket `qs-9hj`): the path /
+JSONL / ledger details are contained in `FileDeskProjection`; the web/desk routes depend only on
+the `DeskProjection` Protocol and do not touch `DEFAULT_DECAY_ALERT_PATH` directly.
 
-`ReportCard` 字段与 `DecayReport` 对齐:
-`mechanism` · `who_loses` · `n_trials` · `blocked_by` · `next_action`。
-左栏 `bd ready` / 右栏 action 仍是产品面预告,未做。
+The `ReportCard` fields align with `DecayReport`:
+`mechanism` · `who_loses` · `n_trials` · `blocked_by` · `next_action`.
+The left-column `bd ready` / right-column action are still product-surface previews and not
+built.
 
 ---
 
-## 6. 实现顺序（建议票）
+## 6. Implementation order (suggested tickets)
 
-1. **eng** `DecayMonitor` + 单测（组合现有函数）+ daily patrol 可选任务 + FileSink。
-2. **eng** TrackingSink Protocol + Null +（可选）MlflowSink 薄适配；settings 开关。
-3. **eng/docs** 研究台中栏接 `DecayReport` + 24h 健康条（吃 `routine_alerts.jsonl`）。
-4. ReportCard 投影（随 desk）。
+1. **eng** `DecayMonitor` + unit tests (composing existing functions) + an optional daily patrol
+   task + FileSink.
+2. **eng** TrackingSink Protocol + Null + (optional) a thin MlflowSink adapter; settings switch.
+3. **eng/docs** The research desk middle column wired to `DecayReport` + the 24h health bar
+   (consuming `routine_alerts.jsonl`).
+4. ReportCard projection (with the desk).
 
-本设计 PR **只落配置 + 本文**，不改 `src/`（避免半实现）。
+This design PR **lands only configuration + this document**, and does not change `src/` (to avoid
+a half implementation).
 
-## 7. 验收（实现票用）
+## 7. Acceptance (for the implementation tickets)
 
 ```bash
 uv run pytest tests/experiment/test_decay_monitor.py -q
-uv run pytest tests/experiment/test_tracking_sink.py -q   # 若做 #2
+uv run pytest tests/experiment/test_tracking_sink.py -q   # if doing #2
 uv run ruff check src/quant/experiment/decay_monitor.py
 uv run mypy src
 ```
 
-Patrol:一次 daily flow 对 seeded papertrack 写出 `decay_alerts.jsonl` 一行且
-`verdict∈{ok,warn,fail}`。
+Patrol: one daily flow against a seeded papertrack writes one line of `decay_alerts.jsonl` with
+`verdict∈{ok,warn,fail}`.

@@ -1,32 +1,32 @@
-# 部署文档站(Cloudflare,私有仓库,无需 secret)
+# Deploying the docs site (Cloudflare, private repo, no secrets needed)
 
-文档用 MkDocs Material 构建,经你**已经连上的 Cloudflare 构建**部署。仓库里的 `wrangler.jsonc` 告诉 Cloudflare 把 `./site`(MkDocs 的产物)作为静态站部署。
+The docs are built with MkDocs Material and deployed through the **Cloudflare build you have already connected**. `wrangler.jsonc` in the repo tells Cloudflare to deploy `./site` (the MkDocs output) as a static site.
 
-## 你要做的(就一步:在 CF 后台设 Build command)
+## What you need to do (one step: set the Build command in the CF dashboard)
 
-Cloudflare 仪表盘 → **Workers & Pages → `quant-stroller-2-the-moon` → Settings → Build**:
+Cloudflare dashboard → **Workers & Pages → `quant-stroller-2-the-moon` → Settings → Build**:
 
-- **Build command** 设为(**一劳永逸版**,CF 构建环境已自带 `uv`):
+- Set the **Build command** to (**set-and-forget version**; the CF build environment already ships `uv`):
   ```
   uv run --extra docs mkdocs build
   ```
-  这条会从 `pyproject.toml` 的 `[docs]` extra 自动装齐 `mkdocs-material` + `mkdocs-drawio` + 未来任何插件 —— **加插件只改 `pyproject.toml`,永远不用再动 CF 后台命令**。和 CI 的 docs job 同款命令,CI 绿就等于这条能构建。
-  (退路:若哪天 CF 环境没有 uv,用 `pip install mkdocs-material mkdocs-drawio && mkdocs build`,但那样每加一个 plugin 就得在这条命令里同步加对应 pip 包,否则 mkdocs 报"未知插件"、**整站部署挂掉**。)
-- **Deploy command** 保持:`npx wrangler deploy`(已是)
-- 保存后 **Retry / Create deployment** 重跑一次。
+  This installs `mkdocs-material` + `mkdocs-drawio` + any future plugin from the `[docs]` extra in `pyproject.toml` -- **adding a plugin only changes `pyproject.toml`; the CF dashboard command never needs touching again**. It is the same command as the CI docs job, so a green CI means this builds.
+  (Fallback: if CF's environment ever lacks uv, use `pip install mkdocs-material mkdocs-drawio && mkdocs build`. But then every added plugin must also be added to this command as a pip package, or mkdocs reports an "unknown plugin" and the **whole site deploy fails**.)
+- Keep the **Deploy command** as `npx wrangler deploy` (it already is)
+- After saving, **Retry / Create deployment** to run it once.
 
-构建会:① 装 mkdocs → ② `mkdocs build` 生成 `./site` → ③ `npx wrangler deploy` 读 `wrangler.jsonc`,把 `./site` 当静态资源发布。成功后给你一个 `*.workers.dev` 地址。
+The build will: (1) install mkdocs, (2) run `mkdocs build` to generate `./site`, (3) run `npx wrangler deploy`, which reads `wrangler.jsonc` and publishes `./site` as static assets. On success you get a `*.workers.dev` address.
 
-## 想要私有(只给指定人看)?
-发布出来的 `*.workers.dev` 默认公网可达。要按身份放行,加 **Cloudflare Access**:
-仪表盘 → **Zero Trust → Access → Applications → Add → Self-hosted**,domain 填那个 workers.dev 地址,Policy = Allow + 你的邮箱。这样打开要先邮箱登录。
+## Want it private (visible only to specific people)?
+The published `*.workers.dev` site is publicly reachable by default. To admit people by identity, add **Cloudflare Access**:
+dashboard → **Zero Trust → Access → Applications → Add → Self-hosted**, set the domain to that workers.dev address, Policy = Allow + your email. Opening the site then requires an email login first.
 
-## 本地预览(不部署也能看)
+## Local preview (view without deploying)
 ```bash
 uv run --extra docs mkdocs serve     # http://127.0.0.1:8000
 ```
-> ⚠ `--extra docs` 会把本地 `.venv` 同步成"base + docs"、**卸掉 dev/backtest/scheduler 等 extra**。预览完想跑测试,记得恢复:`uv sync --extra dev --extra backtest --extra scheduler`。
+> ⚠ `--extra docs` syncs the local `.venv` to "base + docs" and **uninstalls the dev/backtest/scheduler extras**. To run tests after previewing, restore them: `uv sync --extra dev --extra backtest --extra scheduler`.
 
-## 备注
-- 不再用 GitHub Pages(私有仓 + 免费 plan 不支持),也不用 GitHub Action 部署 —— CF 原生构建直接搞定,零 secret。
-- `site/`(构建产物)已 gitignore,不进仓库。
+## Notes
+- GitHub Pages is no longer used (a private repo on the free plan does not support it), and no GitHub Action deploys either; CF's native build handles it directly, with zero secrets.
+- `site/` (the build output) is gitignored and not in the repo.

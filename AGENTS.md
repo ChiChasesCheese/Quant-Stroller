@@ -85,12 +85,14 @@ them. Non-obvious caveats worth remembering:
 - **Most report pages work with zero data provisioning.** `/api/reports/*` (scoreboard,
   factor-catalog, changelog, macro, findings) read the committed research ledger, so those pages
   render real data out of the box.
-- **Data + ensemble pages need a baseline cache.** `/api/data/*` (Data Workbench, K线 candles,
-  market backtest) **and** `/api/reports/ensemble` (信号集成优化器) read *committed baseline bars*
-  that require `EODHD_API_KEY` to provision `.baseline_cache/`. Without it, `/api/reports/ensemble`
-  returns HTTP 500 (`FileNotFoundError: No committed us.stock bars under .baseline_cache/us/stock`,
-  surfaced in the UI as `请求失败，后端起了吗？`) and the data pages render blank (UI backtest button
-  returns `回测请求失败 -- symbol 是否有 committed 路线?`). This is a data gap, not an app bug.
+- **Data + ensemble pages need a baseline cache.** `/api/data/*` (Data Workbench, candlestick
+  charts, market backtest) **and** `/api/reports/ensemble` (the signal-ensemble optimizer) read
+  *committed baseline bars* that require `EODHD_API_KEY` to provision `.baseline_cache/`. Without
+  it, `/api/reports/ensemble` returns HTTP 500 (`FileNotFoundError: No committed us.stock bars
+  under .baseline_cache/us/stock`, surfaced in the UI as a "request failed — is the backend up?"
+  toast) and the data pages render blank (the UI backtest button reports "backtest request failed
+  — does the symbol have a committed route?"; the console's UI strings are in Chinese). This is a
+  data gap, not an app bug.
 - **CLI bars ≠ web bars.** `quant ingest` writes to the local DuckDB store (`quant backtest`/`show`
   read it); the web `/api/data` datasets are a separate committed-bars path.
 - **Crypto ingest exchange gotcha (off-fornax).** `us.stock`/`fx`/`crypto` default to `RawSource`

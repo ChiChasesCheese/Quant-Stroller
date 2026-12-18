@@ -51,7 +51,7 @@ vague `Cursor Agent` identity.
 | Scout triage | `scout-triage:<reviewer>` | default in `apply_verdict` |
 | Review findings | `review-coord` | default in `file_findings` |
 
-**Title rules:** outcome-first; Chinese OK; ASCII `:` (not fullwidth `：`); do **not** put
+**Title rules:** outcome-first; Chinese OK; ASCII `:` (not the fullwidth colon); do **not** put
 the agent name in the title. Batch prefixes only: `coverage-gap:`, `docs:`, `review pr#N:`.
 
 **Labels (required on create):** `module:<name>`, `type:eng|research|docs`, plus origin when

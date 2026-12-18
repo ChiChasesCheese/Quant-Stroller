@@ -1,6 +1,6 @@
 name: frontend
 
-# 只在前端/web 后端契约面变更时跑(2026-07-13 拆自 ci.yml,票 qs-11b)。
+# Runs only when the frontend / web-backend contract surface changes (split out of ci.yml 2026-07-13, ticket qs-11b).
 
 on:
   push:

@@ -1,7 +1,8 @@
 name: docs
 
-# 只在文档面变更时跑(2026-07-13 拆自 ci.yml,票 qs-11b)。
-# research/ 数据区路径也在列:live 页(backlog/insights/catalog/tickets)构建时读它们。
+# Runs only when the docs surface changes (split out of ci.yml 2026-07-13, ticket qs-11b).
+# research/ data-zone paths are also listed: the live pages (backlog/insights/catalog/tickets)
+# read them at build time.
 
 on:
   push:
@@ -66,6 +67,6 @@ jobs:
       - name: Build docs (strict — zero broken internal links)
         run: uv run --extra docs mkdocs build --strict
 
-      # 双挂的另一半:docs 变更这里查引用存在性;src 变更在 ci.yml quality 里查。
+      # The other half of the double hook: docs changes check reference existence here; src changes are checked in ci.yml quality.
       - name: Docs governance gates
         run: uv run python -m quant.docsgov all
