@@ -1,6 +1,7 @@
-"""DecayMonitor 单测:verdict 聚合边界 + 优雅降级 + FileDecaySink 同形。
+"""DecayMonitor unit tests: verdict aggregation boundaries + graceful degradation + FileDecaySink
+shape.
 
-全 hermetic:纯合成收益 Series,零网络、零文件依赖(FileSink 用 tmp_path)。
+Fully hermetic: pure synthetic return Series, no network, no file dependency (FileSink: tmp_path).
 """
 
 from __future__ import annotations
@@ -31,13 +32,14 @@ def _series(values: list[float], start: str = "2024-01-01") -> pd.Series:
 
 
 def _healthy(n: int = 200) -> pd.Series:
-    """正 Sharpe、两半分布一致(n、n//2 均为 4 的倍数)→ 不衰减。"""
+    """Positive Sharpe, both halves distributed alike (n and n//2 both multiples of 4) -> not
+    decaying."""
     pat = [0.010, 0.002, 0.015, 0.004]
     return _series([pat[i % 4] for i in range(n)])
 
 
 def _decaying(n: int = 200) -> pd.Series:
-    """前半正、后半负 → is_decaying。"""
+    """First half positive, second half negative -> is_decaying."""
     up = [0.020, 0.005, 0.018, 0.007]
     dn = [-0.015, -0.004, -0.020, -0.006]
     h = n // 2
@@ -45,13 +47,14 @@ def _decaying(n: int = 200) -> pd.Series:
 
 
 def _poor(n: int = 200) -> pd.Series:
-    """负 Sharpe(用作 live 腿,触发 live_decay)。"""
+    """Negative Sharpe (used as the live leg, triggers live_decay)."""
     pat = [-0.008, 0.001, -0.006, 0.0]
     return _series([pat[i % 4] for i in range(n)])
 
 
 def _negative(n: int = 120) -> pd.Series:
-    """负漂移但前半 Sharpe 不为正(避免 oos_decay 触发,隔离 incubation 硬失败)。"""
+    """Negative drift but first-half Sharpe not positive (avoids triggering oos_decay, isolating the
+    incubation hard failure)."""
     pat = [-0.003, 0.001, -0.004, 0.0]
     return _series([pat[i % 4] for i in range(n)])
 
@@ -63,7 +66,7 @@ def test_healthy_book_ok() -> None:
     assert rep.next_action == "OK — continue track"
     assert rep.who_loses == "no material decay"
     assert rep.first_half_sharpe > 0
-    # 无 live / 无 decision_ts → 可选字段降级为 None
+    # no live / no decision_ts -> optional fields degrade to None
     assert rep.reconcile is None
     assert rep.incubation_days is None
     assert rep.incubation_sharpe is None
@@ -81,7 +84,7 @@ def test_oos_decay_fails() -> None:
 
 
 def test_live_decay_fails_isolated() -> None:
-    """paper 健康、live 差 → 仅 live_decay 触发,oos 不触发。"""
+    """paper healthy, live poor -> only live_decay triggers, oos does not."""
     rep = DefaultDecayMonitor().evaluate(
         book_id="b3", paper_returns=_healthy(), live_returns=_poor()
     )
@@ -94,8 +97,8 @@ def test_live_decay_fails_isolated() -> None:
 
 
 def test_still_incubating_warns() -> None:
-    """决策后天数未满 min_days → warn / keep incubating(非 fail)。"""
-    paper = _healthy(32)  # 31 天跨度 < 90
+    """Days since decision below min_days -> warn / keep incubating (not fail)."""
+    paper = _healthy(32)  # 31-day span < 90
     rep = DefaultDecayMonitor().evaluate(
         book_id="b4",
         paper_returns=paper,
@@ -109,8 +112,8 @@ def test_still_incubating_warns() -> None:
 
 
 def test_incubation_hard_fail() -> None:
-    """天数已满但实现 Sharpe 不达标 → fail / archive。"""
-    paper = _negative(120)  # 119 天跨度 >= 90,Sharpe < 0
+    """Enough days but realized Sharpe below the bar -> fail / archive."""
+    paper = _negative(120)  # 119-day span >= 90, Sharpe < 0
     rep = DefaultDecayMonitor().evaluate(
         book_id="b5",
         paper_returns=paper,
@@ -150,7 +153,8 @@ def test_thin_live_paper_overlap_warns() -> None:
 
 
 def test_all_three_signals_combine() -> None:
-    """live + decision_ts 同时喂:reconcile 与 incubation 字段都填,detail 完整。"""
+    """Feed live + decision_ts together: reconcile and incubation fields are both filled, detail is
+    complete."""
     paper = _healthy(120)
     live = _healthy(120)
     rep = DefaultDecayMonitor().evaluate(
@@ -187,13 +191,13 @@ def test_file_decay_sink_writes_one_jsonl_line(tmp_path: Path) -> None:
     lines = path.read_text(encoding="utf-8").splitlines()
     assert len(lines) == 1
     row = json.loads(lines[0])
-    # 与 routine_alerts.jsonl 同形:kind/title/body/level/data
+    # same shape as routine_alerts.jsonl: kind/title/body/level/data
     assert row["kind"] == "decay"
     assert row["data"]["book_id"] == "bk"
     assert row["data"]["verdict"] in {"ok", "warn", "fail"}
     assert row["level"] == "error"  # fail → ERROR
 
-    # 追加语义:再 emit 一次 → 两行
+    # append semantics: emit once more -> two lines
     sink.emit(rep)
     assert len(path.read_text(encoding="utf-8").splitlines()) == 2
 
@@ -216,7 +220,7 @@ def test_book_decay_input_defaults() -> None:
     inp = BookDecayInput(book_id="b", paper_returns=_healthy())
     assert inp.live_returns is None
     assert inp.decision_ts is None
-    # 可直接展开进 evaluate
+    # can be expanded straight into evaluate
     rep: DecayReport = DefaultDecayMonitor().evaluate(
         book_id=inp.book_id,
         paper_returns=inp.paper_returns,

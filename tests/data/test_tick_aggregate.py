@@ -6,7 +6,7 @@ Causality: a still-forming bar is never emitted as complete (``drop_partial``).
 Hermetic — pure frames in, frames out.
 
 qs-uupk: ``ts`` is the bar's CLOSE — the bucket's completion instant, interval
-``(start, end]`` — per CONTEXT.md "bar 时刻" / ``quant.data.base.DataSource.fetch_bars``.
+``(start, end]`` -- per CONTEXT.md "bar timestamp" / ``quant.data.base.DataSource.fetch_bars``.
 An earlier revision stamped ``ts`` at the bucket's START ("left-labelled"), which
 contradicted that repo-wide convention; the assertions below pin the corrected
 (close-time) behavior, not the old one.

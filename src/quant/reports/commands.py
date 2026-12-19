@@ -56,10 +56,12 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
     close = panels["close"]
     volume = panels.get("volume")
 
-    # qs-zadr: CLI 是**薄渲染壳** —— 数字全部产在 quant.reports(reports/__init__.py 开篇的
-    # 契约)。此前这里内联重写了整条 F1/F3/F4/F5 线约 110 行,与 web 层用的 factor_lab 已经
-    # 分叉。唯一不能丢的是这把**更全的尺子**:真实市值 + 行业(#202),style-only 没有 ——
-    # 所以它作为 exposures 注入过去,而不是把 CLI 降级到 style-only。
+    # qs-zadr: the CLI is a **thin rendering shell** -- all numbers are produced in quant.reports
+    # (the contract at the top of reports/__init__.py). It used to re-implement the whole
+    # F1/F3/F4/F5 line inline (~110 lines), which had diverged from the factor_lab the web layer
+    # uses. The one thing that must not be lost is the **richer yardstick**: real market cap +
+    # sector (#202), which style-only lacks -- so it is injected as `exposures` rather than
+    # downgrading the CLI to style-only.
     shares, sector_map = us_static_reference(close.columns)
     exposures = market_exposures(
         "us.stock",
@@ -100,7 +102,8 @@ def factor_report(lookback: int, fit: str, ensemble: bool) -> None:
         f"  gate={lab['decay_gate']}\n"
     )
 
-    # 下面的风险校准段仍需这两个中间量;从 lab 取,而不是再算一遍。
+    # The risk-calibration section below still needs these two intermediates; take them from
+    # the lab instead of recomputing.
     neutral = cast("pd.DataFrame", lab["neutral_book"])
     returns = close.pct_change(fill_method=None)
 

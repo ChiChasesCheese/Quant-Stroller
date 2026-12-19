@@ -43,10 +43,12 @@ def test_daily_periods_per_year() -> None:
 
 
 def test_to_utc_accepts_str_naive_and_aware() -> None:
-    """to_utc:字符串/naive/aware 三形态归一到同一 UTC 时刻(naive 视为 UTC)。
+    """to_utc: str / naive / aware forms are normalized to the same UTC instant (naive is read as
+    UTC).
 
-    这是所有 source 窗口过滤的共享 seam——bars/store 的 ts 是 tz-aware UTC,研究
-    脚本惯传 naive datetime 或 "YYYY-MM-DD" 字符串,不归一直接比较会 TypeError。
+    This is the shared seam for every source's window filtering -- the ts of bars/store is
+    tz-aware UTC, while research scripts habitually pass naive datetimes or "YYYY-MM-DD" strings;
+    comparing them without normalizing raises TypeError.
     """
     from datetime import UTC, datetime
 

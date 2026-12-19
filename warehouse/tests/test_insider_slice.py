@@ -1,10 +1,12 @@
 """insider_form4 warehouse slice: raw parquet fixture -> stg_insider_form4 -> insider_net_buyers.
 
 Asserts the contractual behaviors on top of the shared dbt build (conftest):
-① Form 4/A 修正覆盖原事件(同 issuer x insider x transaction_date x code 只留最新
-filing 的行);② filing_date < transaction_date 日期倒挂 = 数据故障,staging 剔除,
-singular 测试 assert_insider_acceptance_not_before_transaction 兜底零残留(PIT 生死线:
-信号时刻是 filing/受理日,不是 transaction 日);③ mart 数人头不数股数,只算 P/S。
+(1) A Form 4/A amendment overrides the original event (for the same issuer x insider x
+transaction_date x code only the rows from the latest filing are kept); (2) filing_date <
+transaction_date (inverted dates) = data fault, dropped by staging, with the singular test
+assert_insider_acceptance_not_before_transaction as the zero-residue backstop (PIT hard line: the
+signal time is the filing/acceptance date, not the transaction date); (3) the mart counts heads, not
+shares, and only counts P/S.
 """
 
 from __future__ import annotations

@@ -1,8 +1,9 @@
-"""quant.data.contract — 声明式数据契约的加载 + 校验 spec。
+"""quant.data.contract -- spec for loading + validating declarative data contracts.
 
-契约是 config/data_contracts/<id>.yaml。这里测:契约往返、目录加载(去模板/查重)、
-以及「用现实抽样对账自己的声明」——schema 缺列 FAIL、dtype 漂移 WARN、行数下限、
-起点覆盖、rolling 数据集的新鲜度 SLA。纯逻辑、零网络、零 fornax。
+A contract is config/data_contracts/<id>.yaml. Tested here: contract round trip, catalog
+loading (template skipping / duplicate detection), and "reconciling one's own declaration
+against a real sample" -- missing schema column FAIL, dtype drift WARN, row-count floor, start
+coverage, freshness SLA for rolling datasets. Pure logic, zero network, zero fornax.
 """
 
 from __future__ import annotations
@@ -215,29 +216,33 @@ def test_real_catalog_loads_and_is_nonempty() -> None:
     assert any("eodhd" in cid or "us" in cid for cid in cat)
 
 
-# ---- 实跑修复的回归钉(2026-07-12 fornax 现实对账中修的三处) -----------------
+# ---- regression pins from live runs (three fixes made in the 2026-07-12 fornax reality
+# reconciliation) ----
 
 
 def test_multi_file_sampling_skips_coverage_start() -> None:
-    """check_coverage_start=False 时不产出 coverage_start check——单分区/单 code
-    的抽样说明不了全数据集的历史起点(年分区数据集采最新分区必然"起点晚")。"""
+    """With check_coverage_start=False no coverage_start check is produced -- a single-partition /
+    single-code sample cannot speak for the whole dataset's history start (a year-partitioned
+    dataset sampling its latest partition necessarily "starts late")."""
     late = _good_frame().assign(date=pd.date_range("2026-01-05", periods=300, freq="B"))
     v = validate_contract(_bars_contract(), late, check_coverage_start=False)
     assert not [c for c in v.checks if c.name == "coverage_start"]
-    # 同一样本在默认(单文件)模式下会 WARN——两种模式行为都钉住
+    # The same sample WARNs under the default (single-file) mode -- both modes are pinned
     v2 = validate_contract(_bars_contract(), late)
     assert next(c for c in v2.checks if c.name == "coverage_start").severity == Severity.WARN
 
 
 def test_non_date_declared_start_is_tolerated() -> None:
-    """coverage.start 不是日期(如 us.intraday 的 "rolling ~120d")→ 跳过起点核对,不炸。"""
+    """coverage.start is not a date (e.g. us.intraday's "rolling ~120d") -> skip the start check, no
+    blow-up."""
     c = _bars_contract(coverage={"start": "rolling ~120d", "end": "rolling"})
     v = validate_contract(c, _good_frame())
     assert not [chk for chk in v.checks if chk.name == "coverage_start"]
 
 
 def test_datetime_index_counts_as_date_axis() -> None:
-    """日期在 DatetimeIndex 而非列(如 xa_commodities)→ 覆盖/新鲜度照常评估。"""
+    """Dates in a DatetimeIndex rather than a column (e.g. xa_commodities) -> coverage/freshness
+    still evaluated."""
     idx = pd.date_range("2004-01-05", periods=300, freq="B")
     df = pd.DataFrame({"value": range(300)}, index=idx)
     c = _bars_contract(schema={"value": "float"})
@@ -247,17 +252,20 @@ def test_datetime_index_counts_as_date_axis() -> None:
 
 
 def test_freshness_with_unparseable_dates_warns_not_ok() -> None:
-    """rolling 数据集抽样里日期全不可解析 → freshness 必须 WARN,不许静默 OK。
+    """Rolling dataset whose sampled dates are all unparseable -> freshness must WARN, never
+    silently OK.
 
-    回归钉:此前 dates 为空时 ``dates.max()``=NaT → lag=nan → ``nan > sla``=False,
-    陈旧数据集被误判健康。"""
+    Regression pin: previously with empty dates ``dates.max()``=NaT -> lag=nan -> ``nan >
+    sla``=False,
+    so a stale dataset was misjudged healthy."""
     df = pd.DataFrame({"date": ["n/a"] * 50, "close": [1.0] * 50, "volume": [1.0] * 50})
     v = validate_contract(_bars_contract(schema={"close": "float"}), df, asof="2026-07-12")
     fresh = [chk for chk in v.checks if chk.name == "freshness"]
     assert fresh and fresh[0].severity == Severity.WARN
 
 
-# ---- timezone: 契约声明 vs 样本日期轴,两端强制的读端(qs-eeg) ----------------
+# ---- timezone: contract declaration vs sample date axis, read-side enforcement at both ends (qs-
+# eeg) ----
 
 
 def _tz_check(v: ContractVerdict) -> Check:
@@ -267,9 +275,10 @@ def _tz_check(v: ContractVerdict) -> Check:
 
 
 def test_timezone_naive_declared_tz_aware_sample_fails() -> None:
-    """契约声明 naive、样本日期轴却 tz-aware —— 注入违约必须 FAIL(读端强制)。"""
+    """Contract declares naive but the sample date axis is tz-aware -- an injected violation must
+    FAIL (read-side enforcement)."""
     df = _good_frame()
-    df["date"] = df["date"].dt.tz_localize("UTC")  # 人为注入 tz 违约
+    df["date"] = df["date"].dt.tz_localize("UTC")  # deliberately inject a tz violation
     v = validate_contract(_bars_contract(timezone="naive"), df)
     chk = _tz_check(v)
     assert chk.severity == Severity.FAIL
@@ -281,7 +290,8 @@ def test_timezone_utc_declared_matching_sample_ok() -> None:
     df["date"] = df["date"].dt.tz_localize("UTC")
     v = validate_contract(_bars_contract(timezone="UTC"), df)
     assert _tz_check(v).severity == Severity.OK
-    assert v.verdict == Severity.OK  # tz-aware 样本不再炸 coverage/freshness 比较
+    # a tz-aware sample no longer blows up the coverage/freshness comparison
+    assert v.verdict == Severity.OK
 
 
 def test_timezone_utc_declared_wrong_tz_sample_fails() -> None:
@@ -294,13 +304,15 @@ def test_timezone_utc_declared_wrong_tz_sample_fails() -> None:
 
 
 def test_timezone_named_tz_naive_daily_sample_ok() -> None:
-    """cn 全家现实形态:声明 Asia/Shanghai、盘面存 naive 日历日 —— 日频无歧义,OK。"""
+    """Real-world shape of the whole cn family: declares Asia/Shanghai, panel stores naive calendar
+    days -- daily frequency is unambiguous, OK."""
     v = validate_contract(_bars_contract(timezone="Asia/Shanghai"), _good_frame())
     assert _tz_check(v).severity == Severity.OK
 
 
 def test_timezone_minute_naive_with_epoch_column_ok() -> None:
-    """us.intraday 现实形态:naive datetime 列 + int unix timestamp 列承载 UTC —— OK。"""
+    """Real-world shape of us.intraday: a naive datetime column + an int unix timestamp column
+    carrying UTC -- OK."""
     df = _good_frame()
     df["timestamp"] = (df["date"].astype("int64") // 10**9).astype("int64")
     c = _bars_contract(timezone="UTC (via timestamp)", cadence="minute")
@@ -308,7 +320,7 @@ def test_timezone_minute_naive_with_epoch_column_ok() -> None:
 
 
 def test_timezone_minute_naive_without_epoch_column_warns() -> None:
-    """分钟级 naive 时间戳真有歧义:声明 UTC、无 epoch 列 → WARN。"""
+    """Minute-level naive timestamps really are ambiguous: declares UTC, no epoch column -> WARN."""
     c = _bars_contract(timezone="UTC", cadence="minute")
     chk = _tz_check(validate_contract(c, _good_frame()))
     assert chk.severity == Severity.WARN
@@ -316,8 +328,8 @@ def test_timezone_minute_naive_without_epoch_column_warns() -> None:
 
 
 def test_timezone_mixed_offset_axis_fails_without_crashing() -> None:
-    """混合 offset 样本(评审发现):必须产出 FAIL verdict,而不是 .dt AttributeError
-    把整个现实对账扫描崩掉。"""
+    """Mixed-offset sample (found in review): must produce a FAIL verdict, not an .dt AttributeError
+    that crashes the whole real-world reconciliation scan."""
     df = _good_frame()
     df["date"] = ["2024-03-08 00:00:00-05:00", "2024-03-12 00:00:00-04:00"] * 150
     v = validate_contract(_bars_contract(schema={"close": "float"}), df, asof="2024-04-01")
@@ -327,8 +339,9 @@ def test_timezone_mixed_offset_axis_fails_without_crashing() -> None:
 
 
 def test_timezone_fixed_offset_equivalent_to_named_tz_ok() -> None:
-    """固定偏移形态的同一时区(评审发现):+08:00 轴 vs 声明 Asia/Shanghai 语义同区,
-    不许按字符串不等误判 FAIL。"""
+    """Same timezone in fixed-offset form (found in review): a +08:00 axis vs a declared
+    Asia/Shanghai is the same zone semantically and must not be misjudged FAIL by string
+    inequality."""
     df = _good_frame()
     df["date"] = df["date"].dt.tz_localize("UTC").dt.tz_convert("+08:00")
     v = validate_contract(_bars_contract(timezone="Asia/Shanghai"), df)

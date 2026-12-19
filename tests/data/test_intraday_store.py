@@ -88,11 +88,12 @@ def test_read_missing_empty(tmp_path) -> None:  # type: ignore[no-untyped-def]
     assert list(df.columns) == _COLS
 
 
-# ---- 契约 timezone 两端强制(qs-eeg):intraday 拒 naive,fail-loud ------------
+# ---- contract timezone enforced at both ends (qs-eeg): intraday rejects naive, fail-loud ----
 
 
 def test_write_bars_rejects_naive_ts(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """写端:naive ts 落盘前 TypeError,而不是静默 utc=True 本地化。"""
+    """Write side: a naive ts raises TypeError before hitting disk, instead of silently localizing
+    with utc=True."""
     store = IntradayStore(root=tmp_path)
     naive = _bars(["2024-06-03 13:30"], [100.0])
     naive["ts"] = naive["ts"].dt.tz_localize(None)
@@ -101,7 +102,8 @@ def test_write_bars_rejects_naive_ts(tmp_path) -> None:  # type: ignore[no-untyp
 
 
 def test_read_bars_rejects_naive_window(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """入参:分钟级 naive 窗口边界有歧义 → 带说明的 TypeError(回归钉)。"""
+    """Input: a minute-level naive window boundary is ambiguous -> TypeError with an explanation
+    (regression pin)."""
     store = IntradayStore(root=tmp_path)
     store.write_bars(_SYM, "1m", _bars(["2024-06-03 13:30"], [100.0]))
     with pytest.raises(TypeError, match="tz-aware"):
@@ -121,7 +123,8 @@ def test_record_fetch_rejects_naive_envelope(tmp_path) -> None:  # type: ignore[
 
 
 def test_write_bars_accepts_mixed_offset_aware_ts(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """合法输入回归钉(评审发现):跨 DST 的混合 offset ts(全 aware)照旧归一 UTC。"""
+    """Regression pin for valid input (found in review): mixed-offset ts across DST (all aware) is
+    still normalized to UTC."""
     store = IntradayStore(root=tmp_path)
     df = pd.DataFrame(
         {
@@ -139,7 +142,8 @@ def test_write_bars_accepts_mixed_offset_aware_ts(tmp_path) -> None:  # type: ig
 
 
 def test_read_bars_rejects_naive_window_even_without_file(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """守卫不许被 path.exists() 早退旁路(评审发现):文件不存在时 naive 同样 TypeError。"""
+    """The guard must not be bypassed by an early return on path.exists() (found in review): when the
+    file does not exist, naive still raises TypeError."""
     store = IntradayStore(root=tmp_path)
     with pytest.raises(TypeError, match="tz-aware"):
         store.read_bars(_SYM, "1m", start=pd.Timestamp("2024-06-03 13:30"))

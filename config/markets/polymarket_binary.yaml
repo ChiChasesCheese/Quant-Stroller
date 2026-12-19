@@ -1,25 +1,25 @@
 market: polymarket.binary
 data:                             # local default bar source (registry)
   source: polymarket              # PolymarketSource (event-market daily probability bars)
-calendar: 24x7                     # 365 年化(run_experiment market= 自动)
-cadence: daily                     # 频率阶梯档位 (qs-lve.12): 日频 → cron reconcile-tick;年化=365(24/7)
+calendar: 24x7                     # 365 annualisation (automatic via run_experiment market=)
+cadence: daily                     # frequency ladder tier (qs-lve.12): daily -> cron reconcile-tick; annualisation = 365 (24/7)
 session:
   timezone: UTC
 trading:
   settlement: T+0
   same_day_resell: true
-  allow_short: true                # 买 NO ≡ 空 YES,无需融券
+  allow_short: true                # buying NO = shorting YES, no securities lending needed
   price_limit_pct: null
-  lot_size: 5.0                    # CLOB 最小挂单 ~5 shares
-  tick_size: 0.01                  # 部分市场 0.001;保守默认
+  lot_size: 5.0                    # CLOB minimum order ~5 shares
+  tick_size: 0.01                  # 0.001 in some markets; conservative default
   currency: USDC                   # shares settle in USDC (qs-2ytu.26)
-fees:                              # 2026-03 费率 V2;年内已两改 → 改表不改码
-  taker_bps: 100                   # feeType 未知时的缺省(finance/politics 档)
-  maker_bps: 0                     # maker 永远免费(+返佣,返佣不建模)
-  slippage_bps: 20                 # 薄簿保守 haircut,Phase 0 先验值
-  category_taker_bps:              # vendor feeType id → 单边 taker bps
-    sports_fees_v2: 75             # 实测观察到的 id;其余 id 待 archiver markets 层
-    crypto_fees_v2: 180            #   收全 id 集后校正(费率=数据,直接改本表)
+fees:                              # 2026-03 fee schedule V2; changed twice this year -> edit the table, not the code
+  taker_bps: 100                   # default when feeType is unknown (finance/politics tier)
+  maker_bps: 0                     # maker is always free (+ rebate; rebates are not modelled)
+  slippage_bps: 20                 # conservative haircut for thin books, Phase 0 prior
+  category_taker_bps:              # vendor feeType id -> one-way taker bps
+    sports_fees_v2: 75             # ids observed in measurement; the other ids wait for the archiver markets layer
+    crypto_fees_v2: 180            #   to collect the full id set, then recalibrate (fee rates are data, edit this table directly)
     mentions_fees_v2: 156
     economics_fees_v2: 150
     culture_fees_v2: 125
@@ -27,6 +27,6 @@ fees:                              # 2026-03 费率 V2;年内已两改 → 改�
     finance_fees_v2: 100
     politics_fees_v2: 100
     tech_fees_v2: 100
-    geopolitics_fees_v2: 0         # 唯一全免品类 = 尾部保险腿恰在免费档
+    geopolitics_fees_v2: 0         # the only fully fee-free category = the tail-insurance leg happens to sit in the free tier
 cost:
   default_scenario: central

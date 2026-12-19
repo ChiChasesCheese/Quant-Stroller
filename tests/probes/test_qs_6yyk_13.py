@@ -1,31 +1,36 @@
-"""小研究包迁出 src(qs-6yyk.13,收缩 epic qs-6yyk)。
+"""Small research packages moved out of src (qs-6yyk.13, shrink epic qs-6yyk).
 
-范围收窄(用户新判据,2026-08-18):静态「零 importer」不等于「没用」——agent 常临场用工具
-取结果、不留档式 import,收缩只准删 RETIRED / OUTDATED / DUPLICATE,工具箱模块不迁出
-``quant.*`` 命名空间。因此本票最终只做两组迁移:
+Narrowed scope (new user criterion, 2026-08-18): statically "zero importers" does not mean
+"unused" -- agents often use tools ad hoc to fetch results, import without leaving a record; the
+shrink may only delete RETIRED / OUTDATED / DUPLICATE, and toolbox modules are not moved out of
+the ``quant.*`` namespace. So this ticket ended up doing only two groups of moves:
 
-* ``quant.sit``(876 LOC,7 文件): 唯一消费方 ``research/sit_reproduction/reproduce.py``;
-  ledger family ``sit`` 3 REJECT(REJECT 复现包,而非工具箱)。``rg -l "import torch"
-  src/quant`` 只命中 sit/*。迁到 ``research/sit_reproduction/sit/``(仍是包,供
-  ``reproduce.py`` 相对导入)。
-* ``quant.sentiment``(126 LOC): 0 src 消费方,自身 ``from quant.macro.indicators import
-  rolling_z``——4 个纯函数与其目标模块本就是同一族(去重,而非"没用"),并入
-  ``quant.macro.indicators``,包删除。
+* ``quant.sit`` (876 LOC, 7 files): the only consumer is ``research/sit_reproduction/reproduce.py``;
+  ledger family ``sit`` has 3 REJECT (a REJECT reproduction package, not a toolbox). ``rg -l
+  "import torch" src/quant`` hits only sit/*. Moved to ``research/sit_reproduction/sit/`` (still
+  a package, for relative imports from ``reproduce.py``).
+* ``quant.sentiment`` (126 LOC): 0 src consumers, itself does ``from quant.macro.indicators
+  import rolling_z`` -- its 4 pure functions are the same family as their target module
+  (dedup, not "unused"), merged into ``quant.macro.indicators``, package deleted.
 
-Grinold 四模块 ``quant.alpha.{decay,orthogonalize,breadth,forecast}``(287 LOC)**回退**:
-最初审计判定 0 src 消费方(把 ``orthogonalize`` 也算了进去,后来发现
-``gram_schmidt_orthogonalize`` 是工具箱函数(qs-6yyk 判据修正);消费方 epa_v2 已随 qs-6yyk.12 迁至 research/pods/podF2,
-未迁);但 decay/breadth/forecast 属于研究工具箱(信号衰减/广度定律/Grinold 精化规则),
-按新判据不因静态零 importer 而迁出——原样留在 ``quant.alpha``,不做任何改动。
+The four Grinold modules ``quant.alpha.{decay,orthogonalize,breadth,forecast}`` (287 LOC) were
+**rolled back**: the initial audit judged 0 src consumers (counting ``orthogonalize`` in, then
+found that ``gram_schmidt_orthogonalize`` is a toolbox function (qs-6yyk criterion correction);
+the consumer epa_v2 already moved to research/pods/podF2 with qs-6yyk.12, not moved); but
+decay/breadth/forecast belong to the research toolbox (signal decay / breadth law / Grinold
+refinement rules), and under the new criterion they are not moved out for statically zero
+importers -- left in ``quant.alpha`` unchanged, no modifications at all.
 
-这是收尾探针,不是 bug 探针: 同一 PR 内先红后绿,不带 xfail —— 永久回归守卫(有人再把
-sit/sentiment 加回 src,或把 Grinold 四模块误迁出 src,会立刻红)。
+This is a wrap-up probe, not a bug probe: red then green within the same PR, no xfail -- a
+permanent regression guard (if anyone adds sit/sentiment back into src, or wrongly moves the
+four Grinold modules out of src, it goes red immediately).
 
-阳性对照钉住「探针测的是这些模块,不是拼写」: ``quant.macro.overlay``(VRP regime 门,唯一
-PASS 行)、``quant.model.ensemble``(5 src 消费方)、``quant.data.sentiment``(另一个同名
-前缀但不同的包,数据层,不在本票范围)均须仍可 import;merged 后的 4 个 sentiment 函数名
-须已出现在 ``quant.macro.indicators``;Grinold 四模块(含 ``orthogonalize``)须仍在
-``quant.alpha`` 且 ``__all__`` 未变。
+The positive control pins "the probe measures these modules, not spelling":
+``quant.macro.overlay`` (the VRP regime gate, the only PASS row), ``quant.model.ensemble`` (5
+src consumers), and ``quant.data.sentiment`` (a different package with the same name prefix,
+data layer, outside this ticket's scope) must all remain importable; the 4 merged sentiment
+function names must now appear in ``quant.macro.indicators``; the four Grinold modules
+(including ``orthogonalize``) must still be in ``quant.alpha`` with ``__all__`` unchanged.
 """
 
 from __future__ import annotations
@@ -42,7 +47,9 @@ REPO = Path(__file__).resolve().parents[2]
 
 
 def test_quant_sit_is_gone_from_src() -> None:
-    assert find_spec("quant.sit") is None, "quant.sit 应已迁出 src(研究代码,0 src 消费方)"
+    assert find_spec("quant.sit") is None, (
+        "quant.sit should have moved out of src (research code, 0 src consumers)"
+    )
 
 
 def test_sit_reproduction_research_home_exists() -> None:
@@ -61,7 +68,7 @@ def test_pyproject_has_no_quant_sit_mypy_override() -> None:
 
 def test_quant_sentiment_package_is_gone() -> None:
     assert find_spec("quant.sentiment") is None, (
-        "quant.sentiment(因子化层,4 个纯函数)应已并入 quant.macro.indicators"
+        "quant.sentiment (factorisation layer, 4 pure functions) should have been merged into quant.macro.indicators"
     )
 
 
@@ -72,12 +79,14 @@ def test_quant_sentiment_package_is_gone() -> None:
 def test_sentiment_functions_now_live_in_macro_indicators(name: str) -> None:
     import quant.macro.indicators as indicators
 
-    assert hasattr(indicators, name), f"{name} 应已并入 quant.macro.indicators"
+    assert hasattr(indicators, name), f"{name} should have been merged into quant.macro.indicators"
     assert callable(getattr(indicators, name))
 
 
 def test_macro_indicators_rolling_z_still_importable_positive_control() -> None:
-    """rolling_z 是 macro.indicators 原生函数(sentiment 曾从这里再导出),必须原样在。"""
+    """rolling_z is a native function of macro.indicators (sentiment used to re-export it from
+    here); it must stay as-is.
+    """
     from quant.macro.indicators import rolling_z
 
     assert callable(rolling_z)
@@ -96,8 +105,12 @@ def test_macro_indicators_rolling_z_still_importable_positive_control() -> None:
     ],
 )
 def test_grinold_modules_stay_in_src_positive_control(module: str) -> None:
-    """工具箱模块不因静态零 importer 迁出 quant.* 命名空间(用户判据,2026-08-18)。"""
-    assert find_spec(module) is not None, f"{module} 应仍在 src(工具箱,不是 RETIRED/OUTDATED)"
+    """Toolbox modules are not moved out of the quant.* namespace for statically zero importers
+    (user criterion, 2026-08-18).
+    """
+    assert find_spec(module) is not None, (
+        f"{module} should still be in src (toolbox, not RETIRED/OUTDATED)"
+    )
 
 
 def test_grinold_alpha_dunder_all_is_unchanged() -> None:
@@ -114,18 +127,24 @@ def test_grinold_alpha_dunder_all_is_unchanged() -> None:
         "gram_schmidt_orthogonalize",
         "symmetric_orthogonalize",
     ):
-        assert name in alpha.__all__, f"{name} 的再导出应仍在 quant.alpha.__all__"
+        assert name in alpha.__all__, (
+            f"the re-export of {name} should still be in quant.alpha.__all__"
+        )
         assert callable(getattr(alpha, name))
 
 
 def test_no_grinold_research_home_leftover() -> None:
-    """Grinold 四模块的 research/ 副本(此前迁移的产物)必须已清理,不留 orphan 文件。"""
+    """The research/ copies of the four Grinold modules (products of the earlier move) must be
+    cleaned up, leaving no orphan files.
+    """
     for stem in ("grinold_decay", "grinold_breadth", "grinold_forecast"):
         assert not (REPO / "research" / f"{stem}.py").exists()
 
 
 def test_earnings_preannouncement_v2_still_imports_orthogonalize_from_src() -> None:
-    """真实消费方(orthogonalize 不迁的原因)必须仍走 quant.alpha.orthogonalize。"""
+    """The real consumer (the reason orthogonalize was not moved) must still go through
+    quant.alpha.orthogonalize.
+    """
     text = (
         REPO / "research" / "pods" / "podF2_preannounce_neutral" / "earnings_preannouncement_v2.py"
     ).read_text(encoding="utf-8")
@@ -144,7 +163,9 @@ def test_model_ensemble_still_importable_positive_control() -> None:
 
 
 def test_data_sentiment_package_still_importable_positive_control() -> None:
-    """quant.data.sentiment 是数据采集层(另一个同名前缀的包),不在本票范围,必须原样在。"""
+    """quant.data.sentiment is the data collection layer (a different package with the same name
+    prefix), outside this ticket's scope, and must stay as-is.
+    """
     assert find_spec("quant.data.sentiment") is not None
 
     from quant.data.sentiment.sources.alt_me_fng_src import SENTIMENT_COLS

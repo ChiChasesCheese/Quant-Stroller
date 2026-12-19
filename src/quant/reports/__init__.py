@@ -74,10 +74,12 @@ def factor_lab(
     ``decay_gate``, and ``transient``.
     """
     returns = close.pct_change(fill_method=None)
-    # qs-zadr: `exposures` 可注入,默认仍是 style-only 的那把尺子。加这个参数是为了让 CLI
-    # 能**不降级**地委托过来:它建的是 `market_exposures("us.stock", …)`,带真实市值与行业
-    # (#202 的能力),比 style-only 更全。评审说 CLI「重实现了同一个风险模型」——那不准确,
-    # 它重实现的是一个**更丰富**的模型,所以直接让它去调 style-only 的 factor_lab 反而是倒退。
+    # qs-zadr: `exposures` is injectable; the default is still the style-only yardstick. The
+    # parameter exists so the CLI can delegate here **without downgrading**: it builds
+    # `market_exposures("us.stock", ...)`, which carries real market cap and sector (the #202
+    # capability) and is richer than style-only. The review said the CLI "re-implemented the
+    # same risk model" -- not accurate: it re-implemented a **richer** model, so making it call
+    # the style-only factor_lab would be a regression.
     if exposures is None:
         exposures = style_exposures(close, volume=volume)
     fm = FactorModel.fit(returns, exposures, method=fit)

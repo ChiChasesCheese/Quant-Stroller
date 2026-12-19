@@ -1,13 +1,15 @@
-"""ideas — 「每个 ledger family 一篇讲解页」硬闸.
+"""ideas — the hard gate "one explainer page per ledger family".
 
-for-agents.md 的硬性交付,从散文变机制:ledger 里出现的 family 必须在
-``config/docsgov.json`` 的 ``ideas.pages`` 映射里 —— 映射到页面(页面必须存在且接进
-mkdocs nav 与 ideas/index.md),或显式 ``null``(存量 grandfather:债务可见,不阻塞)。
-新 family 不登记 → CI 红,报错文案直接告诉 agent 该做什么。
+A hard deliverable of for-agents.md, turned from prose into mechanism: every family appearing in
+the ledger must be in the ``ideas.pages`` mapping of ``config/docsgov.json`` — mapped to a page
+(which must exist and be wired into the mkdocs nav and ideas/index.md), or explicitly ``null``
+(existing ones grandfathered: the debt is visible, not blocking).
+A new family that is not registered -> CI red, and the error text tells the agent what to do.
 
-核心逻辑纯函数(吃 family 集合);从 195 个 ledger parquet 收集 family 的唯一
-第三方依赖(pandas)隔离在 :func:`collect_families` 的惰性 import 里,只有 CLI
-入口用它 —— 模块其余部分保持 stdlib-only、零 quant.* 耦合。
+The core logic is a pure function (takes a family set); the only third-party dependency (pandas)
+for collecting families from the 195 ledger parquets is isolated in a lazy import inside
+:func:`collect_families`, used only by the CLI entry — the rest of the module stays stdlib-only
+with zero quant.* coupling.
 """
 
 from __future__ import annotations
@@ -54,7 +56,7 @@ def check_ideas(root: Path, config: dict[str, Any], *, families: set[str]) -> li
                     "config/docsgov.json",
                     "ideas",
                     fam,
-                    "new ledger family with no ideas mapping — write docs/ideas/<页名>.md "
+                    "new ledger family with no ideas mapping — write docs/ideas/<page-name>.md "
                     "from docs/ideas/_template.md, wire it into mkdocs.yml nav and "
                     "docs/ideas/index.md, then register it under ideas.pages "
                     "(or map to null with a reason for a deliberate grandfather)",

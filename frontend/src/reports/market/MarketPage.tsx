@@ -20,7 +20,7 @@ const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
 const INPUT_CLASS =
   "rounded-card border border-stripe-border bg-white px-2 py-1 text-sm text-stripe-slate transition-all duration-200 ease-in-out focus:border-stripe-blurple focus:outline-none focus:ring-2 focus:ring-stripe-blurple/40";
 
-/** 行情回测 + 数据健康:SMA 交叉回测(cloud 向量化研究口径)+ committed 基线的逐 symbol 数据健康审计。*/
+/** Market backtest + data health: SMA-crossover backtest (cloud vectorized research basis) + per-symbol data-health audit of the committed baseline.*/
 export function MarketPage() {
   const [q, setQ] = useState("");
   const [symbol, setSymbol] = useState("us.stock.AAPL");

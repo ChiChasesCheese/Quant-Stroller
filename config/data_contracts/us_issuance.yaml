@@ -1,6 +1,6 @@
 # SEC new-issuance / IPO supply — normalized EDGAR quarterly form index
 # (sec.gov/Archives/edgar/full-index/<YYYY>/QTR<n>/form.idx). Signal #4 of the
-# 逃顶 bull-top family. See docs/deep/data-governance.md.
+# "top-escape" (bull-top) family. See docs/deep/data-governance.md.
 id: us.issuance
 source: sec
 stage: raw

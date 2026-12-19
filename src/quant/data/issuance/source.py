@@ -12,7 +12,7 @@ tradeable only strictly after ``d`` (``pit.issuance_intensity`` enforces
 ``filing_date < t``). We keep the issuance forms only (``ISSUANCE_FORMS`` by
 default) so the stored parquet stays small.
 
-Signal #4 of the 逃顶 (bull-top) family — "超级 IPO 排队吸血": a cluster of new
+Signal #4 of the top-escape (bull-top) family — "super-IPO queue draining liquidity": a cluster of new
 equity supply at the highs drains the last marginal buyer. The tradeable
 quantity is the *intensity* of new-issuance filings, keyed by ``filing_date``
 (the EDGAR dissemination date on the quarterly form index). A filing dated ``d``

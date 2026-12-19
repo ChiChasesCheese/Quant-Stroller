@@ -1,7 +1,7 @@
 """Spec for the deterministic scout triage rubric (G2.3 / qs-1yp.5).
 
-Rubric is the testable judgment core: bd 去重 / scoreboard 饱和 / 小容量论点 /
-formula_space 存档 / 工具仓拒绝。零网络;上下文全部注入。
+Rubric is the testable judgment core: bd dedup / scoreboard saturation / small-capacity thesis /
+formula_space archiving / tool-repo rejection. Zero network; all context injected.
 """
 
 from __future__ import annotations

@@ -1,8 +1,9 @@
-"""mkdocs hook — "最近文档更新"页:列出最近被改动过的**具体页面**(不是提交/PR),
-每张卡片直接链到那个页面本身。构建时用一次 `git log --name-only -- docs` 拿到
-"文件路径 -> 最近一次改动日期"的映射(按提交从新到旧遍历,每个文件只取第一次出现,
-即其最近一次改动),渲染成 Material 原生的 grid cards。零第三方依赖——只用
-``attr_list`` + ``md_in_html`` 两个 markdown 扩展。
+"""mkdocs hook -- the "recent doc updates" page: lists the **specific pages** changed recently
+(not commits/PRs); each card links straight to that page. At build time one
+`git log --name-only -- docs` call yields a "file path -> date of last change" map (commits are
+walked newest to oldest and each file keeps only its first occurrence, i.e. its latest change),
+which is rendered as Material-native grid cards. No third-party dependencies -- only the
+``attr_list`` and ``md_in_html`` markdown extensions.
 """
 
 from __future__ import annotations

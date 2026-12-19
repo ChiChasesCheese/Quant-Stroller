@@ -64,7 +64,10 @@ def _run(root: Path, family: str) -> pd.DataFrame:
     )
 
 
-@pytest.mark.xfail(strict=True, reason="qs-sweepid: 同族第二轮 sweep 覆盖第一轮的 ledger 行")
+@pytest.mark.xfail(
+    strict=True,
+    reason="qs-sweepid: a second sweep of one family overwrites the first round's ledger rows",
+)
 def test_a_second_sweep_of_one_family_does_not_destroy_the_first_rounds_rows(
     tmp_path: Path,
 ) -> None:

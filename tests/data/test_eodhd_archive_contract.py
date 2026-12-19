@@ -1,17 +1,23 @@
-"""EODHD 归档器的 **path/key 契约 + 幂等回放** 强制(qs-v5l,锚定 ADR-0006)。
+"""Enforces the EODHD archiver's **path/key contract + idempotent replay** (qs-v5l, anchored to
+ADR-0006).
 
-归档器是 `raw/eodhd/` 的唯一写入方,`raw.py` 是唯一读取方——两者靠一套从未成文的
-约定对接(per-endpoint 文件名、listed-月度 vs delisted-冻结 key、done.txt 幂等)。
-ADR-0006 把它写成了文档;本测试把文档钉成 CI 闸,防止归档器改动或文档漂移悄悄破约。
+The archiver is the only writer of `raw/eodhd/` and `raw.py` the only reader -- the two meet over a
+convention that was never written down (per-endpoint file names, listed-monthly vs delisted-frozen
+keys, done.txt idempotency). ADR-0006 wrote it into a document; this test pins the document as a CI
+gate, so archiver changes or doc drift cannot quietly break the contract.
 
-覆盖:
-- `_safe` 文件名规则(只归一 `/`→`_`,**保留 `.`**——`.`→`-` 是 reader 的 fallback,不是写端)
-- div/splits 落 `raw/eodhd/<kind>/US/<safe>.json`;sentiments 落 `.json`(非 parquet)
-- listed → 月度 key `<kind>/US/<code>/<YYYY-MM>`;delisted → 冻结 key `<kind>/US/<code>`(无日期)
-- **回放契约**:key ∈ done.txt → 不再抓(第二轮 `_get` 零调用);delisted 文件已存 → 冻结跳过
-- 空 payload 也记 done(path=None)——解释 "div key 数 > 文件数"
+Covers:
+- the `_safe` file-name rule (normalizes only `/`->`_`, **keeps `.`** -- `.`->`-` is the reader's
+  fallback, not the writer's)
+- div/splits land in `raw/eodhd/<kind>/US/<safe>.json`; sentiments land in `.json` (not parquet)
+- listed -> monthly key `<kind>/US/<code>/<YYYY-MM>`; delisted -> frozen key `<kind>/US/<code>`
+  (no date)
+- **replay contract**: key in done.txt -> not fetched again (second-round `_get` makes zero calls);
+  delisted file already stored -> frozen skip
+- an empty payload is also recorded in done (path=None) -- explains "div key count > file count"
 
-Loaded via importlib because scripts/ is not an importable package(镜像 test_archive_concurrency.py)。
+Loaded via importlib because scripts/ is not an importable package (mirrors
+test_archive_concurrency.py).
 """
 
 from __future__ import annotations

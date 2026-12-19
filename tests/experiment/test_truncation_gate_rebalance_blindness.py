@@ -46,7 +46,7 @@ def _bundle(n: int, n_assets: int = 30, seed: int = 1) -> dict[str, pd.DataFrame
 def _monthly_dollar_neutral(peek: int) -> Callable[[dict[str, pd.DataFrame]], pd.DataFrame]:
     """Month-start rebalanced, ffilled, dollar-neutral cross-sectional rank book. ``peek>0``
     injects a deliberate ``shift(-peek)`` lookahead into the ranking feature — the audit's
-    exact repro shape ("月初美元中性组合,故意 shift(-k) 前视")."""
+    exact repro shape ("month-start dollar-neutral book, deliberate shift(-k) look-ahead")."""
 
     def signal(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
         close = bundle["close"]

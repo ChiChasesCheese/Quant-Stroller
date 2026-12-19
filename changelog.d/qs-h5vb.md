@@ -1,28 +1,38 @@
-## 2026-08-21 · 因子 id 成为 catalog 与 ledger 的共同主键(qs-h5vb,#708)
+## 2026-08-21 · Factor id becomes the shared primary key of catalog and ledger (qs-h5vb, #708)
 
-- **新增**:`run_experiment(..., factor_ids=[...])` —— 这次实验由哪些 catalog 因子构成,
-  原样落进 ledger 行(原生 parquet list 列;老行在 `union_by_name` 下读 NULL,已验证可往返)。
-  穿四层:`run_experiment → precompute_experiment → PrecomputedExperiment.factor_ids →
-  finish_experiment → ledger_row`。起因:`join_ledger_status` 早就存在且线上实时 join,
-  但 ledger 按实验家族命名(`aj_pv_mom_norm`)、catalog 按机制命名(`accel+cci`),
-  **136 个 family 与 6454 个 catalog 键只交 9 个** —— 缺的不是接线,是共同主键。(#708)
-- **新增**:`catalog.join_ledger_status` 先按 `factor_ids` 展开匹配,再回落到 family/id 拼写
-  (含 `vault_` 前缀)。建在**同一个** pool 与同一个 `n_runs` 基底上,所以候选池注入规则
-  (qs-e1nu.23)与 UNDECLARED 语义是继承的,不是重写的 —— 39 个既有 catalog 测试是证人。
-  第三个切片抓到真 bug:`explode` 给每个子行保留源行标签,一个 run 声明两个 id 就产生两行
-  同标签,`idxmax/.loc` 回两行、`float()` 炸;`reset_index` 后每个 (run, factor) 行各有地址。(#708)
-- **新增**:三个活生产者接通 —— `gate_vault_factor`(它一直知道 id,早就写进 StrategyMeta,
-  只是没递给 ledger;`screen_pool` 经 `**experiment_kwargs` 免费继承)、`run_queue`
-  (`alpha.name` 即 `spec.name` 即 catalog id;`content_id()` 是实验哈希,刻意不用)。
-  其余 `run_experiment` 调用方(promotion/search/commands)闸的是策略,没有单一因子可命名,
-  留空即诚实,不是遗漏。(#708)
-- **新增**:`ledger.backfill_factor_ids(root)` —— 一次性迁移。58 个 `vault_*` 历史行的 id
-  由生产者编码在 `exp_id`(`<prefix>_<market>_<recipe id>`,screen.py:162),去两个 token
-  即得,是**恢复**不是猜测;其余 401 个策略行留空。不覆盖生产者已写的 stamp、幂等、
-  每次改写走 `record()` 的原子 `os.replace` 并保留 `ledger_scope`。`pd.NA`(真实遗留形态,
-  `record()` 种的 fixture 从不产生)按缺失处理。(#708)
-- **实测(如实)**:在真实 snapshot 副本上干跑,58/459 行盖章,catalog 非 untested 数
-  **270 → 270**。**+0 是陈述不是隐藏**:48 个能解析到 catalog 的 id 早已被 `vault_` 前缀回落
-  匹配到了。迁移的价值是把主键变成显式数据,而不是 join 必须一直记得的命名约定。
-  另:「2271 全 untested」的观察是 **没装 `--extra alphas`** 的环境假象(ta/tsfresh/alpha101/191
-  未枚举)+ 快照本就不持久化判决;装上后基线即 270/1753。(#708)
+- **New**: `run_experiment(..., factor_ids=[...])`: which catalog factors an experiment is made of
+  is written into the ledger row as is (a native parquet list column; old rows read NULL under
+  `union_by_name`, round trip verified). It runs through four layers: `run_experiment ->
+  precompute_experiment -> PrecomputedExperiment.factor_ids -> finish_experiment -> ledger_row`.
+  Cause: `join_ledger_status` already existed and joined live online, but the ledger is named by
+  experiment family (`aj_pv_mom_norm`) while the catalog is named by mechanism (`accel+cci`):
+  **136 families and 6454 catalog keys intersect in only 9**. What was missing was not wiring but a
+  shared primary key. (#708)
+- **New**: `catalog.join_ledger_status` first matches by exploding `factor_ids`, then falls back to
+  family/id spelling (including the `vault_` prefix). It is built on the **same** pool and the same
+  `n_runs` base, so the candidate-pool injection rule (qs-e1nu.23) and the UNDECLARED semantics are
+  inherited, not rewritten; the 39 existing catalog tests are the witnesses. The third slice caught
+  a real bug: `explode` keeps the source-row label on every child row, so a run declaring two ids
+  produced two rows with the same label, `idxmax/.loc` returned two rows and `float()` blew up;
+  after `reset_index` each (run, factor) row has its own address. (#708)
+- **New**: three live producers wired in: `gate_vault_factor` (it always knew the id and had already
+  written it into StrategyMeta, but never passed it to the ledger; `screen_pool` inherits it free
+  through `**experiment_kwargs`) and `run_queue` (`alpha.name` is `spec.name` is the catalog id;
+  `content_id()` is the experiment hash and deliberately not used). The other `run_experiment`
+  callers (promotion/search/commands) gate a strategy and have no single factor to name, so leaving
+  it empty is honest, not an omission. (#708)
+- **New**: `ledger.backfill_factor_ids(root)`, a one-off migration. The ids of 58 historical
+  `vault_*` rows are encoded by the producer in `exp_id` (`<prefix>_<market>_<recipe id>`,
+  screen.py:162) and are obtained by dropping two tokens: **recovery, not guessing**; the remaining
+  401 strategy rows are left empty. It does not overwrite stamps the producers already wrote, is
+  idempotent, and every rewrite goes through the atomic `os.replace` of `record()` and keeps
+  `ledger_scope`. `pd.NA` (the real legacy form, which fixtures seeded by `record()` never produce)
+  is treated as missing. (#708)
+- **Measured (as it is)**: a dry run on a copy of the real snapshot stamps 58/459 rows, and the
+  catalog's non-untested count goes **270 -> 270**. **The +0 is a statement, not something hidden**:
+  the 48 ids resolvable to the catalog were already matched through the `vault_` prefix fallback.
+  The value of the migration is making the primary key explicit data instead of a naming convention
+  the join must always remember. Also: the observation "2271 all untested" is an environment
+  artifact of **not installing `--extra alphas`** (ta/tsfresh/alpha101/191 are not enumerated) plus
+  the snapshot not persisting verdicts in the first place; with it installed the baseline is
+  270/1753. (#708)

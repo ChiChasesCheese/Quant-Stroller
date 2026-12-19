@@ -4,7 +4,7 @@ Pure functions over a ledger DataFrame so pages regenerate deterministically fro
 committed ``research/ledger/*.parquet``, with no filesystem or network. Callers:
 
 * ``research/alpha_report.py`` — staged funnel narrative (alpha factory / scan dumps)
-* ``mkdocs_hooks/live_research.py`` — docs-site **研究记分板** (``File.generated``)
+* ``mkdocs_hooks/live_research.py`` — docs-site **research scoreboard** (``File.generated``)
 * CLI ``quant scoreboard`` remains the terminal projection; this module does not replace it
 """
 
@@ -222,7 +222,7 @@ def staged_alpha_report(
     All three stages read one projection — :func:`quant.experiment.ledger.scoreboard` — so the
     counts, the table and the lead list can never disagree with each other or with the CLI /
     web board. Counting raw PASS rows here instead was how a row the projection had already
-    demoted to ``UNDECLARED`` still got announced as a **可部署 lead** in the very same file
+    demoted to ``UNDECLARED`` still got announced as a **deployable lead** in the very same file
     (qs-e1nu.23). The unit of stages one and three is therefore a *family*, not a run.
     """
     lines = [f"# {title}", ""]
@@ -234,14 +234,18 @@ def staged_alpha_report(
     ledger["market"] = _markets(ledger)  # native column or exp_id fallback, everywhere
     n = len(ledger)
     markets = sorted(m for m in ledger["market"].unique() if m)
-    # 阶段一和阶段三读的是**投影**,不是原始 ledger(qs-e1nu.23)。原来它们直接筛
-    # ``ledger[verdict == "PASS"]``,于是每一行被 :func:`scoreboard` 判为「未申报」的行都在这里
-    # 复活成「可部署 lead」——实测活账本上 ``top_overlay_rig`` 那条 look-ahead oracle 就以净
-    # Sharpe +1.01 挂在头条,而同一份 markdown 的阶段二已经把同一个 family 标成 UNDECLARED
-    # (两段走同一个 ``ScoreboardResponse`` / 同一个 Streamlit tab,自相矛盾会同屏出现)。
-    # 顺带治好一族多行重复占位:``mvt_mom`` 曾以三行同时占掉三个 lead 名额。
+    # Stages one and three read the **projection**, not the raw ledger (qs-e1nu.23). They used to
+    # filter ``ledger[verdict == "PASS"]`` directly, so every row that :func:`scoreboard` judged
+    # "undeclared" was revived here as a "deployable lead" -- measured on the live ledger, the
+    # ``top_overlay_rig`` look-ahead oracle was headlined at net Sharpe +1.01, while stage two of
+    # the very same markdown had already labelled the same family UNDECLARED (both sections go
+    # through the same ``ScoreboardResponse`` / same Streamlit tab, so the contradiction would
+    # appear on one screen). It also cures a family of duplicate placeholder rows: ``mvt_mom``
+    # once took three lead slots with three rows at the same time.
     board = scoreboard(ledger)
-    families = len(board)  # canonical 口径,与阶段二表体同源(别名不再当成两个方向)
+    families = len(
+        board
+    )  # canonical basis, same source as the stage-two table body (aliases no longer count as two directions)
     passes = board[board["verdict"] == "PASS"] if "verdict" in board.columns else board.iloc[:0]
     leads = passes[
         pd.to_numeric(passes.get("sharpe", pd.Series(dtype=float)), errors="coerce") >= LEAD_SHARPE

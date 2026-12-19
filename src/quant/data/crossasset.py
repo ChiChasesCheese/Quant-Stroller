@@ -1,20 +1,24 @@
-"""fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成
-干净、对齐、可喂 pipeline 的 (dates x names) 面板。
+"""fornax cross-asset panel loaders (raw->panel): wire the raw-only asset classes under
+~/dataset into clean, aligned (dates x names) panels that can be fed to the pipeline.
 
-覆盖:中国期货(continuous + 期限carry + 持仓龙虎)· 中国期权(ATM IV via BS 反推)·
-商品现货 · 全球股票(12 国 npz)· FX · 加密。A股/美股已有 cn_panel / quant.data.raw,不在此。
+Covers: China futures (continuous + term-structure carry + member-position rankings), China
+options (ATM IV backed out via Black-Scholes), commodity spot, global equities (12 countries,
+npz), FX, crypto. China A-shares / US equities already have cn_panel / quant.data.raw and are
+not handled here.
 
-**读 npz 的那三个(全球股票 / FX / 加密)宇宙是 vendor 的当前在市快照,不是 PIT 名单** ——
-退市 / 下架的名字不在 ``pairs.txt`` 里,幸存者偏差随之进入任何横截面结果。逐个 loader 的
-docstring 写了各自的实测状态(只有 ``stock_data/us`` 量过),另见 ``NpzMatrixSource``
-(qs-5kkj / qs-e1nu.17)。
+**The three npz-backed universes (global equities / FX / crypto) are the vendor's
+currently-listed snapshot, not a PIT list.** Delisted names are absent from ``pairs.txt``, so
+survivorship bias enters any cross-sectional result. Each loader's docstring records its own
+measured status (only ``stock_data/us`` has been measured); see also ``NpzMatrixSource``
+(qs-5kkj / qs-e1nu.17).
 
-每个 loader 返回 dict[str, DataFrame],至少含 close;能有的加 volume/oi/carry/iv。
-只读 ``$FORNAX_DATASET``(默认 ``~/dataset``,vendor 只读),不写——**fornax-gated**:本机无数据时
-loader 抛 FileNotFoundError,只在 fornax(或挂了 ``~/dataset`` 的机器)上跑。A股/美股已有
-``cn_panel`` / ``quant.data.raw``,不在此。跑法::
+Each loader returns dict[str, DataFrame] with at least close; volume/oi/carry/iv where available.
+Reads ``$FORNAX_DATASET`` (default ``~/dataset``, vendor data is read-only) and never writes.
+**fornax-gated**: with no data locally the loaders raise FileNotFoundError; they only run on
+fornax (or a machine with ``~/dataset`` mounted). China A-shares / US equities already have
+``cn_panel`` / ``quant.data.raw`` and are not handled here. To run::
 
-    scripts/fornax 'uv run python -m quant.data.crossasset'   # 六资产自检
+    scripts/fornax 'uv run python -m quant.data.crossasset'   # six-asset self-check
 """
 
 from __future__ import annotations
@@ -46,12 +50,14 @@ __all__ = [
 
 
 def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
-    """通用 npz(coins/tickers x dates 或反)-> (dates x names) close 面板。
+    """Generic npz (coins/tickers x dates, or transposed) -> (dates x names) close panel.
 
-    三个 npz loader 的公共缝。``names`` 直接来自 ``pairs_file`` —— 也就是 vendor 的**当前在市
-    快照**,不是 PIT 名单;这里保留 NaN 而不前向填充,那是**填充规则,不是覆盖范围**。警示与
-    实测见调用方(:func:`global_equity_panel` / :func:`fx_panel` / :func:`crypto_panel`)与
-    :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(qs-5kkj / qs-e1nu.17)。
+    Shared seam of the three npz loaders. ``names`` come straight from ``pairs_file``, i.e. the
+    vendor's **currently-listed snapshot**, not a PIT list. NaN is kept rather than
+    forward-filled; that is a **fill rule, not coverage**. For the warning and the
+    measurements see the callers (:func:`global_equity_panel` / :func:`fx_panel` /
+    :func:`crypto_panel`) and
+    :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource` (qs-5kkj / qs-e1nu.17).
     """
     arr = np.load(path, allow_pickle=True)["data"]
     names = [x.strip() for x in Path(pairs_file).read_text().splitlines() if x.strip()]
@@ -61,7 +67,7 @@ def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
         if np.issubdtype(ts.dtype, np.number)
         else pd.to_datetime(ts, utc=True)
     )
-    # 方向自适应:哪个维度 == len(dates) 就当行
+    # Orientation-adaptive: whichever axis equals len(dates) is treated as rows
     if arr.shape[0] == len(dates):
         df = pd.DataFrame(arr, index=dates, columns=names[: arr.shape[1]])
     else:
@@ -69,14 +75,17 @@ def _npz_panel(path: str, pairs_file: str, ts_file: str) -> pd.DataFrame:
     return df.sort_index().where(lambda x: x > 0)
 
 
-# ---------------- 中国期货 ----------------
+# ---------------- China futures ----------------
 def _truncate_at_discontinuity(panel: pd.DataFrame, *, max_abs_return: float = 1.0) -> pd.DataFrame:
-    """报价改制清洗:单日 |ret|>max_abs_return 的断点前历史置 NaN(只留最后断点后的段)。
+    """Quote-regime cleanup: set history before any single-day |ret|>max_abs_return break to NaN
+    (keep only the segment after the last break).
 
-    连续合约里 >100% 的单日跳变不是行情,是**计价单位改制**(真实案例:FB 纤维板
-    2019-12-03,96.5 → 1412.58,大商所改交易单位)——改制前后是两条不同计价序列,
-    直接 pct_change 会产出一根不可能收益、喂坏 data_quality 闸。原则:带单位断点的
-    "连续"序列 = 两条序列,只有当前计价制度的段可用。"""
+    A >100% single-day jump in a continuous contract is not a market move but a **change of
+    quoting unit** (real case: FB fibreboard, 2019-12-03, 96.5 -> 1412.58, DCE changed the
+    trading unit). Before and after are two different price series; a plain pct_change would
+    produce an impossible return and break the data_quality gate. Principle: a "continuous"
+    series with a unit break is two series, and only the segment under the current quoting
+    regime is usable."""
     rets = panel.pct_change(fill_method=None)
     out = panel.copy()
     for col in panel.columns:
@@ -87,13 +96,16 @@ def _truncate_at_discontinuity(panel: pd.DataFrame, *, max_abs_return: float = 1
 
 
 def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
-    """单一连续合约的 close(tz-aware UTC),从合约起点(或 ``since``)起,内含 roll+基差/贴水。
+    """Close of a single continuous contract (tz-aware UTC), from the contract start (or
+    ``since``), including roll yield and basis/discount.
 
-    数据层拥有 L0 访问(``~/dataset/cn_futures/continuous/<code>.parquet``,vendor 只读);研究/
-    对冲代码调本函数而非直接开 vendor 文件(layer discipline)。``code`` = 主力连续代码,如
-    ``IF8888.CCFX``(沪深300,2010-04 起)/ ``IC8888.CCFX``(中证500)/ ``IM8888.CCFX``(中证1000)。
-    单位改制断点前的历史置 NaN(见 :func:`_truncate_at_discontinuity`)。本机无数据抛
-    ``FileNotFoundError``(fornax-gated)。"""
+    The data layer owns raw access (``~/dataset/cn_futures/continuous/<code>.parquet``, vendor
+    data is read-only); research/hedging code calls this function instead of opening vendor
+    files directly (layer discipline). ``code`` = front-month continuous code, e.g.
+    ``IF8888.CCFX`` (CSI 300, from 2010-04) / ``IC8888.CCFX`` (CSI 500) / ``IM8888.CCFX``
+    (CSI 1000). History before a unit-change break is set to NaN (see
+    :func:`_truncate_at_discontinuity`). Raises ``FileNotFoundError`` when there is no data
+    locally (fornax-gated)."""
     fp = f"{cn_archive_root()}/cn_futures/continuous/{code}.parquet"
     if not os.path.exists(fp):
         raise FileNotFoundError(f"continuous futures not found (fornax-only): {fp}")
@@ -108,20 +120,22 @@ def cn_futures_continuous(code: str, *, since: str | None = None) -> pd.Series:
     return cleaned.rename(code)
 
 
-#: jqdata 合约代码里的**非合约**后缀:8888 = 主力拼接(换月跳空当收益)、9999 = 指数、0000 = 次主力。
-#: 它们同时躺在 ``continuous/`` 和 ``daily/`` 里(podT 实测 190 份)—— 逐合约读取必须剔除(podR run 1
-#: 就因 glob 吃进 IC9999 而作废)。
+#: **Non-contract** suffixes in jqdata contract codes: 8888 = front-month splice (the roll gap
+#: counts as return), 9999 = index, 0000 = second front. They sit in both ``continuous/`` and
+#: ``daily/`` (podT measured 190 files); per-contract reads must exclude them (podR run 1 was
+#: voided because the glob swallowed IC9999).
 CN_FUTURES_SYNTHETIC_SUFFIXES = ("8888", "9999", "0000")
 
-#: 交易所对**同一标的**的改码(旧品种 -> 新品种)。期限结构/carry 必须沿 lineage 串起来,否则
-#: 甲醇、菜油、强麦、普麦、早籼稻、动力煤会丢掉改码前的历史(podT trap 6)。
+#: Exchange re-codes of the **same underlying** (old variety -> new variety). Term structure /
+#: carry must be chained along the lineage, otherwise methanol, rapeseed oil, strong wheat,
+#: common wheat, early indica rice and thermal coal lose their pre-recode history (podT trap 6).
 CN_FUTURES_RECODES: dict[str, str] = {
-    "ME": "MA",  # ZCE 甲醇
-    "TC": "ZC",  # ZCE 动力煤
-    "WS": "WH",  # ZCE 强麦
-    "WT": "PM",  # ZCE 硬麦 -> 普麦
-    "ER": "RI",  # ZCE 早籼稻
-    "RO": "OI",  # ZCE 菜籽油
+    "ME": "MA",  # ZCE methanol
+    "TC": "ZC",  # ZCE thermal coal
+    "WS": "WH",  # ZCE strong wheat
+    "WT": "PM",  # ZCE hard wheat -> common wheat
+    "ER": "RI",  # ZCE early indica rice
+    "RO": "OI",  # ZCE rapeseed oil
 }
 
 _CN_FUT_CODE = re.compile(r"^([A-Za-z]+)(\d{3,4})\.([A-Z]+)$")
@@ -140,7 +154,7 @@ _CN_FUT_COLUMNS = (
 
 
 def _cn_fut_parse(code: str) -> tuple[str, str] | None:
-    """``CU0805.XSGE`` -> ``("CU", "XSGE")``;vendor 拼接/指数序列 -> ``None``。"""
+    """``CU0805.XSGE`` -> ``("CU", "XSGE")``; vendor splice/index series -> ``None``."""
     m = _CN_FUT_CODE.match(code)
     if m is None or m.group(2) in CN_FUTURES_SYNTHETIC_SUFFIXES:
         return None
@@ -152,26 +166,35 @@ def cn_futures_contracts(
     *,
     include_financial: bool = False,
 ) -> pd.DataFrame:
-    """**逐合约**日线(``cn_futures/daily/<CODE>.parquet``),2005-01-04 起,长表。
+    """**Per-contract** daily bars (``cn_futures/daily/<CODE>.parquet``), from 2005-01-04, long
+    format.
 
-    期限结构 / carry / 换月研究的唯一入口 —— 不要再从 ``8888`` 主力拼接或手写 glob 推曲线。
-    返回列:``date``(UTC)、``code``、``variety``、``lineage``(改码已串,见
-    :data:`CN_FUTURES_RECODES`)、``exch``、``expiry``(meta 最后交易日,缺则 NaT)、
-    OHLCV + ``money`` / ``open_interest`` / ``high_limit`` / ``low_limit`` / ``pre_close``,
-    以及 ``settle``。档案语义(podT,qs-2ytu.6 实测)在这里一次处理掉:
+    The single entry point for term-structure / carry / roll research; do not derive curves from
+    the ``8888`` front-month splice or hand-rolled globs any more. Returned columns: ``date``
+    (UTC), ``code``, ``variety``, ``lineage`` (re-codes chained, see
+    :data:`CN_FUTURES_RECODES`), ``exch``, ``expiry`` (last trading day from meta, NaT if
+    missing), OHLCV + ``money`` / ``open_interest`` / ``high_limit`` / ``low_limit`` /
+    ``pre_close``, and ``settle``. The archive semantics (podT, measured in qs-2ytu.6) are all
+    handled here once:
 
-    * **NaN 填充**:每个文件都被补到 2005-01-04 → 冻结日的完整日历;只保留 ``close`` 非空的行。
-    * **无 settle 列**:jqdata 期货的 ``pre_close`` 是**前结算价**,所以
-      ``settle(t) = pre_close(t+1)``(同一合约的下一交易行);合约最后一天为 NaN。
-    * **零成交行不是价格**:``volume == 0`` 的行 OHLC 是占位(``open=high=low=前结算``)——
-      本函数**保留**它们(持仓量/结算仍有意义),用曲线的调用方须自行 mask
-      ``volume > 0 & open_interest > 0``。
-    * **2016 前涨跌停字段脏**(ZCE 占位 1.07e9、SHFE 带宽不以 pre_close 为中心)——原样返回,
-      判锁死的调用方应按 ``pre_close`` 重建带宽。
-    * 8888/9999/0000 序列一律剔除;``include_financial=False`` 时剔除中金所(CCFX)。
+    * **NaN padding**: every file is padded to the full calendar from 2005-01-04 to the freeze
+      date; only rows with non-null ``close`` are kept.
+    * **No settle column**: jqdata futures ``pre_close`` is the **previous settlement price**,
+      so ``settle(t) = pre_close(t+1)`` (the next trading row of the same contract); NaN on the
+      contract's last day.
+    * **Zero-volume rows are not prices**: on ``volume == 0`` rows OHLC is a placeholder
+      (``open=high=low=previous settle``). This function **keeps** them (open interest /
+      settlement are still meaningful); callers building curves must mask
+      ``volume > 0 & open_interest > 0`` themselves.
+    * **Price-limit fields are dirty before 2016** (ZCE placeholder 1.07e9, SHFE band not
+      centred on pre_close): returned as-is; callers judging limit-locks should rebuild the band
+      from ``pre_close``.
+    * 8888/9999/0000 series are always dropped; CFFEX (CCFX) is dropped when
+      ``include_financial=False``.
 
-    ``varieties``:只读这些品种代码(按**原始**代码或 lineage 都可,如 ``{"MA"}`` 会带上 ``ME``)。
-    fornax-gated:本机无档案抛 ``FileNotFoundError``。
+    ``varieties``: read only these variety codes (either the **original** code or the lineage,
+    e.g. ``{"MA"}`` also pulls in ``ME``). fornax-gated: raises ``FileNotFoundError`` when the
+    archive is missing locally.
     """
     root = cn_archive_root() / "cn_futures"
     daily = root / "daily"
@@ -237,11 +260,13 @@ def cn_futures_contracts(
 
 
 def cn_futures_panel(*, min_hist: int = 500, since: str | None = None) -> dict[str, pd.DataFrame]:
-    """连续合约:front(主力 8888)close/volume/oi + 期限 carry((指数9999 - 主力)/主力)。
+    """Continuous contracts: front (8888) close/volume/oi + term carry ((index 9999 - front)/front).
 
-    ``since=None``(默认)= 档案全长,2005-01-04 起。此前默认 ``"2016-01-01"`` 让读者把
-    档案误读成「2016→2026, 10.5y」(qs-2ytu.2 因此被错判一次准入);要复现旧窗口请显式传。
-    8888 是**拼接**序列,换月跳空进收益 —— 期限结构/carry 研究用 :func:`cn_futures_contracts`。
+    ``since=None`` (default) = full archive, from 2005-01-04. The old default ``"2016-01-01"``
+    made readers mistake the archive for "2016->2026, 10.5y" (qs-2ytu.2 was wrongly judged once
+    because of it); pass it explicitly to reproduce the old window. 8888 is a **spliced**
+    series whose roll gaps flow into returns; use :func:`cn_futures_contracts` for term-structure
+    / carry research.
     """
     root = f"{cn_archive_root()}/cn_futures/continuous"
     fronts, vols, ois, idxs = {}, {}, {}, {}
@@ -274,20 +299,25 @@ def cn_futures_panel(*, min_hist: int = 500, since: str | None = None) -> dict[s
         "close": close,
         "volume": g(vols).where(valid),
         "open_interest": g(ois).where(valid),
-        # contango>0(指数/远端均价高于主力);经典 carry 溢价 = 做多负值(backwardation)
+        # contango>0 (index/far-month average above front); the classic carry premium = long
+        # the negative side (backwardation)
         "carry": ((idxp - close) / close).where(valid),
     }
 
 
 def cn_futures_member_positions(*, since: str | None = None) -> pd.DataFrame:
-    """交易所每日公布的**会员持仓排名**聚成 (date x 品种) 的净持仓占比。
+    """Exchange-published daily **member position rankings**, aggregated into a (date x variety)
+    net-position ratio.
 
-    每个品种每日:``(上榜会员多头持仓 - 上榜会员空头持仓) / 上榜会员总持仓`` ∈ 大致 [-1, 1]。
-    只用两张**带方向**的排名表(持买单量 / 持卖单量);成交量排名不含方向,计入会把净额稀释成噪音。
+    Per variety per day: ``(listed members' long positions - listed members' short positions) /
+    listed members' total positions``, roughly in [-1, 1]. Only the two **directional** ranking
+    tables are used (long-open-interest / short-open-interest); the volume ranking carries no
+    direction and including it would dilute the net into noise.
 
-    这一层此前没有 loader,研究脚本只能直接 glob ``~/dataset``——而那正是
-    ``tests/data/test_layer_discipline`` 禁止的事。加在这里而不是给脚本开白名单,是因为
-    ``member_rank`` 是一条**真实数据层**(21.5 年、每年 200 万行),不是某个实验的私有读法。
+    This layer had no loader before, so research scripts had to glob ``~/dataset`` directly,
+    which is exactly what ``tests/data/test_layer_discipline`` forbids. It is added here instead
+    of whitelisting scripts because ``member_rank`` is a **real data layer** (21.5 years, 2M rows
+    a year), not one experiment's private way of reading.
     """
     frames: list[pd.DataFrame] = []
     for f in sorted(glob.glob(f"{cn_archive_root()}/cn_futures/member_rank/*.parquet")):
@@ -313,10 +343,12 @@ def cn_futures_member_positions(*, since: str | None = None) -> pd.DataFrame:
     return wide
 
 
-# ---------------- 中国期权(ATM IV via BS 反推) ----------------
+# ---------------- China options (ATM IV backed out via Black-Scholes) ----------------
 def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str, pd.DataFrame]:
-    """按标的的 ATM 隐含波动率(快速版):只取最近 recent_days、每个 (date,标的) 最 ATM 的一张合约,
-    用向量化 Newton(4 步)从收盘价反推 BS IV,聚成 (date x 标的)。逐合约 brentq 太慢,弃用。"""
+    """Per-underlying ATM implied volatility (fast version): take only the last recent_days and,
+    for each (date, underlying), the single most-ATM contract; back out BS IV from the close with
+    a vectorised Newton iteration (4 steps), aggregated to (date x underlying). Per-contract
+    brentq was too slow and is abandoned."""
     from scipy.stats import norm
 
     daily = pd.concat(
@@ -347,11 +379,11 @@ def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str,
     m = m[m["date"] >= m["date"].max() - pd.Timedelta(days=recent_days)]
     m["T"] = (m[tcol] - m["date"]).dt.days / 365.0
     m = m[(m["T"] > 0.02) & (m["close"] > 0) & m["delta"].notna()]
-    # 每个 (date, 标的) 取最 ATM 一张(|delta-0.5| 最小)
+    # Per (date, underlying) take the single most-ATM contract (smallest |delta-0.5|)
     m["atm"] = (m["delta"].abs() - 0.5).abs()
     m = m.sort_values("atm").groupby(["date", "exchange_code"], as_index=False).first()
-    # 向量化 Newton 反推 IV(S≈K 的 ATM 近似)
-    S = m[kcol].to_numpy(float)  # noqa: N806  Black-Scholes 记号
+    # Vectorised Newton to back out IV (ATM approximation with S≈K)
+    S = m[kcol].to_numpy(float)  # noqa: N806  Black-Scholes notation
     K = S  # noqa: N806
     T = m["T"].to_numpy(float)  # noqa: N806
     C = m["close"].to_numpy(float)  # noqa: N806
@@ -369,9 +401,10 @@ def cn_options_iv_panel(*, r: float = 0.02, recent_days: int = 750) -> dict[str,
     return {"iv": iv}
 
 
-# ---------------- 商品现货 ----------------
+# ---------------- Commodity spot ----------------
 def commodities_panel() -> dict[str, pd.DataFrame]:
-    """多品种商品价(每文件单值序列 value)-> (date x 品种) close。"""
+    """Multi-variety commodity prices (one single-valued ``value`` series per file) -> (date x
+    variety) close."""
     cols = {}
     for f in sorted(glob.glob(f"{cn_archive_root()}/commodities/*.parquet")):
         name = os.path.basename(f).replace(".parquet", "")
@@ -383,25 +416,30 @@ def commodities_panel() -> dict[str, pd.DataFrame]:
     return {"close": close.where(close > 0)}
 
 
-# ---------------- 全球股票 ----------------
+# ---------------- Global equities ----------------
 def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
-    """stock_data/<country> npz -> (date x ticker) close/volume。
+    """stock_data/<country> npz -> (date x ticker) close/volume.
 
-    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
-    今日在市 ticker 列表向前回填,退市的名字根本不在矩阵里,幸存者偏差(survivor-biased)极重。
-    2026-08-02 实测 ``stock_data/us``(51 687 ticker x 16 778 日,1962→2026):在有 ≥250 观测的
-    46 657 只里,末次观测年份只有 6 个取值且全部 ≥2021 —— 64 年零退市;ENRN / LEH / WCOM /
-    TWTR / ATVI / SIVB / FRC 一只都不在。11 个非美目录出自同一条 vendor 管线,但**未实测** ——
-    没量过不等于干净。
+    **The universe is a currently-listed snapshot, not a PIT list.** ``pairs.txt`` is the
+    vendor's list of today's listed tickers back-filled over history; delisted names are simply
+    not in the matrix, so survivorship bias is severe. Measured on 2026-08-02 for
+    ``stock_data/us`` (51,687 tickers x 16,778 days, 1962->2026): among the 46,657 with >=250
+    observations, the last-observation year takes only 6 values, all >=2021 -- zero delistings in
+    64 years; ENRN / LEH / WCOM / TWTR / ATVI / SIVB / FRC are all absent. The 11 non-US
+    directories come from the same vendor pipeline but are **unmeasured**; not having measured
+    them does not mean they are clean.
 
-    :func:`_npz_panel` 保留 NaN 而不前向填充,这很容易被读成「退市的名字在里面」——**填充规则
-    不是覆盖范围**,它不说明哪些 ticker 进了快照。偏差方向是让结果变好看 ⇒ 站在一个**已经为负**
-    的判决背后是安全的(甚至更死),站在一个**为正**的横截面选股判决背后不可采信;对冲腿、机制
-    原型、管道测试可用。
+    :func:`_npz_panel` keeps NaN rather than forward-filling, which is easily misread as
+    "delisted names are in there"; a **fill rule is not coverage**, and says nothing about which
+    tickers made it into the snapshot. The bias direction flatters results, so standing behind a
+    verdict that is **already negative** is safe (it is even deader), while a **positive**
+    cross-sectional stock-selection verdict cannot be trusted; hedge legs, mechanism prototypes
+    and pipeline tests are fine.
 
-    完整实测与用途边界见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批
-    npz 的另一条路),契约 ``config/data_contracts/global_equity.yaml``(``pit: false``);
-    票 qs-5kkj / qs-e1nu.17。
+    For the full measurements and the usage boundary see
+    :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource` (the other route reading the same
+    npz files) and the contract ``config/data_contracts/global_equity.yaml`` (``pit: false``);
+    tickets qs-5kkj / qs-e1nu.17.
     """
     base = f"{cn_archive_root()}/stock_data/{country}"
     out = {}
@@ -412,40 +450,47 @@ def global_equity_panel(country: str = "us") -> dict[str, pd.DataFrame]:
     return out
 
 
-# ---------------- FX / 加密 ----------------
+# ---------------- FX / crypto ----------------
 def fx_panel() -> dict[str, pd.DataFrame]:
-    """fx_data npz -> (date x pair) close。
+    """fx_data npz -> (date x pair) close.
 
-    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
-    今日在报价的货币对列表向前回填 —— 与 qs-5kkj 在 ``stock_data/us`` 上实测出幸存者偏差
-    (survivor-biased)的是同一套 npz 构造(pairs.txt + timestamps.npy + 矩阵)。
+    **The universe is a currently-listed snapshot, not a PIT list.** ``pairs.txt`` is the
+    vendor's list of currently quoted currency pairs back-filled over history; it is the same npz
+    construction (pairs.txt + timestamps.npy + matrix) in which qs-5kkj measured survivorship
+    bias on ``stock_data/us``.
 
-    但 ``fx_data`` 本身**未实测**,而且货币对宇宙不是股票退市宇宙:货币对是因改制 / 换锚 / 欧元
-    legacy 退役而离场,不是因破产,所以效应的**大小甚至方向都未知**。契约的 ``pit: false`` 记录
-    的是「PIT 这个主张没有证据」,**不是**「偏差已被量化」——别把这里的谨慎当成一次实测引用。
+    But ``fx_data`` itself is **unmeasured**, and a currency-pair universe is not an equity
+    delisting universe: pairs leave through regime changes / re-pegs / retirement of euro
+    legacy currencies, not bankruptcy, so the **size and even the sign of the effect are
+    unknown**. The contract's ``pit: false`` records "no evidence for the PIT claim", **not**
+    "the bias has been quantified"; do not cite the caution here as a measurement.
 
-    见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
-    ``config/data_contracts/fx_rates.yaml``;票 qs-5kkj / qs-e1nu.17。
+    See :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource` (the other route reading the
+    same npz files) and ``config/data_contracts/fx_rates.yaml``; tickets qs-5kkj / qs-e1nu.17.
     """
     b = f"{cn_archive_root()}/fx_data"
     return {"close": _npz_panel(f"{b}/close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")}
 
 
 def crypto_panel(*, top: int = 150, since: str = "2019-01-01") -> dict[str, pd.DataFrame]:
-    """crypto_data npz -> (date x coin) close,按成交额取 top-N 并剔除数据故障。
+    """crypto_data npz -> (date x coin) close; take the top-N by turnover and drop data faults.
 
-    **宇宙是当前在市快照(currently-listed snapshot),不是 PIT 名单。** ``pairs.txt`` 是 vendor
-    今日在交易的交易对列表向前回填 —— 与 qs-5kkj 在 ``stock_data/us`` 上实测出幸存者偏差
-    (survivor-biased)的是同一套 npz 构造(pairs.txt + timestamps.npy + 矩阵)。``crypto_data``
-    本身**未实测**;契约的 ``pit: false`` 记录的是「PIT 这个主张没有证据」,不是「偏差已被量化」。
+    **The universe is a currently-listed snapshot, not a PIT list.** ``pairs.txt`` is the
+    vendor's list of currently traded pairs back-filled over history; it is the same npz
+    construction (pairs.txt + timestamps.npy + matrix) in which qs-5kkj measured survivorship
+    bias on ``stock_data/us``. ``crypto_data`` itself is **unmeasured**; the contract's
+    ``pit: false`` records "no evidence for the PIT claim", not "the bias has been quantified".
 
-    这里有**两层**不同的收缩,别混:``top`` / ``since`` / 故障过滤是本函数**故意**做的横截面裁剪
-    (可复现、可调参);快照宇宙是**上游 vendor 已经做掉**的裁剪,调什么参数都找不回来。死掉的
-    币和下架的交易对正是快照最会丢的那一群,而加密的下架率很高 ⇒ 任何**正**的横截面结果在换成
-    含下架的宇宙重跑之前都算未证实。
+    There are **two different** kinds of shrinkage here; do not mix them up: ``top`` / ``since``
+    / the fault filter are cross-sectional cuts this function makes **on purpose** (reproducible,
+    tunable); the snapshot universe is a cut the **upstream vendor already made**, which no
+    parameter can recover. Dead coins and delisted pairs are exactly what a snapshot drops most,
+    and crypto delists heavily => any **positive** cross-sectional result stays unconfirmed until
+    re-run on a universe that includes delistings.
 
-    见 :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource`(读同一批 npz 的另一条路)与
-    ``config/data_contracts/crypto_prices.yaml``;票 qs-5kkj / qs-e1nu.17。
+    See :class:`~quant.data.sources.npz_matrix_src.NpzMatrixSource` (the other route reading the
+    same npz files) and ``config/data_contracts/crypto_prices.yaml``; tickets qs-5kkj /
+    qs-e1nu.17.
     """
     b = f"{cn_archive_root()}/crypto_data"
     cl = _npz_panel(f"{b}/adjusted_close.npz", f"{b}/pairs.txt", f"{b}/timestamps.npy")
@@ -454,32 +499,32 @@ def crypto_panel(*, top: int = 150, since: str = "2019-01-01") -> dict[str, pd.D
     dv = (cl * vl).tail(250).mean().sort_values(ascending=False)
     keep = [c for c in dv.head(top).index if cl[c].notna().sum() > 400]
     cl = cl[keep]
-    bad = (cl.pct_change(fill_method=None).abs() > 3.0).any(axis=0)  # 去数据故障
+    bad = (cl.pct_change(fill_method=None).abs() > 3.0).any(axis=0)  # drop data faults
     cl = cl.loc[:, ~bad]
     return {"close": cl[cl.notna().sum(axis=1) >= 30]}
 
 
 LOADERS: dict[str, Callable[[], dict[str, pd.DataFrame]]] = {
-    "中国期货": cn_futures_panel,
-    "中国期权IV": cn_options_iv_panel,
-    "商品现货": commodities_panel,
-    "全球股票US": lambda: global_equity_panel("us"),
-    "FX外汇": fx_panel,
-    "加密": crypto_panel,
+    "cn_futures": cn_futures_panel,
+    "cn_options_iv": cn_options_iv_panel,
+    "commodity_spot": commodities_panel,
+    "global_equity_us": lambda: global_equity_panel("us"),
+    "fx": fx_panel,
+    "crypto": crypto_panel,
 }
 
 
 def self_check() -> None:
-    """六资产 loader 自检(须在 fornax / 有 ~/dataset 的机器上跑)。"""
-    print("=== fornax 跨资产 panel loaders 自检 ===")
+    """Six-asset loader self-check (must run on fornax / a machine with ~/dataset)."""
+    print("=== fornax cross-asset panel loaders self-check ===")
     for name, fn in LOADERS.items():
         try:
             d = fn()
             close = d.get("close", d.get("iv", pd.DataFrame()))
             extra = ",".join(k for k in d if k not in ("close",))
-            rng = f"{close.index[0].date()}~{close.index[-1].date()}" if len(close) else "空"
+            rng = f"{close.index[0].date()}~{close.index[-1].date()}" if len(close) else "empty"
             print(
-                f"  ✓ {name:12s} {close.shape[1]:4d} names x {len(close):5d} days  {rng}  字段: close,{extra}"
+                f"  ✓ {name:12s} {close.shape[1]:4d} names x {len(close):5d} days  {rng}  fields: close,{extra}"
             )
         except Exception as e:
             print(f"  ✗ {name:12s} FAIL: {type(e).__name__}: {str(e)[:80]}")

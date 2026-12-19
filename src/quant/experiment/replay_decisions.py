@@ -101,7 +101,7 @@ class ReplayableBook(Protocol):
     between the two packages. Declared as read-only ``@property`` (not plain attributes) so a
     ``frozen`` dataclass like ``BookSpec`` — whose fields mypy treats as read-only — satisfies
     the protocol structurally; a mutable-attribute declaration here would reject it. See
-    ``CONTEXT.md``'s "Protocol 解环" entry for the general pattern (one of four instances
+    ``CONTEXT.md``'s "structural protocol decoupling" entry for the general pattern (one of four instances
     listed there)."""
 
     @property

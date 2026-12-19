@@ -1,4 +1,4 @@
-"""费率是数据:feeType(vendor 费率表 id)→ 单边 taker bps,全部从 yaml 读。"""
+"""Fee rates are data: feeType (vendor fee-table id) -> one-way taker bps, all read from yaml."""
 
 from __future__ import annotations
 

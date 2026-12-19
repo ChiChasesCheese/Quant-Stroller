@@ -1,4 +1,6 @@
-"""Spec for the scout-insights endpoint — 分档洞见 + 方法论本体,离线只读、缺目录安全。"""
+"""Spec for the scout-insights endpoint — tiered insights + methodology body.
+
+Offline, read-only, safe on a missing directory."""
 
 from __future__ import annotations
 
@@ -21,8 +23,8 @@ def test_insights_endpoint_serves_tiers_and_methodology() -> None:
     cats = body["categories"]
     assert [c["key"] for c in cats][:3] == ["capacity_niche", "data_axis", "structure_window"]
     assert all(c["what_to_look_for"] and c["rationale"] for c in cats)
-    assert cats[-1]["tier"] == 3  # 公式空间垫底
-    # committed research/insights 已有 2026-07-08 首日归档
+    assert cats[-1]["tier"] == 3  # formula space sits at the bottom
+    # committed research/insights already has the 2026-07-08 first-day archive
     assert "2026-07-08" in body["days"]
     cols = body["table"]["columns"]
     for required in ("date", "tier", "category", "origin", "title", "next_action", "ticket_id"):

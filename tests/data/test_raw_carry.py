@@ -1,13 +1,19 @@
-"""长历史 carry 输入的 raw 后端(qs-2ytu.7)—— fred / french / shiller 三个 vendor 分区。
+"""Raw backend for long-history carry inputs (qs-2ytu.7) -- three vendor partitions: fred /
+french / shiller.
 
-镜像 ``tests/data/test_index_carry.py``:raw 用 tmp 目录里按 vendor 原样写的文件,全部离线。钉住:
+Mirrors ``tests/data/test_index_carry.py``: raw uses files written as-is per vendor in a tmp
+directory, all offline. Pins:
 
-* DTB3 是**贴现**收益率,默认换算成与 UST3M 同口径的债券等价收益率;离线全 NaN;
-* French 国家文件里只读「本币 / 全样本 / 月度」那一块,含息减不含息 = 当月分红收益,
-  按月长折成年化信用,按 ACT/365.25 收回来恰好还原;
-* Shiller 的 ``YYYY.MM`` 浮点日期里十月写作 ``YYYY.1``;D/P 落到同月的 bar 上;
-* ``indx_carry_convention(history=True)`` 只填主来源 NaN 的日子,**绝不覆盖**已测到的值,
-  按声明顺序填,并在 source 里写明各填了多少;``history=False`` 与 qs-kuuy.9 逐字节一致。
+* DTB3 is a **discount** yield, converted by default to a bond-equivalent yield on the same
+  basis as UST3M; all NaN when offline;
+* from a French country file only the "local currency / full sample / monthly" block is read;
+  total return minus price return = the month's dividend yield, converted month by month into
+  an annualised credit, and converting back with ACT/365.25 recovers it exactly;
+* in Shiller's float ``YYYY.MM`` dates, October is written ``YYYY.1``; D/P lands on the bar of
+  the same month;
+* ``indx_carry_convention(history=True)`` only fills days where the primary source is NaN,
+  **never overwrites** a measured value, fills in declaration order, and states in source how
+  much each filled; ``history=False`` is byte-identical to qs-kuuy.9.
 """
 
 from __future__ import annotations
@@ -176,7 +182,8 @@ def _write_eod(
 
 
 def test_history_fills_only_the_unmeasured_dates_in_declared_order(tmp_path: Path) -> None:
-    """HSI:主来源 EWH 只覆盖后段;HSIDV 先填,French 再填 HSIDV 之前的 —— 已测值一个不动。"""
+    """HSI: the primary source EWH covers only the later segment; HSIDV fills first, then French
+    fills what precedes HSIDV -- no measured value is touched."""
     idx = pd.date_range("1980-01-02", "1984-12-31", freq="B", tz="UTC")
     rng = np.random.default_rng(3)
     px = pd.Series(100 * np.cumprod(1 + rng.normal(0, 0.01, len(idx))), index=idx)

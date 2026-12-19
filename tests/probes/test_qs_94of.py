@@ -4,7 +4,8 @@ import pytest
 from click.testing import CliRunner
 
 
-# qs-94of 已修(--json/--text 成对开关):摘掉 xfail,转为永久回归守卫(probes/README)。
+# qs-94of is fixed (paired --json/--text switches): the xfail was removed, now a permanent
+# regression guard (probes/README).
 def test_triage_queue_json_flag_emits_json_when_passed(tmp_path) -> None:
     from quant.cli import cli
     from quant.scout.triage import RawIdea, record_raw_idea
@@ -32,7 +33,7 @@ def test_triage_queue_json_flag_emits_json_when_passed(tmp_path) -> None:
         parsed = json.loads(result.output)
     except json.JSONDecodeError:
         pytest.fail(
-            f"--json 应当输出可解析 JSON 数组,实际输出人类可读文本: {result.output[:120]!r}"
+            f"--json should output a parseable JSON array, but actually output human-readable text: {result.output[:120]!r}"
         )
     assert isinstance(parsed, list)
 

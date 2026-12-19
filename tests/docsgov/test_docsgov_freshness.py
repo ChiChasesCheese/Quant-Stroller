@@ -1,8 +1,10 @@
-"""docsgov.freshness — 现状页 last_reviewed 时限(Giant Swarm frontmatter-validator 模式).
+"""docsgov.freshness -- last_reviewed time limit for status pages (Giant Swarm frontmatter-validator
+pattern).
 
-last-updated(git,另一 agent 的 #190 已做可见性)≠ last-reviewed(有人断言"核对过
-仍正确")。注册表登记所有「声称现状」的页面;超窗 WARN,超 2 倍窗 FAIL,历史页
-(diary/adr/changelog)不登记即天然豁免。
+last-updated (git; another agent's #190 already made it visible) != last-reviewed (someone
+asserts "checked, still correct"). The registry lists every page that "claims to describe the
+current state"; past the window is WARN, past 2x the window is FAIL, and history pages
+(diary/adr/changelog) are naturally exempt by not being registered.
 """
 
 from __future__ import annotations

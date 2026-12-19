@@ -1,29 +1,34 @@
-"""data 缝收缩(qs-6yyk.22,收缩 epic qs-6yyk)。
+"""data seam shrink (qs-6yyk.22, shrink epic qs-6yyk).
 
-审计 D3/D4/D9/D11(PROBED/READ)。原计划四组独立折叠,均在 ``src/quant/data/``——
-用户新判据(2026-08-18)后收窄为三组 A/C/D,B 组(panel_view)回退保留:
+Audit D3/D4/D9/D11 (PROBED/READ). The original plan was four independent folds, all in
+``src/quant/data/`` -- after the user's new criterion (2026-08-18) it narrowed to three groups
+A/C/D, and group B (panel_view) was rolled back and kept:
 
-A. 五条单适配器 alt-data ABC(``InsiderSource`` / ``IPOCalendarSource`` /
-   ``IssuanceSource`` / ``TrendSource`` / ``SentimentSource``)各自只有一个同包
-   具体子类;折叠进具体 ``source.py``(sentiment 折进
-   ``sentiment/sources/alt_me_fng_src.py``,唯一具体源所在文件),``base.py`` 删除。
-B. **保留,不删**。``data/panel_view.py`` 是 qs-v1nr 设计的 cadence-generic 面板原语
-   (design: ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``)。
-   静态「零 importer」不等于没用——agent/研究者常临场调用取结果、不留 import 痕迹;
-   收缩只删 RETIRED / OUTDATED / DUPLICATE,panel_view 是能力型原语(cadence 泛化
-   能力,`_rescale_prices` 仍是 panel.py 的真实生产依赖),不属于这三类,保留。
-C. ``crypto_universe.crypto_panel`` 与 ``panel.sp500_panel`` 都是 0 生产调用 /
-   与 ``ohlcv_panels`` 重复的面板构造器,删除。``Panel``/``UniversePanel`` Protocol
-   零 nominal 实现,删除。
-D. ``data/reconcile.py`` 里的一次性 adj 诊断函数
+A. Five single-adapter alt-data ABCs (``InsiderSource`` / ``IPOCalendarSource`` /
+   ``IssuanceSource`` / ``TrendSource`` / ``SentimentSource``) each have exactly one concrete
+   subclass in the same package; folded into the concrete ``source.py`` (sentiment folded into
+   ``sentiment/sources/alt_me_fng_src.py``, the file of the only concrete source), and
+   ``base.py`` deleted.
+B. **Kept, not deleted.** ``data/panel_view.py`` is the cadence-generic panel primitive designed
+   in qs-v1nr (design: ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``).
+   Statically "zero importers" does not mean unused -- agents/researchers often call it ad hoc
+   to fetch a result without leaving an import trace; the shrink only deletes RETIRED / OUTDATED
+   / DUPLICATE, and panel_view is a capability primitive (cadence generalisation; and
+   `_rescale_prices` is still a real production dependency of panel.py), none of those three
+   classes, so it stays.
+C. ``crypto_universe.crypto_panel`` and ``panel.sp500_panel`` are both panel constructors with 0
+   production calls that duplicate ``ohlcv_panels``; deleted. The ``Panel``/``UniversePanel``
+   Protocols have zero nominal implementations; deleted.
+D. The one-off adj diagnostic functions in ``data/reconcile.py``
    (``diagnose_adj_divergence`` / ``check_split_boundary`` /
-   ``ohlc_close_adj_consistency``)src 消费者为 0,只有 research 脚本用——迁到
-   ``research/adj_diagnostics.py``。
+   ``ohlc_close_adj_consistency``) have 0 src consumers and are used only by research scripts --
+   moved to ``research/adj_diagnostics.py``.
 
-这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,不带 xfail —— 它是永久回归
-守卫。阳性对照钉住探针测的是"这些符号"而不是拼写:``quant.data.macro.base.MacroSource``
-(12 适配器的真实缝)必须仍是 ABC;``ohlcv_panels`` / ``reconcile_domain`` /
-``crypto_top_n`` / ``panel_view`` 必须仍可导入。
+This is the wrap-up probe of a task ticket, not a bug probe: red then green within the same PR,
+no xfail -- it is a permanent regression guard. The positive control pins that the probe
+measures "these symbols" and not spelling: ``quant.data.macro.base.MacroSource`` (the real seam
+of 12 adapters) must still be an ABC; ``ohlcv_panels`` / ``reconcile_domain`` /
+``crypto_top_n`` / ``panel_view`` must still be importable.
 """
 
 from __future__ import annotations
@@ -44,11 +49,15 @@ import pytest
     ],
 )
 def test_alt_data_base_modules_are_gone(module: str) -> None:
-    assert find_spec(module) is None, f"{module} 应已折叠(单适配器 ABC 不成立为缝)"
+    assert find_spec(module) is None, (
+        f"{module} should have been folded (a single-adapter ABC does not hold as a seam)"
+    )
 
 
 def test_alt_data_concrete_sources_still_carry_column_contracts() -> None:
-    """折叠后列契约常量随具体类搬家,不是被删掉。"""
+    """After the fold, the column-contract constants move with the concrete class; they are not
+    deleted.
+    """
     import quant.data.insider.source as insider_mod
     import quant.data.ipo.source as ipo_mod
     import quant.data.issuance.source as issuance_mod
@@ -91,11 +100,11 @@ def test_reconcile_adj_diagnostics_moved_to_research() -> None:
     assert not hasattr(reconcile, "ohlc_close_adj_consistency")
 
 
-# ---- 阳性对照:探针测的是这些符号,不是拼写 --------------------------------------
+# ---- Positive controls: the probe measures these symbols, not spelling --------------------
 
 
 def test_macro_source_family_untouched_positive_control() -> None:
-    """MacroSource 是真实的 12 适配器缝,不在本票折叠范围内。"""
+    """MacroSource is the real 12-adapter seam and is outside this ticket's fold scope."""
     import inspect
 
     from quant.data.macro.base import MacroSource
@@ -112,10 +121,11 @@ def test_surviving_data_symbols_still_importable_positive_control() -> None:
 
 
 def test_panel_view_kept_as_capability_primitive_positive_control() -> None:
-    """B 组回退(用户新判据 2026-08-18):静态零 importer 不等于没用,panel_view 是能力型
-    cadence 泛化原语(design: docs/superpowers/specs/2026-07-28-cadence-invariant-panel-
-    contract.md),不是 RETIRED/OUTDATED/DUPLICATE,不删。panel.py 的 ``_rescale_prices``
-    仍从这里回导(一份实现,两个调用方,不是 fork)。"""
+    """Group B rolled back (user's new criterion 2026-08-18): statically zero importers does not
+    mean unused; panel_view is a capability-type cadence generalisation primitive (design:
+    docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md), not
+    RETIRED/OUTDATED/DUPLICATE, and is not deleted. panel.py's ``_rescale_prices`` is still
+    imported back from here (one implementation, two callers, not a fork)."""
     from quant.data.panel_view import _rescale_prices, panel_view
 
     assert callable(panel_view)

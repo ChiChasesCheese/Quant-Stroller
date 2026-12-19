@@ -11,7 +11,7 @@ add a ``raw/<vendor>/`` zone + its adapter; the ``DataSource`` ABC is the per-ve
 normalization seam, and everything is vendor-agnostic from the bars stage onward.
 
 Only sanctioned reader of the EODHD raw zone (layer discipline: raw stays inside quant.data;
-``test_layer_discipline`` enforces it). Basis (the WMT lesson, 实测 2026-07-06 — see
+``test_layer_discipline`` enforces it). Basis (the WMT lesson, measured 2026-07-06 — see
 DATA_SOURCES_REPORT.html §1): EODHD's ``close`` is the **as-traded print** with phantom moves
 across splits; only ``adjusted_close`` (splits + dividends + spinoffs) is safe for return-based
 research. Default basis ``adjusted``: close := adjusted_close, open/high/low rescaled by the same

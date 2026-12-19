@@ -2,7 +2,7 @@
 
 The PIT death line lives in the store: at a signal date ``t`` we read only the
 snapshot pulled ``as_of <= t`` (``TrendStore.read_as_of``), so a future re-
-normalized pull can never leak in. On top of that view, "板块热度词搜索量开始下降"
+normalized pull can never leak in. On top of that view, "sector-heat keyword search volume starts to fall"
 is a *saturation* state: concept-keyword interest rolling over (its trailing
 rate-of-change turning negative) after a run-up. We aggregate the per-keyword
 RoC across the concept basket into one market-level ``(dates,)`` series — the

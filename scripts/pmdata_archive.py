@@ -1,23 +1,25 @@
-"""PMData L0 归档件 — 试用限额内把能存档的都存档(vendor-verbatim parquet/zip)。
+"""PMData L0 archiver -- archive as much as the trial quota allows (vendor-verbatim parquet/zip).
 
-PMData(pmdata.dev)是 Polymarket tick 级历史的付费 vendor;当前 free trial:
-**15 日归档/月 + 1000 单市场(slug)下载/月**。用户裁定(2026-07-09):它是备选 L0 feed +
-自建 12h 管道的对账第二源,作为测试数据先验证架构——所以本脚本必须**预算感知**
-(本地按月记账,额度尽则拒绝)且**幂等**(已归档即跳过,绝不重复烧额度)。
+PMData (pmdata.dev) is a paid vendor of tick-level Polymarket history; the current free trial
+allows **15 day-archives/month + 1000 single-market (slug) downloads/month**. User decision
+(2026-07-09): it is an alternative L0 feed and a second source for reconciling the self-built 12h
+pipeline, used as test data to validate the architecture -- so this script must be
+**budget-aware** (local monthly bookkeeping, refuses once the quota is spent) and **idempotent**
+(already-archived items are skipped, never burning quota twice).
 
-端点(docs 2026-07-09):
+Endpoints (docs 2026-07-09):
   slug API: GET https://api.pmdata.dev/download/{data_type}/{slug}.parquet
   day  API: GET https://api.pmdata.dev/polymarket/{series}/{data_type}/{fname}.zip
-  data_type ∈ {poly_l2(盘口快照+价格变动), onchain_fills(链上成交)}
-  认证: header ``api_key``,来自 ``$PMDATA_API_KEY``(.env,勿进 git)。
+  data_type in {poly_l2 (order-book snapshots + price changes), onchain_fills (on-chain fills)}
+  auth: header ``api_key``, from ``$PMDATA_API_KEY`` (.env, never commit it).
 
-用法:
+Usage:
   python -m scripts.pmdata_archive --slugs fed-decision-in-july-825 --data-type onchain_fills
   python -m scripts.pmdata_archive --day xrp-5m:poly_l2:2026-06-22
-存储布局:
-  <root>/raw/pmdata/<data_type>/<slug>.parquet     slug API 产物
-  <root>/raw/pmdata/day/<fname>.zip                day API 产物
-  <root>/raw/pmdata/budget.json                    本地月度记账
+Storage layout:
+  <root>/raw/pmdata/<data_type>/<slug>.parquet     slug API output
+  <root>/raw/pmdata/day/<fname>.zip                day API output
+  <root>/raw/pmdata/budget.json                    local monthly bookkeeping
 """
 
 from __future__ import annotations
@@ -34,12 +36,13 @@ from loguru import logger
 from quant.data.raw import raw_root
 
 PMDATA_BASE = "https://api.pmdata.dev"
-SLUG_LIMIT = 1000  # free trial / 月
-DAY_LIMIT = 15  # free trial / 月
+SLUG_LIMIT = 1000  # free trial / month
+DAY_LIMIT = 15  # free trial / month
 
 
 class Budget:
-    """本地月度额度记账 — 防止幂等失误烧穿试用限额(vendor 侧没有余额查询端点)。"""
+    """Local monthly quota bookkeeping -- keeps an idempotency slip from burning through the
+    trial limit (the vendor has no balance-query endpoint)."""
 
     def __init__(self, path: Path, *, slug_limit: int = SLUG_LIMIT, day_limit: int = DAY_LIMIT):
         self.path = path
@@ -63,19 +66,23 @@ class Budget:
 
     def spend_slug(self) -> None:
         if self.slug_remaining() <= 0:
-            raise RuntimeError(f"PMData slug 额度已尽({self.slug_limit}/月),下月再来")
+            raise RuntimeError(
+                f"PMData slug quota exhausted ({self.slug_limit}/month); try again next month"
+            )
         self.state["slug_used"] = int(self.state["slug_used"]) + 1
         self._save()
 
     def spend_day(self) -> None:
         if self.day_remaining() <= 0:
-            raise RuntimeError(f"PMData day 额度已尽({self.day_limit}/月),下月再来")
+            raise RuntimeError(
+                f"PMData day quota exhausted ({self.day_limit}/month); try again next month"
+            )
         self.state["day_used"] = int(self.state["day_used"]) + 1
         self._save()
 
 
 def plan_slug_pulls(slugs: list[str], *, data_type: str, root: Path | str | None) -> list[str]:
-    """幂等:已归档的 slug 跳过(绝不重复烧额度)。"""
+    """Idempotent: slugs already archived are skipped (never burn quota twice)."""
     out = raw_root(root) / "raw" / "pmdata" / data_type
     return [s for s in slugs if not (out / f"{s}.parquet").exists()]
 
@@ -86,7 +93,9 @@ def _api_key() -> str:
     # whitelist.
     key = os.environ.get("PMDATA_API_KEY", "")
     if not key:
-        raise RuntimeError("PMDATA_API_KEY 未设置(.env);key 属用户 PMData 试用账户")
+        raise RuntimeError(
+            "PMDATA_API_KEY is not set (.env); the key belongs to the user's PMData trial account"
+        )
     return key
 
 
@@ -111,7 +120,9 @@ def download_slugs(
             timeout=timeout,
         )
         if resp.status_code == 404:
-            logger.warning("pmdata: {} 无 {} 数据(404),额度已计", slug, data_type)
+            logger.warning(
+                "pmdata: {} has no {} data (404); quota already counted", slug, data_type
+            )
             continue
         resp.raise_for_status()
         f = base / data_type / f"{slug}.parquet"
@@ -144,7 +155,7 @@ def download_day(
         timeout=timeout,
     )
     if resp.status_code == 404:
-        logger.warning("pmdata day: {} 不存在(404),额度已计", fname)
+        logger.warning("pmdata day: {} does not exist (404); quota already counted", fname)
         return None
     resp.raise_for_status()
     f.parent.mkdir(parents=True, exist_ok=True)

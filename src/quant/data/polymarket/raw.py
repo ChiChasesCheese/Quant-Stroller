@@ -1,9 +1,10 @@
-"""Polymarket raw zone 的唯一 reader(层纪律:L0 路径只在 quant.data 层触碰)。
+"""The only reader of the Polymarket raw zone (layer discipline: raw paths are touched only in the
+quant.data layer).
 
-布局由 ``scripts/polymarket_archive.py`` 写入:
-  <root>/raw/polymarket/markets.parquet            全量市场快照
-  <root>/raw/polymarket/prices/<token_id>.parquet  [ts, price](YES token)
-root 解析复用 :func:`quant.data.raw.raw_root`。"""
+Layout, written by ``scripts/polymarket_archive.py``:
+  <root>/raw/polymarket/markets.parquet            full market snapshot
+  <root>/raw/polymarket/prices/<token_id>.parquet  [ts, price] (YES token)
+Root resolution reuses :func:`quant.data.raw.raw_root`."""
 
 from __future__ import annotations
 

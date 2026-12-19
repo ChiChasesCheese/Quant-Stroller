@@ -1,46 +1,63 @@
-"""三份 npz 契约声明 `pit: true`,而它们的宇宙是「当前在市快照 + 向前回填」(qs-e1nu.17)。
+"""Three npz contracts declare `pit: true`, while their universe is a "currently-listed snapshot +
+backfilled forward" (qs-e1nu.17).
 
-`config/data_contracts/_TEMPLATE.yaml:28` 把 `pit` 定义为「point-in-time correct (no
-lookahead)」。`global_equity.yaml` / `crypto_prices.yaml` / `fx_rates.yaml` 三份都声明
-`pit: true`,而 `notes` 里对宇宙怎么来的只字未提。这三份读的是同一批 fornax npz 矩阵
-(`pairs.txt` + `timestamps.npy` + (names x dates) 矩阵),也就是 qs-5kkj 实测过的那一批:
-2026-08-02 在 `~/dataset/stock_data/us`(51 687 ticker x 16 778 日,1962→2026),在有 ≥250
-观测的 46 657 只里末次观测年份只有 6 个取值且全部 ≥2021 —— 64 年零退市。名单本身是回填的
-今日在市快照,**在宇宙构造这一维就是前视**,所以 `pit: true` 按模板自己的定义就是假的。
+`config/data_contracts/_TEMPLATE.yaml:28` defines `pit` as "point-in-time correct (no
+lookahead)". `global_equity.yaml` / `crypto_prices.yaml` / `fx_rates.yaml` all three declare
+`pit: true`, while their `notes` say not a word about where the universe comes from. These
+three read the same batch of fornax npz matrices (`pairs.txt` + `timestamps.npy` + (names x
+dates) matrices), which is the very batch qs-5kkj measured: on 2026-08-02, in
+`~/dataset/stock_data/us` (51 687 tickers x 16 778 days, 1962->2026), among the 46 657 with
+>=250 observations the last-observation year takes only 6 values, all >=2021 -- 64 years with
+zero delistings. The name list itself is a backfilled snapshot of today's listings, **which is
+look-ahead along the universe-construction dimension**, so `pit: true` is false by the
+template's own definition.
 
-而 `quant.data.crossasset` 的 `global_equity_panel` / `fx_panel` / `crypto_panel` 绕开
-`NpzMatrixSource` 读同一批 npz,docstring 零警示(后两个根本没有 docstring)。一个人可以
-完整走过这条路 —— 读契约(`pit: true`)、调 loader(无警示)—— 而从头到尾没被告知任何事。
-「读者到此看到什么」是这个缺陷剩余价值最高的裸露点。
+And the `global_equity_panel` / `fx_panel` / `crypto_panel` of `quant.data.crossasset` bypass
+`NpzMatrixSource` and read the same npz batch, with a docstring that carries zero warning (the
+latter two have no docstring at all). A person can walk this whole road -- read the contract
+(`pit: true`), call the loader (no warning) -- and from start to end be told nothing.
+"What the reader sees at that point" is the exposed spot with the highest remaining value in
+this defect.
 
-**范围纪律,本探针最重要的一条。** 只有 `stock_data/us` 被实测过。`fx_data` 是货币对宇宙、
-`crypto_data` 是交易对宇宙,都**不是**股票退市宇宙,谁也没量过它们。对它们诚实的说法是
-「同款 currently-listed-snapshot 构造,**未实测**」;把 ENRN / 51 687 那批 us 专属证据抄进
-它们的说明里,是用一次修复制造**一条新的假事实**,而且是更难发现的那种 —— 它长得像刚被
-核实过。`test_the_unmeasured_dirs_do_not_borrow_the_us_measurement` 守的就是这一侧。翻成
-`pit: false` 记录的是**「PIT 这个主张没有证据」**,不是「偏差已被量化」。
+**Scope discipline, the most important rule of this probe.** Only `stock_data/us` was
+measured. `fx_data` is a currency-pair universe and `crypto_data` a trading-pair universe;
+both are **not** equity delisting universes, and nobody has measured them. The honest
+statement about them is "same currently-listed-snapshot construction, **not measured**";
+copying the us-only evidence of ENRN / 51 687 into their notes would use one fix to
+manufacture **a new false fact**, and the harder kind to spot -- it looks as if it had just
+been verified. `test_the_unmeasured_dirs_do_not_borrow_the_us_measurement` guards exactly this
+side. Flipping to `pit: false` records **"there is no evidence for the PIT claim"**, not "the
+bias has been quantified".
 
-**为什么不新增 schema 字段**(本票 AC 的第三问,裁决:不加)。`Contract` 是一个固定字段
-列表,`from_dict` 按硬编码 `known` 集**过滤**未知键 —— 只在 YAML 里写 `survivorship_free:`
-而不同时改 `contract.py` / `_TEMPLATE.yaml` / `to_dict` / `warehouse_report`,读回来什么都
-没有,**而 YAML 里看着有**(比不写更坏)。加上 `pit` 全仓只有两个消费方
-(`cli.py:1471` 打印 yes/no、`warehouse_report.py:269` 拷进报告),**零闸依赖它** —— 一个零
-闸消费者的新字段不值那四处改动。所以走轻量:把假的布尔翻正,真事实写进 `notes`。
-`test_an_unknown_contract_field_is_silently_dropped_schema_ruling` 把「静默丢弃」这个事实
-钉在仓里,免得下一个人重新发现一遍。
+**Why no new schema field** (the third question of this ticket's AC; ruling: not added).
+`Contract` is a fixed field list, and `from_dict` **filters** unknown keys by a hard-coded
+`known` set -- writing `survivorship_free:` only in the YAML without also changing
+`contract.py` / `_TEMPLATE.yaml` / `to_dict` / `warehouse_report` reads back as nothing,
+**while looking present in the YAML** (worse than not writing it). In addition `pit` has only
+two consumers in the whole repo (`cli.py:1471` prints yes/no, `warehouse_report.py:269` copies
+it into the report) and **no gate depends on it** -- a new field with zero gate consumers is
+not worth those four edits. So go light: flip the false boolean and write the true fact into
+`notes`. `test_an_unknown_contract_field_is_silently_dropped_schema_ruling` pins the fact of
+"silent dropping" in the repo, so the next person need not rediscover it.
 
-**探针钉的是规格文本,不是数据。** 数据在借用服务器 fornax 上,CI 摸不到(qs-5kkj 同款
-约束)——「去问那 51 687 行」不是能留在仓里的判据,「仓库里的规格还在不在说那句没有证据的
-话」才是。守卫是**双向**的:既要求真警示在(`warns_about_the_universe`),也禁止越界主张
-回来(`borrows_us_evidence`)—— 因为沉默的 docstring 和骗人的 docstring 对读者是同一件事。
+**The probe pins the spec text, not the data.** The data lives on the borrowed server fornax,
+out of CI's reach (the same constraint as qs-5kkj) -- "go ask those 51 687 rows" is not a
+criterion that can stay in the repo; "is the repo's spec still saying that sentence without
+evidence" is. The guard is **two-way**: it requires the true warning to be there
+(`warns_about_the_universe`) and forbids the over-reaching claim from coming back
+(`borrows_us_evidence`) -- because a silent docstring and a lying docstring are the same thing
+to the reader.
 
-**本文件现在是绿的** —— 三份契约翻成 `pit: false` 并写上了真事实,`crossasset` 三个 loader
-(以及公共缝 `_npz_panel` 和模块 docstring)带上了警示,四条主张的 `xfail(strict=True)` 随之
-摘掉。它留在仓里作永久回归守卫:谁把 `pit` 改回 `true`、把 notes / docstring 的警示删回沉默、
-或者把 us 的实测冒领给 fx/crypto,这里立刻红。
+**This file is green now** -- the three contracts flipped to `pit: false` and carry the true
+fact, the three `crossasset` loaders (as well as the common seam `_npz_panel` and the module
+docstring) carry the warning, and the `xfail(strict=True)` of the four claims was removed. It
+stays in the repo as a permanent regression guard: whoever changes `pit` back to `true`,
+deletes the warning from a notes / docstring back to silence, or claims the us measurement for
+fx/crypto sees it go red immediately.
 
-阳性对照用**语义标签**(「检测器会响吗」「闸能变绿吗」「会不会无差别开火」)而不是序号:
-序号把**位置**这个事实抄进散文,任何一次插入或重排都会静默地把它变成假话。
+The positive controls use **semantic labels** ("does the detector fire", "can the gate go
+green", "does it fire indiscriminately") and not ordinals: an ordinal copies the fact of
+**position** into prose, and any insertion or reorder silently turns it into a falsehood.
 """
 
 from __future__ import annotations
@@ -54,59 +71,74 @@ from quant.data.contract import load_catalog
 
 _CROSSASSET = Path(crossasset.__file__)
 
-#: 读同一批 fornax npz 矩阵的三份契约。
+#: The three contracts that read the same batch of fornax npz matrices.
 _NPZ_CONTRACTS = ("crypto.prices", "fx.rates", "global.equity")
-#: 绕开 `NpzMatrixSource` 读同一批 npz 的第二读者。
+#: The second reader that bypasses `NpzMatrixSource` and reads the same npz batch.
 _NPZ_LOADERS = ("crypto_panel", "fx_panel", "global_equity_panel")
-#: 唯一被实测过的目录是 `stock_data/us`,它只在 global.equity / global_equity_panel 名下。
-#: 其余四份文本只许说「同款构造,未实测」。
+#: The only directory that was measured is `stock_data/us`, and it appears only under
+#: global.equity / global_equity_panel. The other four texts may only say "same construction,
+#: not measured".
 _MEASURED = frozenset({"global.equity", "global_equity_panel"})
-#: 真 PIT 的对照组:PIT 指数成分(含退市名)、按 filing date 归档的 EDGAR、ALFRED vintage。
-#: 它们必须**保持** `pit: true` —— 没有这一条,「三份 npz 是 False」也可能只是因为探针
-#: 对所有契约无差别开火,那样修好的不是诚实性,是把 `pit` 这个字段整体废掉。
+#: Control group of real PIT: PIT index constituents (including delisted names), EDGAR
+#: archived by filing date, ALFRED vintages. They must **keep** `pit: true` -- without this,
+#: "the three npz ones are False" could merely be because the probe fires indiscriminately on
+#: all contracts, in which case what was fixed is not honesty but the `pit` field being
+#: scrapped as a whole.
 _GENUINELY_PIT = ("cn.index_components", "us.edgar_fundamentals", "macro.vintage")
 
-#: 「名单是回填的今日在市快照」的说法。**双语** —— 契约的 `notes` 是英文,而 `crossasset`
-#: 的 docstring 是中文;一个只认英文的检测器会要求把中文模块改写成英文,那是探针在规定散文
-#: 用哪种语言,不是在量读者被告知了什么。
+#: The statement that "the name list is a backfilled snapshot of today's listings". **Bilingual**
+#: -- the contract `notes` are in English, while the `crossasset` docstrings are in Chinese; a
+#: detector that only recognises English would demand rewriting the Chinese module into
+#: English, which is the probe dictating what language the prose is in, not measuring what the
+#: reader was told.
 _SNAPSHOT = re.compile(r"currently[\s-]*listed[\s-]*snapshot|在市快照", re.IGNORECASE)
-#: 幸存者偏差。刻意**不**要求否定句 —— 一个需要读者辨认否定词才不误读的警告不该这么写。
+#: Survivorship bias. Deliberately does **not** require a negative sentence -- a warning that forces
+#: the reader to spot the negation to avoid misreading it should not be written that way.
 _BIAS = re.compile(r"survivor(?:ship)?[\s-]*bias|幸存者偏差", re.IGNORECASE)
-#: 去处:读者要能查到那份实测,否则只是一句无从核实的形容词。
+#: Where to go: the reader must be able to find that measurement, otherwise it is just an adjective
+#: that cannot be verified.
 _POINTER = re.compile(r"NpzMatrixSource|qs-5kkj", re.IGNORECASE)
-#: us 专属证据 —— qs-5kkj 2026-08-02 只在 `stock_data/us` 上量出来的东西。
+#: us-only evidence -- what qs-5kkj measured on 2026-08-02 only on `stock_data/us`.
 _US_EVIDENCE = re.compile(
     r"\bENRN\b|\bLEH\b|\bWCOM\b|\bSIVB\b|51[\s,_]?687|16[\s,_]?778|46[\s,_]?657"
 )
-#: 「这一处没量过」的自认。
+#: An admission that "this one was not measured".
 _UNMEASURED = re.compile(r"not\s+(?:yet\s+)?(?:been\s+)?measured|unmeasured|未实测", re.IGNORECASE)
 
 
 def warns_about_the_universe(text: str) -> bool:
-    """这段文字有没有告诉读者:名单是回填的今日在市快照,而且给了一个能查到实测的去处。
+    """Does this text tell the reader: the name list is a backfilled snapshot of today's listings,
+    and gives a place where the measurement can be found.
 
-    三样都要。只说 `survivorship bias` 不说构造,读者不知道该怀疑什么;说了构造不给去处,
-    读者查不到 qs-5kkj 那份实测,只能选择相信 —— 而本票修的正是「读者被要求相信」。
+    All three are required. Saying only `survivorship bias` without the construction leaves the
+    reader not knowing what to doubt; saying the construction without a place to go leaves the
+    reader unable to find the qs-5kkj measurement and only able to choose to believe -- and
+    what this ticket fixes is exactly "the reader is asked to believe".
     """
     return bool(_SNAPSHOT.search(text) and _BIAS.search(text) and _POINTER.search(text))
 
 
 def borrows_us_evidence(text: str) -> bool:
-    """把 `stock_data/us` 的实测证据搬进一份没量过的数据集的说明里。"""
+    """Moves the measured evidence of `stock_data/us` into the description of a dataset that was not
+    measured.
+    """
     return bool(_US_EVIDENCE.search(text))
 
 
 def admits_it_is_unmeasured(text: str) -> bool:
-    """有没有承认「这一处没量过」—— 未实测和已实测干净,对读者是完全不同的两件事。"""
+    """Does it admit "this one was not measured" -- unmeasured and measured-clean are two completely
+    different things to the reader.
+    """
     return bool(_UNMEASURED.search(text))
 
 
 def docstrings_of(source: str, names: tuple[str, ...]) -> dict[str, str]:
-    """`source` 里这些函数的 docstring(没有 docstring → 空串)。
+    """The docstrings of these functions in `source` (no docstring -> empty string).
 
-    用 AST 读**仓库里的源码**,不是 `fn.__doc__`:后者在 `python -OO` 下是 None,一道会因为
-    解释器参数而变绿的闸不是闸。只认 docstring 不认 `#` 注释 —— docstring 是**规格**
-    (`help()` 里读者看得到),注释只是旁白。
+    Reads the **repo's source** with the AST, not `fn.__doc__`: the latter is None under
+    `python -OO`, and a gate that turns green because of an interpreter flag is not a gate. It
+    recognises docstrings only and not `#` comments -- a docstring is the **spec** (the reader
+    can see it in `help()`), a comment is only an aside.
     """
     out = dict.fromkeys(names, "")
     for node in ast.walk(ast.parse(source)):
@@ -120,15 +152,19 @@ def loader_docstrings() -> dict[str, str]:
 
 
 def spec_texts() -> dict[str, str]:
-    """读者可能读到的六份规格文本:三份契约的 `notes` + 三个 loader 的 docstring。"""
+    """The six spec texts a reader may read: the `notes` of three contracts + the docstrings of
+    three loaders.
+    """
     catalog = load_catalog()
     return {cid: catalog[cid].notes for cid in _NPZ_CONTRACTS} | loader_docstrings()
 
 
 def test_the_npz_contracts_do_not_declare_themselves_point_in_time() -> None:
-    """核心契约:`pit` 按 `_TEMPLATE.yaml:28` 的定义 = 无前视,而回填的今日在市名单有前视。
+    """Core contract: `pit` by the definition of `_TEMPLATE.yaml:28` = no look-ahead, while a
+    backfilled list of today's listings has look-ahead.
 
-    逐条比字典而不是 `all(...)`:失败信息要直接说出**是哪几份**还在声明 true。
+    Compare the dicts item by item rather than `all(...)`: the failure message must say directly
+    **which ones** still declare true.
     """
     catalog = load_catalog()
 
@@ -136,11 +172,13 @@ def test_the_npz_contracts_do_not_declare_themselves_point_in_time() -> None:
 
 
 def test_the_npz_contracts_notes_tell_the_reader_how_the_universe_was_built() -> None:
-    """反向的一半:布尔翻正只是不再骗人,`notes` 才是读者知道该怀疑什么的地方。
+    """The reverse half: flipping the boolean only stops the lying; `notes` is where the reader
+    learns what to doubt.
 
-    `_TEMPLATE.yaml:35` 要求 notes 写「the typical way to MISUSE this dataset」—— 对这三份
-    而言,典型误用就是拿它跑横截面并**相信一个正结果**。只把 `pit` 改成 false 而 notes 仍旧
-    沉默,读者看到的是一个没有解释的布尔,下一个人完全可能好心把它改回来。
+    `_TEMPLATE.yaml:35` requires notes to write "the typical way to MISUSE this dataset" -- for
+    these three, the typical misuse is running a cross-section on it and **believing a positive
+    result**. If only `pit` is changed to false while notes stay silent, the reader sees a
+    boolean with no explanation, and the next person may well helpfully change it back.
     """
     notes = {cid: warns_about_the_universe(text) for cid, text in spec_texts().items()}
 
@@ -150,11 +188,12 @@ def test_the_npz_contracts_notes_tell_the_reader_how_the_universe_was_built() ->
 
 
 def test_the_crossasset_loaders_warn_their_own_readers() -> None:
-    """第二读者:`crossasset` 三个 loader 绕开 `NpzMatrixSource` 读同一批 npz。
+    """The second reader: the three `crossasset` loaders bypass `NpzMatrixSource` and read the same
+    npz batch.
 
-    qs-5kkj 修的是 adapter 那条路,走这条路的人读到的还是零警示 —— `fx_panel` / `crypto_panel`
-    甚至完全没有 docstring。这正是 qs-5kkj 自己的 `_NOTES` 白名单注释要求的:「任何新的 npz
-    面板消费方都要加进来」。
+    qs-5kkj fixed the adapter road; someone who takes this road still reads zero warning --
+    `fx_panel` / `crypto_panel` have no docstring at all. This is exactly what qs-5kkj's own
+    `_NOTES` allowlist comment demands: "every new consumer of the npz panel must be added".
     """
     docs = {name: warns_about_the_universe(text) for name, text in loader_docstrings().items()}
 
@@ -162,11 +201,14 @@ def test_the_crossasset_loaders_warn_their_own_readers() -> None:
 
 
 def test_the_unmeasured_dirs_do_not_borrow_the_us_measurement() -> None:
-    """范围纪律:只有 `stock_data/us` 被量过,别处只许说「同款构造,未实测」。
+    """Scope discipline: only `stock_data/us` was measured; elsewhere one may only say "same
+    construction, not measured".
 
-    两侧都验。**不许冒领**:把 ENRN / 51 687 抄进 fx/crypto 的说明,是用一次修复制造一条新
-    的假事实。**必须自认**:六份文本都要说出自己哪一部分没量过 —— `global.equity` 的 11 个
-    非美目录同样没量过,它拿着 us 的实测不等于拿着自己的。
+    Both sides are verified. **No over-claiming**: copying ENRN / 51 687 into the fx/crypto
+    notes would use one fix to manufacture a new false fact. **Must self-admit**: all six texts
+    must say which part of themselves was not measured -- the 11 non-US directories of
+    `global.equity` were equally not measured, and holding the us measurement is not holding
+    its own.
     """
     texts = spec_texts()
 
@@ -178,11 +220,13 @@ def test_the_unmeasured_dirs_do_not_borrow_the_us_measurement() -> None:
 
 
 def test_the_probe_does_not_fire_on_genuinely_pit_datasets_positive_control() -> None:
-    """阳性对照(**会不会无差别开火**):真 PIT 的契约必须保持 `pit: true`。
+    """Positive control (**does it fire indiscriminately**): the truly-PIT contracts must keep `pit:
+    true`.
 
-    PIT 指数成分(含退市名)、按 filing date 归档的 EDGAR、ALFRED vintage —— 这三份的 `pit`
-    是**对的**。没有这条对照,「三份 npz 变成 False」也可能是因为有人把 `pit` 这个字段整体
-    废掉了,而那不是诚实,是把仪表拆了。
+    PIT index constituents (including delisted names), EDGAR archived by filing date, ALFRED
+    vintages -- the `pit` of these three is **right**. Without this control, "the three npz
+    ones became False" could also be because someone scrapped the `pit` field as a whole, and
+    that is not honesty, it is taking the instrument apart.
     """
     catalog = load_catalog()
 
@@ -190,18 +234,21 @@ def test_the_probe_does_not_fire_on_genuinely_pit_datasets_positive_control() ->
 
 
 def test_the_warning_check_answers_both_directions_positive_control() -> None:
-    """阳性对照(**检测器会响吗 / 闸能变绿吗**)。
+    """Positive control (**does the detector fire / can the gate go green**).
 
-    只验「响」那一侧的话,一个恒假的检测器看起来和一道真闸一模一样;只验「绿」那一侧的话,
-    唯一能满足它的做法可能是把话删干净 —— 而那正好销毁本次修复的全部价值。
+    Verify only the "fires" side and an always-false detector looks identical to a real gate;
+    verify only the "green" side and the only way to satisfy it may be to delete the words
+    clean -- and that destroys the entire value of this fix.
     """
     honest = (
         "The ticker list is the vendor's currently-listed snapshot back-filled through history, so "
         "this universe is survivor-biased; see NpzMatrixSource for the measurement (qs-5kkj)."
     )
 
-    # 中文那一侧同样要验:契约的 notes 是英文、crossasset 的 docstring 是中文,双语分支若只有
-    # 一半被验过,另一半就是没人量过的死代码 —— 而它守的恰好是本票要改的那三个 docstring。
+    # The Chinese side must be verified too: the contract notes are in English and the
+    # crossasset docstrings in Chinese; if only half of the bilingual branch were verified, the
+    # other half would be dead code nobody measured -- and it guards exactly the three
+    # docstrings this ticket changes.
     honest_zh = (
         "宇宙是当前在市快照 + 向前回填,退市的名字不在矩阵里(幸存者偏差),"
         "完整实测见 NpzMatrixSource。"
@@ -209,22 +256,27 @@ def test_the_warning_check_answers_both_directions_positive_control() -> None:
 
     assert warns_about_the_universe(honest)
     assert warns_about_the_universe(honest_zh)
-    assert not warns_about_the_universe("")  # 根本没有 docstring
-    assert not warns_about_the_universe("price panel complete; carry is NOT here.")  # 沉默
+    assert not warns_about_the_universe("")  # no docstring at all
+    assert not warns_about_the_universe("price panel complete; carry is NOT here.")  # silent
     assert not warns_about_the_universe(
         "stock_data/<country> npz -> (date x ticker) close。"
-    )  # 沉默
-    assert not warns_about_the_universe("survivorship bias applies.")  # 有词,没说构造也没去处
-    # 说了构造、说了偏差,但读者无从核实 —— 一句要求被相信的形容词
+    )  # silent
+    assert not warns_about_the_universe(
+        "survivorship bias applies."
+    )  # has the words, but no construction and no place to go
+    # States the construction and the bias, but the reader has no way to verify -- an adjective that
+    # demands to be believed
     assert not warns_about_the_universe("a currently-listed snapshot; survivorship bias is severe.")
     assert not warns_about_the_universe("当前在市快照,幸存者偏差严重。")
 
 
 def test_the_scope_guard_separates_measured_from_assumed_positive_control() -> None:
-    """阳性对照(**范围纪律那条闸真的能响吗**)。
+    """Positive control (**can the scope-discipline gate really fire**).
 
-    冒领版有 us 专属证据、且不承认未实测;诚实版指向 us 的实测**作为构造的旁证**,同时明说
-    自己这一处没量过。检测器必须分得开这两者 —— 否则「没有冒领」只是因为它从不响。
+    The over-claiming version carries us-only evidence and does not admit "not measured"; the
+    honest version points to the us measurement **as corroboration of the construction** while
+    saying outright that this one was not measured. The detector must tell the two apart --
+    otherwise "no over-claiming" is only because it never fires.
     """
     borrowed = (
         "currently-listed snapshot, survivor-biased — measured 2026-08-02: 51 687 pairs, ENRN "
@@ -239,14 +291,16 @@ def test_the_scope_guard_separates_measured_from_assumed_positive_control() -> N
     assert not admits_it_is_unmeasured(borrowed)
     assert not borrows_us_evidence(honest)
     assert admits_it_is_unmeasured(honest)
-    assert warns_about_the_universe(honest)  # 诚实版仍然过得了「真警示在吗」那道闸
+    assert warns_about_the_universe(
+        honest
+    )  # the honest version still passes the "is the real warning there" gate
 
 
 def test_the_docstring_reader_ignores_comments_positive_control() -> None:
-    """阳性对照(**量的是 docstring 不是注释**)。
+    """Positive control (**what is measured is the docstring, not the comment**).
 
-    一句写在 `#` 后面的警告不会出现在 `help()` 里,读者到此仍然看不到 —— 两者严重度不同,
-    分开量才看得出该修哪一处。
+    A warning written after `#` does not appear in `help()` and the reader still cannot see it
+    -- the two differ in severity, and measuring them separately shows which one to fix.
     """
     comment_only = (
         "def fx_panel():\n"
@@ -263,14 +317,16 @@ def test_the_docstring_reader_ignores_comments_positive_control() -> None:
 
 
 def test_an_unknown_contract_field_is_silently_dropped_schema_ruling(tmp_path: Path) -> None:
-    """裁决记录(本票 AC 第三问):**不**新增 `survivorship_free` 字段,因为半场新增会静默失败。
+    """Ruling record (this ticket's AC third question): **do not** add a `survivorship_free` field,
+    because a half-way addition fails silently.
 
-    `Contract.from_dict` 按硬编码 `known` 集过滤未知键。只在 YAML 里加字段而不同时改
-    `contract.py` / `_TEMPLATE.yaml` / `to_dict` / `warehouse_report`,读回来什么都没有,
-    **而 YAML 里看着有** —— 一个比不写更坏的结局。这条把那个行为钉成可执行事实。
+    `Contract.from_dict` filters unknown keys by a hard-coded `known` set. Adding a field only in
+    the YAML without also changing `contract.py` / `_TEMPLATE.yaml` / `to_dict` /
+    `warehouse_report` reads back as nothing, **while looking present in the YAML** -- an
+    outcome worse than not writing it. This pins that behaviour as an executable fact.
 
-    同时验 `pit` 这个字段**确实被读进来了**:否则上面「三份都是 False」也可能只是因为
-    `from_dict` 根本没在解析它。
+    It also verifies that the `pit` field **really is read in**: otherwise "all three are False"
+    above could merely be because `from_dict` is not parsing it at all.
     """
     (tmp_path / "fake.yaml").write_text(
         "id: fake.npz\nsource: crossasset\nstage: raw\npath: x/{c}.npz\ngrain: n x date\n"
@@ -280,6 +336,6 @@ def test_an_unknown_contract_field_is_silently_dropped_schema_ruling(tmp_path: P
 
     c = load_catalog(tmp_path)["fake.npz"]
 
-    assert c.pit is True  # 字段确实被解析
-    assert not hasattr(c, "survivorship_free")  # 未知键静默丢弃
+    assert c.pit is True  # the field really is parsed
+    assert not hasattr(c, "survivorship_free")  # the unknown key is silently dropped
     assert "survivorship_free" not in c.to_dict()

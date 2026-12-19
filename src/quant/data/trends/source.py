@@ -15,8 +15,8 @@ store keeps all of them keyed by ``as_of`` and a signal reads only ``as_of <= t`
 snapshot forward over time — deep clean history is not available, which the
 contract states plainly.
 
-Signal #3 of the 逃顶 (bull-top) family — "板块对应热度词搜索量开始下降": concept-keyword
-search interest (HBM / 存储 / 光互联 …) rolling over means attention has saturated and the
+Signal #3 of the top-escape (bull-top) family — "search volume of the sector heat keywords starts to fall": concept-keyword
+search interest (HBM / storage / optical interconnect …) rolling over means attention has saturated and the
 marginal buyer is thinning. The hard part is PIT: Google Trends returns interest
 **normalized 0-100 within the requested window**, and it **re-normalizes on every pull** —
 the same historical date's value differs between a pull made in 2024 and one made in 2026.

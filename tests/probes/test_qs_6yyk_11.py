@@ -1,17 +1,21 @@
-"""research/ 清杂的可执行验收(qs-6yyk.11,epic qs-6yyk 代码库收缩 2026-08)。
+"""Executable acceptance for the research/ cleanup (qs-6yyk.11, epic qs-6yyk codebase shrink
+2026-08).
 
-这不是 bug 票,而是一次有明确终态的清理;探针的用法因此不是 strict xfail,而是
-**先红后绿**:写票时(清理前)每一条都红,PR 落地后全绿,之后作为回归守卫钉住终态——
-被删的脚本不许再长回来、`research/logs/` 只许留白名单、归档目录必须完整。
+This is not a bug ticket but a cleanup with a definite end state; the probe is therefore used
+not as a strict xfail but as **red first, then green**: when the ticket was written (before the
+cleanup) every check was red, after the PR lands all are green, and afterwards they pin the end
+state as regression guards -- deleted scripts must not grow back, `research/logs/` may hold only
+the allowlist, and the archive directory must be complete.
 
-审计依据 `research/meta/research_classification_20260816.csv`(每个文件的 rg -w 引用数、
-sibling 产物、ledger family/exp_id 命中、判决);本票动手前又对每个删除候选重跑了一遍
-`rg -w <basename>`(全仓,排除 .venv / 分类表本身)并查了 canonical ledger 与
-`research/ledger_snapshot.parquet` 的 family / exp_id 字面量 —— 十个全部零命中。
+The audit basis is `research/meta/research_classification_20260816.csv` (per file: rg -w
+reference count, sibling artifacts, ledger family/exp_id hits, verdict); before acting, this
+ticket reran `rg -w <basename>` for every deletion candidate (whole repo, excluding .venv and
+the classification table itself) and also checked the canonical ledger and the family / exp_id
+literals of `research/ledger_snapshot.parquet` -- all ten had zero hits.
 
-阳性对照:KEEP 名单里的脚本(`gen_golden_decisions.py`、`fx_value_holdout_e2e.py`、
-`counterfactual_no_gates.py`)必须仍在原位 —— 证明这里量的是「被点名删除的文件不在」,
-不是「research/ 被清空了」。
+Positive control: the scripts on the KEEP list (`gen_golden_decisions.py`,
+`fx_value_holdout_e2e.py`, `counterfactual_no_gates.py`) must still be in place -- proving that
+what is measured here is "the named deleted files are gone", not "research/ was emptied".
 """
 
 from __future__ import annotations
@@ -22,11 +26,13 @@ from pathlib import Path
 _REPO = Path(__file__).resolve().parents[2]
 _RESEARCH = _REPO / "research"
 
-#: 零引用 + 无 sibling 产物 + 无 ledger family/exp_id 字面量 → 删。
-#: 2026-08-18 用户规则收窄:静态「零引用」≠ 未用 —— agent 常临时跑 probe 脚本、不留痕迹;
-#: 只有 RETIRED / OUTDATED / DUPLICATE 才可删,单纯的可复用 probe/tool 脚本不算。
-#: 因此 pm_probe_{favorite,reversal,sweep}(Polymarket 探针)与 xs_exit_overlay_probe(探针)
-#: 从这份名单移出、从 origin/main 原样恢复 —— 见下方 RESTORED_PROBE_TOOLS。
+#: Zero references + no sibling artifacts + no ledger family/exp_id literals -> delete.
+#: 2026-08-18 user rule narrowed: statically "zero references" != unused -- agents often run
+#: probe scripts ad hoc and leave no trace; only RETIRED / OUTDATED / DUPLICATE may be deleted,
+#: a merely reusable probe/tool script does not count.
+#: So pm_probe_{favorite,reversal,sweep} (Polymarket probes) and xs_exit_overlay_probe (probe)
+#: were moved off this list and restored verbatim from origin/main -- see
+#: RESTORED_PROBE_TOOLS below.
 DELETED_SCRIPTS = (
     "zz1000_positions.py",
     "dryrun_us_momentum.py",
@@ -35,14 +41,16 @@ DELETED_SCRIPTS = (
     "risk_gateway_demo.py",
     "scoreboard_e2e.py",
 )
-#: 收窄后保留的可复用 probe/tool 脚本 —— 阳性对照:必须原样在 research/ 根下(未删/未归档)。
+#: Reusable probe/tool scripts kept after the narrowing -- positive control: must stay as-is under
+#: research/ root (not deleted/archived).
 RESTORED_PROBE_TOOLS = (
     "pm_probe_favorite.py",
     "pm_probe_reversal.py",
     "pm_probe_sweep.py",
     "xs_exit_overlay_probe.py",
 )
-#: alpha-jungle 中间产物(无消费者)+ 孤儿 worktree ledger 打包(10 条判决已补入主账后删)。
+#: alpha-jungle intermediates (no consumers) + orphan worktree ledger bundle (deleted after its 10
+#: verdicts were added to the main ledger).
 DELETED_DATA = (
     "aj_ensemble_zoo.json",
     "aj_mine_fsa.json",
@@ -51,7 +59,8 @@ DELETED_DATA = (
     "aj_mine_nofsa2.json",
     "worktree_ledger_leftovers_20260704.tar.gz",
 )
-#: 有判决/有收据但已无活跃消费者的 e2e / probe → `research/archive/`(README 登记)。
+#: e2e / probes that have a verdict/receipt but no active consumer -> `research/archive/`
+#: (registered in the README).
 ARCHIVED = (
     "cn_factors_refined_e2e.py",
     "cn_pead_event_e2e.py",
@@ -74,8 +83,9 @@ ARCHIVED = (
     "ib_probe_round3b_futures.py",
     "ib_live_node_smoke.py",
 )
-#: research/logs/ 里被跟踪的**代码**(cost_profiles.csv 的出处、qs-3jxz 时间戳探针、
-#: baseline 重建脚本)→ `research/probes/`;它们被 src/tests 的 docstring 引用,不可删。
+#: **Code** tracked in research/logs/ (provenance of cost_profiles.csv, the qs-3jxz timestamp
+#: probe, the baseline rebuild script) -> `research/probes/`; they are referenced by docstrings
+#: in src/tests and must not be deleted.
 PROBES = (
     "adhoc_measure_ushape.py",
     "adhoc_measure_minute_spread.py",
@@ -86,9 +96,11 @@ PROBES = (
     "qs-3jxz_okx_ts_probe.py",
     "qs3qyx_rebuild_baseline.py",
 )
-#: 清理前 `git ls-files research/logs` 里的 21 个违规路径(代码 / 被取代的 dump / 运行日志)。
-#: 断言是**否定集**:这些路径不许再被跟踪 —— 数据区随时有人直推新收据到 logs/,
-#: 「等于白名单」的等式会反复红,而否定集永远稳(白名单本身归 logs/README.md 维护)。
+#: The 21 violating paths in `git ls-files research/logs` before the cleanup (code / superseded
+#: dumps / run logs). The assertion is a **negative set**: these paths must not be tracked
+#: again -- the data zone gets new receipts pushed straight into logs/ at any time, so an
+#: "equals the allowlist" equality would go red over and over, whereas a negative set is always
+#: stable (the allowlist itself is maintained by logs/README.md).
 LOGS_MUST_NOT_BE_TRACKED = frozenset(
     {
         *(f"research/logs/{n}" for n in PROBES),
@@ -99,7 +111,7 @@ LOGS_MUST_NOT_BE_TRACKED = frozenset(
         "research/logs/funding_archive.log",
     }
 )
-#: 归到文档区:进程日志 → meta/,REJECT 判决叙事 → rejected/。
+#: Moved to the docs zone: process logs -> meta/, REJECT verdict narratives -> rejected/.
 MOVED_DOCS = {
     "freqtrade_parity_iterations.md": "meta/2026-06-freqtrade-parity-iterations.md",
     "intraday_momentum.md": "rejected/intraday_momentum.md",
@@ -122,29 +134,32 @@ def _tracked(rel: str) -> list[str]:
 
 def test_zero_reference_scripts_are_gone() -> None:
     still = [n for n in DELETED_SCRIPTS if (_RESEARCH / n).exists()]
-    assert not still, f"零引用脚本仍在: {still}"
+    assert not still, f"zero-reference scripts still present: {still}"
 
 
 def test_restored_probe_tools_are_present() -> None:
-    """阳性对照:收窄后这四个 probe/tool 脚本必须原样在 research/ 根下(未删/未归档)。"""
+    """Positive control: after the narrowing, these four probe/tool scripts must stay as-is under
+    research/ root (not deleted/archived).
+    """
     missing = [n for n in RESTORED_PROBE_TOOLS if not (_RESEARCH / n).exists()]
-    assert not missing, f"应保留的 probe/tool 脚本不在: {missing}"
+    assert not missing, f"probe/tool scripts that should be kept are missing: {missing}"
     archived = [n for n in RESTORED_PROBE_TOOLS if (_RESEARCH / "archive" / n).exists()]
-    assert not archived, f"probe/tool 脚本不该被归档: {archived}"
+    assert not archived, f"probe/tool scripts should not be archived: {archived}"
 
 
 def test_orphan_data_blobs_are_gone() -> None:
     still = [n for n in DELETED_DATA if (_RESEARCH / n).exists()]
-    assert not still, f"孤儿数据仍在: {still}"
+    assert not still, f"orphan data still present: {still}"
 
 
 def test_archived_scripts_moved_not_deleted() -> None:
     archive = _RESEARCH / "archive"
     missing = [n for n in ARCHIVED if not (archive / n).exists()]
     lingering = [n for n in ARCHIVED if (_RESEARCH / n).exists()]
-    assert not missing, f"未归档: {missing}"
-    assert not lingering, f"归档后原位仍有副本: {lingering}"
-    # 归档目录必须在 research/README.md 登记 —— 否则下一轮审计又把它当无主目录。
+    assert not missing, f"not archived: {missing}"
+    assert not lingering, f"copy still at the original location after archiving: {lingering}"
+    # The archive directory must be registered in research/README.md -- otherwise the next audit
+    # treats it as an ownerless directory again.
     assert "archive/" in (_RESEARCH / "README.md").read_text(encoding="utf-8")
 
 
@@ -152,20 +167,23 @@ def test_probe_scripts_promoted_out_of_logs() -> None:
     probes = _RESEARCH / "probes"
     missing = [n for n in PROBES if not (probes / n).exists()]
     lingering = [n for n in PROBES if (_RESEARCH / "logs" / n).exists()]
-    assert not missing, f"探针脚本未上提: {missing}"
-    assert not lingering, f"logs/ 里仍有探针脚本副本: {lingering}"
+    assert not missing, f"probe scripts not promoted: {missing}"
+    assert not lingering, f"probe script copies still in logs/: {lingering}"
 
 
 def test_logs_offenders_are_no_longer_tracked() -> None:
-    """README 说 logs/ 不提交:清理掉的 13 个代码/日志路径不许再被 git 跟踪(否定集)。"""
+    """The README says logs/ is not committed: the 13 code/log paths cleaned out must not be tracked
+    by git again (negative set).
+    """
     tracked = set(_tracked("research/logs"))
     back = sorted(tracked & LOGS_MUST_NOT_BE_TRACKED)
-    assert not back, f"logs/ 里又被跟踪了: {back}"
+    assert not back, f"tracked again in logs/: {back}"
 
 
 def test_logs_dir_is_gitignored_by_default_positive_control() -> None:
-    """阳性对照:忽略规则真的在(`research/logs/*`),而白名单外的新文件默认不进 git;
-    同时被搬走的出处脚本仍在 research/probes(不是被删掉了才「不再跟踪」)。"""
+    """Positive control: the ignore rule is really there (`research/logs/*`), so new files outside
+    the allowlist stay out of git by default; and the relocated provenance scripts are still in
+    research/probes (they are not "no longer tracked" merely because they were deleted)."""
     rules = (_REPO / ".gitignore").read_text(encoding="utf-8").splitlines()
     assert "research/logs/*" in rules
     assert "!research/logs/README.md" in rules
@@ -173,7 +191,9 @@ def test_logs_dir_is_gitignored_by_default_positive_control() -> None:
 
 
 def test_stale_provenance_paths_are_rewritten() -> None:
-    """引用探针脚本的 src/tests 必须指向新家 —— 出处链不能因搬家断掉。"""
+    """src/tests that reference the probe scripts must point at the new home -- the provenance chain
+    must not break because of the move.
+    """
     referrers = (
         _REPO / "src/quant/core/cost_model.py",
         _REPO / "src/quant/data/sources/ccxt_src.py",
@@ -191,17 +211,19 @@ def test_stale_provenance_paths_are_rewritten() -> None:
         for n in PROBES
         if f"research/logs/{n}" in p.read_text(encoding="utf-8")
     ]
-    assert not stale, f"仍指向 research/logs/ 的旧路径: {stale}"
+    assert not stale, f"still pointing at the old research/logs/ path: {stale}"
 
 
 def test_narrative_docs_filed_in_doc_zone() -> None:
     for old, new in MOVED_DOCS.items():
-        assert not (_RESEARCH / old).exists(), f"{old} 仍在 research/ 根"
-        assert (_RESEARCH / new).exists(), f"{new} 不存在"
+        assert not (_RESEARCH / old).exists(), f"{old} still in research/ root"
+        assert (_RESEARCH / new).exists(), f"{new} does not exist"
 
 
 def test_keep_list_untouched_positive_control() -> None:
-    """阳性对照:检测器量的是「点名的文件不在」,不是「research/ 空了」。"""
+    """Positive control: the detector measures "the named files are gone", not "research/ was
+    emptied".
+    """
     gone = [n for n in KEEP_POSITIVE_CONTROL if not (_RESEARCH / n).exists()]
-    assert not gone, f"KEEP 名单被误伤: {gone}"
+    assert not gone, f"KEEP list hit by mistake: {gone}"
     assert (_RESEARCH / "ledger_snapshot.parquet").exists()

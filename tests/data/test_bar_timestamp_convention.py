@@ -2,7 +2,7 @@
 
 ``DataSource.fetch_bars`` (``src/quant/data/base.py``) declares the contract: ``ts`` is the
 bar's **close** time, interval ``(start, end]`` — matching NautilusTrader's ``ts_init``
-semantics (see CONTEXT.md "bar 时刻"). Nothing enforces this at runtime; each adapter is
+semantics (see CONTEXT.md "bar timestamp"). Nothing enforces this at runtime; each adapter is
 independently responsible for normalizing its vendor's raw timestamp field onto that
 convention. This file pins, per vendor, ONE assertion of "what does this adapter do to the
 raw timestamp" — mirroring the parametrize-a-list pattern of
@@ -106,7 +106,7 @@ def _case_eodhd_eod() -> tuple[pd.Timestamp, str]:
     # qs-3jxz VERDICT (was UNDOCUMENTED): EODHD's /api/eod `date` is a calendar date with no
     # time-of-day at all -- neither "open" nor "close" is literally expressible, so there is
     # nothing to shift. The adapter keys it to UTC midnight of the trading date, which is the
-    # SAME encoding every other daily 承重 (raw-backed) producer uses verbatim: raw_src (this
+    # SAME encoding every other daily core (raw-backed) producer uses verbatim: raw_src (this
     # source archived), cn_stock/jqdata, akshare_cn all independently do "midnight of the
     # trading date" for exactly the same reason (a date-only vendor field). Because every
     # producer in the daily raw/bars/panel path agrees on this encoding, book_engine's
@@ -118,7 +118,7 @@ def _case_eodhd_eod() -> tuple[pd.Timestamp, str]:
     return (
         df["ts"].iloc[0],
         "eodhd_eod: date-only field keyed to UTC midnight -- self-consistent daily-date "
-        "convention shared by every 承重 daily source (raw_src/cn_stock/akshare_cn), NOT a "
+        "convention shared by every core daily source (raw_src/cn_stock/akshare_cn), NOT a "
         "close-time violation (no time-of-day exists to violate it with)",
     )
 
@@ -172,7 +172,7 @@ def _case_gecko() -> tuple[pd.Timestamp, str]:
         client=httpx.Client(transport=httpx.MockTransport(handler)),
     )
     df = src.fetch_bars(Symbol.parse("crypto.spot.SOL/USDC"), _START, _END)
-    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized. GeckoTerminal's own API docs
+    # qs-3jxz DECISION: EXCLUDED (not for core paths), not normalized. GeckoTerminal's own API docs
     # are not reproduced/cited anywhere in this adapter, and verifying them was not worth the
     # cost here: the module docstring already states "Not SoT" / "Not registered in
     # ingest._SOURCE_BUILDERS" / ``is_sot: ClassVar[bool] = False`` -- structurally excluded
@@ -215,10 +215,10 @@ def _case_yahoo_chart_daily() -> tuple[pd.Timestamp, str]:
     resp.json.return_value = payload
     with patch("quant.data.sources.yahoo_chart_src.requests.get", return_value=resp):
         df = YahooChartSource().fetch_bars(Symbol.parse("us.stock.AAPL"), start=_START, end=_END)
-    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized -- yahoo_chart_src.py's own
+    # qs-3jxz DECISION: EXCLUDED (not for core paths), not normalized -- yahoo_chart_src.py's own
     # comment states v8 daily bars are "stamped at the session OPEN"; ``.dt.normalize()`` floors
     # that to a trading-DATE key (so it dedups against YFinanceSource), which happens to LAND on
-    # the same UTC-midnight value every daily 承重 source uses (_case_eodhd_eod) -- but arrives
+    # the same UTC-midnight value every daily core source uses (_case_eodhd_eod) -- but arrives
     # there by flooring a documented open-time stamp, not from a genuinely date-only vendor
     # field, so it is not the same guarantee. Combined with the intraday case below (a genuine,
     # unfloored open-time violation on the SAME adapter), the ticket's bias for opt-in sources
@@ -264,7 +264,7 @@ def _case_yahoo_chart_intraday() -> tuple[pd.Timestamp, str]:
         df = YahooChartSource().fetch_bars(
             Symbol.parse("us.stock.AAPL"), start=_START, end=_END, timeframe="1h"
         )
-    # qs-3jxz DECISION: EXCLUDED (禁入承重路径), not normalized. "Intraday bars keep their
+    # qs-3jxz DECISION: EXCLUDED (not for core paths), not normalized. "Intraday bars keep their
     # time" (yahoo_chart_src.py) -- an intraday bar's ts is passed through as the documented
     # OPEN time, unshifted; unlike the daily case this does NOT coincidentally land on a
     # convention-matching value. Same exclusion reasoning as the daily case above: never a

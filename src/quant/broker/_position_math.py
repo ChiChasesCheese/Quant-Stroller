@@ -3,7 +3,7 @@
 Before this module, the same weighted-average-cost upsert was written out three
 times: ``PaperBroker._upsert_position`` (``broker/paper.py``),
 ``PaperOptionsBroker._upsert`` (``broker/paper_options.py``, qs-9f45's own words:
-"逐字拷贝" / a verbatim copy of the first), and the resident position keeper's
+"verbatim copy" / a verbatim copy of the first), and the resident position keeper's
 ``PositionState.apply`` (``execution/positions.py``, retired in this same ticket —
 its only production consumers were its own tests and the two probes below, which
 now call :func:`apply_fill` directly). All three implement the identical rule,

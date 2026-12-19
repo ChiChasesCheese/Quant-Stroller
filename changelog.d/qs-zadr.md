@@ -1,11 +1,14 @@
-## 2026-08-02 · CLI 回归薄壳:factor_report 委托给 reports.factor_lab(qs-zadr,#629)
+## 2026-08-02 · CLI regression thin shell: factor_report delegates to reports.factor_lab (qs-zadr, #629)
 
-- **修复**:`cli.factor_report` 内联重写的约 110 行 F1/F3/F4/F5 换成一次
-  `factor_lab(close, …, exposures=…)` 调用 + 纯渲染,兑现 `reports.py` 开篇写下的契约
-  (「CLI 是 THIN rendering shell,它显示的每个数字都在这里产生」)。
-- **修的方向与评审说的相反**:评审说 CLI「重实现了同一个风险模型」——不准确。CLI 用的是
-  `market_exposures("us.stock", …)`,带真实市值 + 行业(#202 的能力),而 `factor_lab` 用
-  style-only 的 `style_exposures`。**CLI 那份更全**,直接让它去调 `factor_lab` 会是**降级**。
-  所以 `factor_lab` 新增可注入的 `exposures` 参数:CLI 把更丰富的尺子传过去,
-  **web 层默认行为一字未改**。
-- **教训**:「消除重复」不等于「删掉其中一份」—— 先要问清楚两份是不是同一件事。
+- **Fix**: the roughly 110 lines of F1/F3/F4/F5 that `cli.factor_report` re-wrote inline are
+  replaced by one `factor_lab(close, ..., exposures=...)` call plus pure rendering, honouring the
+  contract written at the top of `reports.py` ("the CLI is a THIN rendering shell, every number it
+  shows is produced here").
+- **The fix goes the opposite way to what the review said**: the review said the CLI "re-implemented
+  the same risk model", which is inaccurate. The CLI uses `market_exposures("us.stock", ...)`, with
+  real market cap + industry (a capability from #202), while `factor_lab` uses the style-only
+  `style_exposures`. **The CLI version is richer**, and making it call `factor_lab` directly would be
+  a **downgrade**. So `factor_lab` gains an injectable `exposures` parameter: the CLI passes in the
+  richer yardstick, and **the default behaviour of the web layer is unchanged by a single word**.
+- **Lesson**: "removing duplication" does not mean "delete one of the copies": first ask whether the
+  two copies are the same thing.

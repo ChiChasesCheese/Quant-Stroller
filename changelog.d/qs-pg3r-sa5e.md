@@ -1,16 +1,22 @@
-## 2026-08-02 · 成本档不再冒充抽样噪声;sa5e 查无代码缺陷(qs-pg3r / qs-sa5e,#629)
+## 2026-08-02 · Cost tiers no longer masquerade as sampling noise; sa5e turns out to have no code defect (qs-pg3r / qs-sa5e, #629)
 
-- **修复(qs-pg3r)**:`cost_scenario` 随判决落进 ledger 行(此前它只是个参数,**根本没被
-  记下来** —— 离散度连区分成本档的信息都没有),`_realized_dispersion` 改为**分档估计**。
-- **为什么**:同一个策略跑五个成本档产生的 Sharpe 跨度是**确定性**的,不是抽样噪声。
-  `overnight_etf_truecost_e2e` 逐档完美单调(+1.167 → -0.002 → -3.486),这个跨度进了
-  `sr_std` 就把 family 门槛抬到约 **5.7** —— 任何真实策略都过不去。计费闸的立意是
-  「别太宽松」,那里却变成**因为记录得更完整而受罚**,方向反了。
-- **绝不放松是构造出来的**:跨档取 `max` 而非 `min`/合并值 ⇒ 没人能靠**多加一档**买到更低
-  的门槛;`gates.py` 仍把整体压在解析零假设上(`max(analytic_null, realized)`)⇒ 分档估计
-  永远不会把门槛压到「完全没有历史」之下。每档 <3 行时回落合并值,不发明一个更小的数。
-- **qs-sa5e:查无代码缺陷,已关票**。实测那四行的形状(overlay + PASS + 无
-  `benchmark_sharpe`)**已被既有 `unreviewable_passes` 报为 `no benchmark`** —— 榜单没有
-  静默把它们当成赢。我一度加的 `no control arm` 判据被**既有测试当场证否**:声明了
-  benchmark 的行没有对照臂**也是可复核的**,那条判据会误报。剩余「重跑取诚实判决」
-  是研究任务,已拆为 qs-hbo7。
+- **Fix (qs-pg3r)**: `cost_scenario` is now written into the ledger row with the verdict (before,
+  it was just a parameter and **was not recorded at all**, so dispersion did not even have the
+  information to tell cost tiers apart), and `_realized_dispersion` now **estimates per tier**.
+- **Why**: the Sharpe spread produced by running the same strategy at five cost tiers is
+  **deterministic**, not sampling noise. `overnight_etf_truecost_e2e` is perfectly monotonic tier by
+  tier (+1.167 -> -0.002 -> -3.486), and that spread, entering `sr_std`, lifts the family bar to
+  about **5.7**, which no real strategy can pass. The intent of the charging gate is "don't be too
+  lenient", but here it became **being penalised for recording more completely**, the wrong way
+  round.
+- **Never loosening is by construction**: taking the `max` across tiers rather than `min` or a
+  pooled value means nobody can buy a lower bar by **adding another tier**; `gates.py` still holds
+  the whole thing above the analytic null (`max(analytic_null, realized)`), so the per-tier estimate
+  can never push the bar below "no history at all". With fewer than 3 rows per tier it falls back to
+  the pooled value rather than inventing a smaller number.
+- **qs-sa5e: no code defect found, ticket closed**. Measured: the shape of those four rows (overlay
+  + PASS + no `benchmark_sharpe`) is **already reported by the existing `unreviewable_passes` as
+  `no benchmark`**, so the leaderboard was not silently counting them as wins. A `no control arm`
+  criterion I briefly added was **refuted on the spot by an existing test**: a row that declares a
+  benchmark is reviewable even without a control arm, so that criterion would raise false alarms.
+  The remaining "rerun to get an honest verdict" is a research task, split off as qs-hbo7.

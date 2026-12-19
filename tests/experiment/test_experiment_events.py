@@ -1,4 +1,5 @@
-"""事件市场评估纯函数 — 校准/Brier/单事件费后 P&L/Kelly。全合成数据,零网络。"""
+"""Pure functions for event-market evaluation -- calibration/Brier/per-event after-fee P&L/Kelly.
+All synthetic data, zero network."""
 
 from __future__ import annotations
 
@@ -16,7 +17,8 @@ def test_brier_perfect_forecast_is_zero_coin_flip_quarter() -> None:
 
 
 def test_calibration_table_recovers_synthetic_bias() -> None:
-    # 合成世界:价格 0.1 的事件实际发生率 0.2(longshot 被低估),价格 0.9 → 0.8
+    # synthetic world: events priced 0.1 actually occur at 0.2 (longshots underpriced), price
+    # 0.9 -> 0.8
     rng = np.random.default_rng(7)
     price = pd.Series([0.1] * 500 + [0.9] * 500)
     outcome = pd.Series(
@@ -33,15 +35,16 @@ def test_event_pnl_win_lose_and_fee() -> None:
     entry = pd.Series([0.5, 0.5, 0.25])
     outcome = pd.Series([1.0, 0.0, 1.0])
     gross = event_pnl(entry, outcome)
-    assert gross.tolist() == pytest.approx([1.0, -1.0, 3.0])  # 赢 (1-c)/c,输 -1
+    assert gross.tolist() == pytest.approx([1.0, -1.0, 3.0])  # win (1-c)/c, lose -1
     net = event_pnl(entry, outcome, fee_bps=75.0)
     assert net.tolist() == pytest.approx([0.9925, -1.0075, 2.9925])
 
 
 def test_kelly_fraction_edges() -> None:
-    assert kelly_fraction(0.5, 0.5) == 0.0  # 无 edge 不下注
-    assert kelly_fraction(1.0, 0.5) == 1.0  # 确定事件全仓
+    assert kelly_fraction(0.5, 0.5) == 0.0  # no edge, no bet
+    assert kelly_fraction(1.0, 0.5) == 1.0  # certain event, full position
     assert kelly_fraction(0.6, 0.5) == pytest.approx(0.2)
-    assert kelly_fraction(0.3, 0.5) == 0.0  # 负 edge 裁到 0(买侧无空仓语义)
+    # negative edge clipped to 0 (no short side on the buy side)
+    assert kelly_fraction(0.3, 0.5) == 0.0
     with pytest.raises(ValueError):
         kelly_fraction(0.5, 1.0)

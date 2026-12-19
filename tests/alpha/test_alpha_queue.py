@@ -1,4 +1,4 @@
-"""Decoupled alpha design <-> test queue (BACKLOG: 业界规范架构).
+"""Decoupled alpha design <-> test queue (BACKLOG: industry-standard architecture).
 
 An alpha is a declarative artifact (:class:`AlphaDef`) that only says "I need these data
 panels and here is a pure transform". The queue resolves the declared data via a provider

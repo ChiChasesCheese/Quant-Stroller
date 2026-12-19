@@ -55,7 +55,7 @@ def _pick(columns: Iterable[object], candidates: tuple[str, ...]) -> str | None:
 def _normalize_cp(series: pd.Series) -> pd.Series:
     """Map a call/put column of any vintage encoding to canonical ``"C"``/``"P"``.
 
-    Handles string codes (``CO``/``PO``, ``call``/``put``, ``C``/``P``, 认购/认沽) and
+    Handles string codes (``CO``/``PO``, ``call``/``put``, ``C``/``P``, call/put in Chinese) and
     numeric sign (``+1`` call / ``-1`` put). Anything unrecognized -> NA (dropped)."""
     out = pd.Series(pd.NA, index=series.index, dtype="object")
     if pd.api.types.is_numeric_dtype(series):

@@ -1,8 +1,11 @@
-"""Spec for quant.scout.video_pipeline — 视频源的 cron 友好自动入口(采集→分档→归档)。
+"""Spec for quant.scout.video_pipeline -- cron-friendly automatic entry point for the video source
+(harvest -> tier -> archive).
 
-和 arXiv/GitHub 的 daily_digest 同旨:一次调用刷新频道目录、把新视频元数据按六档
-分类进同一按日洞见存储(origin=auto:video),幂等、单频道限流不拖垮整批、频道清单
-默认从目录自身派生——让一个定时 Routine 只调一个函数就保持视频源同步。
+Same intent as the arXiv/GitHub daily_digest: one call refreshes the channel catalog and sorts new
+video metadata into six tiers within the same per-day insights store (origin=auto:video). It is
+idempotent, rate-limiting on one channel does not sink the whole batch, and the channel list is
+derived from the catalog itself by default -- so a scheduled Routine calls a single function to
+keep the video source in sync.
 """
 
 from __future__ import annotations
@@ -41,7 +44,7 @@ def test_run_syncs_channel_and_digests_to_insights(tmp_path: Path) -> None:
     root = tmp_path / "insights"
 
     def fake_channel_videos(ref: str, *, limit: int | None = None) -> list[VideoItem]:
-        # 一条高 tier(命中「microcap」= 容量角落 tier1),一条落公式空间(tier3)
+        # One high tier (hits "microcap" = capacity-corner tier1), one in formula space (tier3)
         return [
             _item("v1", "Trading microcap illiquid names", desc="small-cap edge"),
             _item("v2", "A new momentum factor transform"),
@@ -58,7 +61,7 @@ def test_run_syncs_channel_and_digests_to_insights(tmp_path: Path) -> None:
     assert report.channels_synced == 1
     assert report.new_videos == 2
     assert report.blocked == []
-    # v1 命中容量角落(tier1),v2 无命中落公式空间(tier3)
+    # v1 hits the capacity corner (tier1); v2 has no hit and lands in formula space (tier3)
     assert report.tier_counts.get(1) == 1
     assert report.tier_counts.get(3) == 1
 
@@ -111,10 +114,12 @@ def test_harvest_video_ideas_records_only_new_videos_for_triage(tmp_path: Path) 
 
 
 def test_harvest_record_fn_checkpoints_before_catalog_advances(tmp_path: Path) -> None:
-    """record_fn 崩溃的频道目录不得推进——否则重跑当"已知"跳过,线索永久丢失。
+    """A channel catalog whose record_fn crashed must not advance -- otherwise a rerun skips it as
+    "known" and the lead is lost forever.
 
-    与 run_video_insights 的每频道 checkpoint 同一不变量:消费侧落账(record_fn)
-    必须在该频道 upsert **之前**;先推进目录、record 才崩,视频就永远出不了漏斗。
+    Same invariant as run_video_insights's per-channel checkpoint: the consumer-side ledger write
+    (record_fn) must come **before** that channel's upsert; if the catalog advances first and
+    record then crashes, the video can never leave the funnel.
     """
     catalog = VideoCatalog(tmp_path / "cat")
     ideas_root = tmp_path / "ideas"
@@ -138,11 +143,12 @@ def test_harvest_record_fn_checkpoints_before_catalog_advances(tmp_path: Path) -
             channel_videos_fn=fake,
             record_fn=record_fn,
         )
-    # a 频道:已落账且已入目录;b 频道:目录必须没有它 -> 重试会重采
+    # Channel a: ledgered and in the catalog; channel b: the catalog must not have it
+    # -> a retry re-harvests
     assert set(VideoCatalog(tmp_path / "cat").frame()["video_id"]) == {"a1"}
     assert {row["title"] for row in triage_queue(root=ideas_root)} == {"Channel A microcap idea"}
 
-    # 修好后重跑:只补 b 的一条,a 不重复
+    # After the fix, rerun: only b's one row is added, a is not duplicated
     crash = False
     ideas = harvest_video_ideas(
         date="2026-07-18",
@@ -191,7 +197,7 @@ def test_run_is_idempotent_by_title(tmp_path: Path) -> None:
         insights_root=root,
         channel_videos_fn=fake,
     )
-    # 第二次同一天重跑:目录无新行,洞见按标题幂等,不重复
+    # Second rerun on the same day: no new catalog rows; insights are idempotent by title, no dups
     report2 = run_video_insights(
         date="2026-07-11",
         channels={"c": "@c"},
@@ -205,11 +211,13 @@ def test_run_is_idempotent_by_title(tmp_path: Path) -> None:
 
 
 def test_rerun_on_new_date_does_not_refill_history(tmp_path: Path) -> None:
-    """qs-gg8 回归:缺省 limit=None 全量重拉时,已入目录的历史绝不再落当日洞见文件。
+    """qs-gg8 regression: with the default limit=None full re-pull, history already in the catalog
+    must never land in the day's insights file again.
 
-    事故形态(2026-07-12):routine 每天全量拉频道历史,save_insights 只在同日
-    文件内按标题幂等,于是每个新日期文件都被 4126 条历史灌爆。修复后 digest 只
-    吃 upsert 的新增行——次日重跑零新增。
+    Incident shape (2026-07-12): the routine pulled full channel history every day, and
+    save_insights is idempotent by title only within the same day's file, so every new date file
+    was flooded with 4126 historical rows. After the fix the digest consumes only the rows that
+    upsert newly added -- a rerun the next day adds zero.
     """
     catalog = VideoCatalog(tmp_path / "cat")
     root = tmp_path / "insights"
@@ -217,7 +225,7 @@ def test_rerun_on_new_date_does_not_refill_history(tmp_path: Path) -> None:
     history = [_item(f"v{i:03d}", f"Old momentum lecture {i}") for i in range(50)]
 
     def fake(ref: str, *, limit: int | None = None) -> list[VideoItem]:
-        return history  # 模拟缺省 limit=None:每次都拉到同一批全量历史
+        return history  # simulates the default limit=None: every call pulls the same full history
 
     run_video_insights(
         date="2026-07-11",
@@ -226,9 +234,10 @@ def test_rerun_on_new_date_does_not_refill_history(tmp_path: Path) -> None:
         insights_root=root,
         channel_videos_fn=fake,
     )
-    assert len(load_insights(root=root)) == 50  # 首采:历史入库一次
+    assert len(load_insights(root=root)) == 50  # first harvest: history enters once
 
-    # 次日 routine 重跑:目录已知全部历史 -> 当日文件零新增、全库不膨胀
+    # Next-day routine rerun: the catalog knows all history -> zero new rows in the day file,
+    # store does not grow
     report2 = run_video_insights(
         date="2026-07-12",
         channels={"c": "@c"},
@@ -243,7 +252,8 @@ def test_rerun_on_new_date_does_not_refill_history(tmp_path: Path) -> None:
 
 
 def test_rerun_with_one_new_video_lands_only_that_one(tmp_path: Path) -> None:
-    """全量重拉 + 一条真新视频:当日洞见只落那一条,历史不跟着回灌。"""
+    """Full re-pull + one genuinely new video: the day's insights get only that one; history is not
+    backfilled with it."""
     catalog = VideoCatalog(tmp_path / "cat")
     root = tmp_path / "insights"
     history = [_item(f"v{i:03d}", f"Old momentum lecture {i}") for i in range(10)]
@@ -274,10 +284,12 @@ def test_rerun_with_one_new_video_lands_only_that_one(tmp_path: Path) -> None:
 
 
 def test_mid_batch_crash_does_not_lose_earlier_channels_insights(tmp_path: Path) -> None:
-    """每频道即时 checkpoint(与 harvest_transcripts 同哲学):中途崩溃不丢已采洞见。
+    """Per-channel immediate checkpoint (same philosophy as harvest_transcripts): a mid-run crash
+    does not lose already-harvested insights.
 
-    catalog upsert 每频道即时落盘;若洞见要等全循环结束才写,非 ScoutNetworkError
-    崩溃后重跑会把先采频道的新视频当"已知"跳过——它们的洞见就永远丢了。
+    The catalog upsert hits disk immediately per channel; if insights waited until the whole loop
+    ended, a rerun after a non-ScoutNetworkError crash would skip the earlier channels' new videos
+    as "known" -- and their insights would be lost forever.
     """
     catalog = VideoCatalog(tmp_path / "cat")
     root = tmp_path / "insights"
@@ -298,11 +310,12 @@ def test_mid_batch_crash_does_not_lose_earlier_channels_insights(tmp_path: Path)
             insights_root=root,
             channel_videos_fn=fake,
         )
-    # a 频道在崩溃前已 upsert:它的洞见必须已经落盘,不能等整轮结束
+    # Channel a was already upserted before the crash: its insights must already be on disk,
+    # not wait for the round to end
     day = load_insights(root=root, date="2026-07-12")
     assert list(day["title"]) == ["Channel A microcap idea"]
 
-    # 修好后重跑:只补 b 的一条,a 不重复
+    # After the fix, rerun: only b's one row is added, a is not duplicated
     crash = False
     report = run_video_insights(
         date="2026-07-12",
@@ -340,7 +353,7 @@ def test_blocked_channel_does_not_abort_batch(tmp_path: Path) -> None:
 def test_channels_default_to_catalog(tmp_path: Path) -> None:
     catalog = VideoCatalog(tmp_path / "cat")
     catalog.upsert_videos("quantpy", [_item("seed", channel_id="UCabc")])
-    # 缺省 channels=None -> 从目录派生,按 channel_id 建重采 URL
+    # Default channels=None -> derived from the catalog, re-harvest URLs built from channel_id
     derived = catalog_channels(catalog)
     assert derived == {"quantpy": "https://www.youtube.com/channel/UCabc"}
 

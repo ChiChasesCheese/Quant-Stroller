@@ -1,8 +1,10 @@
--- PIT 事件面板 mart:每个 (cik, concept, 季度期) 的**首次披露**一行(PEAD 交易的是
--- 初次 print 的 surprise,不是后续 10-K/10-K/A 的重述),并带 n_vintages 记录该期
--- 共有几个 as-reported 版本(重述从不覆盖,只是没被选进首发行)。
--- 只保留季度长度(80-100 天)的 duration facts:同一 period_end 会以季/半年/九月/年
--- 多种口径重复申报,混用无意义(与 pit.select_duration 同一约定)。
+-- PIT event-panel mart: one row per (cik, concept, quarterly period) for the **first disclosure**
+-- (PEAD trades the surprise of the initial print, not later 10-K/10-K/A restatements), with
+-- n_vintages recording how many as-reported versions that period has (restatements never
+-- overwrite; they just are not selected into the first-print row).
+-- Keep only quarter-length (80-100 day) duration facts: the same period_end is filed repeatedly
+-- on quarter / half-year / nine-month / annual bases, and mixing them is meaningless (same
+-- convention as pit.select_duration).
 {{ config(enabled=var('edgar_fundamentals_path', '') != '') }}
 with quarterly as (
     select * from {{ ref('stg_edgar_fundamentals') }}

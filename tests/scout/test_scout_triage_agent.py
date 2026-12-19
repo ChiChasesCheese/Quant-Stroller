@@ -1,6 +1,6 @@
 """Spec for scheduled triage agent: queue → rubric → apply (qs-1yp.5 / G2.3).
 
-Hermetic: tmp idea root + injected bd runner. Covers actor naming, reject 留痕,
+Hermetic: tmp idea root + injected bd runner. Covers actor naming, reject paper trail,
 and batch consumption of triage-queue.
 """
 
@@ -64,7 +64,7 @@ def test_run_triage_agent_consumes_queue_reject_leaves_trace(tmp_path: Path) -> 
     verdicts = load_verdicts(root=tmp_path)
     assert verdicts[idea.idea_id]["decision"] == "reject"
     assert verdicts[idea.idea_id]["reviewer"] == "rubric"
-    assert verdicts[idea.idea_id]["rationale"]  # 留痕:看过、说不、为什么
+    assert verdicts[idea.idea_id]["rationale"]  # paper trail: looked at, said no, and why
 
 
 def test_run_triage_agent_accept_files_bd_with_priority(tmp_path: Path) -> None:

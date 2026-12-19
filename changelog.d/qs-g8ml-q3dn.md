@@ -1,18 +1,25 @@
-## 2026-08-02 · survivorship 判据看「最后一根成交过的 bar」+ 退役读盘清零(qs-g8ml / qs-q3dn,#629)
+## 2026-08-02 · Survivorship criterion looks at "the last bar that traded" + retired read paths cleared (qs-g8ml / qs-q3dn, #629)
 
-- **修复(qs-g8ml)**:`audit_universe` 的 survivorship 判据由「最后一行的日期」改为
-  `_last_traded_ts`——**最后一根真正成交过的 bar**(volume 缺失回落 close;两列都无则该票
-  不携带信息,排除而非以最后一行日期混入)。fornax 的 cn_stock 档案把每个价格文件填充到完整
-  日历(退市后纯 NaN),旧判据因此**恒为 WARN**:量的是填充策略,不是宇宙构成。
-  一个恒亮的检查既不能证明有偏也不能证伪,长期存在只会训练读者忽略它。这是已撤回的
-  qs-ge8a 留下的残渣 —— 那条主张之所以被撤回,正因为 `max(date)` 在填充档案上永远答不对。
-- **修复(qs-q3dn)**:34 处指向退役 `market_data` 根的活读盘全部改为
-  `resolve_baseline_root()` / `baseline_close_panel()`;新增 `baseline_ohlcv_panels()`
-  覆盖九个需要 open/high/low/volume 的脚本(否则它们只能再手抄一遍循环)。
-- **等价性是先验证再替换的**:退役目录里的 90 个名字与 `config/baseline_universe.yaml`
-  **逐字一致**(diff 为空),所以 27 个 `iterdir` 脚本的替换是等价的;而 7 个硬编码 15/20 名
-  宇宙的脚本**保留自己的子集**(`_baseline_subset`,缺名 `RuntimeError` 大声失败)——
-  把它们换成整个 90 名基线会**静默改变这些实验测的是什么**,那正是本轮一直在消灭的错误类型。
-- **探针判据收紧过一次**:原判据查「文件里出现该路径字符串」,于是**解释迁移的注释本身**
-  会让它永远红。改为查可执行读盘模式,并补了一条对照证明收紧后仍抓得到真读盘、放得过纯注释。
-  **判据量的必须是行为,不是措辞。**
+- **Fix (qs-g8ml)**: the survivorship criterion of `audit_universe` changes from "the date of the
+  last row" to `_last_traded_ts`, **the last bar that actually traded** (falling back to close when
+  volume is missing; if neither column exists the name carries no information and is excluded
+  rather than mixed in by its last-row date). The fornax cn_stock archive pads every price file to
+  the full calendar (pure NaN after delisting), so the old criterion was **always WARN**: it measured
+  the padding policy, not the composition of the universe. A check that is always lit can neither
+  prove nor falsify bias, and its long existence only trains readers to ignore it. This is residue
+  of the withdrawn qs-ge8a: that claim was withdrawn precisely because `max(date)` can never answer
+  correctly on a padded archive.
+- **Fix (qs-q3dn)**: all 34 live reads pointing at the retired `market_data` root now use
+  `resolve_baseline_root()` / `baseline_close_panel()`; new `baseline_ohlcv_panels()` covers the nine
+  scripts that need open/high/low/volume (otherwise they would each copy the loop by hand again).
+- **Equivalence was verified before replacing**: the 90 names in the retired directory are
+  **identical** to `config/baseline_universe.yaml` (empty diff), so replacing the 27 `iterdir`
+  scripts is equivalent; the 7 scripts with a hardcoded 15/20-name universe **keep their own
+  subset** (`_baseline_subset`, with a `RuntimeError` that fails loudly on a missing name), because
+  swapping them to the whole 90-name baseline would **silently change what those experiments
+  measure**, which is the very class of error this round has been eliminating.
+- **The probe criterion was tightened once**: the original criterion searched for the path string in
+  a file, so the **comment explaining the migration** would keep it red forever. It now looks for
+  executable read patterns, and a control was added showing that the tightened version still catches
+  real reads and lets pure comments through. **What the criterion measures must be behaviour, not
+  wording.**

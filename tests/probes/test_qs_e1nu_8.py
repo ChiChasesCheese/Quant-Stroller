@@ -1,68 +1,78 @@
-"""venue_mode 这个开关在生产 book 路径上够不着 —— 外加四处已复核的执行面残余(qs-e1nu.8)。
+"""The venue_mode switch cannot be reached on the production book path -- plus four reviewed
+residual items on the execution surface (qs-e1nu.8).
 
-**文件名**:票号 ``qs-e1nu.8`` 经 ``quant.probes.probe_path`` 的机械映射会得到带点号的
-``test_qs_e1nu.8.py`` —— pytest 收集不了(模块名不能带点)。沿用 ``test_qs_e1nu_1.py``
-的仓内约定统一成下划线;该票 type=task,不受 ``test_every_bug_claim_has_a_probe``
-的 bug 闸管辖,命名分歧无副作用。
-
---------------------------------------------------------------------------------
-主张(立票时 main @ 0a0dbb4f 复核,#649 已合)
---------------------------------------------------------------------------------
-
-**(a) ADR-0008 的唯一 venue 开关,在唯一的生产 book 例程上不可达。**
-``scheduler/flows/daily._run_book_path`` —— ``daily_flow(book=...)`` 的全部实体 ——
-无条件 ``PaperBroker(...)``(:1072/:1076)。``resolve_brokers`` 在本模块的唯一触达点
-是 ``book_engine``(:499),而它的唯一调用者 ``rebalance_book`` 只在
-``broker is None``(:603)时才走那一支 —— ``_run_book_path`` 总是把自己造的
-``PaperBroker`` 传下去,所以那一支在生产里永不执行。``place_book_orders``(:714)
-对非 ``PaperBroker`` 直接 ``TypeError``,把这条路径钉死在 paper 上。
-后果:把 ``VENUE_MODE`` 设成 ``sandbox``/``live`` 的操作员,得到的是一次**读起来完全成功
-的模拟成交** —— 不是拒绝,不是告警,是假的 ok=True。
-
-**(b1) BootClearance 不绑它清过的 router,也没有新鲜度。**(#649 复审 F4 移交)
-``cleared_at`` 无人读;``venue_snapshot`` 里没有任何 venue 身份。「对的是别的 venue」
-和「几小时前对的」都能构造。且 ``dataclasses.replace`` 能把具名豁免升级成伪造的真
-clearance(``_seal`` 原样带过)—— boot_reconcile 模块 docstring 自己写明这是留给
-qs-e1nu.8 的洞:「the natural qs-e1nu.8 spelling ``assert clearance.reconciled``
-in front of a live venue turns it into a real bypass」。本票正是要写那个 reader。
-
-**(b2) 「挂单」两个定义不对称。**(#649 复审 F5 移交)
-``TradeDB.open_orders()`` 返回一切非终态(含 ``SUBMITTED``)且**不按 book 过滤**;
-``PaperBroker.open_orders()`` 只返回 ``OPEN``。而 ``BaseBroker.open_orders`` 的 ABC
-docstring 自己写的是「resting / **in-flight** orders — the set startup boot-reconcile
-diffs against the local TradeDB」—— 出格的是 PaperBroker。今天不炸只因为生产 book 路径
-走的是 MARKET(直接 FILLED,终态),``record`` 也只写 ``orders`` 不写
-``order_lifecycle``;上 ``ExecutionPolicy``(LIMIT/post_only)或两书共用一个
-``trade_db_path`` 之日起,每 tick 都是假 HALT。
-
-**(c) HALT 日 flow 状态仍读绿。** ``daily_flow`` 的 HALT 只落在
-``book-rebalance`` 这一条 ``RoutineResult`` 上;值班看 flow 级别看不到任何红。
-
-**(d) heartbeat 绕过 ProtectionManager。** ``execution/heartbeat.py:47`` 直调
-``engine.tick``;papertrack(``track.py:206``)与 daily 两条路径都走 ``protected_tick``。
-同一个引擎,换个驱动器就少一层保护。
-
-**(e) ``BrokerRouter.account()`` 跨币种静默相加。** ``router.py:107-118``
-``eq += a.equity`` 且 ``ccy = a.currency`` 最后写者赢 —— USD 账户 + JPY 账户得到一个
-数值加总、币种随机的 ``Account``。``LiveEngine.tick`` 拿它算目标名义金额,
-``RiskManager`` 拿它算敞口百分比。
+**File name**: the mechanical mapping of ticket id ``qs-e1nu.8`` through
+``quant.probes.probe_path`` would give a dotted ``test_qs_e1nu.8.py`` -- pytest cannot collect
+that (a module name cannot contain a dot). We follow the in-repo convention of
+``test_qs_e1nu_1.py`` and use underscores; this ticket is type=task and not governed by the bug
+gate of ``test_every_bug_claim_has_a_probe``, so the naming divergence has no side effect.
 
 --------------------------------------------------------------------------------
-探针形状
+Claims (re-verified when the ticket was filed, main @ 0a0dbb4f, #649 already merged)
 --------------------------------------------------------------------------------
 
-每条主张配一条阳性对照:**给它一个已知的缺陷,它响不响**。零网络、零真实 venue ——
-``venue_mode='sandbox'`` 的那一条靠「没配 key ⇒ ``LiveBrokerConfigError``」这个既有
-硬闸当探测器,所以它测的是「这条路径到底问没问 venue_mode」,而不是能不能连上交易所。
+**(a) The only venue switch of ADR-0008 is unreachable on the only production book routine.**
+``scheduler/flows/daily._run_book_path`` -- the whole substance of ``daily_flow(book=...)`` --
+unconditionally builds ``PaperBroker(...)`` (:1072/:1076). The only place ``resolve_brokers`` is
+touched in this module is ``book_engine`` (:499), and its only caller ``rebalance_book`` takes
+that branch only when ``broker is None`` (:603) -- ``_run_book_path`` always passes down the
+``PaperBroker`` it built itself, so that branch never executes in production.
+``place_book_orders`` (:714) raises ``TypeError`` outright for a non-``PaperBroker``, pinning this
+path to paper. Consequence: an operator who sets ``VENUE_MODE`` to ``sandbox``/``live`` gets a
+**simulated fill that reads as a complete success** -- not a refusal, not an alert, but a fake
+ok=True.
 
-**已修复**:九条主张全部转绿(红的那一版在本票的第一个 commit 里),``xfail(strict=True)``
-随之摘除 —— 它们从此是永久的回归守卫。行为的**规范**在
-``tests/scheduler/test_daily_venue_mode.py``(venue 开关 + paper 逐位不变 + HALT 可见性)、
-``tests/execution/test_boot_reconcile.py``(``require_reconciled`` 三条拒绝)、
-``tests/execution/test_live_heartbeat.py``(心跳保护)、
-``tests/execution/test_broker_router_kill.py``(账户聚合)、
-``tests/broker/test_broker_paper.py``(挂单定义)、``tests/execution/test_trade_db.py``
-(book 过滤);本文件只负责钉住**主张本身**不再成立。
+**(b1) BootClearance is not bound to the router it cleared, and has no freshness.** (handed over
+from #649 re-review F4) ``cleared_at`` is read by nobody; ``venue_snapshot`` carries no venue
+identity at all. "It was right for a different venue" and "it was right a few hours ago" can both
+be constructed. And ``dataclasses.replace`` can upgrade a named exemption into a forged real
+clearance (``_seal`` is carried over as-is) -- the boot_reconcile module docstring itself says
+this is a hole left to qs-e1nu.8: "the natural qs-e1nu.8 spelling ``assert clearance.reconciled``
+in front of a live venue turns it into a real bypass". This ticket is precisely about writing
+that reader.
+
+**(b2) The two definitions of "open order" are asymmetric.** (handed over from #649 re-review F5)
+``TradeDB.open_orders()`` returns everything non-terminal (including ``SUBMITTED``) and **does
+not filter by book**; ``PaperBroker.open_orders()`` returns only ``OPEN``. Yet the ABC docstring
+of ``BaseBroker.open_orders`` itself says "resting / **in-flight** orders — the set startup
+boot-reconcile diffs against the local TradeDB" -- PaperBroker is the odd one out. It does not
+blow up today only because the production book path uses MARKET (filled directly, a terminal
+state) and ``record`` writes only ``orders``, not ``order_lifecycle``; from the day we add
+``ExecutionPolicy`` (LIMIT/post_only) or two books share one ``trade_db_path``, every tick is a
+false HALT.
+
+**(c) On a HALT day the flow status still reads green.** The HALT of ``daily_flow`` lands only on
+the single ``book-rebalance`` ``RoutineResult``; whoever is on duty looking at the flow level
+sees no red at all.
+
+**(d) The heartbeat bypasses ProtectionManager.** ``execution/heartbeat.py:47`` calls
+``engine.tick`` directly; papertrack (``track.py:206``) and the daily path both go through
+``protected_tick``. The same engine loses a layer of protection by switching the driver.
+
+**(e) ``BrokerRouter.account()`` silently adds across currencies.** ``router.py:107-118``
+``eq += a.equity`` with ``ccy = a.currency`` last-writer-wins -- a USD account + a JPY account
+yield an ``Account`` whose value is a numeric sum and whose currency is random.
+``LiveEngine.tick`` uses it to compute target notionals, and ``RiskManager`` uses it to compute
+exposure percentages.
+
+--------------------------------------------------------------------------------
+Probe shape
+--------------------------------------------------------------------------------
+
+Every claim comes with a positive control: **give it a known defect, does it fire**. Zero network,
+zero real venue -- the ``venue_mode='sandbox'`` one uses the existing hard gate "no key configured
+=> ``LiveBrokerConfigError``" as its detector, so it tests "does this path actually ask
+venue_mode", not whether the exchange can be reached.
+
+**Fixed**: all nine claims turned green (the red version is in the first commit of this ticket)
+and ``xfail(strict=True)`` was removed -- they are permanent regression guards from now on. The
+**spec** of the behaviour lives in ``tests/scheduler/test_daily_venue_mode.py`` (venue switch +
+paper bit-unchanged + HALT visibility), ``tests/execution/test_boot_reconcile.py`` (the three
+``require_reconciled`` refusals), ``tests/execution/test_live_heartbeat.py`` (heartbeat
+protection), ``tests/execution/test_broker_router_kill.py`` (account aggregation),
+``tests/broker/test_broker_paper.py`` (open-order definition) and
+``tests/execution/test_trade_db.py`` (book filtering); this file is only responsible for pinning
+that **the claims themselves** no longer hold.
 """
 
 from __future__ import annotations
@@ -121,8 +131,9 @@ def _spec(**overrides: Any) -> BookSpec:
 
 
 def _run_book(tmp_path: Path, **overrides: Any) -> Any:
-    """生产 book 路径的一次 tick,显式 marks/weights ⇒ 完全离线(不碰 DuckDB/网络),
-    但装配、风控、``LiveEngine.tick``、``TradeDB`` 落库都是生产那一份代码。"""
+    """One tick of the production book path, with explicit marks/weights => fully offline (touches
+    no DuckDB/network), but assembly, risk control, ``LiveEngine.tick`` and the ``TradeDB`` write
+    are all the production code."""
     from quant.scheduler.flows.daily import _run_book_path
 
     kwargs: dict[str, Any] = dict(
@@ -143,13 +154,14 @@ def _run_book(tmp_path: Path, **overrides: Any) -> Any:
 
 @pytest.fixture
 def sandbox_venue_mode(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
-    """``venue_mode='sandbox'`` 且**没有** Alpaca key —— ``resolve_brokers`` 已有的硬闸
-    (``LiveBrokerConfigError``)在这里当探测器用:凡是真的问过 venue_mode 的路径,
-    在这个环境下都必须拒绝,不可能悄悄成交。
+    """``venue_mode='sandbox'`` with **no** Alpaca key -- the hard gate that ``resolve_brokers``
+    already has (``LiveBrokerConfigError``) is used here as the detector: any path that really
+    asks venue_mode must refuse in this environment, and cannot fill quietly.
 
-    注入的是一个**显式构造的** ``Settings``,不是 ``monkeypatch.setenv`` + ``cache_clear``:
-    ``Settings`` 会读仓根的 ``.env``,而开发机上那里往往真有 Alpaca key —— 靠删环境变量
-    的写法在 CI 上红、在本机绿(实测),那是一条会骗人的探针。
+    What is injected is an **explicitly constructed** ``Settings``, not ``monkeypatch.setenv`` +
+    ``cache_clear``: ``Settings`` reads the repo-root ``.env``, and on a dev machine there is
+    often a real Alpaca key there -- an approach that deletes environment variables is red on CI
+    and green locally (measured), which is a probe that lies.
     """
     from quant.config import Settings
     from quant.execution import broker_factory
@@ -160,14 +172,15 @@ def sandbox_venue_mode(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
 
 
 class _MarkerPaper(PaperBroker):
-    """一个可识别的 ``PaperBroker`` 子类 —— 让「这条路径用的是工厂给的那个 broker
-    还是它自己 new 的那个」变成一个可断言的事实,而不是读代码得出的印象。"""
+    """An identifiable ``PaperBroker`` subclass -- it turns "does this path use the broker the
+    factory gave it, or one it newed up itself" into an assertable fact instead of an impression
+    gained from reading code."""
 
     name = "marker-paper"
 
 
 class _CurrencyBroker(BaseBroker):
-    """只回答 ``account()`` 的最小 broker:币种是构造参数。"""
+    """A minimal broker that answers only ``account()``: the currency is a constructor argument."""
 
     supported_markets = ("us.stock",)
 
@@ -176,7 +189,7 @@ class _CurrencyBroker(BaseBroker):
         self._cash = cash
         self._currency = currency
 
-    def submit(self, order: Order) -> Order:  # pragma: no cover - 本探针不下单
+    def submit(self, order: Order) -> Order:  # pragma: no cover - this probe places no orders
         raise NotImplementedError
 
     def cancel(self, order_id: str) -> None:  # pragma: no cover
@@ -195,11 +208,12 @@ class _CurrencyBroker(BaseBroker):
 def test_the_production_book_path_takes_its_broker_from_the_venue_switch(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """量的是「这条路径最后用的是谁给的 broker」,不是「某个函数存在」。
+    """Measures "whose broker this path ends up using", not "a function exists".
 
-    把 ``resolve_brokers`` 换成一个返回可识别 ``PaperBroker`` 子类的替身:如果生产路径
-    真的经过 venue 开关,成交就发生在替身上;如果它自己 ``PaperBroker(...)``,替身一次
-    都不会被碰到 —— 而 tick 依然「成功」,这正是缺陷的形状。
+    Swap ``resolve_brokers`` for a stand-in that returns an identifiable ``PaperBroker`` subclass:
+    if the production path really goes through the venue switch, the fill happens on the stand-in;
+    if it does ``PaperBroker(...)`` itself, the stand-in is never touched -- and the tick still
+    "succeeds", which is exactly the shape of the defect.
     """
     import quant.scheduler.flows.daily as daily_mod
 
@@ -216,30 +230,39 @@ def test_the_production_book_path_takes_its_broker_from_the_venue_switch(
     monkeypatch.setattr(daily_mod, "resolve_brokers", _fake_resolve)
     result = _run_book(tmp_path)
 
-    assert result.ok, "前置:这条路径本身要跑通,否则下面的断言是同义反复"
-    assert built, "qs-e1nu.8: 生产 book 路径一次都没问过 venue 开关 —— 它自己 new 了 broker"
+    assert result.ok, (
+        "precondition: this path must run through, otherwise the assertions below are tautologies"
+    )
+    assert built, (
+        "qs-e1nu.8: the production book path never asked the venue switch -- "
+        "it newed up its own broker"
+    )
     assert built[0].positions(), (
-        "qs-e1nu.8: 工厂给的 broker 建出来了却没人用它成交 —— 开关接上了但没接到位"
+        "qs-e1nu.8: the factory's broker was built but nobody filled on it -- "
+        "the switch is wired but not into place"
     )
 
 
 def test_a_sandbox_venue_mode_can_never_quietly_fill_on_an_in_process_paper_broker(
     tmp_path: Path, sandbox_venue_mode: None
 ) -> None:
-    """操作员把 ``VENUE_MODE`` 设成 ``sandbox`` 又没配 key —— 唯一可接受的结果是拒绝。
+    """The operator sets ``VENUE_MODE`` to ``sandbox`` without configuring a key -- the only
+    acceptable outcome is a refusal.
 
-    「成交了 1 单、ok=True、其实是内存模拟」是最坏的一种结果:它比崩溃更难被发现。
+    "Filled 1 order, ok=True, actually an in-memory simulation" is the worst outcome: harder to
+    notice than a crash.
     """
     from quant.execution.broker_factory import LiveBrokerConfigError
 
     try:
         result = _run_book(tmp_path)
     except LiveBrokerConfigError:
-        return  # 拒绝 —— 这就是要的行为
+        return  # refused -- this is the desired behaviour
 
     assert not result.ok, (
-        f"qs-e1nu.8: venue_mode=sandbox 且无 key,生产 book 路径却报成功 "
-        f"(ok={result.ok} submitted={result.n_output}) —— 成交发生在内存 PaperBroker 上"
+        f"qs-e1nu.8: venue_mode=sandbox with no key, yet the production book path reports success "
+        f"(ok={result.ok} submitted={result.n_output}) -- "
+        "the fill happened on the in-memory PaperBroker"
     )
     assert result.n_output == 0
 
@@ -247,9 +270,10 @@ def test_a_sandbox_venue_mode_can_never_quietly_fill_on_an_in_process_paper_brok
 def test_the_venue_switch_itself_really_rejects_a_keyless_sandbox_positive_control(
     sandbox_venue_mode: None,
 ) -> None:
-    """对照:探测器(``resolve_brokers`` 的 key 硬闸)在这个环境下**确实会响**。
+    """Control: the detector (the key hard gate of ``resolve_brokers``) **does fire** in this
+    environment.
 
-    没有这一条,上面那条绿可能只是因为 sandbox 其实能建出 broker 来。
+    Without this, the green above might just be because sandbox can in fact build a broker.
     """
     from quant.execution.broker_factory import LiveBrokerConfigError, resolve_brokers, venue_mode
 
@@ -259,10 +283,12 @@ def test_the_venue_switch_itself_really_rejects_a_keyless_sandbox_positive_contr
 
 
 def test_the_book_path_really_fills_in_paper_mode_positive_control(tmp_path: Path) -> None:
-    """对照,钉住**位置**:默认(paper)下这条路径确实会装配引擎并成交。
+    """Control, pinning the **position**: under the default (paper) this path really does assemble
+    the engine and fill.
 
-    如果它在这些入参下提前 return(warm-up / 空 panel),上面那条「没成交」就成了同义
-    反复 —— 一条从来没有能力答对的探针(qs-ge8a 的教训)。
+    If it returned early with these inputs (warm-up / empty panel), the "no fill" above would
+    become a tautology -- a probe that never had the power to answer correctly (the lesson of
+    qs-ge8a).
     """
     result = _run_book(tmp_path)
 
@@ -270,18 +296,21 @@ def test_the_book_path_really_fills_in_paper_mode_positive_control(tmp_path: Pat
     assert result.n_output >= 1
 
 
-# ------------------------------------------------------- (b1) clearance 身份/新鲜度/nonce
+# ------------------------------------------------------- (b1) clearance identity/freshness/nonce
 
 
 def test_a_replaced_exemption_cannot_pass_for_a_real_reconcile() -> None:
-    """boot_reconcile 模块 docstring 自己记下的洞,轮到本票关。
+    """The hole the boot_reconcile module docstring itself recorded; this ticket's turn to close
+    it.
 
-    ``replace`` 把真 ``_seal`` 原样带过,于是一个从没问过 venue 的豁免曾经可以被改写成
-    ``reconciled is True`` —— import-linter 契约和 AST 闸都看不见(seal 从未被 import)。
+    ``replace`` carries the real ``_seal`` over as-is, so an exemption that never asked the venue
+    could once be rewritten into ``reconciled is True`` -- the import-linter contract and the AST
+    gate cannot see it (the seal is never imported).
 
-    两种收法都算合格:在铸造处就拒(``replace`` 抛),或者读出来不是「对过账」。写成
-    try/except 是因为**这两种**都关得住洞,而把探针钉死在其中一种会让它变成实现细节的
-    复述,而不是主张的检验。
+    Both ways of closing it count as compliant: refuse at the point of minting (``replace``
+    raises), or read it back as not "reconciled". It is written as try/except because **both**
+    close the hole, and nailing the probe to one of them would turn it into a restatement of an
+    implementation detail instead of a test of the claim.
     """
     try:
         forged = replace(
@@ -295,31 +324,33 @@ def test_a_replaced_exemption_cannot_pass_for_a_real_reconcile() -> None:
             exemption="",
         )
     except Exception:
-        return  # 伪造在铸造处就被拒 —— 这就是要的行为
+        return  # the forgery is refused at the minting point -- this is the desired behaviour
 
     assert forged.reconciled is False, (
-        "qs-e1nu.8: dataclasses.replace 造出了一个自称对过账的 clearance"
+        "qs-e1nu.8: dataclasses.replace produced a clearance claiming to have reconciled"
     )
 
 
 def test_a_clearance_is_bound_to_the_router_it_cleared_and_to_when(tmp_path: Path) -> None:
-    """「对的是别的 venue」和「几小时前对的」必须都过不去。
+    """ "It was right for a different venue" and "it was right a few hours ago" must both fail.
 
-    需要一个**读**它的入口 —— 立票时全 ``src`` 没有任何地方读 ``.reconciled`` /
-    ``.cleared_at`` / venue 身份,所以这条主张同时是「这个 reader 不存在」。
+    It needs an entry point that **reads** it -- when the ticket was filed nothing in all of
+    ``src`` read ``.reconciled`` / ``.cleared_at`` / the venue identity, so this claim is also
+    "this reader does not exist".
     """
     reader = getattr(boot_reconcile, "require_reconciled", None)
     assert reader is not None, (
-        "qs-e1nu.8: 没有任何 reader 校验 clearance —— cleared_at 无人看,venue 身份根本没记"
+        "qs-e1nu.8: no reader validates the clearance -- nobody looks at cleared_at, "
+        "the venue identity is not recorded at all"
     )
 
     cleared_router = BrokerRouter([PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)])
     other_router = BrokerRouter([PaperBroker(initial_cash=50_000.0, slippage_bps=0.0)])
     clearance = require_aligned_boot(cleared_router, TradeDB(tmp_path / "probe.db"))
 
-    reader(clearance, cleared_router)  # 同一个 router:必须通过
+    reader(clearance, cleared_router)  # the same router: must pass
 
-    with pytest.raises(Exception):  # noqa: B017 - 异常类型由修复方定义
+    with pytest.raises(Exception):  # noqa: B017 - the exception type is defined by the fixer
         reader(clearance, other_router)
 
     with pytest.raises(Exception):  # noqa: B017
@@ -331,7 +362,8 @@ def test_a_clearance_is_bound_to_the_router_it_cleared_and_to_when(tmp_path: Pat
 
 
 def test_the_mint_seal_still_blocks_a_hand_built_clearance_positive_control() -> None:
-    """对照:``BootClearance`` 的铸造闸本身有效 —— 上面两条红不是因为这个类形同虚设。"""
+    """Control: the minting gate of ``BootClearance`` itself works -- the two reds above are not
+    because this class is a dead letter."""
     with pytest.raises(TypeError, match="minted only by require_aligned_boot"):
         BootClearance(
             venue_snapshot=None,
@@ -341,7 +373,7 @@ def test_the_mint_seal_still_blocks_a_hand_built_clearance_positive_control() ->
         )
 
 
-# ------------------------------------------------------------- (b2) 「挂单」定义对齐
+# ---------------------------------------------------- (b2) aligning the "open order" definition
 
 
 def _limit_order(client_id: str) -> Order:
@@ -357,17 +389,20 @@ def _limit_order(client_id: str) -> Order:
 
 
 def test_an_unacked_order_the_paper_venue_is_holding_is_not_drift(tmp_path: Path) -> None:
-    """两个「挂单」定义不对称的可执行形式。
+    """The executable form of the asymmetry between the two "open order" definitions.
 
-    同一张 LIMIT 单:paper venue 手上有(``SUBMITTED``,等 ack),本地 ``TradeDB`` 也有。
-    两边都知道它,``aligned`` 必须为真。今天 venue 侧只报 ``OPEN`` ⇒ 本地那条被判成
-    ``missing_venue_orders``(「venue 已成交或已撤,本地是陈旧的」)—— 一个凭空造出来的
-    漂移,方向 fail-closed 不危险,但它会让这本书每 tick 都 HALT。
+    The same LIMIT order: the paper venue has it (``SUBMITTED``, awaiting ack), and the local
+    ``TradeDB`` has it too. Both sides know it, so ``aligned`` must be true. Today the venue side
+    reports only ``OPEN`` => the local one is judged ``missing_venue_orders`` ("the venue filled or
+    cancelled it, the local copy is stale") -- a drift conjured out of nothing; its direction is
+    fail-closed and not dangerous, but it would make this book HALT on every tick.
     """
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     broker.set_mark(AAA, 100.0)
     submitted = broker.submit(_limit_order("c1"))
-    assert submitted.status is OrderStatus.SUBMITTED  # 前置:确实停在未 ack 态
+    assert (
+        submitted.status is OrderStatus.SUBMITTED
+    )  # precondition: it really sits in the un-acked state
 
     db = TradeDB(tmp_path / "trades.db")
     db.record_submit(submitted)
@@ -375,30 +410,33 @@ def test_an_unacked_order_the_paper_venue_is_holding_is_not_drift(tmp_path: Path
     result = reconcile_boot_router(BrokerRouter([broker]), db)
 
     assert result.aligned, (
-        f"qs-e1nu.8: venue 手上明明有这张单,却被判成漂移 —— {result.drift.summary()}"
+        f"qs-e1nu.8: the venue plainly has this order, yet it was judged a drift -- "
+        f"{result.drift.summary()}"
     )
 
 
 def test_two_books_sharing_one_trade_db_do_not_report_each_other_as_drift(
     tmp_path: Path,
 ) -> None:
-    """qs-offm 给了 ``book`` 列却没给读侧过滤:共用一个 sqlite 的两本书,
-    A 的在途单在 B 眼里是「本地有、venue 没有」的漂移。"""
+    """qs-offm gave a ``book`` column but no read-side filter: with two books sharing one sqlite,
+    A's in-flight orders look to B like drift of the "local has it, the venue does not" kind."""
     db = TradeDB(tmp_path / "shared.db")
     db.record_submit(_limit_order("a1"), book="book_a")
     db.record_submit(_limit_order("b1"), book="book_b")
-    db.record_submit(_limit_order("legacy"))  # 无归属:必须仍然被对账看到
+    db.record_submit(_limit_order("legacy"))  # no owner: reconciliation must still see it
 
     mine = db.open_orders(book="book_b")
 
     keys = {o.client_id for o in mine}
     assert keys == {"b1", "legacy"}, (
-        f"qs-e1nu.8: book 过滤没生效(拿到 {sorted(keys)}) —— NULL 归属必须留下,别人的书必须滤掉"
+        f"qs-e1nu.8: the book filter did not take effect (got {sorted(keys)}) -- "
+        "NULL-owner rows must stay, other books' rows must be filtered out"
     )
 
 
 def test_the_local_side_really_sees_an_in_flight_order_positive_control(tmp_path: Path) -> None:
-    """对照:``TradeDB.open_orders`` 确实会报出一条在途单 —— 上面两条红不是因为本地侧空。"""
+    """Control: ``TradeDB.open_orders`` **does** report an in-flight order -- the two reds above
+    are not because the local side is empty."""
     db = TradeDB(tmp_path / "trades.db")
     db.record_submit(_limit_order("c1"))
 
@@ -406,10 +444,11 @@ def test_the_local_side_really_sees_an_in_flight_order_positive_control(tmp_path
 
 
 def test_a_genuinely_orphaned_local_order_is_still_drift_positive_control(tmp_path: Path) -> None:
-    """对照,守住闸的**方向**:venue 手上没有的本地在途单,必须仍然算漂移。
+    """Control, holding the **direction** of the gate: a local in-flight order the venue does not
+    have must still count as drift.
 
-    上面那条「未 ack 不算漂移」如果修过头(比如把 SUBMITTED 从本地侧整个丢掉),
-    这条会立刻红 —— 那才是真正危险的方向。
+    If the "un-acked does not count as drift" above is over-fixed (say, dropping SUBMITTED from
+    the local side altogether), this goes red immediately -- that is the truly dangerous direction.
     """
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     db = TradeDB(tmp_path / "trades.db")
@@ -421,15 +460,16 @@ def test_a_genuinely_orphaned_local_order_is_still_drift_positive_control(tmp_pa
     assert [o.client_id for o in result.drift.missing_venue_orders] == ["ghost"]
 
 
-# ------------------------------------------------------------------ (c) HALT 可见性
+# ------------------------------------------------------------------ (c) HALT visibility
 
 
 def test_a_halted_day_raises_a_flow_level_signal(tmp_path: Path) -> None:
-    """值班看 flow 级别时必须看得见今天这本书没交易。
+    """Whoever is on duty looking at the flow level must be able to see that this book did not
+    trade today.
 
-    构造:day1 正常成交;然后往 ``TradeDB`` 里塞一条本书从没发过的在途单(正是
-    ``TradeDB.open_orders`` 存在的意义);day2 必须 HALT —— 而 HALT 必须在
-    ``book-rebalance`` **之外**再有一条 flow 级的失败信号。
+    Construction: day1 fills normally; then stuff into ``TradeDB`` an in-flight order this book
+    never sent (which is exactly why ``TradeDB.open_orders`` exists); day2 must HALT -- and the
+    HALT must produce a flow-level failure signal **in addition to** ``book-rebalance``.
     """
     from quant.scheduler.flows.daily import daily_flow
 
@@ -451,19 +491,23 @@ def test_a_halted_day_raises_a_flow_level_signal(tmp_path: Path) -> None:
     TradeDB(db_path).record_submit(_limit_order("ghost-1"))
 
     day2 = daily_flow(now=datetime(2024, 6, 4, 16, 0, tzinfo=UTC), **common)
-    assert next(r for r in day2 if r.name == "book-rebalance").ok is False  # 前置:确实 HALT 了
+    assert (
+        next(r for r in day2 if r.name == "book-rebalance").ok is False
+    )  # precond.: it really HALTed
 
     flow_level = [r for r in day2 if r.name not in {"book-rebalance", "signals"} and not r.ok]
     assert flow_level, (
-        "qs-e1nu.8: 这一天这本书一单没发,flow 层面却没有任何红 —— 值班看 flow 状态会漏"
+        "qs-e1nu.8: this book sent not one order today, yet the flow level shows no red -- "
+        "whoever is on duty would miss it"
     )
 
 
-# ------------------------------------------------------------------ (d) heartbeat 保护
+# ------------------------------------------------------------------ (d) heartbeat protection
 
 
 def test_the_heartbeat_honours_the_protection_manager(tmp_path: Path) -> None:
-    """同一个引擎 + 同一个会锁住的场景,换成 heartbeat 驱动必须一样锁得住。"""
+    """The same engine + the same scenario that locks must lock just the same when driven by the
+    heartbeat."""
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     engine = LiveEngine(
         BrokerRouter([broker]),
@@ -472,7 +516,7 @@ def test_the_heartbeat_honours_the_protection_manager(tmp_path: Path) -> None:
         clearance=BootClearance.for_simulated_venue("probe: in-process PaperBroker"),
     )
     db = TradeDB(tmp_path / "trades.db")
-    # 已实现的、真实的回撤历史(qs-84th 之后 TradeDB 就是它的家)。
+    # Realized, real drawdown history (since qs-84th, TradeDB is its home).
     for day, equity in ((3, 100_000.0), (4, 110_000.0), (5, 80_000.0)):
         db.save_equity_point(datetime(2024, 6, day, 16, 0, tzinfo=UTC), equity)
 
@@ -484,7 +528,9 @@ def test_the_heartbeat_honours_the_protection_manager(tmp_path: Path) -> None:
         fee_bps=0.0,
     )
 
-    assert result.submitted == [], "qs-e1nu.8: 回撤已破限,heartbeat 仍然开了新仓"
+    assert result.submitted == [], (
+        "qs-e1nu.8: drawdown breached the limit, yet the heartbeat still opened new positions"
+    )
     assert str(AAA) in result.locked
 
 
@@ -495,7 +541,8 @@ def _drawdown_manager() -> ProtectionManager:
 
 
 def test_that_same_scenario_really_locks_under_protected_tick_positive_control() -> None:
-    """对照:这个场景在 ``protected_tick`` 下**确实**会锁 —— 上面那条红不是因为场景不成立。"""
+    """Control: this scenario **does** lock under ``protected_tick`` -- the red above is not
+    because the scenario does not hold."""
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     engine = LiveEngine(
         BrokerRouter([broker]),
@@ -525,8 +572,8 @@ def test_that_same_scenario_really_locks_under_protected_tick_positive_control()
 
 
 def test_the_heartbeat_without_protections_still_trades_positive_control(tmp_path: Path) -> None:
-    """对照,钉住**位置**:不给 manager 时 heartbeat 照常成交 —— 上面那条「没下单」
-    不是因为 heartbeat 本来就不下单。"""
+    """Control, pinning the **position**: with no manager given the heartbeat fills as usual --
+    the "no order placed" above is not because the heartbeat never places orders anyway."""
     broker = PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)
     engine = LiveEngine(
         BrokerRouter([broker]),
@@ -541,15 +588,16 @@ def test_the_heartbeat_without_protections_still_trades_positive_control(tmp_pat
     assert len(result.submitted) == 1
 
 
-# --------------------------------------------------------------- (e) 跨币种账户聚合
+# ------------------------------------------------------- (e) cross-currency account aggregation
 
 
 def test_mixing_currencies_in_one_router_is_refused_not_silently_summed() -> None:
-    """USD 100k + JPY 100k ≠ 200k anything。
+    """USD 100k + JPY 100k != 200k anything.
 
-    ``LiveEngine.tick`` 用 ``account().equity`` 算每个目标的名义金额,``RiskManager``
-    用它算敞口百分比 —— 一个把日元当美元加进去的 equity 会同时污染两者。没有汇率源就
-    不该给出一个数;显式拒绝是唯一诚实的答案。
+    ``LiveEngine.tick`` uses ``account().equity`` to compute each target's notional, and
+    ``RiskManager`` uses it to compute exposure percentages -- an equity that adds yen as dollars
+    would pollute both. With no FX rate source, no number should be given; an explicit refusal is
+    the only honest answer.
     """
     router = BrokerRouter(
         [
@@ -558,12 +606,13 @@ def test_mixing_currencies_in_one_router_is_refused_not_silently_summed() -> Non
         ]
     )
 
-    with pytest.raises(Exception):  # noqa: B017 - 异常类型由修复方定义
+    with pytest.raises(Exception):  # noqa: B017 - the exception type is defined by the fixer
         router.account()
 
 
 def test_same_currency_aggregation_still_sums_positive_control() -> None:
-    """对照:同币种聚合必须照旧 —— 修复不能把多 venue 聚合本身干掉。"""
+    """Control: same-currency aggregation must stay as it was -- the fix must not kill
+    multi-venue aggregation itself."""
     router = BrokerRouter(
         [
             _CurrencyBroker("a", cash=60_000.0, currency="USD"),
@@ -579,5 +628,6 @@ def test_same_currency_aggregation_still_sums_positive_control() -> None:
 
 
 def test_the_currency_broker_stub_really_reports_its_currency_positive_control() -> None:
-    """对照:替身 broker 真的会报不同币种 —— 否则上面那条红只是替身写坏了。"""
+    """Control: the stand-in broker really does report different currencies -- otherwise the red
+    above only means the stand-in was written wrong."""
     assert _CurrencyBroker("j", cash=1.0, currency="JPY").account().currency == "JPY"

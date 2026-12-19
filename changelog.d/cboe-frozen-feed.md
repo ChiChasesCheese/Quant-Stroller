@@ -1,19 +1,27 @@
-## 2026-08-30 · CBOE totalpc.csv 冻在 2019,读端不再静默递出截断的序列(未立票,#712;线索由 PR #633 顺手带出)
+## 2026-08-30 · CBOE totalpc.csv frozen at 2019: the reader no longer silently hands out a truncated series (no ticket, #712; lead surfaced by PR #633)
 
-- **修复**:`quant.data.macro.sources.cboe_volume_src` 供的 `PCR_TOTAL` / `CBOE_OPT_VOL` 读的是
-  CBOE 的 `totalpc.csv` 镜像,该镜像 **2019-10-04 就停止更新**,而 CDN 一直答 HTTP 200 + 3253 行
-  格式完好的历史 —— **200 不是活性证明**,这正是它近七年没被任何一层发现的原因(schema 合法、
-  单调、无 NaN,结构性审计全过)。新增 `quant.data.macro.base.StaleFeedError` 与
-  `require_fresh_feed`:请求窗口**越过**该源最后一次观测且陈旧超过阈值时抛异常而不是静默截断;
-  整段落在冻结跨度**之内**的历史窗口照常作答(否则这道闸会连同一份完好的 2006-2019 档案一起封死)。
-  刻意用异常而非日志告警——夜跑 `macro-ingest` 的日志正是已经失效了七年的那条通道,
-  与 `RawUnavailableError` 同一种 fail-loud 姿态。探针
-  `tests/probes/test_cboe_frozen_feed.py`(含阳性对照:喂一份昨天还在更新的同形状 CSV,闸必须闭嘴)。
-- **变更**:`quant.data.macro.sources.structure_ratio_src` 的 CBOE 分子腿走同一道闸。
-  `US_DERIV_SPOT_VOL_RATIO` 今天**结构上不可能**有 2019 年之后的观测:分子冻结、分母(SPY 成交量)
-  一路到今天,且 CME 腿对本机答 HTTP 403。注入式测试腿(零参可调用)与默认腿(需要请求窗口)
-  的区分改为 `None` 哨兵,不再靠 `is` 比较绑定方法——属性访问每次都会新造一个绑定方法对象。
-- **已知边界**:CBOE 的**日度** JSON(`.../market_statistics/daily/<YYYY-MM-DD>_daily_options`)
-  是活的(2026-08-30 实测 200,含 `TOTAL PUT/CALL RATIO`),仓内 `parse_cboe_daily_options`
-  也已经写好,但**没有任何 source 调它**。接上去是一次约 1700 天的逐日回填,与「拒绝供应死镜像」
-  是两件事,未在本次改动内。证据:`research/data_recon/probe_results.json`。
+- **Fix**: `PCR_TOTAL` / `CBOE_OPT_VOL`, served by `quant.data.macro.sources.cboe_volume_src`, read
+  a mirror of CBOE's `totalpc.csv` that **stopped updating on 2019-10-04**, while the CDN kept
+  answering HTTP 200 with 3253 well-formed rows of history. **A 200 is not proof of liveness**, which
+  is why no layer noticed for nearly seven years (valid schema, monotonic, no NaN; the structural
+  audits all passed). New `quant.data.macro.base.StaleFeedError` and `require_fresh_feed`: when the
+  requested window **extends past** the source's last observation and that is stale beyond a
+  threshold, an exception is raised instead of silently truncating; a historical window that lies
+  entirely **inside** the frozen span is answered normally (otherwise the gate would also lock out
+  an intact 2006-2019 archive). An exception was chosen deliberately over a log warning: the nightly
+  `macro-ingest` log is exactly the channel that had been dead for seven years, and this is the same
+  fail-loud posture as `RawUnavailableError`. Probe `tests/probes/test_cboe_frozen_feed.py` (with a
+  positive control: feed it a same-shape CSV that was still updating yesterday and the gate must
+  stay quiet).
+- **Change**: the CBOE numerator leg of `quant.data.macro.sources.structure_ratio_src` goes through
+  the same gate. `US_DERIV_SPOT_VOL_RATIO` is **structurally impossible** to have post-2019
+  observations today: the numerator is frozen, the denominator (SPY volume) runs to today, and the
+  CME leg answers HTTP 403 to this host. The distinction between an injected test leg (a
+  zero-argument callable) and the default leg (which needs the requested window) now uses a `None`
+  sentinel instead of an `is` comparison on a bound method, since attribute access builds a new
+  bound-method object every time.
+- **Known boundary**: CBOE's **daily** JSON (`.../market_statistics/daily/<YYYY-MM-DD>_daily_options`)
+  is live (measured 200 on 2026-08-30, includes `TOTAL PUT/CALL RATIO`) and the repo already has
+  `parse_cboe_daily_options`, but **no source calls it**. Wiring it in means a day-by-day backfill of
+  about 1700 days, which is a separate matter from "refuse to serve a dead mirror" and is not part of
+  this change. Evidence: `research/data_recon/probe_results.json`.

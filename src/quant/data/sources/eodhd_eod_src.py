@@ -3,7 +3,7 @@
 Same ``DataSource`` contract as the other daily sources (``fetch_bars ->
 [ts, open, high, low, close, volume]`` tz-aware UTC, sorted, deduped), talking to
 EODHD's EOD route. Two properties make it the survivorship/audit workhorse
-(实测 2026-07-05, see ``DATA_SOURCES_REPORT.html`` §1):
+(measured 2026-07-05, see ``DATA_SOURCES_REPORT.html`` §1):
 
 * **delisted coverage** — LEH/ENRNQ return full history, so the sp500 PIT wide
   universe is fetchable (Yahoo purges bankrupt names);
@@ -11,7 +11,7 @@ EODHD's EOD route. Two properties make it the survivorship/audit workhorse
   (Yahoo books phantom -22%/-70% crashes), making this the independent second
   source for ``health.cross_source_reconcile``.
 
-``close`` column semantics (实测 2026-07-06, don't trust vendor docs here):
+``close`` column semantics (measured 2026-07-06, don't trust vendor docs here):
 EODHD's ``close`` is the **raw as-traded print** — NOT split-adjusted (WMT shows a
 phantom -66% "return" across its 2024-02-26 3:1 split), while Yahoo's close is
 split-adjusted. **Research use must pass ``adjusted=True``** (vendor

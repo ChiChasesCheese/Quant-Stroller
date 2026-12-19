@@ -22,7 +22,8 @@ from quant.alpha.library import compute_ta, load_tsfresh
 def test_load_tsfresh_enumerates_param_grid_with_provenance() -> None:
     specs = load_tsfresh()
 
-    assert len(specs) > 150  # simple calculators x param grids(combiner 多输出族除外)
+    # simple calculators x param grids (excluding the multi-output combiner family)
+    assert len(specs) > 150
     assert all(s.family == "tsfresh" for s in specs.values())
     assert all(s.license == "MIT" for s in specs.values())
     assert all(s.inputs == ("close",) for s in specs.values())
@@ -51,5 +52,5 @@ def test_tsfresh_specs_compute_via_rolling_window() -> None:
     assert skipped == {}
     out = feats["tsfresh_kurtosis"]
     assert out.shape == close.shape
-    assert out.iloc[-1].notna().all()  # warmup 之后有值
-    assert out.iloc[:100].isna().all().all()  # 126 窗口前全 NaN(因果)
+    assert out.iloc[-1].notna().all()  # has values after warmup
+    assert out.iloc[:100].isna().all().all()  # all NaN before the 126 window (causal)

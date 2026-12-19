@@ -3,7 +3,7 @@ data:                             # local/interactive default bar source (regist
   source: raw                     # fornax raw store (EODHD) only; off-host raises (no silent EODHD). EODHD is opt-in (CI baseline / archiver).
   adjusted: true                  # close := adjusted_close (splits+div+spinoff folded)
 calendar: XNYS                     # exchange_calendars code (NYSE)
-cadence: daily                      # 频率阶梯档位 (qs-lve.12): 日频横截面 → cron reconcile-tick;年化=XNYS 真实 session 数 (252)
+cadence: daily                      # frequency ladder tier (qs-lve.12): daily cross-section -> cron reconcile-tick; annualisation = real XNYS session count (252)
 session:
   regular_open: "09:30"
   regular_close: "16:00"
@@ -27,7 +27,7 @@ fees:                             # standardized per-side bps block (taker/maker
   slippage_bps: 2                 # 0.02%
   commission_per_share: 0.0       # Alpaca commission-free (market-specific, kept)
   commission_min: 0.0
-  min_fee: 1                      # 每单最低佣金 $1 (IB floor, USD): a $2k microcap ticket = 5bps/side; Alpaca-only books can set 0
+  min_fee: 1                      # minimum commission $1 per order (IB floor, USD): a $2k microcap ticket = 5bps/side; Alpaca-only books can set 0
 
 cost:
   default_scenario: central   # central = ~3bps one-way (measured; US is near-free); mega-liquid

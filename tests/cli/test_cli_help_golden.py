@@ -67,7 +67,11 @@ GOLDEN_PATH = Path(__file__).parent / "golden" / "cli_help.txt"
 # describes the merged surface -- regolded from the live CLI with both changes in place:
 #   qs-z040/qs-e1nu.9 only (this branch): d9bde7793693e4f6ab08eaa34355823ff10f094233c6bbd29a80c31e1f7fd528
 #   qs-94of only (main):                 e8e486f833c21b7da7dfa58253055afbd854e28e01148500b0924cd25e48426d
-HELP_DIGEST = "5ec5510a70079c904c73339a4938db4cdc33eb6a8e45a4e1c895c49239f10384"
+# - English help text: the Chinese help strings of 12 commands (insights, scout-harvest,
+#   triage-*, scout-post, video-insights, research-loop, warehouse-report, factortiming
+#   allweather, jungle) were translated; no option or command was added, removed or renamed.
+#   before: 5ec5510a70079c904c73339a4938db4cdc33eb6a8e45a4e1c895c49239f10384
+HELP_DIGEST = "9bd60b7f36341c7194acbd2e689e5a63971be1937ce205f55e3fb9be916eff48"
 
 # The shape of the surface, pinned as counts so a silently *dropped* command is loud even
 # if the remaining text still matched. Updated only alongside a real command add/remove.

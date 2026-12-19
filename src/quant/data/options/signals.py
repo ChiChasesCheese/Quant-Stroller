@@ -1,6 +1,6 @@
 """VRP / skew regime signals — turn option-vol panels into a causal de-risking overlay.
 
-Honest positioning (project memory: "VRP>0 是唯一能用的降险 overlay"): the option book
+Honest positioning (project memory: "VRP>0 is the only usable risk-reduction overlay"): the option book
 is not a tradable sell-side venue here, so these are *overlay* inputs that gate a long
 underlying-index / ETF book, never a naked option-seller PnL.
 

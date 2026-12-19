@@ -1,10 +1,12 @@
-"""研究 OS 漏斗投影 — triage 深度 / jungle·queue 最近跑 / promote 计数。
+"""Research-OS funnel projection -- triage depth / latest jungle·queue runs / promote counts.
 
-只读:消费 ADR-0005 ideas 事件日志、``research/aj_*.json`` jungle 产物、ledger
-promotion / ``aq_*`` 行。缺目录/空态降级为零计数 200,永不 500。
+Read-only: consumes the ADR-0005 ideas event log, the ``research/aj_*.json`` jungle artifacts,
+and ledger promotion / ``aq_*`` rows. A missing directory or empty state degrades to zero
+counts with 200, never 500.
 
-**禁止第二写路径**:本路由不 import / 不调用 ``apply_verdict`` / ``promote`` /
-``run_queue`` / ``record_raw_idea``。desk 仍只管 decay;insights 仍拒建票。
+**No second write path**: this router neither imports nor calls ``apply_verdict`` /
+``promote`` / ``run_queue`` / ``record_raw_idea``. The desk still only manages decay;
+insights still refuses to file tickets.
 """
 
 from __future__ import annotations

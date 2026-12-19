@@ -167,7 +167,7 @@ class LotAllocation:
         cash_left: capital not deployed after flooring and the greedy top-up.
         fee_floor_bps: the per-order minimum commission (``min_fee``) re-expressed as bps of each
             kept name's DEPLOYED notional (``lots·price·lot_size``). 0 for dropped/zero-lot names
-            (no ticket) and when ``min_fee=0``. This is the microcap换仓 penalty made explicit — a
+            (no ticket) and when ``min_fee=0``. This is the microcap turnover penalty made explicit — a
             5-CNY floor on a ~1,000-CNY single lot is ~50 bps/side.
     """
 
@@ -185,10 +185,10 @@ def lot_allocate(
     lot_size: int = 100,
     min_fee: float = 0.0,
 ) -> LotAllocation:
-    """Turn target weights into whole-lot holdings for a small book (手数-aware sizing).
+    """Turn target weights into whole-lot holdings for a small book (lot-size-aware sizing).
 
     A-shares trade in ``lot_size``-share board lots, so a per-name budget below one lot's
-    cost buys NOTHING — with a propshop-sized book (~1万 CNY per name) every stock above
+    cost buys NOTHING — with a propshop-sized book (~10k CNY per name) every stock above
     ~100 CNY silently became cash under naive flooring. This makes the granularity explicit:
 
     1. drop names with missing/non-positive prices or whose budget ``w_i/Σw · capital``
@@ -198,8 +198,8 @@ def lot_allocate(
     3. greedily top up with the leftover cash (largest affordable lot first) until no kept
        name's lot fits, so the cash drag is below the cheapest kept lot.
 
-    ``min_fee`` (the broker's per-order minimum commission, in quote currency — A股 5 元/单, IB
-    $1/单; 0 = none) does not change the lots; it populates :attr:`LotAllocation.fee_floor_bps` so
+    ``min_fee`` (the broker's per-order minimum commission, in quote currency — A-share 5 CNY/order, IB
+    $1/order; 0 = none) does not change the lots; it populates :attr:`LotAllocation.fee_floor_bps` so
     the small-ticket cost of a microcap sleeve is visible next to its sizing.
     """
     px = prices.reindex(weights.index)

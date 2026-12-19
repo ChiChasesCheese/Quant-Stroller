@@ -1,40 +1,58 @@
-## 2026-08-30 · ADR-0012 的反方向闸:票已关闭而探针仍 XFAIL 现在会红(qs-1kwa,#712)
+## 2026-08-30 · ADR-0012's reverse-direction gate: a closed ticket whose probe is still XFAIL now goes red (qs-1kwa, #712)
 
-- **新增**:`quant.probes` 的**反方向**判据 —— `closed_bug_tickets()` +
-  `ProbeShape.undeclared_claims` + gap kind `closed-still-red`。此前 ADR-0012 只守开票方向
-  (open 的 bug 票必须有探针),**没有任何东西检查「票已关闭,而它的探针仍在 XFAIL」**。
-  `xfail(strict=True)` 在缺陷仍在时是**通过**的,所以这个矛盾在 CI 上就是一行安静的绿:
-  `qs-zadr` 凭一个躺在未合并分支上的 commit 被关掉,躺了 7 天没人发现。判据是**静态**的
-  ——标记的存在本身就是证据:缺陷若已修好,XPASS 早就逼着把标记摘了。
-- **新增**:具名豁免 `STANDING_RED_MARKER`(`"STANDING-RED"`)—— 写在 xfail 的 `reason` 里
-  并跟上追踪票号,于是「故意留着的红」(如设计上的强制函数)变成一句 `rg` 得到、可审计的
-  声明,而不再与「关了但没修」长得一模一样。写在注释里不算数,判据只读 `reason` 实参。
-- **新增**:存量名册 `LEGACY_CLOSED_STILL_RED`,每条**带一句逐张读关票理由之后写下的分类** ——
-  这正是 qs-1kwa 要求的第一步:「有几张是真的假关票」现在说得出口。与 `LEGACY_UNPROBED_BUGS`
-  同一条棘轮:**只能变短**,一条已不再红的条目会被闸自己报成 `stale-standing-red`。
-  **不允许**把假关票改标 STANDING-RED 来消红。
-- **这份名册第一天就自己缩了一次**,而这是本次唯一值得单独讲的验证:在 `059f2038` 上清点得
-  **9 张 / 13 条主张**(qs-3dwd×2、qs-g8ml、qs-pg3r、qs-pj1g、qs-q3dn、qs-sa5e、qs-shaj×3、
-  qs-t435×2、qs-zzrq)——与 qs-1kwa 票面**独立**测得的表逐条吻合。rebase 到 `2c02a8e4` 之后,
-  PR #629(「turn six v0.8 review findings from red probes into green ones」)已真的修好其中
-  **八张**并摘了标记,棘轮当场把它们报成 `stale-standing-red`,名册缩到 **1 张**。
-  也就是说这道闸在上线第一天就被两个方向各验证了一次:它抓得住,也肯放。
-  **一个数字要连同它所属的那棵树一起说** —— 「9」和「1」不是矛盾,是两次不同的测量。
-- **剩下的那一张是 `qs-shaj`**,而它恰恰是这道闸存在的理由:该票 notes 明写「PR #638 不 merge、
-  票不关」却处于 closed,三条 pod 重切几何主张仍红。qs-1kwa 票面**猜**它是「故意留作 pod 迁移
-  的强制收尾」——**没有核实过**,而今天仓里「故意延后的红」与「关了但没修」长得一模一样。
-  清掉它得先回答那个问题,然后二选一:重开该票,或在探针里具名声明 STANDING-RED。
-- **诚实限制**:两条腿都可以只靠已提交镜像 `research/backlog/tickets.jsonl` 工作(云端 CI
-  装不了 `bd`),但镜像陈旧在两个方向上的形状不同:`closed` 方向刚关的票晚一拍才响(**只漏
-  不误**),而**刚重开**的票会给出一次假红——代价是跑一次 `scripts/refresh_ticket_mirror.sh`。
-  两条腿读**同一次取数**,所以一张票不可能同时落进 open 与 closed 集(有用例钉住)。
-- **追加(复审实测逼出来的)**:失败信息现在**说出这批票是谁答的**
-  (`ticket_source()`:`bd(live…)` 或 `mirror(mtime …)`),并把「bd 与已提交镜像不一致」
-  作为一个**独立可报的状态**打出来(`ticket_source_disagreement()`)。起因:`bd` 是**优先**源,
-  而一台开发机的 bd 库可能停在会话开始那一刻 —— PR 合并后 bd 说某票还 open、镜像已说 closed,
-  于是**同一棵干净的树**上带陈旧 bd 的人看到红、CI(只有镜像)看到绿(实测:去掉 PATH 里的
-  bd,同样两个文件 71 passed;带陈旧 bd 则 2 failed)。两个方向的失效形状不同,都写进了代码
-  注释与用例:**镜像陈旧 ⇒ 闸变瞎(只漏不误);live bd 陈旧 ⇒ 闸假红,而且陈旧的源赢过新鲜的
-  源**——后者更坏,因为红的原因不在树里,而信息里原本没有一句能让人看出这一点。
-  分歧只**报**不**判**:让它变成失败会让每个 bd 稍旧的人一片红,那是用一个更烦的假红换掉
-  一个假红。三条阳性对照钉住不误报:两源一致时静默、没有 bd(CI)时恒空、失败文本自带取数口。
+- **New**: the **reverse-direction** criterion in `quant.probes`: `closed_bug_tickets()` +
+  `ProbeShape.undeclared_claims` + gap kind `closed-still-red`. Until now ADR-0012 guarded only the
+  filing direction (an open bug ticket must have a probe); **nothing checked "ticket closed, yet its
+  probe is still XFAIL"**. `xfail(strict=True)` **passes** while the defect persists, so on CI this
+  contradiction is one quiet green line: `qs-zadr` was closed on the strength of a commit sitting on
+  an unmerged branch, and sat there for 7 days unnoticed. The criterion is **static**: the marker's
+  presence is itself the evidence, since if the defect were fixed, XPASS would already have forced
+  the marker off.
+- **New**: a named exemption, `STANDING_RED_MARKER` (`"STANDING-RED"`): written in the xfail
+  `reason` followed by a tracking ticket id, it turns "red left on purpose" (e.g. a forcing function
+  by design) into a declaration that `rg` can find and an audit can read, instead of looking exactly
+  like "closed but not fixed". A comment does not count; the criterion reads only the `reason`
+  argument.
+- **New**: the legacy roster `LEGACY_CLOSED_STILL_RED`, where each entry **carries a one-sentence
+  classification written after reading the closing reason ticket by ticket**. This is exactly the
+  first step qs-1kwa asked for: "how many are truly false closes" can now be answered. It follows
+  the same ratchet as `LEGACY_UNPROBED_BUGS`: **it can only get shorter**, and an entry that is no
+  longer red is reported by the gate itself as `stale-standing-red`. Relabelling a false close as
+  STANDING-RED to clear the red is **not allowed**.
+- **The roster shrank by itself on day one**, and this is the one verification worth singling out.
+  At `059f2038` the count was **9 tickets / 13 claims** (qs-3dwd x2, qs-g8ml, qs-pg3r, qs-pj1g,
+  qs-q3dn, qs-sa5e, qs-shaj x3, qs-t435 x2, qs-zzrq), matching line for line the table qs-1kwa
+  measured **independently** on the ticket. After rebasing to `2c02a8e4`, PR #629 ("turn six v0.8
+  review findings from red probes into green ones") had really fixed **eight of them** and removed
+  the markers; the ratchet reported them on the spot as `stale-standing-red`, and the roster shrank
+  to **1 ticket**. So the gate was verified in both directions on its first day: it catches, and it
+  lets go. **State a number together with the tree it belongs to**: "9" and "1" do not contradict,
+  they are two different measurements.
+- **The remaining one is `qs-shaj`**, which is exactly why this gate exists: the ticket's notes say
+  outright "PR #638 is not merged, ticket not closed", yet it is closed, and three pod re-slice
+  geometry claims are still red. The qs-1kwa ticket **guessed** it was "deliberately left as a
+  forcing function for the pod migration"; that was **not verified**, and today a repo "deliberately
+  deferred red" looks exactly like "closed but not fixed". Clearing it means answering that question
+  first, then choosing one of two: reopen the ticket, or declare STANDING-RED by name in the probe.
+- **Known gaps (honest)**: both legs can work from the committed mirror
+  `research/backlog/tickets.jsonl` alone (cloud CI cannot install `bd`), but a stale mirror has
+  different shapes in the two directions: in the `closed` direction a just-closed ticket is caught a
+  beat late (**misses only, never false alarms**), while a **just-reopened** ticket gives one false
+  red, at the cost of running `scripts/refresh_ticket_mirror.sh` once. Both legs read **the same
+  fetch**, so a ticket cannot fall into both the open and closed sets (pinned by test cases).
+- **Follow-up (forced out by a re-review measurement)**: the failure message now **says who answered
+  for these tickets** (`ticket_source()`: `bd(live...)` or `mirror(mtime ...)`), and prints "bd and
+  the committed mirror disagree" as a **separately reportable state**
+  (`ticket_source_disagreement()`). Cause: `bd` is the **preferred** source, and a dev machine's bd
+  database can be frozen at the moment the session began. After a PR merges, bd says a ticket is
+  still open while the mirror says closed, so on **the same clean tree** someone with a stale bd
+  sees red and CI (mirror only) sees green (measured: with bd removed from PATH, the same two files
+  give 71 passed; with a stale bd, 2 failed). The two directions fail in different shapes, both
+  written into code comments and test cases: **stale mirror => the gate goes blind (misses only,
+  never false alarms); stale live bd => the gate gives a false red, and the stale source wins over
+  the fresh one**. The latter is worse, because the cause of the red is not in the tree and nothing
+  in the message used to let anyone see that. A disagreement is only **reported**, not **judged**:
+  making it a failure would paint red everyone whose bd is slightly old, trading one false red for a
+  more annoying one. Three positive controls pin the no-false-alarm side: silent when the two
+  sources agree, always empty when there is no bd (CI), and the failure text carries its own fetch
+  source.

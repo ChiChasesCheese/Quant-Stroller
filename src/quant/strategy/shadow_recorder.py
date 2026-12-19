@@ -1,5 +1,5 @@
 """shadow_recorder -- ShadowRecorder: a :class:`~quant.strategy.book_strategy.BookStrategy`
-variant that decides but never trades (qs-x7u0, the "B. Shadow 并跑" half of
+variant that decides but never trades (qs-x7u0, the "B. Shadow run in parallel" half of
 ``docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md`` §4).
 
 **Why shadow, given replay already exists.** ``quant.experiment.replay_decisions`` (qs-x8s7)
@@ -21,8 +21,8 @@ two things versus :class:`~quant.strategy.book_strategy.BookStrategy`:
    ``_market``/``submit_order`` -- is REPLACED, not gated. A shadow instance therefore cannot
    place an order no matter what weights, account state, or position a real run would have
    produced: the code path is gone, not skipped by an ``if shadow:`` check a future edit could
-   remove. That is the acceptance bar this ticket sets: "结构上不可能下单" (structurally
-   incapable), not "记得别下" (remembered not to). ``_market`` is ALSO overridden, purely as
+   remove. That is the acceptance bar this ticket sets: "structurally impossible to place an
+   order", not "remember not to". ``_market`` is ALSO overridden, purely as
    defense in depth (belt-and-suspenders) -- ``_rebalance``'s override already makes it
    unreachable through the normal decision path, but naming the invariant loudly means a future
    caller that somehow reaches it fails LOUDLY (an ``AssertionError``) instead of quietly

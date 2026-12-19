@@ -1,21 +1,27 @@
-"""同一个模块里,「未定义的 Sharpe」有两个不同的值(qs-bzon)。
+"""Within one module, "undefined Sharpe" has two different values (qs-bzon).
 
-qs-pbbj(#555)把 `_col_sharpe` 的零方差列从 `0.0` 改成 `-inf`,理由写在它自己的 docstring 里:
-把未定义 Sharpe 填成 0 会让**「现金」列在每个分割上同时是 IS 与 OOS 最优**,IS-argmax 于是选中
-那个非策略,pbo 退化成现金的排名稳定性(一次纯亏损的 sweep 报出 `pbo = 0.0`)。
+qs-pbbj (#555) changed the zero-variance column of `_col_sharpe` from `0.0` to `-inf`, for a
+reason written in its own docstring: filling an undefined Sharpe with 0 makes the **"cash"
+column simultaneously the IS and the OOS best on every split**, so IS-argmax picks that
+non-strategy and pbo degenerates into the ranking stability of cash (a pure-loss sweep reports
+`pbo = 0.0`).
 
-同一类误导在 `_series_sharpe`(CPCV 重构路径的 Sharpe)里还在:零方差路径返回 `0.0`。
-它只进**报告**、不进选择,所以 #555 没跟着改(diff 只含任务所需)。但报告里一条平坦路径显示
-Sharpe **0.0** 而不是「未定义」,读者会把它当成一次真实测量 —— 而 `path_sharpe` 是一张
-paths x configs 的表,任何人拿它 `.mean()` 排个序,`0.0` 就会把一条惰性配置排到**所有亏损
-配置之上**。这正是 #555 在隔壁那一列上已经杀过一次的失败模式。
+The same kind of misleading value is still in `_series_sharpe` (the Sharpe of the CPCV
+reconstruction path): a zero-variance path returns `0.0`. It goes only into the **report**, not
+into selection, so #555 did not change it (the diff contains only what the task needs). But a
+flat path shown in the report with Sharpe **0.0** rather than "undefined" will be read as a real
+measurement -- and `path_sharpe` is a paths x configs table; if anyone sorts it by `.mean()`,
+`0.0` ranks an inert configuration **above every losing configuration**. This is exactly the
+failure mode #555 already killed once, on the neighbouring column.
 
-**为什么对齐成 `-inf` 而不是 `NaN`**:`NaN` 会被 `.mean()` / `.max()` 之类**静默跳过**,
-于是那条惰性路径干脆从排序里消失 —— 那是**宽松**方向。`-inf` 与 `_col_sharpe` 同义,
-且在这里是保守方向:一条从不移动的路径不该赢过任何真的承担了风险的路径。同一个模块里
-「未定义的 Sharpe」应当只有一个意思。
+**Why align to `-inf` and not `NaN`**: `NaN` is **silently skipped** by things like `.mean()` /
+`.max()`, so the inert path simply vanishes from the ranking -- that is the **lenient**
+direction. `-inf` has the same meaning as in `_col_sharpe` and is the conservative direction
+here: a path that never moves should not beat any path that really took risk. Within one
+module, "undefined Sharpe" should have exactly one meaning.
 
-探针走**公开 API**(`cpcv_pbo`)而不是直接调私有函数,这样它钉的是使用者看得见的那张表。
+The probe goes through the **public API** (`cpcv_pbo`) instead of calling the private function
+directly, so what it pins is the table users can see.
 """
 
 from __future__ import annotations
@@ -31,34 +37,38 @@ _TEST_GROUPS = 2
 
 
 def _matrix_with_an_inert_config() -> pd.DataFrame:
-    """三条真的会动的配置 + 一条**从不移动**的(「持有现金」)。
+    """Three configurations that really move + one that **never moves** ("hold cash").
 
-    「惰性列」不是构造出来的极端:一个参数把仓位压到零的格点、一条被风控全程否决的书、
-    一个在这段窗口里从未触发的信号,都是这个形状。
+    The "inert column" is not a constructed extreme: a grid point whose parameter squeezes the
+    position to zero, a book vetoed by risk control throughout, and a signal that never
+    triggered in this window all have this shape.
     """
     idx = pd.date_range("2020-01-01", periods=_N, freq="B", tz="UTC")
     rng = np.random.default_rng(11)
-    cols = {f"live{i}": rng.normal(-0.0004, 0.01, _N) for i in range(3)}  # 三条真亏损的
-    cols["cash"] = np.zeros(_N)  # 零方差 => Sharpe 未定义
+    cols = {f"live{i}": rng.normal(-0.0004, 0.01, _N) for i in range(3)}  # three that truly lose
+    cols["cash"] = np.zeros(_N)  # zero variance => Sharpe undefined
     return pd.DataFrame(cols, index=idx)
 
 
 def test_a_flat_path_is_not_reported_as_sharpe_zero() -> None:
-    """核心契约:平坦路径的 Sharpe 是**未定义**,不是 0.0。"""
+    """Core contract: the Sharpe of a flat path is **undefined**, not 0.0."""
     rep = cpcv_pbo(_matrix_with_an_inert_config(), n_groups=_GROUPS, n_test_groups=_TEST_GROUPS)
     path_sharpe = rep["path_sharpe"]
     assert isinstance(path_sharpe, pd.DataFrame)
 
     cash = path_sharpe["cash"]
 
-    assert not (cash == 0.0).any(), f"惰性配置被报成了真实测量值 0.0:\n{cash}"
+    assert not (cash == 0.0).any(), (
+        f"the inert configuration was reported as a real measured value 0.0:\n{cash}"
+    )
 
 
 def test_the_inert_config_would_outrank_real_losses_positive_control() -> None:
-    """阳性对照一:这**确实**会改变排序 —— 不是一条无害的美化。
+    """Positive control 1: this **does** change the ranking -- it is not a harmless cosmetic.
 
-    三条真配置在这段窗口里都是亏的,所以只要现金记 0.0,它就是 `path_sharpe.mean()` 的头名:
-    一条从不承担风险的路径排在每一条真的承担了风险的路径之上。
+    All three real configurations lose in this window, so as long as cash is recorded as 0.0 it
+    is the head of `path_sharpe.mean()`: a path that never takes risk ranks above every path
+    that really took risk.
     """
     rep = cpcv_pbo(_matrix_with_an_inert_config(), n_groups=_GROUPS, n_test_groups=_TEST_GROUPS)
     path_sharpe = rep["path_sharpe"]
@@ -66,17 +76,24 @@ def test_the_inert_config_would_outrank_real_losses_positive_control() -> None:
 
     live = path_sharpe[[c for c in path_sharpe.columns if c != "cash"]]
 
-    assert (live.mean() < 0).all(), "三条真配置本该都是负 Sharpe,夹具没搭对"
-    # 这是一句关于**数字 0.0** 的陈述,不是关于 `_series_sharpe` 的 —— 所以它在修复前后都成立,
-    # 而它证明的正是「填 0.0」的后果是真的:那条从不动的列会排在每一条真亏损之上。
-    assert float(live.mean().max()) < 0.0, "夹具没搭对:0.0 本该压过每一条真亏损"
+    assert (live.mean() < 0).all(), (
+        "the three real configurations should all have negative Sharpe; the fixture is not set up right"
+    )
+    # This is a statement about **the number 0.0**, not about `_series_sharpe` -- so it holds
+    # both before and after the fix, and what it proves is that the consequence of "filling 0.0"
+    # is real: that never-moving column ranks above every truly losing one.
+    assert float(live.mean().max()) < 0.0, (
+        "fixture not set up right: 0.0 should beat every real loss"
+    )
 
 
 def test_the_neighbouring_column_scorer_already_says_undefined_positive_control() -> None:
-    """阳性对照二:**同一个模块**里的隔壁那把尺子早就答对了。
+    """Positive control 2: **the same module**'s neighbouring yardstick already answered correctly
+    long ago.
 
-    `_col_sharpe` 对同一条零方差列给 `-inf`。这条同时证明:①「未定义」在这里有现成的语义,
-    ②所以上面那条红是**两把尺子不一致**,而不是「Sharpe 本来就没法定义」。
+    `_col_sharpe` gives `-inf` for the same zero-variance column. This also proves: (1)
+    "undefined" already has ready-made semantics here, (2) so the red above is **two yardsticks
+    that disagree**, not "Sharpe simply cannot be defined".
     """
     block = _matrix_with_an_inert_config()
 
@@ -87,7 +104,9 @@ def test_the_neighbouring_column_scorer_already_says_undefined_positive_control(
 
 
 def test_a_moving_path_is_untouched_positive_control() -> None:
-    """阳性对照三:非退化路径逐位不变 —— 这不是一次「把所有数都改一遍」的改动。"""
+    """Positive control 3: non-degenerate paths are unchanged bit for bit -- this is not a change
+    that "rewrites all the numbers".
+    """
     x = pd.Series([0.01, -0.02, 0.03, 0.005, -0.001])
 
     assert _series_sharpe(x) == float(x.mean() / x.std(ddof=0))

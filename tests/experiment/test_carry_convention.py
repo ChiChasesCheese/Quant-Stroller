@@ -1,12 +1,15 @@
-"""每条腿按自己的资产类别记 carry(qs-kuuy.9)。
+"""Each leg books carry under its own asset class (qs-kuuy.9).
 
-净敞口 x 单一利率 把每条腿都当成「按短端利率融资的价格序列」。混合宇宙里这必然错:股票价格指数
-漏了期货持有人能收的股息;商品现货指数漏了展期收益;汇率指数用远期持有不付融资、只赚利差;
-期货 / 超额收益序列本来就净掉了抵押品收益。在 `deep_macro_trend_mop2012` 上,常数口径的选择
-让净 Sharpe 摆动 0.186 —— 比它对部署门槛的全部余量还大。
+Net exposure x a single rate treats every leg as "a price series financed at the short rate". In
+a mixed universe that is bound to be wrong: an equity price index misses the dividends a futures
+holder can collect; a commodity spot index misses roll yield; an FX index held via forwards pays
+no financing and only earns the rate differential; futures / excess-return series already net
+out the collateral yield. On `deep_macro_trend_mop2012`, the choice of constant convention swings
+net Sharpe by 0.186 -- more than its entire margin over the deployment bar.
 
-本文件钉住算术(`CarryConvention` / `financing_charge(carry=...)`)和它进 ledger 的样子;数据侧
-(哪条腿是哪一类、信用从哪来)在 `tests/data/test_index_carry.py`。
+This file pins the arithmetic (`CarryConvention` / `financing_charge(carry=...)`) and how it
+looks in the ledger; the data side (which leg is which class, where the credit comes from) is in
+`tests/data/test_index_carry.py`.
 """
 
 from __future__ import annotations
@@ -38,7 +41,8 @@ def _years() -> float:
 
 
 def test_all_price_legs_is_the_net_exposure_charge_accrued_on_calendar_time() -> None:
-    """全部记 "price" 就是旧口径 —— 只是按日历时间(ACT/365.25)计息而不是每根 bar 1/ppy。"""
+    """All booked as "price" is the old convention -- only accrued on calendar time (ACT/365.25)
+    rather than 1/ppy per bar."""
     w = _w(A=0.7, B=0.3)
     ch = financing_charge(
         w, _IDX, periods_per_year=252, annual_rate=0.05, carry=CarryConvention({})
@@ -52,7 +56,8 @@ def test_all_price_legs_is_the_net_exposure_charge_accrued_on_calendar_time() ->
 
 
 def test_an_equity_price_leg_nets_its_dividend_against_financing() -> None:
-    """股票价格指数:付融资、收股息。4% 融资、3% 股息 ⇒ 净 1%。"""
+    """Equity price index: pays financing, collects dividends. 4% financing, 3% dividends => net
+    1%."""
     w = _w(EQ=1.0)
     credit = pd.DataFrame({"EQ": 0.03}, index=_IDX)
     ch = financing_charge(
@@ -68,7 +73,8 @@ def test_an_equity_price_leg_nets_its_dividend_against_financing() -> None:
 
 
 def test_excess_return_and_fx_legs_pay_no_financing() -> None:
-    """超额收益序列不再扣融资;汇率腿只记利差(多 USD、利差 +2% ⇒ 赚 2%)。"""
+    """Excess-return series no longer pay financing; an FX leg books only the differential (long
+    USD, +2% differential => earns 2%)."""
     w = _w(FUT=0.5, FX=0.5)
     credit = pd.DataFrame({"FX": 0.02}, index=_IDX)
     ch = financing_charge(
@@ -84,7 +90,8 @@ def test_excess_return_and_fx_legs_pay_no_financing() -> None:
 
 
 def test_an_unmeasured_credit_is_charged_as_zero_and_reported_not_imputed() -> None:
-    """缺股息数据不是零股息 —— 但也不许替它编一个数:按零计,并在记录里报覆盖率。"""
+    """Missing dividend data is not zero dividends -- but do not invent a number for it either: book
+    zero and report the coverage in the record."""
     credit = pd.DataFrame({"EQ": 0.03}, index=_IDX)
     credit.iloc[: len(_IDX) // 2] = np.nan
     ch = financing_charge(
@@ -100,7 +107,8 @@ def test_an_unmeasured_credit_is_charged_as_zero_and_reported_not_imputed() -> N
 
 
 def test_a_dollar_neutral_book_still_earns_its_credit_spread() -> None:
-    """没有「自融资」捷径:多高息、空无息的中性书,融资相抵,但股息利差是真的。"""
+    """No "self-financing" shortcut: a neutral book long high-yield, short zero-yield has financing
+    that nets off, but the dividend spread is real."""
     credit = pd.DataFrame({"HI": 0.04, "LO": 0.0}, index=_IDX)
     ch = financing_charge(
         _w(HI=0.5, LO=-0.5),
@@ -114,9 +122,11 @@ def test_a_dollar_neutral_book_still_earns_its_credit_spread() -> None:
 
 
 def test_the_held_weight_of_a_bar_carries_that_bars_credit_with_no_extra_lag() -> None:
-    """引擎的 oos_weights 已经是**持仓**(w_test(t) 吃 r(t)),所以同一根 bar 的信用记给同一个权重。
+    """The engine's oos_weights are already **held positions** (w_test(t) earns r(t)), so the
+    credit of the same bar is booked to the same weight.
 
-    多一次 shift 会让 TR 兄弟对的逐 bar 信用错一根 bar —— 除息日刚好在换仓日时就记错了人。
+    One extra shift would put the per-bar credit of a TR sibling pair one bar off -- when the
+    ex-dividend day lands exactly on a rebalance day, the wrong holder gets it.
     """
     w = _w(EQ=0.0)
     t0 = 300
@@ -185,7 +195,8 @@ def _run(tmp_path, exp_id, **kw):  # type: ignore[no-untyped-def]
 def test_the_ledger_row_records_the_convention_so_the_net_number_is_re_derivable(
     tmp_path,  # type: ignore[no-untyped-def]
 ) -> None:
-    """读者要能从行里复导净数:口径名、信用侧、每条腿的类别/权重/覆盖率/来源都在。"""
+    """A reader must be able to re-derive the net figure from the row: convention name, credit side,
+    and each leg's class / weight / coverage / source are all there."""
     credit = pd.DataFrame({"S0": 0.03, "S1": 0.03}, index=_panel().index)
     carry = CarryConvention(
         {"S0": "equity_price", "S1": "equity_price", "S2": "excess_return"},
@@ -213,7 +224,7 @@ def test_the_default_run_names_the_legacy_convention(tmp_path) -> None:  # type:
 
 
 def test_an_all_excess_return_book_scores_like_an_explicit_zero_rate(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """全是超额收益腿 ⇒ 没有融资可付 ⇒ 与显式零利率同分。"""
+    """All legs are excess-return => no financing to pay => same score as an explicit zero rate."""
     carry = CarryConvention({f"S{i}": "excess_return" for i in range(4)})
     er = _run(tmp_path / "er", "er", carry=carry)
     zero = _run(tmp_path / "zero", "zero", financing_rate=0.0)

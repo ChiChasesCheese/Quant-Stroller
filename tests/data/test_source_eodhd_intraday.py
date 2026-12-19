@@ -116,7 +116,8 @@ def test_empty_key_no_network() -> None:
 
 
 def test_fetch_bars_rejects_naive_window() -> None:
-    """intraday 入口拒 naive(qs-eeg):守卫先于网络与 key 检查,零网络。"""
+    """intraday entry rejects naive (qs-eeg): the guard runs before the network and key checks; no
+    network."""
     with pytest.raises(TypeError, match="tz-aware"):
         EODHDIntradaySource(api_key="tok").fetch_bars(
             Symbol.parse("us.stock.AAPL"),
@@ -124,7 +125,7 @@ def test_fetch_bars_rejects_naive_window() -> None:
             end=datetime(2024, 6, 2, tzinfo=UTC),
         )
     with pytest.raises(TypeError, match="tz-aware"):
-        EODHDIntradaySource(api_key="").fetch_bars(  # 空 key 也不放行 naive
+        EODHDIntradaySource(api_key="").fetch_bars(  # empty key does not let naive through
             Symbol.parse("us.stock.AAPL"),
             start=datetime(2024, 6, 1, tzinfo=UTC),
             end=datetime(2024, 6, 2),

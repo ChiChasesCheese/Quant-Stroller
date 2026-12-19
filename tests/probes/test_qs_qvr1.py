@@ -1,27 +1,32 @@
-"""baseline cron 在传输层错误上丢全部进度(qs-qvr1)。
+"""The baseline cron loses all progress on a transport-layer error (qs-qvr1).
 
-## 缺陷(票面)
+## The defect (as filed)
 
-2026-09-14 手动 dispatch baseline.yml:provision 拉到第 ~48 名时 `ssl.SSLEOFError` ->
-urllib3 `MaxRetryError` -> `requests.ConnectionError`,两次 attempt 都死在同一处,
-job 红。票面给出两个结构性原因:(1) `ensure_remote_baseline` 对传输错误不重试;
-(2) workflow 的 `actions/cache@v4` 在 job 失败时不保存,下次又从 0 拉。
+On 2026-09-14 baseline.yml was dispatched manually: when provision reached roughly name #48,
+`ssl.SSLEOFError` -> urllib3 `MaxRetryError` -> `requests.ConnectionError`, both attempts died
+at the same spot and the job went red. The ticket gives two structural causes: (1)
+`ensure_remote_baseline` does not retry on transport errors; (2) the workflow's
+`actions/cache@v4` does not save when the job fails, so the next run pulls from 0 again.
 
-## 读码后的修正(诚实记录)
+## Correction after reading the code (honest record)
 
-票面写的「不按名字 checkpoint」**在代码层不成立**:`ensure_remote_baseline` 逐名走
-`load_bars`,每名拉完即 `write_bars` + `record_fetch` 落盘,所以第 N 名抛错时前 N-1 名
-已在 cache 目录里,二次调用也只补第 N 名及之后(下面的 guard 测试钉住这一事实,它今天
-就是绿的)。真正红的只有两件:
+The ticket's claim of "no per-name checkpoint" **does not hold at the code level**:
+`ensure_remote_baseline` goes through `load_bars` name by name, and each name is persisted with
+`write_bars` + `record_fetch` as soon as it is pulled, so when name N throws, the first N-1
+names are already in the cache directory, and a second call only fills in name N onwards (the
+guard test below pins this fact, and it is green today). Only two things are really red:
 
-1. 单次调用内对**瞬时**传输错误没有重试 —— 一次 EOF 就中止整个 provision;
-2. workflow 里 cache 只有一步 `actions/cache@v4`(post 步仅在 job 成功时保存),
-   没有 `if: always()` 的显式 save,所以代码层的部分进度到不了下一次 attempt。
+1. Within a single call there is no retry for a **transient** transport error -- one EOF aborts
+   the whole provision;
+2. The workflow's cache has only the single step `actions/cache@v4` (the post step saves only
+   when the job succeeds) and no explicit save under `if: always()`, so the partial progress
+   at the code level never reaches the next attempt.
 
-## 边界
+## Boundary
 
-零网络:vendor 用桩,传输错误按 requests 实际交给 provision 的形状构造
-(`requests.ConnectionError`,`__cause__` 为 `ssl.SSLEOFError`)。workflow 只读文本/结构。
+Zero network: the vendor is a stub, and the transport error is built in the shape requests
+actually hands to provision (`requests.ConnectionError`, with `__cause__` being
+`ssl.SSLEOFError`). The workflow is read only as text/structure.
 """
 
 from __future__ import annotations
@@ -45,7 +50,7 @@ from quant.data.storage.csv_store import CsvBarStore
 _ROOT = Path(__file__).resolve().parents[2]
 _WORKFLOW = _ROOT / ".github" / "workflows" / "baseline.yml"
 _CODES = ["AAA", "BBB", "CCC", "DDD", "EEE"]
-_N = 3  # 第 3 名(CCC)是出事的那个
+_N = 3  # the 3rd name (CCC) is the one that fails
 _END = datetime(2024, 3, 1, tzinfo=UTC)
 _UNIVERSE = [{"code": c, "start": "2024-01-01"} for c in _CODES]
 
@@ -58,14 +63,15 @@ def _clear_settings_cache() -> Iterator[None]:
 
 
 def _eof() -> requests.ConnectionError:
-    """EODHD 适配器实际抛出的形状:ConnectionError,根因 SSLEOFError。"""
+    """The shape the EODHD adapter actually raises: ConnectionError, root cause SSLEOFError."""
     err = requests.ConnectionError("HTTPSConnectionPool: Max retries exceeded")
     err.__cause__ = ssl.SSLEOFError(8, "EOF occurred in violation of protocol")
     return err
 
 
 class _FlakySource:
-    """第 `_N` 名在前 `fail_times` 次取数时抛传输错误(None = 永远抛)。"""
+    """The `_N`th name raises a transport error on its first `fail_times` fetches (None = always
+    raises)."""
 
     name = "fake_remote"
     supported_markets = ("us.stock",)
@@ -123,7 +129,8 @@ def test_workflow_saves_the_cache_even_when_the_job_fails() -> None:
 
 
 def test_names_before_the_failure_are_checkpointed_and_not_refetched(tmp_path: Path) -> None:
-    """Guard(今天就绿):票面的「不 checkpoint」在代码层不成立,别让它回退。"""
+    """Guard (green today): the ticket's "no checkpoint" does not hold at the code level; do not
+    let it regress."""
     src = _FlakySource(fail_times=None)
     with pytest.raises(requests.ConnectionError):
         ensure_remote_baseline(tmp_path, universe=_UNIVERSE, end=_END, source=src)

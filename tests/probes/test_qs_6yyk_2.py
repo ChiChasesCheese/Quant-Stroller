@@ -1,20 +1,24 @@
-"""``quant.data.feed`` 整包已退休(qs-6yyk.2, 收缩 epic qs-6yyk)。
+"""The whole ``quant.data.feed`` package retired (qs-6yyk.2, shrink epic qs-6yyk).
 
-证据(审计 D1 + X12, PROBED): ``FeedTransport`` 唯一实现是 ``feed/replay.py::ReplayTransport``
-(测试替身); ``LiveFeed`` 唯一实现是 ``ReconnectingFeed`` ; src/research/scripts 入站 0(仅
-``tests/data/feed/`` 5 个文件消费); 运行时探针 —— 9 个生产入口加载 200 个 quant 模块,
-``quant.data.feed`` 不在其中; ``execution/engine.py``(``LiveEngine``, ADR-0010 KEEP)不
-import feed; ``docs/architecture/live-and-event-driven.md`` 自述「仓内无 vendor
-transport」; ADR-0008 把 L1 feed handler 归为 Nautilus ``DataClient`` 原生。
-``feed/marks.py::FeedMarks`` 「shaped for LiveHeartbeat.run」但 ``execution/heartbeat.py``
-从不 import 它 —— 随包一并退休(heartbeat 自身去留是另一票 qs-6yyk.26, 本探针不碰
-``quant.execution.heartbeat``)。
+Evidence (audit D1 + X12, PROBED): the only ``FeedTransport`` implementation is
+``feed/replay.py::ReplayTransport`` (a test double); the only ``LiveFeed`` implementation is
+``ReconnectingFeed``; inbound references from src/research/scripts are 0 (only 5 files in
+``tests/data/feed/`` consume it); runtime probe -- 9 production entry points load 200 quant
+modules, and ``quant.data.feed`` is not among them; ``execution/engine.py`` (``LiveEngine``,
+ADR-0010 KEEP) does not import feed; ``docs/architecture/live-and-event-driven.md`` states "no
+vendor transport in the repo"; ADR-0008 classes the L1 feed handler as native to Nautilus
+``DataClient``. ``feed/marks.py::FeedMarks`` is "shaped for LiveHeartbeat.run" but
+``execution/heartbeat.py`` never imports it -- it retires with the package (the fate of
+heartbeat itself is another ticket, qs-6yyk.26; this probe does not touch
+``quant.execution.heartbeat``).
 
-这是 task 票的收尾探针, 不是 bug 探针: 同一 PR 内先红后绿, 所以**不带** xfail 标记 ——
-它的角色是永久回归守卫(有人再把 ``quant.data.feed`` 加回来会立刻红)。
+This is the wrap-up probe of a task ticket, not a bug probe: red then green within the same PR,
+so **no** xfail marker -- its role is a permanent regression guard (if anyone adds
+``quant.data.feed`` back, it goes red immediately).
 
-阳性对照钉住的是「探针测的是 feed 包, 不是 quant.data 整体」: ``quant.data.base.DataSource``
-/ ``quant.execution.engine.LiveEngine`` / ``quant.execution.heartbeat`` 仍可 import。
+The positive control pins "the probe measures the feed package, not quant.data as a whole":
+``quant.data.base.DataSource`` / ``quant.execution.engine.LiveEngine`` /
+``quant.execution.heartbeat`` are still importable.
 """
 
 from __future__ import annotations
@@ -24,7 +28,7 @@ from importlib.util import find_spec
 
 def test_feed_package_is_gone() -> None:
     assert find_spec("quant.data.feed") is None, (
-        "quant.data.feed 应已退休(零 vendor transport、零 src 消费者, 见 qs-6yyk.2)"
+        "quant.data.feed should have been retired (zero vendor transports, zero src consumers, see qs-6yyk.2)"
     )
 
 
@@ -43,7 +47,7 @@ def test_feed_submodules_are_gone() -> None:
             spec = find_spec(module)
         except ModuleNotFoundError:
             spec = None
-        assert spec is None, f"{module} 应已随 quant.data.feed 一并退休"
+        assert spec is None, f"{module} should have retired together with quant.data.feed"
 
 
 def test_data_front_door_no_longer_exports_feed_names() -> None:
@@ -65,9 +69,11 @@ def test_data_front_door_no_longer_exports_feed_names() -> None:
 
 
 def test_surviving_data_front_door_still_importable_positive_control() -> None:
-    """阳性对照: 同一判据施加在存活模块上必须为「在」—— 证明探针测的是 feed, 不是拼写。"""
+    """Positive control: the same criterion applied to a surviving module must say "present" --
+    proving the probe measures feed, not spelling.
+    """
     assert find_spec("quant.data.base") is not None
-    assert find_spec("quant.data.tick") is not None  # 并列 typed family, 不受影响
+    assert find_spec("quant.data.tick") is not None  # sibling typed family, unaffected
 
     from quant.data import DataSource, load_bars
 
@@ -76,14 +82,18 @@ def test_surviving_data_front_door_still_importable_positive_control() -> None:
 
 
 def test_live_engine_still_importable_positive_control() -> None:
-    """execution/engine.py(LiveEngine, ADR-0010 KEEP)从不 import feed, 不受本票影响。"""
+    """execution/engine.py (LiveEngine, ADR-0010 KEEP) never imports feed and is unaffected by this
+    ticket.
+    """
     from quant.execution.engine import LiveEngine
 
     assert LiveEngine is not None
 
 
 def test_heartbeat_still_importable_positive_control() -> None:
-    """FeedMarks 随包退休, 但 execution/heartbeat.py 本身去留是另一票(qs-6yyk.26), 不碰。"""
+    """FeedMarks retires with the package, but the fate of execution/heartbeat.py itself is another
+    ticket (qs-6yyk.26); not touched.
+    """
     import quant.execution.heartbeat as heartbeat
 
     assert heartbeat is not None

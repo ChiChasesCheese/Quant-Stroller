@@ -1,10 +1,13 @@
-"""docsgov 模块纪律 — 高内聚、零耦合,机器强制(而非注释声明).
+"""docsgov module discipline -- high cohesion, zero coupling, machine-enforced (not declared in
+comments).
 
-用户要求(2026-07-11):文档治理 CI 集合成一个可独立开发/测试的模块。这两条测试把
-"独立"变成可红的约束:
-1. docsgov 绝不 import quant.* 的任何其他子模块(可整体摘走);
-2. 模块顶层只 import stdlib(唯一豁免:函数体内的惰性 pandas,给 ledger 收集器)——
-   所以 CI 的轻量 job 可以 `PYTHONPATH=src python3 -m quant.docsgov`,零 uv sync。
+User requirement (2026-07-11): the docs-governance CI is consolidated into one module that can be
+developed/tested independently. These two tests turn "independent" into a constraint that can go
+red:
+1. docsgov never imports any other quant.* submodule (it can be lifted out whole);
+2. the module top level imports only the stdlib (sole exemption: a lazy pandas inside a function
+   body, for the ledger collector) -- so the lightweight CI job can run
+   `PYTHONPATH=src python3 -m quant.docsgov` with zero uv sync.
 """
 
 from __future__ import annotations

@@ -1,9 +1,10 @@
 """crypto funding warehouse slice: raw parquet fixture -> stg_crypto_funding -> funding_daily.
 
-On top of the shared dbt build (conftest):核心断言是**混制式年化**——同样 1bp/期,
-4h 品种的年化必须是 8h 品种的两倍(硬编码 3x365 正是这条会抓住的 bug)。另有一条
-门控回归:funding 链必须是 enabled-gated 的,缺 crypto_funding_path 的 dbt parse
-仍要成功(别的切片的 dbt build 不能因我们的 var 缺失而编译失败)。
+On top of the shared dbt build (conftest): the core assertion is **mixed-regime annualization**: at the
+same 1bp/period, a 4h symbol's annualized funding must be twice an 8h symbol's (a hard-coded 3x365 is
+exactly the bug this catches). There is also a gate regression: the funding chain must be
+enabled-gated, so a dbt parse without crypto_funding_path still succeeds (other slices' dbt builds
+must not fail to compile because our var is missing).
 """
 
 from __future__ import annotations

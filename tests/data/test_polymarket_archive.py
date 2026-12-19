@@ -1,4 +1,5 @@
-"""归档 planner:resolved 已归档=冻结跳过;active 永远重拉;resolved 缺失=拉一次。"""
+"""Archive planner: resolved and archived = frozen, skipped; active is always re-pulled; resolved
+but missing = pulled once."""
 
 from __future__ import annotations
 
@@ -20,7 +21,7 @@ def _markets() -> pd.DataFrame:
 
 def test_planner_freeze_resolved_always_refresh_active() -> None:
     tasks = plan_price_pulls(_markets(), archived={"t1"})
-    assert PullTask("t1", "dead-archived", True) not in tasks  # 冻结
+    assert PullTask("t1", "dead-archived", True) not in tasks  # frozen
     assert PullTask("t2", "dead-new", True) in tasks
     assert PullTask("t3", "alive", False) in tasks
     assert len(tasks) == 2

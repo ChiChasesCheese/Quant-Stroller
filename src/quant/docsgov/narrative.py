@@ -1,9 +1,11 @@
-"""narrative — changelog / research-log 叙述性软提醒(advisory,绝不硬闸).
+"""narrative — changelog / research-log narrative advisories (advisory, never a hard gate).
 
-从 ``scripts/check_docs_sync.py`` 原样吸收进 docsgov 模块(脚本降级为薄 shim,CI
-契约不变:stdout 首行 ``FLAG=true/false``)。**保持 advisory 的理由不变**:这两页是
-需要人工提炼"为什么重要"的叙述,无法从 diff 机械判断;硬拦会把重构/修 typo 全判违规。
-机器可判的规则(引用存在性 / ideas 覆盖 / review 时限)在同包的三个硬闸里。
+Absorbed as-is from ``scripts/check_docs_sync.py`` into the docsgov module (the script is
+demoted to a thin shim; the CI contract is unchanged: first stdout line ``FLAG=true/false``).
+**The reason for staying advisory is unchanged**: these two pages are narratives that need a
+human to distil "why it matters", which cannot be judged mechanically from a diff; a hard block
+would flag every refactor / typo fix as a violation. The machine-judgeable rules (reference
+existence / ideas coverage / review deadlines) live in the three hard gates in the same package.
 """
 
 from __future__ import annotations
@@ -18,16 +20,17 @@ _RESEARCH_LOG_PATH = "docs/research-log.md"
 
 
 def touched_capability_code(changed_files: list[str]) -> bool:
-    """True = diff 碰了 ``src/quant/**/*.py`` 能力代码。changelog 硬闸的触发判据。"""
+    """True = the diff touched ``src/quant/**/*.py`` capability code. The trigger criterion of the changelog hard gate."""
     return any(_CAPABILITY_PATTERN.match(f) for f in changed_files)
 
 
 def classify_changelog(changed_files: list[str]) -> bool:
-    """True = diff 碰了能力代码、但没碰 changelog。
+    """True = the diff touched capability code but did not touch the changelog.
 
-    2026-07-14 起 changelog 由 :mod:`quant.docsgov.changelog` 硬闸执行(改代码必须记
-    changelog + PR link + bullet);本函数只留作分类器(供闸与测试复用),不再进
-    :func:`render` 的软 advisory。
+    Since 2026-07-14 the changelog is enforced by the :mod:`quant.docsgov.changelog` hard gate
+    (changing code must record a changelog + PR link + bullet); this function remains only as a
+    classifier (reused by the gate and tests) and no longer feeds the soft advisory of
+    :func:`render`.
     """
     if not touched_capability_code(changed_files):
         return False
@@ -35,7 +38,7 @@ def classify_changelog(changed_files: list[str]) -> bool:
 
 
 def classify_research_log(changed_files: list[str], added_files: list[str]) -> bool:
-    """True = diff 新增了 ledger 判决文件、但没碰 research-log —— 值得提醒一下。"""
+    """True = the diff added ledger verdict files but did not touch the research-log -- worth a reminder."""
     added_ledger = any(_LEDGER_PATTERN.match(f) for f in added_files)
     if not added_ledger:
         return False
@@ -43,11 +46,12 @@ def classify_research_log(changed_files: list[str], added_files: list[str]) -> b
 
 
 def changed_files(base: str) -> tuple[list[str], list[str]]:
-    """Diff ``base...HEAD``,返回 (全部改动路径, 仅新增路径)。
+    """Diff ``base...HEAD``, returning (all changed paths, newly added paths only).
 
-    ``base`` 不可解析时(CI 的 shallow checkout 里 ``origin/main`` ref 常缺失,三点 diff
-    退出 128)优雅降级为"无改动"——impact/narrative 是 advisory 层,拿不到 diff 就不产 finding,
-    绝不能让整个 ``docsgov all`` 硬闸崩在一次 git 调用上。"""
+    When ``base`` cannot be resolved (the ``origin/main`` ref is often missing in a CI shallow
+    checkout, and the three-dot diff exits 128) it degrades gracefully to "no changes" --
+    impact/narrative are the advisory layer, so with no diff they produce no finding, and must
+    never let the whole ``docsgov all`` hard gate crash on one git call."""
     out = subprocess.run(
         ["git", "diff", "--name-status", f"{base}...HEAD"],
         capture_output=True,
@@ -73,16 +77,20 @@ def changed_files(base: str) -> tuple[list[str], list[str]]:
 def render(base: str) -> str:
     """The advisory report the CI comment step consumes (first line = FLAG).
 
-    changelog 已由 :mod:`quant.docsgov.changelog` 硬闸执行,不再在此软提醒(避免双报);
-    research-log 仍是软 advisory——研究结论「为什么重要」无法从 diff 机械判断。
+    The changelog is already enforced by the :mod:`quant.docsgov.changelog` hard gate and is no
+    longer reminded about here (to avoid double reporting); the research-log remains a soft
+    advisory -- "why a research conclusion matters" cannot be judged mechanically from a diff.
     """
     changed, added = changed_files(base)
     messages = []
     if classify_research_log(changed, added):
         messages.append(
-            "本 PR 新增了 `research/ledger/*.parquet` 判决文件,但没有更新 `docs/research-log.md`。\n"
-            "如果这是一个新研究方向的诚实结论(confirmed/lead/rejected),按该页底部的维护约定\n"
-            "该在对应表加一行;如果只是既有 family 的补充变体/复核,可以忽略。"
+            "This PR adds `research/ledger/*.parquet` verdict files but does not update "
+            "`docs/research-log.md`.\n"
+            "If this is the honest conclusion of a new research direction (confirmed/lead/rejected), "
+            "per the maintenance conventions at the bottom of that page\n"
+            "a row should be added to the matching table; if it is only a supplementary variant or "
+            "re-check of an existing family, it can be ignored."
         )
     if messages:
         return "FLAG=true\n" + "\n\n".join(messages)

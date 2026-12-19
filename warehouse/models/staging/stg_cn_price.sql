@@ -1,5 +1,6 @@
--- 清洗:去停牌、用 pre_close 算真收益(raw close.pct_change 会把除息缺口记成暴跌)。
--- 源是 raw parquet;--vars '{cn_price_path: ...}' 指向封印后的 raw 分区(测试里指 fixture)。
+-- Cleaning: drop suspended rows, compute true returns from pre_close (raw close.pct_change would book
+-- an ex-dividend gap as a crash).
+-- Source is raw parquet; --vars '{cn_price_path: ...}' points at the sealed raw partition (a fixture in tests).
 with raw as (
     select * from read_parquet('{{ var("cn_price_path") }}')
 )

@@ -1,6 +1,6 @@
 """docsgov.ideas — the "every ledger family gets an ideas page" hard gate.
 
-for-agents.md declares the ideas page a 硬性交付; this makes it a mechanism: a
+for-agents.md declares the ideas page a hard deliverable; this makes it a mechanism: a
 family present in the ledger but absent from the mapping FAILS CI. Existing debt is
 grandfathered explicitly (mapped to null) so the gate only enforces on new work
 while keeping the debt visible.

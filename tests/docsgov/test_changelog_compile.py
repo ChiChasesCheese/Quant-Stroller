@@ -112,7 +112,8 @@ def test_same_day_fragment_missing_pr_number_sorts_last_and_warns(
 
 
 def test_pr_number_takes_max_of_multiple_references() -> None:
-    # 自引用总是文本里最大的号(引用别的票只会指向已合的旧 PR,不会指向未来)。
+    # A self-reference is always the largest number in the text (referencing another ticket only
+    # points at an already-merged older PR, never the future).
     text = "## 标题(qs-uou4,#588)\n\n- 复用 qs-spuj 的 ex_date_free_window (qs-spuj,#587)\n"
     assert _pr_number(text) == 588
 

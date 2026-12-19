@@ -1,24 +1,29 @@
-"""配置收口(qs-6yyk.8,epic qs-6yyk 代码库收缩 2026-08)——ADR-0012 探针。
+"""Config consolidation (qs-6yyk.8, epic qs-6yyk codebase shrink 2026-08) -- ADR-0012 probe.
 
-审计(D14/S8/S9/T14/X8,正则扫 src/tests/research/scripts/config/.github)发现两类沉积:
+The audit (D14/S8/S9/T14/X8, regex scan of src/tests/research/scripts/config/.github) found two
+kinds of sediment:
 
-1. ``Settings`` 23 字段里 7 个零读者:``binance_api_key/secret/testnet``、``polygon_api_key``、
-   ``tushare_token``、``pmdata_api_key``(唯一读者 ``scripts/pmdata_archive.py``,已改直读
-   ``os.environ.get("PMDATA_API_KEY")``)、``quant_log_level``(CLI 用自己的 ``--log-level``,
-   从没读过这个字段)。删除前逐个 ``rg -w`` 核实读者数=0。
-2. ``CN_DATASET`` / ``FORNAX_DATASET`` 各有 3 处直读:正典读取点在
-   ``quant.data.cn_ashare.cn_root`` / ``cn_archive_root``;``sources/cn_stock_src.py``、
-   ``sources/spliced_cn_src.py``、``data/crossasset.py``(**模块级 ``DS`` 常量,import 时读一次,
-   不可 monkeypatch**)、``data/options/provider.py`` 各自重复读了一遍。统一改调正典 helper;
-   ``crossasset.DS`` 改成函数调用(``cn_archive_root()`` 在每次用到时调,而不是 import 时算一次)。
+1. 7 of the 23 ``Settings`` fields have zero readers: ``binance_api_key/secret/testnet``,
+   ``polygon_api_key``, ``tushare_token``, ``pmdata_api_key`` (its only reader
+   ``scripts/pmdata_archive.py`` now reads ``os.environ.get("PMDATA_API_KEY")`` directly),
+   ``quant_log_level`` (the CLI uses its own ``--log-level`` and never read this field). Before
+   deleting, each was verified one by one with ``rg -w`` to have reader count = 0.
+2. ``CN_DATASET`` / ``FORNAX_DATASET`` each had 3 direct reads: the canonical read points are
+   ``quant.data.cn_ashare.cn_root`` / ``cn_archive_root``; ``sources/cn_stock_src.py``,
+   ``sources/spliced_cn_src.py``, ``data/crossasset.py`` (**a module-level ``DS`` constant, read
+   once at import time, cannot be monkeypatched**) and ``data/options/provider.py`` each
+   re-read it themselves. All now call the canonical helper; ``crossasset.DS`` became a
+   function call (``cn_archive_root()`` is called each time it is used, not computed once at
+   import time).
 
-这是收尾探针,不是 bug 探针:同一 PR 内先红后绿,不带 xfail —— 它是永久回归守卫(有人再往
-``Settings`` 塞一个没人读的 provider key,或者再手搓一次 ``os.environ.get("CN_DATASET")``,
-这里会立刻红)。
+This is a wrap-up probe, not a bug probe: red then green within the same PR, no xfail -- it is
+a permanent regression guard (if anyone puts another unread provider key into ``Settings``, or
+hand-rolls another ``os.environ.get("CN_DATASET")``, it goes red immediately).
 
-阳性对照钉住「探针测的是这 7+2 个具体点,不是把 Settings/cn_ashare 测穿」:``eodhd_api_key``
-仍在;``okx_api_key`` 仍在;``cn_root`` 可 import 且可调用;``Settings`` 字段总数确实变少了
-(不是新增字段把计数抵消掉,伪造 diff=0 混过去)。
+The positive control pins "the probe measures these 7+2 specific points, not testing
+Settings/cn_ashare to destruction": ``eodhd_api_key`` is still there; ``okx_api_key`` is still
+there; ``cn_root`` is importable and callable; the total ``Settings`` field count really did
+go down (new fields did not cancel the count out and fake diff=0 to slip through).
 """
 
 from __future__ import annotations
@@ -46,27 +51,38 @@ def test_retired_fields_are_gone_from_settings() -> None:
     from quant.config import Settings
 
     present = set(_RETIRED_SETTINGS_FIELDS) & set(Settings.model_fields)
-    assert not present, f"这些零读者字段应已从 Settings 删除: {sorted(present)}"
+    assert not present, (
+        f"these zero-reader fields should have been deleted from Settings: {sorted(present)}"
+    )
 
 
 def test_settings_field_count_actually_shrank() -> None:
-    """反伪造:字段数真的少了 7,不是删 7 加 7 让计数骗过上面那条断言。"""
+    """Anti-forgery: the field count really dropped by 7, not delete 7 add 7 so the count fools the
+    assertion above.
+    """
     from quant.config import Settings
 
-    # 收口前 Settings.model_fields 有 23 个字段(ticket 描述实测数);删 7 个零读者字段后应为 16。
+    # Before the consolidation Settings.model_fields had 23 fields (the count measured in the ticket
+    # description); after deleting 7 zero-reader fields it should be 16.
     assert len(Settings.model_fields) == 23 - len(_RETIRED_SETTINGS_FIELDS)
 
 
 def test_positive_control_surviving_provider_keys_untouched() -> None:
-    """阳性对照:同类字段(有读者的 provider key)一个没被误删。"""
+    """Positive control: not one field of the same kind (provider keys that have readers) was
+    deleted by mistake.
+    """
     from quant.config import Settings
 
     for field in ("eodhd_api_key", "okx_api_key", "okx_api_secret", "alpaca_api_key"):
-        assert field in Settings.model_fields, f"{field} 不该被这张票动到"
+        assert field in Settings.model_fields, (
+            f"{field} should not have been touched by this ticket"
+        )
 
 
 def _literal_string_args(call_name_suffix: str, keys: tuple[str, ...]) -> dict[str, list[str]]:
-    """统计 ``src/quant`` 里(``cn_ashare.py`` 除外)每个字面量 env 键出现的文件——粗量 rg 的 ast 版。"""
+    """Count the files in ``src/quant`` (except ``cn_ashare.py``) in which each literal env key
+    appears -- the ast version of a rough rg.
+    """
     hits: dict[str, list[str]] = {k: [] for k in keys}
     for path in sorted(SRC.rglob("*.py")):
         if path.name == "cn_ashare.py":
@@ -87,11 +103,14 @@ def _literal_string_args(call_name_suffix: str, keys: tuple[str, ...]) -> dict[s
 
 @pytest.mark.parametrize("env_key", ["CN_DATASET", "FORNAX_DATASET"])
 def test_dataset_env_key_has_exactly_one_reader_outside_cn_ashare(env_key: str) -> None:
-    """``CN_DATASET``/``FORNAX_DATASET`` 曾各有 2 处重复读(cn_stock_src/spliced_cn_src 一处,
-    crossasset/provider 一处);统一改调 cn_ashare 的正典 helper 后,``cn_ashare.py`` 之外应该
-    再也找不到字面量 ``os.environ.get("CN_DATASET"/...)``。"""
+    """``CN_DATASET``/``FORNAX_DATASET`` used to each be read redundantly at 2 places
+    (one in cn_stock_src/spliced_cn_src, one in crossasset/provider); after switching to the
+    canonical cn_ashare helper, the literal ``os.environ.get("CN_DATASET"/...)`` should no
+    longer be found anywhere outside ``cn_ashare.py``."""
     hits = _literal_string_args("get", (env_key,))
-    assert hits[env_key] == [], f"{env_key} 在 cn_ashare.py 之外仍有直读: {hits[env_key]}"
+    assert hits[env_key] == [], (
+        f"{env_key} is still read directly outside cn_ashare.py: {hits[env_key]}"
+    )
 
 
 def test_cn_ashare_itself_is_the_single_reader() -> None:
@@ -110,26 +129,28 @@ def test_cn_ashare_itself_is_the_single_reader() -> None:
 
 
 def test_crossasset_module_has_no_module_level_ds_constant() -> None:
-    """``crossasset.DS`` 曾是 import 时算一次的模块级常量(不可 monkeypatch)。收口后要么这个名字
-    不存在,要么它是个函数——不能再是 import 时求值的字符串/Path 常量。"""
+    """``crossasset.DS`` used to be a module-level constant computed once at import time (cannot
+    be monkeypatched). After the consolidation either the name does not exist, or it is a
+    function -- it can no longer be a string/Path constant evaluated at import time."""
     import quant.data.crossasset as crossasset
 
     ds = getattr(crossasset, "DS", None)
     assert ds is None or callable(ds), (
-        "crossasset.DS 仍是模块级常量(不可 monkeypatch)——qs-6yyk.8 要求改成函数调用"
+        "crossasset.DS is still a module-level constant (cannot be monkeypatched) -- qs-6yyk.8 requires it to become a function call"
     )
 
 
 def test_crossasset_reads_fornax_dataset_via_canonical_helper(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """行为探针:monkeypatch ``FORNAX_DATASET`` 后,crossasset 的 loader 在**调用时**读到新值——
-    如果还是模块级常量,这个探针在 import 之后 monkeypatch 就会保持旧值,红。"""
+    """Behaviour probe: after monkeypatching ``FORNAX_DATASET``, the crossasset loader reads the
+    new value **at call time** -- if it were still a module-level constant, monkeypatching
+    after import would keep the old value, and this goes red."""
     import importlib
 
     import quant.data.crossasset as crossasset
 
-    importlib.reload(crossasset)  # 确保从一个干净的 import 状态开始
+    importlib.reload(crossasset)  # make sure we start from a clean import state
     monkeypatch.setenv("FORNAX_DATASET", "/tmp/qs-6yyk-8-probe-root")
     with pytest.raises(FileNotFoundError) as exc:
         crossasset.cn_futures_continuous("IF8888.CCFX")
@@ -144,7 +165,9 @@ def test_positive_control_cn_root_importable_and_callable() -> None:
 
 
 def test_env_reads_whitelist_guard_exists() -> None:
-    """C 段兜底:白名单守卫测试文件真的存在且能收集到用例(不是空文件混过去)。"""
+    """Section C backstop: the allowlist guard test file really exists and its test cases can be
+    collected (not an empty file slipping through).
+    """
     guard = REPO / "tests" / "architecture" / "test_env_reads_whitelist.py"
     assert guard.is_file()
     tree = ast.parse(guard.read_text(encoding="utf-8"))
@@ -153,4 +176,4 @@ def test_env_reads_whitelist_guard_exists() -> None:
         for n in ast.walk(tree)
         if isinstance(n, ast.FunctionDef) and n.name.startswith("test_")
     ]
-    assert test_funcs, "白名单守卫文件里一个 test_ 函数都没有"
+    assert test_funcs, "the allowlist guard file has not a single test_ function"

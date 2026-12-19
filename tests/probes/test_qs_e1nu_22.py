@@ -1,29 +1,37 @@
-"""qs-e1nu.22 · 探针闸自身的两条缺口 —— 它守着每一张缺陷票,没有人守着它。
+"""qs-e1nu.22: two gaps in the probe gate itself -- it guards every defect ticket, nothing guards it.
 
-两条都来自 qs-e1nu.19(PR #642)的实测,都是 ADR-0012 基础设施本身的洞:
+Both come from measurements made in qs-e1nu.19 (PR #642), and both are holes in the ADR-0012
+infrastructure itself:
 
-1. **`probe_path` 装不下带点号的票 id。** 它只把 ``-`` 换成 ``_``,于是 ``qs-e1nu.19`` 映射到
-   ``test_qs_e1nu.19.py`` —— pytest 按 basename 推模块名再 ``import_module``,``test_qs_e1nu.19``
-   会被当成「包 ``test_qs_e1nu`` 下的模块 ``19``」,实测 ``ModuleNotFoundError``。
-   今天无害(闸只门 ``bug`` 型票,而带点号的 id 目前都是 ``task``),但它是一颗定时哑弹:
-   哪天出现一张带点号的**缺陷**票,这道闸会一边报 ``missing``、一边要求一个
-   **装不进 pytest 的文件名** —— 唯一的出路是绕过闸。
-   人手写出来的先例(``tests/probes/test_qs_e1nu_19.py``)早就把点号写成了下划线,
-   所以修复的方向是**让代码追上先例**,而不是反过来。
+1. **`probe_path` cannot hold a ticket id containing a dot.** It only replaces ``-`` with ``_``,
+   so ``qs-e1nu.19`` maps to ``test_qs_e1nu.19.py`` -- pytest derives the module name from the
+   basename and then ``import_module``s it, so ``test_qs_e1nu.19`` is read as "module ``19``
+   under package ``test_qs_e1nu``"; measured result: ``ModuleNotFoundError``.
+   Harmless today (the gate only gates ``bug`` tickets, and dotted ids are currently all
+   ``task``), but it is a time-delayed dud: the day a dotted **defect** ticket appears, the
+   gate would report ``missing`` while demanding a **file name pytest cannot load** -- the only
+   way out is to bypass the gate.
+   The hand-written precedent (``tests/probes/test_qs_e1nu_19.py``) already wrote the dot as an
+   underscore, so the direction of the fix is **make the code catch up with the precedent**, not
+   the other way round.
 
-2. **`Skipped` 逃逸让一条探针静默变哑。** ``strict=True`` 的 xfail 只裁决两种结局:
-   红(吸收)和绿(XPASS,逼你收尾)。**``skipped`` 是它唯一不管的那一种** ——
-   一条会把自己变成 skip 的探针,在 CI 上永远是一行安静的绿。而 ``Skipped`` 继承的是
-   ``BaseException`` 不是 ``Exception``,``pytest.raises(SomeError)`` 拦不住它:
-   qs-e1nu.19 的探针体里正是这个形状(见那个文件 141-148 行的就地翻译)。
-   修复前的 ``_probe_shape`` 只查 AST 上的 xfail 形状,对「会自己变 skip」一无所知 ——
-   qs-ge8a 的失败模式(一个从来没有能力答对的探测器)换了身衣服又回来了。
+2. **A `Skipped` escape silently mutes a probe.** A ``strict=True`` xfail adjudicates only two
+   outcomes: red (absorbed) and green (XPASS, which forces you to close out). **``skipped`` is
+   the one outcome it ignores** -- a probe that can turn itself into a skip is a quiet green row
+   on CI forever. And ``Skipped`` inherits from ``BaseException``, not ``Exception``, so
+   ``pytest.raises(SomeError)`` cannot catch it: this is exactly the shape in the body of the
+   qs-e1nu.19 probe (see the in-place translation at lines 141-148 of that file).
+   Before the fix, ``_probe_shape`` only checked the xfail shape on the AST and knew nothing
+   about "turns itself into a skip" -- qs-ge8a's failure mode (a detector that never had the
+   power to answer correctly) came back in new clothes.
 
-两条的共同点:闸看起来是绿的,而它守的东西已经不在了。
+What the two have in common: the gate looks green while the thing it guards is gone.
 
-修复见 ``src/quant/probes.py``(``probe_path`` 的归一化、``probe_shape`` 的 ``silent_skips``)
-与 ``tests/probes/conftest.py``(结局层面的守卫,补 AST 看不见的那一半)。
-本文件里所有主张已随修复转绿、``xfail`` 随之摘除 —— 红的那一版在提交历史里,从此是回归守卫。
+For the fix see ``src/quant/probes.py`` (the normalization in ``probe_path``, ``silent_skips``
+in ``probe_shape``) and ``tests/probes/conftest.py`` (an outcome-level guard, covering the half
+the AST cannot see). Every claim in this file has turned green with the fix and its ``xfail``
+has been removed -- the red version is in the commit history, and the file is now a regression
+guard.
 """
 
 from __future__ import annotations
@@ -38,8 +46,9 @@ from quant.probes import audit_probes, probe_path
 
 _REPO_ROOT = Path(__file__).resolve().parents[2]
 
-# 一个形状合规的探针:有 strict xfail 的主张,也有阳性对照。下面每一个「哑探针」样本都在它
-# 之上只改一处 —— 于是闸若报出问题,报的一定是那一处,而不是别的形状缺陷。
+# A well-shaped probe: it has a strict-xfail claim and a positive control. Each "mute probe"
+# sample below changes exactly one thing on top of it -- so if the gate reports a problem, it
+# must be that one thing and not some other shape defect.
 _WELL_FORMED = """
 import pytest
 
@@ -51,9 +60,10 @@ def test_the_detector_fires_positive_control() -> None:
     assert True
 """
 
-# 哑探针样本一:裸捕 `BaseException`。探针的裁决本身就是 `BaseException` ——
-# `Skipped` 和 `pytest.fail()` 抛的 `Failed` 都不是 `Exception` 的子类。
-# 一个吞掉 BaseException 的对照从此不可能红,而阳性对照的全部意义就是「它真的会响」。
+# Mute-probe sample one: a bare catch of `BaseException`. The probe's verdict is itself a
+# `BaseException` -- `Skipped` and the `Failed` raised by `pytest.fail()` are both not subclasses
+# of `Exception`. A control that swallows BaseException can never go red, and the whole point of
+# a positive control is "it really does fire".
 _SWALLOWS_BASEEXCEPTION = """
 import pytest
 
@@ -68,8 +78,9 @@ def test_the_detector_fires_positive_control() -> None:
         pass
 """
 
-# 哑探针样本二:模块级 skip。整个文件一次性消失 —— 主张、对照,全都不再执行,
-# 而闸读 AST 时看到的仍是一个形状完美的探针。
+# Mute-probe sample two: a module-level skip. The whole file vanishes at once -- claim and
+# control alike stop executing, while the gate, reading the AST, still sees a perfectly shaped
+# probe.
 _MODULE_LEVEL_SKIP = """
 import pytest
 
@@ -83,8 +94,9 @@ def test_the_detector_fires_positive_control() -> None:
     assert True
 """
 
-# 哑探针样本三:`skipif` 压在主张头上。skip 先于 xfail 结算,于是这条主张在缺少某个
-# 环境变量的机器上**根本不被裁决** —— 而 CI 恰好就是那台机器。
+# Mute-probe sample three: `skipif` on top of the claim. skip is settled before xfail, so on a
+# machine missing some environment variable the claim is **never adjudicated** -- and CI is
+# exactly that machine.
 _SKIPIF_ON_THE_CLAIM = """
 import os
 import pytest
@@ -98,8 +110,8 @@ def test_the_detector_fires_positive_control() -> None:
     assert True
 """
 
-# 哑探针样本四:主张体里自己调 `pytest.skip()`。一条在运行时判定「我今天跑不了」的探针,
-# 等于一条不需要任何人签字的永久豁免。
+# Mute-probe sample four: the claim body calls `pytest.skip()` itself. A probe that decides at
+# runtime "I can't run today" is a permanent exemption that needs nobody's signature.
 _SKIP_INSIDE_THE_CLAIM = """
 import pytest
 
@@ -122,7 +134,8 @@ _DUMB_PROBES = {
 
 
 def _repo_with_one_open_bug(tmp_path: Path, ticket: str) -> Path:
-    """一个只有票据镜像的最小仓 —— 闸在没有 ``bd`` 时读它,测试于是不依赖开发机状态。"""
+    """A minimal repo holding only the ticket mirror -- the gate reads it when ``bd`` is absent,
+    so the test does not depend on the dev machine's state."""
     d = tmp_path / "repo"
     (d / "research" / "backlog").mkdir(parents=True)
     (d / "research" / "backlog" / "tickets.jsonl").write_text(
@@ -134,77 +147,94 @@ def _repo_with_one_open_bug(tmp_path: Path, ticket: str) -> Path:
 
 
 # --------------------------------------------------------------------------------------
-# 主张一:带点号的票 id 必须映射到一个 pytest 装得下的文件名
-# (本票的修复里已转绿,xfail 随之摘除 —— 红的那一版在提交历史里,从此是回归守卫)
+# Claim one: a dotted ticket id must map to a file name pytest can load
+# (turned green by this ticket's fix and the xfail removed -- the red version is in the commit
+# history, and the test is now a regression guard)
 # --------------------------------------------------------------------------------------
 
 
 def test_a_dotted_ticket_id_maps_to_an_importable_filename() -> None:
-    """判据用 ``stem.isidentifier()``,因为那**就是** pytest 的要求(见下方阳性对照):
-    默认 import 模式按 basename 推模块名,而模块名里的点号是包分隔符,不是字符。"""
+    """The criterion is ``stem.isidentifier()``, because that **is** pytest's requirement (see the
+    positive control below): the default import mode derives the module name from the basename,
+    and a dot in a module name is a package separator, not a character."""
     assert probe_path("qs-x.1").stem.isidentifier(), (
-        f"probe_path 产出 {probe_path('qs-x.1').name} —— pytest 收集不了这个文件名"
+        f"probe_path produced {probe_path('qs-x.1').name} -- pytest cannot collect this file name"
     )
 
 
 def test_the_gate_finds_the_probe_a_dotted_ticket_already_has(tmp_path: Path) -> None:
-    """倒推兼容:``missing`` 的判定必须认得**已经存在**的下划线命名。
+    """Backward compatibility: the ``missing`` verdict must recognize underscore names that
+    **already exist**.
 
-    修 ``probe_path`` 而不同时对齐 ``audit_probes``,会造出比现状更坏的局面:探针写好了、
-    躺在人手先例的位置上,闸却仍报「缺探针」—— 一道对已完成的工作常亮的闸,读者只会学会忽略它。
+    Fixing ``probe_path`` without aligning ``audit_probes`` would create a worse situation than
+    today: the probe is written and sits at the hand-written precedent's location, yet the gate
+    still reports "probe missing" -- a gate that is always lit for finished work only teaches
+    readers to ignore it.
     """
     r = _repo_with_one_open_bug(tmp_path, "qs-x.1")
     (r / "tests" / "probes" / "test_qs_x_1.py").write_text(_WELL_FORMED, encoding="utf-8")
 
     kinds = {g.kind for g in audit_probes(root=r, allow=frozenset())}
 
-    assert "missing" not in kinds, "探针就在下划线命名的位置上,闸却说它不存在"
+    assert "missing" not in kinds, (
+        "the probe is at the underscore-named location, yet the gate says it does not exist"
+    )
 
 
 def test_the_dotted_precedent_maps_onto_the_file_the_repo_actually_has() -> None:
-    """最硬的一条:仓里**真实存在**的先例文件必须正是 ``probe_path`` 算出来的那个。
+    """The hardest one: the precedent file that **really exists** in the repo must be exactly the
+    one ``probe_path`` computes.
 
-    ``tests/probes/test_qs_e1nu_19.py`` 是人手在这条规矩之前写下的,它把点号写成了下划线。
-    钉住它 = 钉住「代码追上先例」这个方向 —— 任何别的归一化(删点号、换连字符)都会
-    让这条红,而那正是该停下来的时刻。
+    ``tests/probes/test_qs_e1nu_19.py`` was written by hand before this rule existed, and wrote
+    the dot as an underscore. Pinning it = pinning the direction "the code catches up with the
+    precedent" -- any other normalization (dropping the dot, swapping in a hyphen) turns this
+    red, and that is exactly the moment to stop.
     """
     precedent = _REPO_ROOT / "tests" / "probes" / "test_qs_e1nu_19.py"
-    assert precedent.is_file(), "先例文件不在了 —— 这条断言失去了锚点,请先确认它去了哪"
+    assert precedent.is_file(), (
+        "the precedent file is gone -- this assertion lost its anchor; first find out where it went"
+    )
 
     assert probe_path("qs-e1nu.19", root=_REPO_ROOT) == precedent
 
 
 # --------------------------------------------------------------------------------------
-# 主张二:会把自己变成 skip 的探针必须被闸报出来
-# (同上,已转绿并摘除 xfail)
+# Claim two: a probe that can turn itself into a skip must be reported by the gate
+# (same as above: turned green, xfail removed)
 # --------------------------------------------------------------------------------------
 
 
 @pytest.mark.parametrize("shape", sorted(_DUMB_PROBES), ids=sorted(_DUMB_PROBES))
 def test_the_gate_reports_a_probe_that_can_silence_itself(shape: str, tmp_path: Path) -> None:
-    """四种形状,一个共同结局:探针的结局变成 ``skipped``,而 strict xfail 不管这一种。
+    """Four shapes, one common outcome: the probe's outcome becomes ``skipped``, which a strict
+    xfail does not handle.
 
-    修复前的 ``_probe_shape`` 只问「有没有 strict xfail 的主张 / 有没有阳性对照」,
-    这四个样本对这两问全部答「有」—— 它们在那道闸下曾是满分探针。
+    Before the fix, ``_probe_shape`` only asked "is there a strict-xfail claim / is there a
+    positive control", and all four samples answer "yes" to both -- under that gate they used to
+    be full-marks probes.
     """
     r = _repo_with_one_open_bug(tmp_path, "qs-aaa")
     probe_path("qs-aaa", root=r).write_text(_DUMB_PROBES[shape], encoding="utf-8")
 
     kinds = {g.kind for g in audit_probes(root=r, allow=frozenset())}
 
-    assert "silent-skip" in kinds, f"{shape}:一条会自己变 skip 的探针被闸判成了合格"
+    assert "silent-skip" in kinds, (
+        f"{shape}: a probe that can turn itself into a skip was judged compliant by the gate"
+    )
 
 
 # --------------------------------------------------------------------------------------
-# 阳性对照
+# Positive controls
 # --------------------------------------------------------------------------------------
 
 
 def test_a_dotted_module_name_is_really_unimportable_positive_control(tmp_path: Path) -> None:
-    """检测器真的会响 —— 而且响的是**真的那件事**,不是我对 pytest 的想象。
+    """The detector really fires -- and fires on **the real thing**, not on my imagination of
+    pytest.
 
-    这里复现的正是 pytest 默认 import 模式做的那一步:拿 basename 当模块名 ``import_module``。
-    ``isidentifier()`` 之所以是对的判据,理由就在这条断言里。
+    This reproduces exactly the step pytest's default import mode takes: use the basename as the
+    module name and ``import_module`` it. The reason ``isidentifier()`` is the right criterion
+    is in this assertion.
     """
     (tmp_path / "test_dotted.1.py").write_text(
         "def test_x() -> None:\n    pass\n", encoding="utf-8"
@@ -219,27 +249,32 @@ def test_a_dotted_module_name_is_really_unimportable_positive_control(tmp_path: 
 
 
 def test_a_dot_free_ticket_id_maps_unchanged_positive_control() -> None:
-    """钉住修复**不许**碰的那一侧:仓里 17 个既有探针文件名全部由不含点号的 id 映射而来,
-    归一化多认一个字符不能顺手改掉它们中的任何一个。"""
+    """Pin the side the fix **must not** touch: all 17 existing probe file names in the repo map
+    from ids without dots, and accepting one more character in the normalization must not change
+    any of them in passing."""
     assert (
         probe_path("qs-aaa", root=_REPO_ROOT) == _REPO_ROOT / "tests" / "probes" / "test_qs_aaa.py"
     )
 
     on_disk = sorted(p.name for p in (_REPO_ROOT / "tests" / "probes").glob("test_*.py"))
-    assert on_disk, "探针目录空了 —— 下面那条断言会变成空真"
+    assert on_disk, (
+        "the probe directory is empty -- the assertion below would become vacuously true"
+    )
     assert all(Path(name).stem.isidentifier() for name in on_disk), on_disk
 
 
 def test_the_most_skip_entangled_real_probe_is_not_flagged_positive_control(tmp_path: Path) -> None:
-    """假阳性方向的对照,用仓里**最纠缠 skip 的那个真探针**当样本。
+    """The false-positive-direction control, using the **real probe most entangled with skip** in
+    the repo as the sample.
 
-    ``test_qs_e1nu_19.py`` 里有 ``except pytest.skip.Exception`` 的就地翻译、四处
-    ``pytest.raises(pytest.skip.Exception)``、还有一条直接断言 ``Skipped`` 的继承关系 ——
-    它是**正确处理** Skipped 的范本。新判据若把它判成哑探针,那这道闸的第一个受害者
-    就是仓里唯一一份写对了的先例。
+    ``test_qs_e1nu_19.py`` has an in-place translation of ``except pytest.skip.Exception``, four
+    ``pytest.raises(pytest.skip.Exception)``, and an assertion directly on the inheritance
+    relationship of ``Skipped`` -- it is the model for **handling** Skipped correctly. If the new
+    criterion judged it a mute probe, the gate's first victim would be the only correctly written
+    precedent in the repo.
 
-    它自己的 xfail 已随 qs-e1nu.19 的修复摘除(主张转绿了),所以 ``no-claim`` 是预期内的;
-    唯独 ``silent-skip`` 不许出现。
+    Its own xfail was removed with the qs-e1nu.19 fix (the claim turned green), so ``no-claim``
+    is expected; only ``silent-skip`` must not appear.
     """
     source = (_REPO_ROOT / "tests" / "probes" / "test_qs_e1nu_19.py").read_text(encoding="utf-8")
     r = _repo_with_one_open_bug(tmp_path, "qs-aaa")
@@ -247,4 +282,4 @@ def test_the_most_skip_entangled_real_probe_is_not_flagged_positive_control(tmp_
 
     kinds = {g.kind for g in audit_probes(root=r, allow=frozenset())}
 
-    assert kinds <= {"no-claim"}, f"合规探针被误报:{sorted(kinds)}"
+    assert kinds <= {"no-claim"}, f"a compliant probe was falsely flagged: {sorted(kinds)}"

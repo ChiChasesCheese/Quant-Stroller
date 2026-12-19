@@ -1,20 +1,23 @@
-"""抖音内容 scout:Evil0ctal-style API 采集 + 本地 ASR 转写。
+"""Douyin content scout: Evil0ctal-style API harvesting + local ASR transcription.
 
-可行性判决见 ``research/video_scout/douyin-feasibility.md``:抖音无公开字幕轨,
-必须「下载器 + 本地 ASR」。本模块是那份架构的落地——**采集层不自己对抗反爬**,
-而是指向一个 Evil0ctal `Douyin_TikTok_Download_API` 实例(自建 Docker 或公共
-demo ``https://douyin.wtf``,端点形态 2026-07-10 实测在线):签名(a_bogus/
-msToken)与 cookie 保鲜都由那层负责,坏了升级镜像即可,本模块不用改。
+The feasibility verdict is in ``research/video_scout/douyin-feasibility.md``: Douyin has no public
+subtitle track, so "a downloader + local ASR" is required. This module is the landing of that
+architecture — **the harvesting layer does not fight anti-scraping itself**, but points at an
+Evil0ctal `Douyin_TikTok_Download_API` instance (self-hosted Docker or the public demo
+``https://douyin.wtf``; the endpoint shape was measured online on 2026-07-10): signing
+(a_bogus/msToken) and cookie freshness are that layer's job, and when it breaks you just upgrade
+the image — this module needs no change.
 
-配置:``QUANT_DOUYIN_API`` 环境变量(或 ``DouyinClient(base_url=...)``)指向
-实例;未配置时抛 ``ScoutDependencyError`` 讲清怎么搭。网络失败沿用
-``ScoutNetworkError``。
+Config: the ``QUANT_DOUYIN_API`` env var (or ``DouyinClient(base_url=...)``) points at the
+instance; when unset, ``ScoutDependencyError`` is raised explaining how to set one up. Network
+failures keep using ``ScoutNetworkError``.
 
-转写:``douyin_transcript(video, fetch_audio=, transcribe=)`` 两个 seam 都可注入
-——默认 ``fetch_audio`` 用 httpx 下载音频、``transcribe`` 走 FunASR/Paraformer
-(中文 CER ~whisper 一半,CPU 25x 实时;lazy import,缺依赖时报安装指引)。
-输出与 YouTube 路线同一个 ``VideoTranscript``,下游(catalog / video_digest /
-蒸馏 / backlog)完全复用。媒体文件只作 ASR 中转,**绝不归档、绝不分发**。
+Transcription: ``douyin_transcript(video, fetch_audio=, transcribe=)`` — both seams are injectable;
+by default ``fetch_audio`` downloads the audio with httpx and ``transcribe`` goes through
+FunASR/Paraformer (Chinese CER about half of whisper's, 25x real-time on CPU; lazy import, with
+install guidance when the dependency is missing). The output is the same ``VideoTranscript`` as
+the YouTube route, so downstream (catalog / video_digest / distillation / backlog) is fully
+reused. Media files are only a relay for ASR, **never archived, never distributed**.
 """
 
 from __future__ import annotations
@@ -85,7 +88,7 @@ class DouyinClient:
         if resp.status_code >= 400:
             raise ScoutNetworkError(
                 f"douyin API {self.base_url} returned HTTP {resp.status_code}: "
-                f"{resp.text[:200]} (签名/cookie 过期时升级 API 实例镜像)"
+                f"{resp.text[:200]} (when the signature/cookie has expired, upgrade the API instance image)"
             )
         payload = dict(resp.json())
         return dict(payload.get("data") or {})
@@ -134,7 +137,7 @@ def _httpx_fetch_audio(video: DouyinVideo, dest: Path) -> Path:  # pragma: no co
 
 
 def _funasr_transcribe(audio_path: Path) -> str:  # pragma: no cover - heavy optional dep
-    """Default ASR: FunASR Paraformer-large(中文首选,CPU 即可,支持金融热词)。"""
+    """Default ASR: FunASR Paraformer-large (first choice for Chinese, CPU is enough, supports finance hot words)."""
     try:
         from funasr import AutoModel
     except ImportError as exc:
@@ -160,7 +163,7 @@ def douyin_transcript(
     the YouTube path produces — downstream triage/catalog code is source-agnostic.
 
     The intermediate media file is deleted after transcription unless
-    ``keep_audio=True`` (研究只留文本,不留媒体)。
+    ``keep_audio=True`` (research keeps only text, not media).
     """
     fa = fetch_audio or _httpx_fetch_audio
     ts = transcribe or _funasr_transcribe

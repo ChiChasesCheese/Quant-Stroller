@@ -1,14 +1,17 @@
-"""未提升的计费必须被检出(qs-rl86)—— 让「静默漏收费」变成红灯。
+"""Unpromoted charges must be detected (qs-rl86) -- turn "silently missed charges" into a red light.
 
-`family_history` 的设计是**刻意**的:scratch ledger 读取时会合并 canonical(所以 sandbox 试跑
-不会**少付**已有历史的账),但反方向 —— 让 scratch 自己的搜索对未来的 canonical 运行可见 ——
-必须走显式的 `promote_scratch`,「绝不隐式」。
+`family_history` is **deliberately** designed this way: a scratch ledger merges canonical when
+read (so a sandbox trial run never **underpays** for existing history), but the reverse -- making
+the scratch's own searches visible to future canonical runs -- must go through an explicit
+`promote_scratch`, "never implicit".
 
-那个决定本身没问题,坏的是**漏做它不会产生任何提示**:pod H 的 45 次搜索就这样只活在 pod 私有
-ledger 里,而后来任何在 canonical 上跑同一 family 的人读到 prior=0,**拿到一个建立在过低闸上
-的、看起来很正常的 PASS**。收费太多是吵闹的(什么都过不了,你会去查),收费太少是静默的。
+That decision itself is fine; what is broken is that **forgetting to do it produces no signal**:
+pod H's 45 searches lived only in the pod's private ledger this way, and anyone later running the
+same family on canonical read prior=0 and **got a normal-looking PASS built on a gate set too
+low**. Overcharging is noisy (nothing passes, so you investigate); undercharging is silent.
 
-所以这里测的不是「计费是否自动」,而是「**漏掉的计费是否可被发现**」。
+So what is tested here is not "is charging automatic" but "**can a missed charge be
+discovered**".
 """
 
 from __future__ import annotations
@@ -34,7 +37,7 @@ def _write(root: Path, exp_id: str, family: str, n_trials: int) -> None:
 
 
 def test_a_scratch_row_missing_from_canonical_is_reported(tmp_path: Path) -> None:
-    """这是 pod H 的形状:搜索发生了,canonical 却一无所知。"""
+    """This is pod H's shape: the search happened, yet canonical knows nothing."""
     canon, pod = tmp_path / "canonical", tmp_path / "pod"
     canon.mkdir()
     _write(pod, "podX_arm1", "some_family", 45)
@@ -45,7 +48,8 @@ def test_a_scratch_row_missing_from_canonical_is_reported(tmp_path: Path) -> Non
 
 
 def test_a_row_already_in_canonical_is_not_reported(tmp_path: Path) -> None:
-    """提升过的行不能再报——否则这道闸会一直红,而一直红等于没有闸。"""
+    """Promoted rows must not be reported again -- otherwise this gate stays red, and always-red is
+    no gate."""
     canon, pod = tmp_path / "canonical", tmp_path / "pod"
     _write(pod, "podX_arm1", "some_family", 45)
     _write(canon, "podX_arm1", "some_family", 45)
@@ -54,7 +58,8 @@ def test_a_row_already_in_canonical_is_not_reported(tmp_path: Path) -> None:
 
 
 def test_the_canonical_ledger_never_reports_itself(tmp_path: Path) -> None:
-    """canonical 不欠自己的账;把它当扫描源传进来必须是无操作,而不是把每一行都报一遍。"""
+    """canonical owes nothing to itself; passing it in as a scan source must be a no-op, not report
+    every row."""
     canon = tmp_path / "canonical"
     _write(canon, "e2e_thing", "some_family", 3)
 
@@ -62,7 +67,7 @@ def test_the_canonical_ledger_never_reports_itself(tmp_path: Path) -> None:
 
 
 def test_a_directory_with_no_ledger_is_not_an_error(tmp_path: Path) -> None:
-    """扫描根不存在或为空是常态(pod 还没跑过),不是失败。"""
+    """A missing or empty scan root is normal (the pod has not run yet), not a failure."""
     canon = tmp_path / "canonical"
     canon.mkdir()
 
@@ -70,7 +75,8 @@ def test_a_directory_with_no_ledger_is_not_an_error(tmp_path: Path) -> None:
 
 
 def test_it_reports_every_missing_row_not_just_the_family(tmp_path: Path) -> None:
-    """报到行级,因为 promote 是按 exp_id 幂等复制的——只报 family 无法告诉你还差哪几行。"""
+    """Report at row level, because promote copies idempotently by exp_id -- reporting only the
+    family cannot tell you which rows are still missing."""
     canon, pod = tmp_path / "canonical", tmp_path / "pod"
     _write(pod, "arm_a", "fam", 10)
     _write(pod, "arm_b", "fam", 10)
@@ -95,7 +101,8 @@ def test_scanning_many_roots_aggregates_them(tmp_path: Path) -> None:
 
 
 def test_the_charge_it_reports_is_the_one_that_would_be_lost(tmp_path: Path) -> None:
-    """n_trials 是这道闸存在的理由——报错里必须带上「漏了多少次搜索」,不然没人知道代价。"""
+    """n_trials is the reason this gate exists -- the error must say how many searches were missed,
+    or nobody knows the cost."""
     canon, pod = tmp_path / "canonical", tmp_path / "pod"
     canon.mkdir()
     _write(pod, "sweep", "big_family", 386)
@@ -107,11 +114,12 @@ def test_the_charge_it_reports_is_the_one_that_would_be_lost(tmp_path: Path) -> 
 
 
 def test_a_real_run_into_a_scratch_ledger_is_detected(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """e2e:走完整的 run_experiment 路径,而不是手写一行 parquet。
+    """e2e: go through the full run_experiment path rather than hand-writing a parquet row.
 
-    单元测试只证明「给我一行 parquet 我能比对」。真正要防的是 pod H 那种情形 —— 一次**真实的
-    实验**把判决写进私有 ledger,然后没人 promote。所以这条测试从 harness 进,确认那次搜索
-    确实以可检出的形态留在了 scratch 里。
+    A unit test only proves "give me a parquet row and I can compare it". What really needs
+    guarding is the pod H situation -- a **real experiment** writes its verdict into a private
+    ledger and then nobody promotes. So this test enters through the harness and confirms the
+    search really stays in scratch in a detectable form.
     """
     import numpy as np
 
@@ -155,7 +163,8 @@ def test_a_real_run_into_a_scratch_ledger_is_detected(tmp_path: Path, monkeypatc
 
 
 def test_promoting_clears_the_finding(tmp_path: Path) -> None:
-    """检出 -> promote -> 不再检出。这条闭环缺了的话,这道闸会一直红。"""
+    """Detect -> promote -> no longer detected. Without this loop closing, the gate stays red
+    forever."""
     from quant.experiment.ledger import promote_scratch
 
     canon, pod = tmp_path / "canonical", tmp_path / "pod"
@@ -172,7 +181,8 @@ def test_promoting_clears_the_finding(tmp_path: Path) -> None:
 
 
 def test_the_cli_gate_exits_nonzero_and_names_the_cost(tmp_path: Path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """一道只打印不退非零的闸等于没有闸——CI 不会因为 stdout 变红。"""
+    """A gate that only prints and never exits non-zero is no gate -- CI does not go red because of
+    stdout."""
     from click.testing import CliRunner
 
     from quant.cli import cli

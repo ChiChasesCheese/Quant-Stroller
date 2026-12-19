@@ -417,10 +417,10 @@ def test_harness_discloses_net_exposure_from_the_realized_weights(tmp_path) -> N
 
 
 def test_harness_named_market_applies_measured_cost_by_default(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    # The "全聚德" global default: naming a market with no explicit fee_bps charges that market's
-    # config-default measured cost (cn.stock central ~21bps), NOT the academic 5.0 — so the realized
-    # OOS returns differ from an explicit fee_bps=5.0 run. Making a market's real cost the default
-    # is the whole point; the escape hatch is passing fee_bps explicitly.
+    # The blanket ("Quanjude") global default: naming a market with no explicit fee_bps charges that
+    # market's config-default measured cost (cn.stock central ~21bps), NOT the academic 5.0 — so the
+    # realized OOS returns differ from an explicit fee_bps=5.0 run. Making a market's real cost the
+    # default is the whole point; the escape hatch is passing fee_bps explicitly.
     from quant.core.cost_model import cost_bps
 
     bundle = {"close": _panel()}

@@ -27,7 +27,7 @@ def _bundle(n: int = 80, m: int = 6) -> dict[str, pd.DataFrame]:
 
 def test_full_libraries_load_with_tags() -> None:
     a101, a191 = load_alpha101(), load_alpha191()
-    assert len(a101) == 101 and len(a191) == 191  # 量大管饱: the FULL zoos
+    assert len(a101) == 101 and len(a191) == 191  # plenty to go around: the FULL zoos
     for spec in list(a101.values()) + list(a191.values()):
         assert spec.license == "MIT"
         assert "ta_cn" in spec.source  # implementation attribution

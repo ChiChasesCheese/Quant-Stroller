@@ -1,29 +1,36 @@
-"""survivorship 判据在按日历填充的档案上不携带信息(qs-g8ml)。
+"""The survivorship criterion carries no information on a calendar-padded archive (qs-g8ml).
 
-这张票是 qs-ge8a **被撤回之后**留下的东西 —— 那条主张说「A股宇宙有幸存者偏差」,证据是
-「随机抽 400 只,400 只都还在交易」。证据本身是真的,结论是假的:fornax 的 cn_stock 档案把
-**每个**价格文件填充到完整日历(一律 5,215 行,退市之后是纯 NaN),所以「最后一根 bar 的
-日期」在每只票上都一样,**与它死没死无关**。
+This ticket is what was left behind **after qs-ge8a was withdrawn** -- that claim said "the
+A-shares universe has survivorship bias", and its evidence was "sample 400 names at random, all
+400 are still trading". The evidence itself was true, the conclusion false: fornax's cn_stock
+archive pads **every** price file to the full calendar (uniformly 5,215 rows, pure NaN after
+delisting), so "the date of the last bar" is the same for every name, **regardless of whether it
+died**.
 
-`audit_universe` 的 survivorship 判据用的正是这个量:
+The survivorship criterion of `audit_universe` uses exactly that quantity:
 
     ends = {s: pd.to_datetime(df["ts"]).max() ...}
     early_enders = [s for s, e in ends.items() if (latest - e).days > 365]
     if not early_enders: -> WARN "universe likely excludes delisted/dead names"
 
-于是在填充档案上它**恒为 WARN**,而 `cn_panel` 实际上是无幸存者偏差的(取"曾经在指数里的
-所有名字")。一个恒亮的检查不携带信息:它既不能证明有偏,也不能证明无偏,而它的长期存在
-会训练读者忽略它 —— 这比没有检查更糟。
+So on a padded archive it is **constantly WARN**, while `cn_panel` is in fact free of
+survivorship bias (it takes "all names that were ever in the index"). A check that is always lit
+carries no information: it can neither prove bias nor prove its absence, and its long-term
+presence trains readers to ignore it -- which is worse than having no check.
 
-本探针把那条教训做成可执行的:**同一批标的、同一个退市名**,只改档案是否填充,判据就翻面。
-这正好说明它量的是填充策略,不是宇宙构成。
+This probe makes that lesson executable: **the same set of names, the same delisted name**, and
+changing only whether the archive is padded flips the criterion. That is precisely the proof that
+it measures the padding policy, not the universe composition.
 
-**已修复(2026-08-02)**:判据从「最后一根 bar 的日期」改成 `_last_traded_ts` ——
-「最后一根**真正成交过**的 bar」(volume 缺失时回落到 close;两列都无则该票不携带信息,
-排除而不是以"最后一行日期"混进统计)。填充档案上从此也分得清「2019 年就死了」和「还活着」。
+**Fixed (2026-08-02)**: the criterion changed from "the date of the last bar" to
+`_last_traded_ts` -- "the last bar that **actually traded**" (falling back to close when volume
+is missing; if both columns are absent the name carries no information and is excluded, rather
+than being mixed into the statistics with "the last row's date"). On a padded archive it can now
+also tell "died in 2019" from "still alive".
 
-修好之后,下面那条「同一批标的、只换存法」的对照**仍然通过** —— 但含义变了:它现在证明的
-是判据**不再随存储格式翻面**,而不是它会翻。xfail 标记随之摘除。
+After the fix, the control below ("the same set of names, only the storage changed") **still
+passes** -- but its meaning has changed: it now proves the criterion **no longer flips with the
+storage format**, rather than that it does flip. The xfail marker has been removed accordingly.
 """
 
 from __future__ import annotations
@@ -39,7 +46,8 @@ _DIED = pd.Timestamp("2019-06-28", tz="UTC")
 
 
 def _bars(ts: pd.DatetimeIndex, *, dead_after: pd.Timestamp | None = None) -> pd.DataFrame:
-    """一只票的 bars;``dead_after`` 之后价量全 NaN(= 已退市但仍被填充到完整日历)。"""
+    """The bars of one name; after ``dead_after`` price and volume are all NaN (= delisted but
+    still padded to the full calendar)."""
     df = pd.DataFrame(
         {
             "ts": ts,
@@ -57,10 +65,11 @@ def _bars(ts: pd.DatetimeIndex, *, dead_after: pd.Timestamp | None = None) -> pd
 
 
 def _universe(*, padded: bool) -> dict[str, pd.DataFrame]:
-    """五只活票 + 一只 2019 年退市的票。
+    """Five live names + one delisted in 2019.
 
-    ``padded=True`` 复刻 fornax cn_stock 的档案形状(退市后按日历填 NaN);
-    ``padded=False`` 是同一个宇宙的截断存法。**成分完全相同**,只有存法不同。
+    ``padded=True`` reproduces the shape of fornax's cn_stock archive (NaN-padded by calendar
+    after delisting); ``padded=False`` is the truncated storage of the same universe. **The
+    composition is identical**; only the storage differs.
     """
     frames = {f"cn.stock.LIVE{i}": _bars(_SESSIONS) for i in range(5)}
     frames["cn.stock.DEAD1"] = (
@@ -76,18 +85,21 @@ def _survivorship(frames: dict[str, pd.DataFrame]) -> tuple[str, dict[str, objec
 
 
 def test_a_delisted_name_is_recognised_even_in_a_padded_archive() -> None:
-    """核心契约:判据要回答「这个宇宙里有没有死掉的名字」,而不是「档案怎么存的」。"""
+    """Core contract: the criterion must answer "is there a dead name in this universe", not
+    "how was the archive stored"."""
     severity, _detail = _survivorship(_universe(padded=True))
 
     assert severity == Severity.OK.value
 
 
 def test_the_very_same_universe_passes_when_stored_truncated_positive_control() -> None:
-    """阳性对照 —— 这条**就是**这张票的论证本身。
+    """Positive control -- this **is** the argument of this ticket.
 
-    成分一模一样(同样五只活票 + 同一只 2019 年退的票),只把存法从「填充」换成「截断」。
-    修复前判据会因此从 WARN 翻成 OK —— 一个会随存储格式翻面的判据,量的不是它自称在量的
-    东西。修复后两种存法给出**同一个**答案,这条与上面那条一起把这件事钉死。
+    The composition is identical (the same five live names + the same name delisted in 2019); only
+    the storage changes from "padded" to "truncated". Before the fix the criterion would flip
+    from WARN to OK because of that -- a criterion that flips with the storage format is not
+    measuring what it claims to measure. After the fix both storages give **the same** answer,
+    and this and the one above pin that down together.
     """
     severity, detail = _survivorship(_universe(padded=False))
 
@@ -96,10 +108,12 @@ def test_the_very_same_universe_passes_when_stored_truncated_positive_control() 
 
 
 def test_a_genuinely_survivorship_biased_universe_still_warns_positive_control() -> None:
-    """第二个阳性对照:检测器本身没坏 —— 真的全员存活时它**确实**会响。
+    """Second positive control: the detector itself is not broken -- when everyone is really
+    alive it **does** fire.
 
-    没有这一条,上面那条红可能只是因为这个检查永远返回 WARN(那样它连"翻面"都做不到),
-    探针就在量别的东西 —— qs-ge8a 的教训。
+    Without this, the red above might just be because this check always returns WARN (in which
+    case it could not even "flip"), and the probe would be measuring something else -- the lesson
+    of qs-ge8a.
     """
     severity, _detail = _survivorship({f"cn.stock.LIVE{i}": _bars(_SESSIONS) for i in range(6)})
 
@@ -107,13 +121,15 @@ def test_a_genuinely_survivorship_biased_universe_still_warns_positive_control()
 
 
 def test_the_dead_name_is_really_dead_in_the_padded_archive_positive_control() -> None:
-    """第三个阳性对照:填充版里那只票**确实**死了 —— 死后没有任何一根有量的 bar。
+    """Third positive control: the delisted name in the padded version **really** is dead -- no
+    bar with volume after its death.
 
-    这钉住了修法的可行性:信息还在档案里(在 volume 上),只是判据没去看它。
+    This pins the feasibility of the fix: the information is still in the archive (in volume), the
+    criterion just was not looking at it.
     """
     padded = _universe(padded=True)["cn.stock.DEAD1"]
     after_death = padded[padded["ts"] > _DIED]
 
-    assert len(after_death) > 0  # 行还在(被填充了)
-    assert after_death["volume"].notna().sum() == 0  # 但没有一根是活的
-    assert padded["ts"].max() == _SESSIONS.max()  # ...而"最后一根的日期"看不出这件事
+    assert len(after_death) > 0  # the rows are still there (padded)
+    assert after_death["volume"].notna().sum() == 0  # but none of them is alive
+    assert padded["ts"].max() == _SESSIONS.max()  # ..."the last bar's date" cannot see it

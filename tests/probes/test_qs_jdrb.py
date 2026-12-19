@@ -1,21 +1,29 @@
-"""回撤条款是空操作:`max_dd <= 0.30` 比的是一个恒为负的数(qs-jdrb)。
+"""The drawdown clause is a no-op: `max_dd <= 0.30` compares against a number that is always
+negative (qs-jdrb).
 
-`compute_metrics` 存的是**带符号的谷底**,不是幅度 —— `metrics.py:93` 写
-`max_dd = float(dd.min())`,而 `dd = equity / equity.cummax() - 1` 逐点 ≤ 0。于是
-`r["max_dd"] <= 0.30` 对**任何可能的存值**都为真:一次 -95% 的回撤和一次 -1% 的回撤在这道闸
-下没有区别。podA:291 / podD:475 / podE:331 / podG:312 的 (I).1 判据都曾是这个裸比较,回撤条款
-从落地起没有拒绝过任何东西。podF:320 修过一次并留了注释(`# max_drawdown is stored
-negative`),但没有回灌给兄弟 pod;podF2:514 / podI:734 / podJ:824 / podC:420 用 abs 正确。
-本票把那四处补齐(同款 abs + 同款注释),这个文件从主张转为守卫。
+`compute_metrics` stores the **signed trough**, not the magnitude -- `metrics.py:93` writes
+`max_dd = float(dd.min())`, and `dd = equity / equity.cummax() - 1` is <= 0 pointwise. So
+`r["max_dd"] <= 0.30` is true for **any possible stored value**: a -95% drawdown and a -1%
+drawdown are indistinguishable under this gate. The (I).1 criteria of podA:291 / podD:475 /
+podE:331 / podG:312 were all this bare comparison, and the drawdown clause has not rejected
+anything since it landed. podF:320 was fixed once and left a comment (`# max_drawdown is stored
+negative`), but it was never back-propagated to the sibling pods; podF2:514 / podI:734 /
+podJ:824 / podC:420 use abs correctly. This ticket fills in those four places (the same abs +
+the same comment), and this file goes from claim to guard.
 
-**为什么不 import 这些 eval.py**:它们顶层拉整条研究依赖链(`quant.data.options` /
-`quant.experiment.harness` / scipy),冷 import 二十秒,而被测的只是一个纯字典函数。这里用
-`ast` 把 `_self_judge` 从源码里**摘出来单独编译**,喂一个手搓的臂 —— 毫秒级、离线、不碰 fornax。
+**Why not import these eval.py files**: at top level they pull the whole research dependency
+chain (`quant.data.options` / `quant.experiment.harness` / scipy), a twenty-second cold import,
+while what is under test is a pure dict function. Here `ast` **extracts `_self_judge` from the
+source and compiles it on its own**, and feeds it a hand-built arm -- millisecond-level, offline,
+never touching fornax.
 
-**判据是行为,不是语法。**「比较式左边套没套 abs」只是当前这个缺陷的形状;真正要断言的是
-**条款对负值有约束力** —— 存在一个可达的存值让它为假。所以探针直接问:「一个 -50% 回撤的臂,
-(I).1 认不认?」认 = 条款不生效。这条判据顺带接受任何语义正确的写法(`abs(dd) <= 0.30`、
-`dd >= -0.30`、先取幅度再存),而语法判据会把后两种误判成没修。
+**The criterion is behaviour, not syntax.** "Whether the left side of the comparison is wrapped
+in abs" is only the shape of this particular defect; what really has to be asserted is that
+**the clause binds on negative values** -- some reachable stored value makes it false. So the
+probe asks directly: "an arm with a -50% drawdown -- does (I).1 accept it?" Accepting = the
+clause is not in effect. This criterion also accepts any semantically correct spelling
+(`abs(dd) <= 0.30`, `dd >= -0.30`, take the magnitude before storing), whereas a syntactic
+criterion would misjudge the latter two as unfixed.
 """
 
 from __future__ import annotations
@@ -33,20 +41,23 @@ from quant.backtest.metrics import compute_metrics
 
 _PODS = Path("research/pods")
 
-#: 回撤条款**没有** abs 的四个 pod —— 本票的主张。
+#: The four pods whose drawdown clause has **no** abs -- the claim of this ticket.
 _BARE = ("podA_cn_vrp", "podD_margin_flow", "podE_billboard_flow", "podG_shareholder_count")
-#: 回撤条款**已有** abs 的两个 pod —— 阳性对照(证明这套装置认得出"条款生效"的样子)。
+#: The two pods whose drawdown clause **already has** abs -- positive control (proves this rig
+#: can recognize what "the clause is in effect" looks like).
 _GUARDED = ("podF_preannounce_drift", "podI_lockup_supply")
 
-#: 一次毁掉账户的回撤。远在 0.30 的闸之外 —— 任何生效的条款都必须拒绝它。
+#: A drawdown that wrecks the account. Far outside the 0.30 gate -- any clause in effect must
+#: reject it.
 _RUINOUS_DD = -0.50
-#: 一次闸内的回撤。每个臂在这个值上都必须过 (I).1 —— 这是"其余条款都已满足"的证据。
+#: A drawdown inside the gate. Every arm must pass (I).1 at this value -- it is the evidence
+#: that "all the other clauses are already satisfied".
 _SURVIVABLE_DD = -0.05
 
 
-# ------------------------------------------------------------------------------- 摘判据函数 ----
+# ------------------------------------------------------------------ extracting the criterion ----
 def _judge_ast(pod: str) -> tuple[str, ast.FunctionDef]:
-    """(pod 的 eval.py 源码, 它的 `_self_judge` 定义)。"""
+    """(the pod's eval.py source, its `_self_judge` definition)."""
     src = (_PODS / pod / "eval.py").read_text(encoding="utf-8")
     (fn,) = [
         n for n in ast.parse(src).body if isinstance(n, ast.FunctionDef) and n.name == "_self_judge"
@@ -55,16 +66,17 @@ def _judge_ast(pod: str) -> tuple[str, ast.FunctionDef]:
 
 
 def _judge(pod: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
-    """把 `_self_judge` 单独编译成一个可调用对象 —— 不 import 它所在的模块。
+    """Compile `_self_judge` on its own into a callable -- without importing the module it lives in.
 
-    判据函数只依赖 `np` 和内建;`from __future__ import annotations` 让签名里的注解不被求值,
-    于是 `typing.Any` 也不必进命名空间。
+    The criterion function depends only on `np` and builtins; `from __future__ import annotations`
+    keeps the annotations in the signature from being evaluated, so `typing.Any` need not enter
+    the namespace either.
     """
     src, fn = _judge_ast(pod)
     segment = ast.get_source_segment(src, fn)
-    assert segment is not None, f"{pod}: 取不到 _self_judge 的源码段"
+    assert segment is not None, f"{pod}: cannot get the source segment of _self_judge"
     namespace: dict[str, Any] = {"np": np}
-    # 编译的是本仓已提交的源码段,不是外部输入。
+    # What gets compiled is a source segment already committed in this repo, not external input.
     exec(
         compile("from __future__ import annotations\n" + segment, f"<{pod}:_self_judge>", "exec"),
         namespace,
@@ -72,9 +84,10 @@ def _judge(pod: str) -> Callable[[dict[str, Any]], dict[str, Any]]:
     return namespace["_self_judge"]  # type: ignore[no-any-return]
 
 
-# ------------------------------------------------------------------------------------- 臂 ------
-# 每个臂都构造成:除回撤外,(I).1 的每一条都满足;(I).2 刻意不满足(corr ≈ 1),这样 I1 位
-# 的真假只由回撤条款决定。下面 `_SURVIVABLE_DD` 的阳性对照就是在钉这一点。
+# ------------------------------------------------------------------------------------ arms -----
+# Every arm is built so that, apart from drawdown, every clause of (I).1 is satisfied; (I).2 is
+# deliberately not satisfied (corr ~ 1), so the truth of the I1 bit is decided by the drawdown
+# clause alone. The positive control on `_SURVIVABLE_DD` below pins exactly that.
 def _arm_pod_a(dd: float) -> dict[str, Any]:
     return {
         "headline_sharpe_5fold_oos": 1.5,
@@ -137,7 +150,8 @@ def _arm_pod_f(dd: float) -> dict[str, Any]:
 
 
 def _arm_pod_i(dd: float) -> dict[str, Any]:
-    """podI 判据吃的是整棵结果树(它自己挑最好的可部署臂),所以这里给一棵最小的。"""
+    """The podI criterion consumes the whole result tree (it picks the best deployable arm
+    itself), so here we give it a minimal one."""
     return {
         "universes": [
             {
@@ -171,50 +185,61 @@ _ARM: dict[str, Callable[[float], dict[str, Any]]] = {
 
 
 def _i1(pod: str, max_dd: float) -> bool:
-    """跑 pod 的判据函数,取出 (I).1 那一位(各 pod 的键名不同:I1_alpha / I1_independent_alpha)。"""
+    """Run the pod's criterion function and pull out the (I).1 bit (the key name differs by pod:
+    I1_alpha / I1_independent_alpha)."""
     verdict = _judge(pod)(_ARM[pod](max_dd))
     (key,) = [k for k in verdict if k.startswith("I1")]
     return bool(verdict[key])
 
 
-# ----------------------------------------------------------------------------------- 主张 -----
-# 立票时这四条是 `_BARE` 上的四个 `xfail(strict=True)`,全部红(缺陷在);补 abs 后全部 XPASS,
-# 于是摘掉标记并与 `_GUARDED` 合并 —— 它们从"主张"转为**永久的回归守卫**:哪天有人再写回裸
-# 比较,这里立刻红。合并前 `_GUARDED` 那两条本身就是阳性对照:同一个 -50% 的臂喂给**已经取
-# 幅度**的 podF / podI 必须被拒 —— 没有它,四条红只能说明"某个判据说了 False",说不清那是不
-# 是回撤条款说的。修好之后两组行为一致,分开写反而在暗示一个已经不存在的差别。
+# ---------------------------------------------------------------------------------- claims -----
+# When the ticket was filed these four were four `xfail(strict=True)` on `_BARE`, all red (the
+# defect was there); after adding abs all XPASSed, so the marker was removed and they were merged
+# with `_GUARDED` -- they go from "claims" to **permanent regression guards**: the day someone
+# writes the bare comparison back, this goes red at once. Before the merge the two `_GUARDED`
+# cases were themselves the positive control: the same -50% arm fed to podF / podI, which
+# **already take the magnitude**, must be rejected -- without it, four reds could only say "some
+# criterion said False", not whether it was the drawdown clause that said it. After the fix the
+# two groups behave the same, and writing them apart would hint at a difference that no longer
+# exists.
 @pytest.mark.parametrize("pod", _BARE + _GUARDED)
 def test_every_judge_refuses_a_ruinous_drawdown(pod: str) -> None:
-    """一个 -50% 回撤的臂,没有任何 pod 的 (I).1 可以放行。"""
+    """An arm with a -50% drawdown: no pod's (I).1 may let it through."""
     assert _i1(pod, _RUINOUS_DD) is False
 
 
-# ----------------------------------------------------------------------------------- 阳性对照 --
+# ------------------------------------------------------------------------ positive controls --
 @pytest.mark.parametrize("pod", _BARE + _GUARDED)
 def test_every_arm_clears_every_other_clause_positive_control(pod: str) -> None:
-    """最要紧的一条对照:把回撤换成闸内的 -5%,**六个判据全部给 I1 = True**。
+    """The most important control: swap the drawdown for an in-gate -5%, and **all six criteria
+    give I1 = True**.
 
-    这钉住了归因 —— 每个臂的 Sharpe / worst-fold / 参数稳定性都已经过关,于是上面那条里
-    I1 变 False 只可能是回撤条款说的。它在修复前后都绿(abs(-0.05) = 0.05 ≤ 0.30)。
+    This pins the attribution -- every arm's Sharpe / worst-fold / parameter stability already
+    passes, so I1 going False in the test above can only be the drawdown clause speaking. It is
+    green both before and after the fix (abs(-0.05) = 0.05 <= 0.30).
     """
     assert _i1(pod, _SURVIVABLE_DD) is True
 
 
 def test_the_stored_drawdown_is_a_signed_trough_positive_control() -> None:
-    """钉住前提:存进 `max_dd` 的是带符号的谷底,不是幅度。
+    """Pin the premise: what is stored in `max_dd` is the signed trough, not the magnitude.
 
-    最后一行是这张票的全部内容 —— 一次 -50% 的回撤在裸条款下**照样过闸**。
+    The last line is the whole content of this ticket -- a -50% drawdown **still passes the
+    gate** under the bare clause.
     """
-    equity = pd.Series([1.0, 2.0, 1.0, 1.5])  # 峰值 2.0 -> 谷底 1.0
+    equity = pd.Series([1.0, 2.0, 1.0, 1.5])  # peak 2.0 -> trough 1.0
 
     result = compute_metrics(equity)
 
     assert result.max_drawdown == pytest.approx(-0.50)
-    assert result.max_drawdown <= 0.30  # 裸比较:一次腰斩照样"通过"回撤闸
+    assert (
+        result.max_drawdown <= 0.30
+    )  # bare comparison: a halving still "passes" the drawdown gate
 
 
 def _drawdown_clauses(pod: str) -> list[ast.Compare]:
-    """判据函数里"拿 max_dd 跟 0.30 比"的那些式子(顺着函数内的局部赋值展开别名)。"""
+    """The expressions in the criterion function that "compare max_dd against 0.30" (aliases
+    expanded by following local assignments inside the function)."""
     _, fn = _judge_ast(pod)
     aliases = {
         target.id: node.value
@@ -236,7 +261,7 @@ def _drawdown_clauses(pod: str) -> list[ast.Compare]:
 
 
 def _reads_max_dd(expr: ast.expr, aliases: dict[str, ast.expr]) -> bool:
-    """这个式子(展开局部别名后)最终是不是在读 `max_dd`。"""
+    """Whether this expression (after expanding local aliases) ends up reading `max_dd`."""
     todo, seen = [expr], set()
     while todo:
         for node in ast.walk(todo.pop()):
@@ -250,9 +275,11 @@ def _reads_max_dd(expr: ast.expr, aliases: dict[str, ast.expr]) -> bool:
 
 @pytest.mark.parametrize("pod", _BARE + _GUARDED)
 def test_each_judge_has_exactly_one_drawdown_clause_positive_control(pod: str) -> None:
-    """钉住定位:每个判据里"拿回撤跟 0.30 比"的式子有且只有一处。
+    """Pin the location: in each criterion there is exactly one expression that "compares the
+    drawdown against 0.30".
 
-    有它,行为探针指的才是一条能被找到、能被改的具体条款,而不是一团弥散的"判据行为"。
-    它对修复不敏感 —— 补 abs 不会改变这个计数 —— 所以修完仍然绿。
+    With it, the behaviour probe points at a concrete clause that can be found and changed, not
+    at a diffuse "criterion behaviour". It is insensitive to the fix -- adding abs does not change
+    this count -- so it stays green once fixed.
     """
     assert len(_drawdown_clauses(pod)) == 1

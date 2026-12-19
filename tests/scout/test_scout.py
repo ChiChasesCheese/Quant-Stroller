@@ -227,7 +227,8 @@ def test_cli_scout_harvest_include_video_records_triage_queue(tmp_path, monkeypa
 
 
 # ------------------------------------------------------ github bridge (cloud path)
-# 云会话里全局搜索端点被 egress 代理挡死;桥接让 MCP/gh/PAT 预取的 repos 喂进同一 digest。
+# In a cloud session the global search endpoint is blocked by the egress proxy; the bridge
+# feeds repos prefetched via MCP/gh/PAT into the same digest.
 
 
 def test_github_repos_from_payload_rest_shape() -> None:
@@ -241,7 +242,7 @@ def test_github_repos_from_payload_rest_shape() -> None:
 def test_github_repos_from_payload_mcp_updated_at_fallback() -> None:
     from quant.scout import github_repos_from_payload
 
-    # GitHub MCP 的 minimal 输出只带 updated_at(无 pushed_at)——应回退取到日期
+    # GitHub MCP's minimal output carries only updated_at (no pushed_at) -- should fall back to it for the date
     mcp_like = [
         {
             "full_name": "mcp/found-repo",
@@ -263,7 +264,8 @@ def test_cli_insights_github_json_bridges_repos(tmp_path, monkeypatch) -> None: 
 
     from quant.scout.models import ArxivPaper
 
-    # arXiv 仍走 live —— patch 掉它,断言 GitHub 侧来自 --github-json 而非 api.github.com
+    # arXiv still goes live -- patch it out, and assert the GitHub side comes from --github-json
+    # rather than api.github.com
     def fake_arxiv(*_a: object, **_k: object) -> list[ArxivPaper]:
         return []
 
@@ -305,12 +307,14 @@ def test_cli_insights_github_json_bridges_repos(tmp_path, monkeypatch) -> None: 
 def test_github_token_prefers_real_over_proxy_placeholder(monkeypatch) -> None:  # type: ignore[no-untyped-def]
     from quant.scout.sources import _github_token
 
-    # 云会话里 GITHUB_TOKEN 是 App 集成的 proxy 占位符 —— 发到全局搜索会 403,视为无 token
+    # In a cloud session GITHUB_TOKEN is an App-integration proxy placeholder -- sending it to the
+    # global search would 403, so treat it as no token
     monkeypatch.setenv("GITHUB_TOKEN", "proxy-abc123")
     monkeypatch.delenv("GH_TOKEN", raising=False)
     assert _github_token() is None
 
-    # 真实 PAT(GH_TOKEN 优先)绕过 App-scoping —— 环境里设它即可全站可查
+    # A real PAT (GH_TOKEN takes priority) bypasses App-scoping -- set it in the environment to
+    # search site-wide
     monkeypatch.setenv("GH_TOKEN", "ghp_realpersonalaccesstoken")
     assert _github_token() == "ghp_realpersonalaccesstoken"
 

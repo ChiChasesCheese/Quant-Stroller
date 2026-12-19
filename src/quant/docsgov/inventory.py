@@ -1,15 +1,15 @@
-"""inventory — 文档清单与 ownership 元数据闸.
+"""inventory — the docs inventory and ownership-metadata gate.
 
-``config/docsgov.json`` 的 ``inventory.pages`` 为每个非豁免页面登记
-``{owner, type}`` 元数据。``type`` 驱动 freshness 的默认 review window:
+``inventory.pages`` in ``config/docsgov.json`` registers ``{owner, type}`` metadata for every
+non-exempt page. ``type`` drives freshness's default review window:
 
 - concept: 60d / reference: 45d / deep: 90d / guide: 60d / idea: 365d
-- adr / diary: ∞ (豁免)
+- adr / diary: ∞ (exempt)
 
-检查逻辑:
-1. 每个非豁免 docs 页面必须在 inventory 中登记(未登记 → FAIL)
-2. 未设 window_days 的页面从 type 默认值推导
-3. inventory 本身不 block CI——它是 freshness 的数据源
+Checks:
+1. every non-exempt docs page must be registered in the inventory (unregistered -> FAIL)
+2. pages without window_days derive it from the type default
+3. the inventory itself does not block CI — it is freshness's data source
 """
 
 from __future__ import annotations

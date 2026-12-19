@@ -15,7 +15,7 @@ strategy subscribes to a ``BarType`` whose aggregation source is ``INTERNAL``
 (``nautilus_trader.model.data.BarType.from_str("X-5-MINUTE-LAST-INTERNAL")
 .is_internally_aggregated() == True``, verified against nautilus-trader==1.221.0). The
 execution path should never maintain a second, hand-rolled aggregator alongside
-Nautilus's own — "照单采用,不重实现" (qs-jcra notes): this module is a THIN driver, not a
+Nautilus's own — "adopt as-is, do not reimplement" (qs-jcra notes): this module is a THIN driver, not a
 reimplementation of bar-building logic.
 
 **Why a driver at all, and not zero code**: ``TimeBarAggregator`` is a event-driven

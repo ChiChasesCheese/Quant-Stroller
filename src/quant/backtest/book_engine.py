@@ -1,6 +1,6 @@
 """BookNautilusEngine — whole-book (multi-instrument) event-driven execution gate.
 
-The 彻底解 of the portfolio-level e2e backlog ticket: the entire weight panel
+The complete resolution of the portfolio-level e2e backlog ticket: the entire weight panel
 crosses NautilusTrader's matching engine in ONE run — every name registered
 as an instrument, one replay strategy rebalancing to the panel's targets, one
 shared cash account. (It replaced — and retired — the earlier sampled per-leg
@@ -86,7 +86,7 @@ class RiskGate(Protocol):
     siblings. A Protocol lets :class:`BookNautilusEngine` call an object shaped like
     :class:`~quant.execution.risk.RiskManager` -- i.e. a real ``RiskManager`` instance,
     unchanged -- without either package naming the other (qs-snpp). See ``CONTEXT.md``'s
-    "Protocol 解环" entry for the general pattern (one of four instances listed there)."""
+    "Protocol cycle-breaking" entry for the general pattern (one of four instances listed there)."""
 
     def check(
         self, order: Order, account: Account, mark_price: float, now: Any = None
@@ -229,7 +229,7 @@ def fill_commission(
     """Commission booked on ONE fill of an order, under the broker's per-order floor (qs-qhxw).
 
     An order's total commission is ``max(min_fee, rate_bps x order notional)`` -- the floor
-    (``fees.min_fee`` in the market yaml: A股 5 CNY/单, IB $1/单) is per *order*, not per fill.
+    (``fees.min_fee`` in the market yaml: A-shares 5 CNY/order, IB $1/order) is per *order*, not per fill.
     A matching engine may split one order into several fills (Nautilus does when the bar's
     volume is thin), so each fill is charged the *increment* of that total: ``prior_notional``
     is what earlier fills of the same order already traded. A single-fill order therefore pays
@@ -538,12 +538,12 @@ class BookNautilusEngine:
         order_rule: OrderRule | None = None,
         account_currency: str | None = None,
     ) -> None:
-        # $0.5M default: the propshop capital ceiling (CLAUDE.md 资金规模约束) — board-lot
+        # $0.5M default: the propshop capital ceiling (CLAUDE.md capital-scale constraint) — board-lot
         # granularity must be measured at the capital that will actually trade the book.
         self.starting_balance = starting_balance
         self.commission_bps = commission_bps  # None -> instrument_spec(market).fee_bps
         # per-ORDER commission floor in quote currency (qs-qhxw): None -> the market yaml's
-        # fees.min_fee (market_min_fee: A股 5 CNY, IB $1, crypto/FX 0); 0.0 switches it off.
+        # fees.min_fee (market_min_fee: A-shares 5 CNY, IB $1, crypto/FX 0); 0.0 switches it off.
         # The floor applies to whatever commission_bps resolves to: max(min_fee, rate x notional).
         self.min_fee = min_fee
         self.leverage = leverage  # venue margin headroom; gross > 1 books (L/S) need > 1

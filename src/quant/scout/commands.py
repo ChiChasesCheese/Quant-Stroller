@@ -12,7 +12,7 @@ import click
 
 
 @click.command("insights")
-@click.option("--date", "day", default=None, help="归档日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option("--date", "day", default=None, help="archive date YYYY-MM-DD (default: today UTC)")
 @click.option("--arxiv-max", default=30, show_default=True)
 @click.option("--github-limit", default=20, show_default=True)
 @click.option(
@@ -20,14 +20,15 @@ import click
     "github_json",
     type=click.Path(path_type=Path, exists=True, dir_okay=False),
     default=None,
-    help="改从此 JSON 读 GitHub repos(而非直连 api.github.com);云会话用 MCP "
-    "search_repositories 全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点",
+    help="read GitHub repos from this JSON instead of calling api.github.com directly; in a cloud "
+    "session, feed in the saved result of a site-wide MCP search_repositories search, bypassing "
+    "the global search endpoint blocked by the proxy",
 )
 @click.option(
     "--root",
     type=click.Path(path_type=Path),
     default=None,
-    help="洞见根目录(默认 research/insights)",
+    help="insights root directory (default research/insights)",
 )
 def insights_cmd(
     day: str | None,
@@ -36,16 +37,22 @@ def insights_cmd(
     github_json: Path | None,
     root: Path | None,
 ) -> None:
-    """按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
+    """Generate the day's scout insights by methodology tier and archive them.
 
-    live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/
-    公式空间存档档)-> research/insights/items/<insight_id>.json;web 因子台「Scout 洞见」页
-    直接读同一目录。curated 洞见用 quant.scout.insights.post_insight 写同一存储。
+    Cron-friendly; idempotent by title.
 
-    云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()`
-    对此优雅降级(GitHub 那路空)。要在云里也拿到 GitHub 洞见:用 MCP 的
-    search_repositories(GitHub App 令牌,不走代理)全站搜索,把返回 JSON 落盘,再
-    `--github-json 该文件` 喂进来——arXiv 仍走 live,digest 不关心 repos 从哪来。
+    Pulls arXiv/GitHub live -> six-tier classification (data axis / capacity corner / structural
+    window / who knows what / execution layer / formula-space archive tier) ->
+    research/insights/items/<insight_id>.json; the web factor desk's "Scout insights" page reads
+    the same directory. Curated insights are written to the same store with
+    quant.scout.insights.post_insight.
+
+    In a cloud session the egress proxy blocks the GitHub global search endpoint (the session is
+    bound to authorized repos), and `scout()` degrades gracefully (the GitHub side is empty). To
+    get GitHub insights in the cloud too: run a site-wide search with MCP search_repositories
+    (GitHub App token, bypasses the proxy), save the returned JSON to disk, and feed it in with
+    `--github-json <that file>` -- arXiv still goes live, and the digest does not care where the
+    repos came from.
     """
     import json as _json
     from datetime import UTC, datetime
@@ -55,7 +62,7 @@ def insights_cmd(
 
     date = day or datetime.now(tz=UTC).strftime("%Y-%m-%d")
     if github_json is not None:
-        # arXiv 照常 live;GitHub 从预取的 JSON 桥接(MCP/gh/真实 PAT 均可)。
+        # arXiv goes live as usual; GitHub is bridged from a prefetched JSON (MCP/gh/real PAT).
         repos = github_repos_from_payload(_json.loads(github_json.read_text()), limit=github_limit)
         result = ScoutResult(papers=arxiv_recent(max_results=arxiv_max), repos=repos)
     else:
@@ -66,14 +73,15 @@ def insights_cmd(
     for i in insights:
         tiers[i.tier] += 1
     click.echo(
-        f"insights[{date}]: {len(insights)} 条(tier1={tiers[1]} tier2={tiers[2]} "
-        f"tier3(公式存档)={tiers[3]}),六档方法论见 quant.scout.insights.CATEGORIES"
-        f"({len(CATEGORIES)} 档)-> {paths[0] if paths else '(无新条目)'}"
+        f"insights[{date}]: {len(insights)} items (tier1={tiers[1]} tier2={tiers[2]} "
+        f"tier3 (formula archive)={tiers[3]}); six-tier methodology: "
+        "quant.scout.insights.CATEGORIES"
+        f" ({len(CATEGORIES)} tiers) -> {paths[0] if paths else '(no new items)'}"
     )
 
 
 @click.command("scout-harvest")
-@click.option("--date", "day", default=None, help="harvest 日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option("--date", "day", default=None, help="harvest date YYYY-MM-DD (default: today UTC)")
 @click.option("--arxiv-max", default=30, show_default=True)
 @click.option("--github-limit", default=20, show_default=True)
 @click.option(
@@ -81,21 +89,26 @@ def insights_cmd(
     "github_json",
     type=click.Path(path_type=Path, exists=True, dir_okay=False),
     default=None,
-    help="改从此 JSON 读 GitHub repos(云会话绕过被代理挡死的全局搜索,同 insights)",
+    help="read GitHub repos from this JSON instead (cloud sessions bypass the proxy-blocked "
+    "global search, same as insights)",
 )
-@click.option("--include-video", is_flag=True, help="同时采视频目录新条目进 raw idea 事件日志")
+@click.option(
+    "--include-video",
+    is_flag=True,
+    help="also harvest new video-catalog items into the raw idea event log",
+)
 @click.option(
     "--video-limit",
     default=20,
     show_default=True,
     type=int,
-    help="--include-video 时每频道最多拉多少条",
+    help="with --include-video, max items to pull per channel",
 )
 @click.option(
     "--root",
     type=click.Path(path_type=Path),
     default=None,
-    help="想法漏斗根目录(默认 research/ideas)",
+    help="idea funnel root directory (default research/ideas)",
 )
 def scout_harvest_cmd(
     day: str | None,
@@ -106,11 +119,14 @@ def scout_harvest_cmd(
     video_limit: int,
     root: Path | None,
 ) -> None:
-    """抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
+    """Fetch scout sources -> normalize -> append to the raw idea event log.
 
-    管线第一步(ADR-0005):把 arXiv/GitHub 原始想法 content-hash 去重后落
-    research/ideas/raw/<idea_id>.json。同一篇论文重抓 = 同 id = 跳过。下一步用
-    `quant triage-queue` 取未复审想法交给(定时)agent 复审、`quant triage-apply` 落判决。
+    Idempotent: one immutable file per idea.
+
+    Pipeline step one (ADR-0005): raw arXiv/GitHub ideas are content-hash deduplicated and written
+    to research/ideas/raw/<idea_id>.json. Re-harvesting the same paper = same id = skipped. Next,
+    use `quant triage-queue` to hand unreviewed ideas to a (scheduled) agent for review, and
+    `quant triage-apply` to record the verdict.
     """
     import json as _json
     from datetime import UTC, datetime
@@ -126,8 +142,10 @@ def scout_harvest_cmd(
         result = scout(arxiv_max=arxiv_max, github_limit=github_limit)
     ideas = [RawIdea.from_arxiv(p, harvested_at=date) for p in result.papers]
     ideas += [RawIdea.from_repo(r, harvested_at=date) for r in result.repos]
-    # 计数基线在任何落盘之前取:视频想法经 record_fn 逐频道先落 raw 再推进 catalog 去重
-    # (崩溃窗口内不丢线索),之后统一 record 循环对它们是幂等 no-op,after-before 仍准确。
+    # Take the count baseline before anything is written to disk: video ideas are written to raw
+    # per channel via record_fn before the catalog dedup advances (no lead is lost inside a crash
+    # window), after which the unified record loop is an idempotent no-op for them, so
+    # after-before stays accurate.
     before = len(load_raw_ideas(root=root))
     if include_video:
         from quant.scout.video_pipeline import harvest_video_ideas
@@ -151,13 +169,16 @@ def scout_harvest_cmd(
     "--json/--text",
     "as_json",
     default=True,
-    help="--json 输出 JSON(默认,给 agent 消费);--text 输出人类可读文本",
+    help="--json prints JSON (default, for agents to consume); --text prints human-readable text",
 )
-@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option(
+    "--root", type=click.Path(path_type=Path), default=None, help="idea funnel root directory"
+)
 def triage_queue_cmd(as_json: bool, root: Path | None) -> None:
-    """派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
+    """Derived projection: list raw ideas not yet reviewed (the set difference raw minus verdicts).
 
-    (定时)agent 读这个队列,逐条按 rubric 判决,再调 `quant triage-apply` 落判决。
+    A (scheduled) agent reads this queue, judges each item against the rubric, then calls
+    `quant triage-apply` to record the verdict.
     """
     import json as _json
 
@@ -172,19 +193,25 @@ def triage_queue_cmd(as_json: bool, root: Path | None) -> None:
 
 
 @click.command("triage-apply")
-@click.option("--idea-id", "idea_id", required=True, help="raw 事件日志里的 idea_id")
+@click.option("--idea-id", "idea_id", required=True, help="idea_id in the raw event log")
 @click.option(
     "--decision",
     type=click.Choice(["accept", "reject", "hold"]),
     required=True,
-    help="复审判决:accept→建 bd 票;reject/hold→只留判决归档",
+    help="review verdict: accept -> create a bd ticket; reject/hold -> archive only",
 )
-@click.option("--priority", type=int, default=None, help="accept 必填:0-4(0 最高)")
-@click.option("--module", "module", default=None, help="accept 必填:backlog 模块")
-@click.option("--title", default="", help="accept 的 ticket 标题")
-@click.option("--rationale", default="", help="判决理由(reject 也留痕:看过、说不、为什么)")
+@click.option("--priority", type=int, default=None, help="required for accept: 0-4 (0 = highest)")
+@click.option("--module", "module", default=None, help="required for accept: backlog module")
+@click.option("--title", default="", help="ticket title for accept")
+@click.option(
+    "--rationale",
+    default="",
+    help="verdict rationale (kept for reject too: looked, said no, and why)",
+)
 @click.option("--reviewer", default="agent", show_default=True)
-@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option(
+    "--root", type=click.Path(path_type=Path), default=None, help="idea funnel root directory"
+)
 def triage_apply_cmd(
     idea_id: str,
     decision: str,
@@ -195,9 +222,12 @@ def triage_apply_cmd(
     reviewer: str,
     root: Path | None,
 ) -> None:
-    """记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
+    """Record a review verdict and project its output (ADR-0005).
 
-    幂等:同一 idea 只判一次,重跑返回原 ticket id、不重复建票。
+    accept -> bd ticket (with the given priority); reject/hold -> archive.
+
+    Idempotent: an idea is judged only once; a rerun returns the original ticket id and does
+    not create a duplicate ticket.
     """
     from datetime import UTC, datetime
 
@@ -217,16 +247,19 @@ def triage_apply_cmd(
     if decision == "accept":
         click.echo(f"accept[{idea_id}]: p{priority} {module} -> ticket {ticket or '(md fallback)'}")
     else:
-        click.echo(f"{decision}[{idea_id}]: 已留判决归档(未建票)")
+        click.echo(f"{decision}[{idea_id}]: verdict archived (no ticket created)")
 
 
 @click.command("triage-reconcile")
-@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option(
+    "--root", type=click.Path(path_type=Path), default=None, help="idea funnel root directory"
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON mapping records")
 def triage_reconcile_cmd(root: Path | None, as_json: bool) -> None:
-    """把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
+    """Backfill accept verdicts from the legacy md fallback into real beads tickets.
 
-    不改写 write-once verdict;映射记录写到 research/ideas/reconcile/<idea_id>.json。
+    Does not rewrite the write-once verdict; the mapping record is written to
+    research/ideas/reconcile/<idea_id>.json.
     """
     import json as _json
 
@@ -242,14 +275,21 @@ def triage_reconcile_cmd(root: Path | None, as_json: bool) -> None:
 
 
 @click.command("triage-run")
-@click.option("--root", type=click.Path(path_type=Path), default=None, help="想法漏斗根目录")
+@click.option(
+    "--root", type=click.Path(path_type=Path), default=None, help="idea funnel root directory"
+)
 @click.option(
     "--reviewer",
     default="rubric",
     show_default=True,
-    help="写入 verdict.reviewer;bd actor=scout-triage:<reviewer>",
+    help="written to verdict.reviewer; bd actor=scout-triage:<reviewer>",
 )
-@click.option("--limit", type=int, default=None, help="本轮最多处理条数(默认全队列)")
+@click.option(
+    "--limit",
+    type=int,
+    default=None,
+    help="max items to process this round (default: the whole queue)",
+)
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON batch result")
 def triage_run_cmd(
     root: Path | None,
@@ -257,9 +297,9 @@ def triage_run_cmd(
     limit: int | None,
     as_json: bool,
 ) -> None:
-    """定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
+    """Scheduled entry: consume triage-queue -> rubric verdict -> apply (reject leaves a trace).
 
-    cron 友好;`BEADS_ACTOR` 可覆盖默认 ``scout-triage:<reviewer>``。
+    Cron-friendly; `BEADS_ACTOR` can override the default ``scout-triage:<reviewer>``.
     """
     import json as _json
 
@@ -325,14 +365,16 @@ def scout_cmd(
 @click.option(
     "--images-dir",
     default=None,
-    help="下载帖子图片到该目录(图文笔记关键信息常只在图里,落盘后由 agent 视觉读图)",
+    help="download post images into this directory (image-text notes often carry key info "
+    "only in the images; an agent reads them visually once saved)",
 )
 def scout_post_cmd(url: str, as_json: bool, images_dir: str | None) -> None:
-    """Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
+    """Fetch one social post (Xiaohongshu note / X post) by URL, no login required.
 
-    小红书走移动端 UA 的 SSR 抓取(xhslink.com 短链或完整笔记 URL,需保留
-    xsec_token 参数);X 走 api.fxtwitter.com 公开 JSON(长文 article 只能拿到
-    链接)。网络受限沙箱需 allowlist 对应主机。
+    Xiaohongshu is scraped from the SSR page with a mobile UA (an xhslink.com short link or a full
+    note URL; the xsec_token parameter must be kept); X goes through the public JSON of
+    api.fxtwitter.com (for long-form articles only the link can be obtained). In a
+    network-restricted sandbox the corresponding hosts must be allowlisted.
     """
     import json as _json
     from pathlib import Path
@@ -452,25 +494,28 @@ def scout_video_cmd(
 
 
 @click.command("video-insights")
-@click.option("--date", "day", default=None, help="归档日期 YYYY-MM-DD(默认今天 UTC)")
+@click.option("--date", "day", default=None, help="archive date YYYY-MM-DD (default: today UTC)")
 @click.option(
     "--channel",
     "channel_specs",
     multiple=True,
-    help="只采这些频道(可重复);'key=@handle' 或裸 @handle/URL。缺省=目录里所有已知频道",
+    help="only harvest these channels (repeatable); 'key=@handle' or a bare @handle/URL. "
+    "Default = all known channels in the catalog",
 )
-@click.option("--limit", default=None, type=int, help="每频道最多拉多少条(默认全量)")
+@click.option(
+    "--limit", default=None, type=int, help="max items to pull per channel (default: all)"
+)
 @click.option(
     "--insights-root",
     type=click.Path(path_type=Path),
     default=None,
-    help="洞见根目录(默认 research/insights)",
+    help="insights root directory (default research/insights)",
 )
 @click.option(
     "--catalog-root",
     type=click.Path(path_type=Path),
     default=None,
-    help="视频目录根(默认 research/video_scout/data)",
+    help="video catalog root (default research/video_scout/data)",
 )
 @click.option("--json", "as_json", is_flag=True, help="Emit JSON (for agent consumption)")
 def video_insights_cmd(
@@ -481,12 +526,15 @@ def video_insights_cmd(
     catalog_root: Path | None,
     as_json: bool,
 ) -> None:
-    """视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+    """Cron-friendly automatic entry for the video source.
 
-    等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video,
-    落 research/insights/items/<insight_id>.json,web「Scout 洞见」页同页展示)。需要 [video]
-    extra(`uv sync --extra video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏
-    与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
+    Refresh the channel catalog -> tier by metadata -> archive into the same insight store.
+
+    Equivalent to `quant insights` for the arXiv/GitHub path, just with the source swapped to
+    video (origin=auto:video, written to research/insights/items/<insight_id>.json, shown on the
+    same web "Scout insights" page). Needs the [video] extra (`uv sync --extra video`). By
+    default the channel list is derived from the catalog itself; distilling the full transcript
+    and landing routes remain the agent's job (see research/video_scout/README.md).
     """
     import json as _json
     from datetime import UTC, datetime
@@ -505,7 +553,7 @@ def video_insights_cmd(
             if sep:
                 channels[key.strip()] = ref.strip()
             else:
-                # 无 key= 前缀:用 handle 本身(去 @)当 key
+                # no key= prefix: use the handle itself (without @) as the key
                 channels[key.strip().lstrip("@")] = key.strip()
 
     report = run_video_insights(

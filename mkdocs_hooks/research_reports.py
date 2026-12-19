@@ -1,11 +1,14 @@
-"""mkdocs hook — 把 research/ 的原始研究报告作为一个常驻 section 渲染进文档站。
+"""mkdocs hook -- render the raw research reports under research/ into the docs site as a
+standing section.
 
-``research/*.md`` 是 alpha 流水线的 **per-run / 调研笔记**(部分会重跑覆盖),所以我们**从不**把
-副本提交进 ``docs/``——而是在构建时用 ``File.generated`` 把 committed 的 research 报告**动态
-拉进站点**。单一真相源、routine 重跑后下次构建自动刷新、零陈旧副本。
+``research/*.md`` are the alpha pipeline's **per-run / research notes** (some get overwritten on
+re-run), so we **never** commit copies into ``docs/``. Instead, at build time ``File.generated``
+**pulls the committed research reports into the site dynamically**: single source of truth, the
+next build after a routine re-run refreshes automatically, no stale copies.
 
-纳入:``research/*.md`` 全部分析页(除 denylist)。低熵 scoreboard 重跑 dump 与仓库元文件
-进 denylist。加新报告 = 在 ``research/`` 落一个 ``.md``,section 下次构建自动出现。
+Included: all analysis pages in ``research/*.md`` (except the denylist). Low-entropy scoreboard
+re-run dumps and repo meta files go in the denylist. Adding a new report = dropping a ``.md``
+into ``research/``; the section picks it up on the next build.
 """
 
 from __future__ import annotations
@@ -18,7 +21,8 @@ from mkdocs.structure.files import File
 _ROOT = Path(__file__).resolve().parent.parent
 _RESEARCH = _ROOT / "research"
 _SECTION = "研究报告(原始产物·自动生成)"
-# 元文件 + 近重复 staged scoreboard dump(信息已被 research-log / ideas / live catalog 覆盖)
+# Meta files + near-duplicate staged scoreboard dumps (the information is already covered by
+# research-log / ideas / the live catalog)
 _DENY = frozenset(
     {
         "README.md",

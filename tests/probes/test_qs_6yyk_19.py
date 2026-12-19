@@ -1,33 +1,38 @@
-"""``quant.core.io`` 收敛原子写/jsonl 读(qs-6yyk.19,收缩 epic qs-6yyk)。
+"""``quant.core.io`` converges atomic writes / jsonl reads (qs-6yyk.19, shrink epic qs-6yyk).
 
-审计(B 级 grep,`rg -n "os\\.replace\\(" src/quant`)改动前 **8 处**、6 个文件:
-``scout/triage.py:141``、``scout/insights.py:282,392``、
-``papertrack/sellvol_forward.py:196``、``experiment/ledger.py:100,265``、
-``experiment/ledger_sync.py:156``、``data/archive_health.py:472``。
+The audit (grade-B grep, `rg -n "os\\.replace\\(" src/quant`) found **8 sites** in 6 files
+before the change: ``scout/triage.py:141``, ``scout/insights.py:282,392``,
+``papertrack/sellvol_forward.py:196``, ``experiment/ledger.py:100,265``,
+``experiment/ledger_sync.py:156``, ``data/archive_health.py:472``.
 
-路由进 ``quant.core.io`` 的是 **4 处**(triage 1 + insights 2 + archive_health 1) ——
-都是 tmp + ``os.replace`` 写 text/JSON。**4 处刻意不动**(见下),票据设计说明的原话是
-「ledger 写 parquet via pandas — leave parquet writes alone」,同一理由覆盖到 sellvol_forward
-(也是 ``to_parquet``)和 ledger_sync(``shutil.copyfile`` 复制 parquet):
+Routed into ``quant.core.io`` are **4 sites** (triage 1 + insights 2 + archive_health 1) -- all
+tmp + ``os.replace`` writes of text/JSON. **4 sites are deliberately left alone** (see below);
+the ticket's design note says verbatim "ledger writes parquet via pandas -- leave parquet writes
+alone", and the same reason covers sellvol_forward (also ``to_parquet``) and ledger_sync
+(``shutil.copyfile`` copying parquet):
 
-* ``experiment/ledger.py:100``  —— ``record()``,``pd.DataFrame(...).to_parquet(tmp)``
-* ``experiment/ledger.py:265``  —— ``promote_scratch()``,``shutil.copyfile`` 复制 parquet
-* ``experiment/ledger_sync.py:156`` —— ``_atomic_copy()``,同上,复制 parquet
-* ``papertrack/sellvol_forward.py:196`` —— ``persist_track()``,``frame.to_parquet(tmp)``
+* ``experiment/ledger.py:100``  -- ``record()``, ``pd.DataFrame(...).to_parquet(tmp)``
+* ``experiment/ledger.py:265``  -- ``promote_scratch()``, ``shutil.copyfile`` copying parquet
+* ``experiment/ledger_sync.py:156`` -- ``_atomic_copy()``, same as above, copying parquet
+* ``papertrack/sellvol_forward.py:196`` -- ``persist_track()``, ``frame.to_parquet(tmp)``
 
-jsonl 读端(``rg -n "json.loads(line"``)审计到的候选里,只有
-``quant.review.inbox.load_inbox`` 在「容忍空行 + 畸变行直接抛出」这点上与
-:func:`quant.core.io.read_jsonl` 的契约一致 —— 但 ``tests/review/test_review_module.py``
-把 ``quant.review`` 钉成 stdlib-only、**禁止 import 任何 quant.* 子模块**(它要能在没
-``uv sync`` 的机器上单独跑),所以这一处也不路由,改了会直接踩碎那道闸
-(``test_no_coupling_to_the_rest_of_quant``)。其余候选(``probes.py``、
-``papertrack/incubation_feed.py``、``experiment/desk_projection.py``、
-``execution/fill_log.py``、``data/archive_health.py`` 的两个 manifest/failures 读循环)
-现有语义都是「畸变行静默跳过、不抛出」(monitor/append-log 要在半写文件上存活),route 进
-「畸变即抛出」的 ``read_jsonl`` 会改变可观察行为,不是同型替换 —— 按票据「不 upgrade
-非同型写法」的同一条纪律不动。
+Among the jsonl reader candidates the audit found (``rg -n "json.loads(line"``), only
+``quant.review.inbox.load_inbox`` matches the contract of :func:`quant.core.io.read_jsonl` on
+"tolerate blank lines + raise directly on a malformed line" -- but
+``tests/review/test_review_module.py``
+pins ``quant.review`` as stdlib-only, **forbidding any quant.* submodule import** (it must run
+standalone on a machine without ``uv sync``), so this one is not routed either; doing so would
+directly smash that gate (``test_no_coupling_to_the_rest_of_quant``). The other candidates
+(``probes.py``, ``papertrack/incubation_feed.py``, ``experiment/desk_projection.py``,
+``execution/fill_log.py``, and the two manifest/failures read loops in
+``data/archive_health.py``) all currently have the semantics "silently skip a malformed line,
+do not raise" (monitor/append-log must survive a half-written file); routing them into the
+"raise on malformed" ``read_jsonl`` would change observable behaviour, so it is not a
+same-shape replacement -- left alone under the same discipline as the ticket's "do not upgrade
+non-same-shape writers".
 
-这是收尾探针,不是 bug 探针:同一 PR 内先红后绿,不带 xfail —— 它是永久回归守卫。
+This is a wrap-up probe, not a bug probe: red then green within the same PR, no xfail -- it is
+a permanent regression guard.
 """
 
 from __future__ import annotations
@@ -38,8 +43,10 @@ from pathlib import Path
 
 SRC = Path(__file__).resolve().parents[2] / "src" / "quant"
 
-#: 4 处 parquet 写(pandas to_parquet / shutil.copyfile)刻意保留 os.replace 直写 —— 见模块
-#: docstring。任何新增/新出现的 os.replace 站点都不在这张表里,所以计数必须严格等于它。
+#: The 4 parquet writes (pandas to_parquet / shutil.copyfile) deliberately keep direct os.replace --
+#: see the module
+#: docstring. Any new/newly appearing os.replace site is not in this table, so the count must equal
+#: it strictly.
 _PARQUET_SITES_LEFT_ALONE: frozenset[str] = frozenset(
     {
         "experiment/ledger.py",

@@ -442,7 +442,7 @@ def _split_marker_evasions(path: Path) -> list[str]:
 
     What this does NOT catch, stated plainly so nobody mistakes it for a wall: anything whose value
     exists only at runtime — ``os.environ["HOME"] + "/dataset"``, a marker read from a data file,
-    ``base64``/``rot13``, ``getattr`` gymnastics. A determined evader wins; this stops the手滑
+    ``base64``/``rot13``, ``getattr`` gymnastics. A determined evader wins; this stops the slip-of-the-hand
     recurrence and the lazy dodge. The actual defense is that :mod:`quant.data.cn_ashare` exists,
     so widening the door is easier than climbing the window.
     """

@@ -1,5 +1,6 @@
--- singular 测试:报告期未结束就"已申报"= 数据故障(真实 2024q2 有 24/93k 行这类
--- ddate 前置手误;python 解码层已挡,这里守回归——任何一行漏进 staging 即红)。
+-- singular test: "filed" before the reporting period ends = data fault (real 2024q2 has 24/93k rows
+-- with this kind of ddate-ahead slip; the Python decoding layer already blocks it, this guards the
+-- regression: any row leaking into staging turns it red).
 {{ config(enabled=var('edgar_fundamentals_path', '') != '') }}
 select *
 from {{ ref('stg_edgar_fundamentals') }}

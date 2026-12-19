@@ -1,18 +1,24 @@
-"""CLI 与 web 在同一个 `$QUANT_LEDGER` 上对「有几个 family」给出不同答案(qs-e1nu.9)。
+"""The CLI and the web give different answers to "how many families" on the same `$QUANT_LEDGER`
+(qs-e1nu.9).
 
-ADR-0009 把判决账本迁到了仓外(`$QUANT_LEDGER`,默认 `~/.quant/ledger`),`readable_ledger()`
-是那次迁移留下的**唯一取数缝**:canonical(本机有就用)→ git 快照(云端 CI / 文档构建只有仓)
-→ 迁移前的仓内旧目录(老 checkout 仍能渲染)。
+ADR-0009 moved the verdict ledger out of the repo (`$QUANT_LEDGER`, default `~/.quant/ledger`),
+and `readable_ledger()` is the **only read seam** that migration left behind: canonical (use it
+if this machine has it) -> git snapshot (cloud CI / doc builds only have the repo) -> the old
+in-repo directory from before the migration (so old checkouts can still render).
 
-web 走了这条缝(`web/routers/scoreboard.py` 的 `_LEDGER_ROOT = readable_ledger()`),
-**CLI 没有**:`experiment/commands.py` 的 `--ledger` 默认值是字面量 `"research/ledger"`,
-而那个目录自迁移起就不存在了。同一台机器、同一份账本,`quant scoreboard` 说
-"No experiments in research/ledger",`GET /api/reports/scoreboard` 报出真实的 family 数。
+The web walks through this seam (`_LEDGER_ROOT = readable_ledger()` in
+`web/routers/scoreboard.py`), **the CLI does not**: the `--ledger` default in
+`experiment/commands.py` is the literal `"research/ledger"`, and that directory has not existed
+since the migration. On the same machine and the same ledger, `quant scoreboard` says
+"No experiments in research/ledger" while `GET /api/reports/scoreboard` reports the real family
+count.
 
-**为什么钉 family 数而不是钉「默认值等于某个字符串」**:后者钉的是实现,改个写法就假绿。
-family 数是**用户看得见的那个事实** —— 两个界面对同一个问题必须给同一个答案。
+**Why pin the family count and not "the default equals some string"**: the latter pins the
+implementation, and a change of spelling gives a false green. The family count is **the fact the
+user can see** -- two interfaces must give the same answer to the same question.
 
-零联网、零 `~/` 依赖:账本是 tmp 目录里现造的 parquet,`$QUANT_LEDGER` 指过去。
+Zero network, zero `~/` dependence: the ledger is a parquet freshly built in a tmp directory, and
+`$QUANT_LEDGER` points at it.
 """
 
 from __future__ import annotations
@@ -42,7 +48,7 @@ def _row(exp_id: str, family: str) -> dict[str, Any]:
 
 
 def _seed_canonical_ledger(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> int:
-    """一份 canonical 账本,三个 family。返回它的 family 数。"""
+    """One canonical ledger, three families. Returns its family count."""
     monkeypatch.setenv(LEDGER_ENV, str(tmp_path / "canon"))
     for i, fam in enumerate(_FAMILIES):
         record(_row(f"e{i}", fam), root=LedgerRoot.canonical())
@@ -50,22 +56,24 @@ def _seed_canonical_ledger(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> i
 
 
 def _cli_family_count(monkeypatch: pytest.MonkeyPatch) -> int:
-    """`quant scoreboard`(**不传 --ledger**)报出的 family 数。"""
-    # CliRunner 会把 cwd 留在原地;命令的默认值是相对路径,所以从仓根跑正是它的真实用法。
+    """The family count reported by `quant scoreboard` (**without --ledger**)."""
+    # CliRunner leaves the cwd where it is; the command's default is a relative path, so running
+    # from the repo root is exactly its real usage.
     out = CliRunner().invoke(scoreboard_cmd, [])
     assert out.exit_code == 0, out.output
     if "No experiments in" in out.output:
         return 0
     tail = [ln for ln in out.output.splitlines() if "families ->" in ln]
-    assert tail, f"记分板没有打印汇总行:\n{out.output}"
+    assert tail, f"the scoreboard printed no summary line:\n{out.output}"
     return int(tail[-1].split("/")[1].strip().split()[0])
 
 
 def _web_family_count(monkeypatch: pytest.MonkeyPatch) -> int:
-    """`GET /api/reports/scoreboard` 报出的 family 数。
+    """The family count reported by `GET /api/reports/scoreboard`.
 
-    路由在 **import 期**解析 `_LEDGER_ROOT`,所以这里按同一个函数重解析一次并打补丁 ——
-    等价于「用这套环境变量新起一个进程」,而不需要真的 reload 一个 FastAPI 模块。
+    The route resolves `_LEDGER_ROOT` at **import time**, so here we re-resolve with the same
+    function and patch it in -- equivalent to "start a new process with this environment", without
+    actually reloading a FastAPI module.
     """
     from quant.web.routers import scoreboard as web_scoreboard
 
@@ -76,7 +84,8 @@ def _web_family_count(monkeypatch: pytest.MonkeyPatch) -> int:
 def test_the_cli_and_the_web_read_the_same_ledger(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """核心契约:同一个 `$QUANT_LEDGER` 下,两个界面对 family 数必须给出同一个答案。"""
+    """Core contract: under the same `$QUANT_LEDGER`, the two interfaces must give the same
+    answer for the family count."""
     expected = _seed_canonical_ledger(tmp_path, monkeypatch)
 
     assert _web_family_count(monkeypatch) == expected
@@ -86,9 +95,10 @@ def test_the_cli_and_the_web_read_the_same_ledger(
 def test_the_web_side_really_does_see_the_ledger_positive_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """阳性对照一:web 那条腿**确实**读到了这份账本。
+    """Positive control one: the web leg **does** read this ledger.
 
-    没有这一条,上面那条红可能只是「两边都读到 0」—— 那样它量的就不是分叉,而是夹具没搭好。
+    Without this, the red above might only mean "both sides read 0" -- in which case it measures
+    not a divergence but a fixture that was never set up.
     """
     expected = _seed_canonical_ledger(tmp_path, monkeypatch)
 
@@ -98,9 +108,11 @@ def test_the_web_side_really_does_see_the_ledger_positive_control(
 def test_an_explicit_ledger_flag_still_works_positive_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """阳性对照二:显式 `--ledger` 的行为不变 —— 提取器能从 CLI 输出里读出 family 数。
+    """Positive control two: the behaviour of an explicit `--ledger` is unchanged -- the extractor
+    can read a family count out of the CLI output.
 
-    这同时证明上面那条红是「默认值指错了地方」,而不是「这个命令根本读不出数」。
+    This also proves the red above is "the default points to the wrong place", not "this command
+    cannot read a number at all".
     """
     _seed_canonical_ledger(tmp_path, monkeypatch)
 
@@ -113,10 +125,11 @@ def test_an_explicit_ledger_flag_still_works_positive_control(
 def test_readable_ledger_is_the_one_seam_positive_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """阳性对照三:钉住那条缝的语义 —— canonical 存在时它就该答 canonical。
+    """Positive control three: pin the semantics of the seam -- when canonical exists it must
+    answer canonical.
 
-    若哪天 `readable_ledger()` 自己坏了,这条会先红,免得上面那条主张在缝已经不成立之后
-    还挂在那里假装成立。
+    If `readable_ledger()` itself ever breaks, this goes red first, so the claim above does not
+    keep hanging there pretending to hold after the seam no longer does.
     """
     _seed_canonical_ledger(tmp_path, monkeypatch)
 

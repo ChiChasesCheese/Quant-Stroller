@@ -25,7 +25,7 @@ from quant.web.serialize import frame_to_table
 router = APIRouter()
 
 # Module-level so tests can point them at a tmp_path to exercise degraded states.
-# qs-ldg: one seam decides canonical(仓外) → git snapshot(云端) → legacy dir.
+# qs-ldg: one seam decides canonical (outside the repo) → git snapshot (cloud) → legacy dir.
 _LEDGER_ROOT = readable_ledger()
 _CATALOG_SNAPSHOT_ROOT = Path("research/catalog")  # export_catalog output, may be absent
 _CANDIDATES_PATH = Path("research/alpha2026_candidates.json")

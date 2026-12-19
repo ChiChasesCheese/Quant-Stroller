@@ -1,22 +1,26 @@
-"""下单 client_id 每个 tick 都复用 ``live-{key}``,且从不发给 venue(qs-rnyt)。
+"""The order client_id reuses ``live-{key}`` every tick and is never sent to the venue (qs-rnyt).
 
-立票时(main @ 6ea56391)``LiveEngine.tick`` 给每张单的 ``client_id`` 是 ``f"live-{key}"``
-(``execution/engine.py:303/311``):同一个标的,今天的单和明天的单是**同一个 id**。它因此不是
-逐决策的幂等键 —— 一旦 ``TradeDB.record_submit``(按 ``client_id`` 记账)被接上,第二天的单会
-并进第一天那一行。
+When the ticket was filed (main @ 6ea56391) ``LiveEngine.tick`` gave every order a ``client_id``
+of ``f"live-{key}"`` (``execution/engine.py:303/311``): for the same instrument, today's order
+and tomorrow's order carry the **same id**. It is therefore not a per-decision idempotency key
+-- as soon as ``TradeDB.record_submit`` (which books by ``client_id``) is wired up, the second
+day's order would merge into the first day's row.
 
-更要紧的是 venue 那一侧:``AlpacaBroker.submit`` 构造 ``MarketOrderRequest`` /
-``LimitOrderRequest`` 时不带 ``client_order_id``,``CCXTBroker.submit`` 的 ``params`` 里没有
-``clientOrderId`` —— 两者都只在**读回**时解析这个字段。于是一次超时或断线之后,没有任何办法
-向 venue 查证「这张单到底下没下」,重试就可能下两次。
+More important is the venue side: when ``AlpacaBroker.submit`` builds ``MarketOrderRequest`` /
+``LimitOrderRequest`` it passes no ``client_order_id``, and the ``params`` of
+``CCXTBroker.submit`` contain no ``clientOrderId`` -- both parse this field only on **read-back**.
+So after a timeout or a disconnect there is no way to ask the venue whether "this order was
+actually placed", and a retry could place it twice.
 
-探针三条主张 + 阳性对照,全部不碰网络(venue 客户端用 mock 截获请求)。
+The probe has three claims plus positive controls, none touching the network (the venue clients
+are mocks that intercept the request).
 
-**已修复**:``LiveEngine`` 的 id 改由 ``decision_client_id(scope, tick_seq, key)`` 生成 ——
-(运行 scope, tick 序号, 标的) 的哈希,``q`` + 24 位十六进制,对 OKX/Alpaca 都合法;同一决策
-重算得到同一个 id,其他决策各不相同。``venue_client_id`` 把合规的 id 作为 Alpaca 的
-``client_order_id`` / CCXT 的 ``clientOrderId`` 发出去,不合规的(旧格式、外部调用方)
-照旧不发。xfail 已摘,下面几条现在是常绿的回归守卫。
+**Fixed**: the ``LiveEngine`` id is now produced by ``decision_client_id(scope, tick_seq, key)``
+-- a hash of (run scope, tick sequence number, instrument), ``q`` + 24 hex digits, valid for
+both OKX and Alpaca; recomputing the same decision gives the same id, and other decisions all
+differ. ``venue_client_id`` sends a compliant id as Alpaca's ``client_order_id`` / CCXT's
+``clientOrderId``, and a non-compliant one (the old format, external callers) is still not sent.
+The xfail has been removed, and the tests below are now evergreen regression guards.
 """
 
 from __future__ import annotations
@@ -42,7 +46,7 @@ from quant.scheduler.flows.daily import _run_book_path, book_client_id_scope
 AAPL = Symbol.parse("us.stock.AAPL")
 BTC = Symbol.parse("crypto.spot.BTC/USDT")
 
-#: 一个对 OKX(``clOrdId``:1-32 位字母数字)和 Alpaca(≤128 字符)都合法的 id。
+#: An id valid for both OKX (``clOrdId``: 1-32 alphanumerics) and Alpaca (<= 128 characters).
 _VENUE_SAFE_ID = "q0123456789abcdef01234567"
 
 
@@ -58,7 +62,7 @@ def _paper_engine() -> LiveEngine:
 
 
 def _duplicates(ids: list[str]) -> set[str]:
-    """检测器:同一批决策里出现过不止一次的 client_id。"""
+    """Detector: a client_id that appears more than once among the same batch of decisions."""
     seen: set[str] = set()
     dup: set[str] = set()
     for cid in ids:
@@ -67,13 +71,15 @@ def _duplicates(ids: list[str]) -> set[str]:
 
 
 def _alpaca_sent_client_id(client: MagicMock) -> object:
-    """检测器:截获的 Alpaca 请求里,我们真正发给 venue 的 ``client_order_id``。"""
+    """Detector: the ``client_order_id`` we really sent to the venue in the intercepted Alpaca
+    request."""
     req = client.submit_order.call_args.args[0]
     return getattr(req, "client_order_id", None)
 
 
 def _ccxt_sent_client_id(exchange: MagicMock) -> object:
-    """检测器:截获的 ``create_order`` 调用里,``params`` 携带的 ``clientOrderId``。"""
+    """Detector: the ``clientOrderId`` carried in ``params`` of the intercepted ``create_order``
+    call."""
     params = exchange.create_order.call_args.args[5]
     return params.get("clientOrderId")
 
@@ -105,12 +111,13 @@ def _ccxt_broker(exchange: MagicMock) -> CCXTBroker:
 
 
 def test_two_ticks_on_the_same_symbol_get_distinct_client_ids() -> None:
-    """两次决策 = 两个 id。否则 venue 和本地账都分不清这是重试还是一张新单。"""
+    """Two decisions = two ids. Otherwise neither the venue nor the local books can tell whether
+    this is a retry or a new order."""
     engine = _paper_engine()
     first = engine.tick({AAPL: 100.0}, {AAPL: 0.10})
     second = engine.tick({AAPL: 100.0}, {AAPL: 0.20})
     ids = [o.client_id for o in (*first.submitted, *second.submitted)]
-    assert len(ids) == 2  # 两个 tick 各下了一张(先建仓,再加仓)
+    assert len(ids) == 2  # each of the two ticks placed one order (open, then add)
     assert not _duplicates(ids)
 
 
@@ -136,13 +143,14 @@ def test_ccxt_params_carry_our_client_id() -> None:
 
 
 def test_duplicate_detector_positive_control() -> None:
-    """给检测器一个已知的缺陷(今天的格式),它必须响。"""
+    """Give the detector a known defect (today's format) and it must fire."""
     assert _duplicates(["live-us.stock.AAPL", "live-us.stock.AAPL"]) == {"live-us.stock.AAPL"}
     assert not _duplicates(["a", "b"])
 
 
 def test_alpaca_reader_positive_control() -> None:
-    """读回器不是永远返回 None:手工带上 client_order_id 的请求,它必须读得到。"""
+    """The reader does not always return None: for a request that carries a client_order_id by
+    hand, it must read it."""
     from alpaca.trading.enums import OrderSide as AlpacaSide
     from alpaca.trading.enums import TimeInForce
     from alpaca.trading.requests import MarketOrderRequest

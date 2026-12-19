@@ -1,11 +1,14 @@
-"""每个判决都必须带年化换手(qs-igbe)。
+"""Every verdict must carry annualized turnover (qs-igbe).
 
-事故驱动:一个**声明**了月度再平衡(`holding=21`)的书,因为信号里的逆波动权重**每天重算**,
-实际以 **23.9x 的年化换手**运行,在 3bps 下付掉了 **0.19 的 Sharpe**(毛 0.296 → 净 0.105)。
-`holding=` 只告诉引擎多久**允许**换仓,它不会替调用方把权重钉住 —— 而在此之前,换手在 ledger、
-报告、tearsheet 里**全都没有被记录过**(只有成交笔数与胜率),所以那个错位无处可查。
+Incident-driven: a book that **declared** a monthly rebalance (`holding=21`), because the
+inverse-vol weights in its signal were **recomputed every day**, actually ran at **23.9x annual
+turnover** and paid **0.19 of Sharpe** at 3bps (gross 0.296 -> net 0.105). `holding=` only tells
+the engine how often rebalancing is **allowed**; it does not pin the weights for the caller --
+and before this, turnover was **never recorded anywhere** in the ledger, report or tearsheet
+(only trade counts and win rate), so the mismatch could not be checked.
 
-**一个没有报出换手的 net Sharpe 是不可读的**:读者无法分辨「信号弱」和「构造把边际交易掉了」。
+**A net Sharpe that does not report turnover is unreadable**: the reader cannot tell "weak
+signal" from "the construction traded the edge away".
 """
 
 from __future__ import annotations

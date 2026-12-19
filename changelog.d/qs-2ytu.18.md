@@ -1,12 +1,17 @@
-## 2026-10-14 · 整本书引擎每次再平衡只用一个 NAV 定仓(qs-2ytu.18,#755)
+## 2026-10-14 · Whole-book engine sizes each rebalance with a single NAV (qs-2ytu.18, #755)
 
-- **修复(qs-2ytu.18)**:`BookNautilusEngine`(`book_e2e` 执行闸)的 `_BookReplay.on_bar` 此前
-  **每根 bar** 重算 `nav = cash + Σ pos × last_close`;Nautilus 把同一时间戳的各标的 bar 逐个送达,
-  于是尚未到 bar 的标的按**上一根**收盘价估值、先定仓标的的手续费也已计入 —— 同一次再平衡里每个
-  名字用的是不同的 NAV,在低价多名的书上每一次整手取整翻转都变成一笔多余订单。现在每个再平衡时间戳
-  只在其第一根 bar、任何订单之前**冻结一个 NAV**,用该时刻所有名字的收盘价(缺 bar 的向前填充)
-  估值 —— 与收盘成交孪生 `share_ledger` 的逐行 NAV 一致,无前视。**影响**:podAA(#745)cheap500
-  B0 的 Nautilus 订单数比孪生多 11.7%、min-fee drag 差 15.1 bps/yr(P3 失败)即来自此;复测见
-  `research/pods/podAF_b0_order_count/`。所有低价宽书的 `book_e2e` 订单数 / 费用数字需按新引擎复核。
-  探针 `tests/probes/test_qs_2ytu_18.py` 在 main 上红(订单数差 5.7%),修复后逐笔一致 → 摘掉
-  xfail,转为回归守卫;`TestOrderRuleEngineAgreement` 的订单数容差由 ±1 收紧为相等。
+- **Fix (qs-2ytu.18)**: `_BookReplay.on_bar` of `BookNautilusEngine` (the `book_e2e` execution gate)
+  used to recompute `nav = cash + sum(pos x last_close)` on **every bar**. Nautilus delivers the bars
+  of different instruments sharing one timestamp one at a time, so an instrument whose bar had not
+  yet arrived was valued at its **previous** close, and the fees of instruments sized earlier were
+  already included: within one rebalance every name used a different NAV, and on a low-price,
+  many-name book every whole-lot rounding flip became a superfluous order. Now each rebalance
+  timestamp **freezes one NAV** at its first bar, before any order, valued at that moment's close of
+  all names (forward-filled where a bar is missing), consistent with the row-by-row NAV of the
+  close-fill twin `share_ledger`, with no look-ahead. **Impact**: this is the source of podAA (#745)
+  cheap500 B0 having 11.7% more Nautilus orders than the twin and a 15.1 bps/yr gap in min-fee drag
+  (P3 failed); re-measurement in `research/pods/podAF_b0_order_count/`. The `book_e2e` order-count /
+  fee numbers of every low-price wide book need rechecking against the new engine. Probe
+  `tests/probes/test_qs_2ytu_18.py` was red on main (order-count gap 5.7%) and matches fill for fill
+  after the fix, so its xfail was removed and it is now a regression guard; the order-count
+  tolerance of `TestOrderRuleEngineAgreement` is tightened from +/-1 to equality.

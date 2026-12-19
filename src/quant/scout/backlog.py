@@ -1,11 +1,13 @@
-"""Scout → beads ticket 落账通道。
+"""Scout → beads ticket write-to-ledger channel.
 
-洞见蒸馏后发现「缺数据 / 缺框架特性 / 值得试但现在做不了」时,建成一张 beads
-票——「视频/论文/仓库 → 可执行研究」管线的第三个出口(前两个:直接
-``run_experiment``、``post_insight`` 归档)。
+When insight distillation finds "missing data / missing framework feature / worth trying but
+cannot be done now", it files a beads ticket — the third exit of the "video/paper/repo ->
+executable research" pipeline (the first two: running ``run_experiment`` directly, and
+archiving via ``post_insight``).
 
-2026-07-18 起 **唯一通道是 bd**:``research/backlog/*.md`` 已退役并 gitignore,
-不再做 markdown 兜底。云/cron 环境必须装 bd(见 ``qs-g2y`` / agent-ticket-workflow)。
+Since 2026-07-18 **the only channel is bd**: ``research/backlog/*.md`` is retired and gitignored,
+and there is no markdown fallback any more. Cloud/cron environments must install bd (see
+``qs-g2y`` / agent-ticket-workflow).
 """
 
 from __future__ import annotations
@@ -15,7 +17,7 @@ from collections.abc import Callable
 
 from quant.core.bd_cli import bd_executable, run_bd
 
-#: beads ``module:<名>`` label 允许值(与历史模块名对齐,便于过滤)。
+#: Allowed values of the beads ``module:<name>`` label (aligned with historical module names, for easy filtering).
 BACKLOG_MODULES: tuple[str, ...] = (
     "strategy-research",
     "data",
@@ -26,10 +28,10 @@ BACKLOG_MODULES: tuple[str, ...] = (
     "web",
 )
 
-_ORIGIN_TAG = "Scout 自动挖掘"
+_ORIGIN_TAG = "Scout auto-mining"
 
-#: 建票路径默认 actor(写入 bd ``created_by``)。可被 ``BEADS_ACTOR`` / ``BD_ACTOR`` 覆盖。
-#: 见 ``docs/agents/issue-tracker.md`` § Agent identity。
+#: Default actor on the ticket-filing path (written to bd ``created_by``). Can be overridden by
+#: ``BEADS_ACTOR`` / ``BD_ACTOR``. See ``docs/agents/issue-tracker.md`` § Agent identity.
 DEFAULT_SCOUT_ACTOR = "scout-harvest"
 
 
@@ -58,13 +60,14 @@ def file_ticket(
     date: str,
     runner: Runner | None = None,
 ) -> str:
-    """Scout 洞见 → beads ticket(唯一落账通道)。
+    """Scout insight → beads ticket (the only write-to-ledger channel).
 
-    幂等按标题:同名票已存在则返回其 id、绝不重复建。``bd`` 不在 PATH 时抛
-    :class:`BeadsUnavailableError`(不再写 markdown)。
+    Idempotent by title: if a ticket with the same title already exists, its id is returned and
+    it is never created twice. Raises :class:`BeadsUnavailableError` when ``bd`` is not on PATH
+    (no markdown is written any more).
 
-    默认 ``--actor scout-harvest``(可用 ``BEADS_ACTOR`` 覆盖),保证云 session 不会把
-    ``created_by`` 写成模糊的 ``Cursor Agent``。
+    Defaults to ``--actor scout-harvest`` (overridable via ``BEADS_ACTOR``), so a cloud session
+    never writes ``created_by`` as the vague ``Cursor Agent``.
     """
     if module not in BACKLOG_MODULES:
         raise ValueError(f"unknown backlog module {module!r}; expected one of {BACKLOG_MODULES}")
@@ -83,7 +86,7 @@ def file_ticket(
     for row in existing:
         if row.get("title") == title:
             return str(row.get("id", ""))
-    desc = f"{body}\n\n来源: {source}({_ORIGIN_TAG} · {date})\nmodule: {module}"
+    desc = f"{body}\n\nSource: {source} ({_ORIGIN_TAG} · {date})\nmodule: {module}"
     return runner(
         [
             "create",

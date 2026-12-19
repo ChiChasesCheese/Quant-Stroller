@@ -53,7 +53,7 @@ class _MomentLike(Protocol):
     ``quant.strategy.sell_vol`` -> ``quant.data.options.black_scholes``), so a runtime
     ``quant.data -> quant.strategy`` edge would close a cycle the module-graph's
     acyclic-siblings contract forbids (``uv run lint-imports``). See ``CONTEXT.md``'s
-    "Protocol 解环" entry for why a structural Protocol (not ``Any``, not a merged/generic
+    "Protocol cycle-breaking" entry for why a structural Protocol (not ``Any``, not a merged/generic
     Protocol) is this repo's standard answer to that shape of problem — this is one of four
     instances of the same pattern, listed there."""
 

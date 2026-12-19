@@ -1,6 +1,7 @@
-"""TrackingSink 单测:Null 默认 + settings 路由 + sidecar 失败被吞。
+"""TrackingSink unit tests: Null default + settings routing + sidecar failures are swallowed.
 
-全 hermetic:不装 mlflow/wandb;真适配用 fake sink 验证 ``emit_tracking`` 的吞错语义。
+Fully hermetic: no mlflow/wandb installed; real adapters are covered by a fake sink verifying the
+error-swallowing semantics of ``emit_tracking``.
 """
 
 from __future__ import annotations

@@ -1,26 +1,31 @@
-"""已 REJECT 的 pod 因子模块迁出 src/quant/alpha(qs-6yyk.12,收缩 epic qs-6yyk)。
+"""Rejected pod factor modules moved out of src/quant/alpha (qs-6yyk.12, shrink epic qs-6yyk).
 
-证据(审计 A1,AST 入向普查):17 个模块在 ``src`` 里的唯一入边是彼此之间的互相引用;真正的
-消费方只有 ``research/pods/pod*/eval.py`` 及各自的 tests —— 每一个都已在
-``research/pods/BATCH_REPORT.md`` 或对应 ledger 里判过 REJECT。17 个模块 = 15 个 pod 因子家族
-(``earnings_preannouncement`` 系列算三个文件)。
+Evidence (audit A1, AST inbound census): the only inbound edges of 17 modules inside ``src`` are
+references among themselves; the only real consumers are ``research/pods/pod*/eval.py`` and
+their own tests -- each already judged REJECT in ``research/pods/BATCH_REPORT.md`` or the
+corresponding ledger. 17 modules = 15 pod factor families (the ``earnings_preannouncement``
+series counts as three files).
 
-**2026-08-18 用户判据收窄:** 静态「零 importer」≠ 没用 —— 收缩只准删 RETIRED / OUTDATED /
-DUPLICATE,不是工具箱函数。``orthogonalize.py``(``gram_schmidt_orthogonalize`` /
-``symmetric_orthogonalize``,通用的信号正交化工具函数,不是某个 REJECT 因子的私有实现)因此
-**留在** ``src/quant/alpha``,不随 pod 因子模块迁出 —— 尽管它当时唯一的 src 消费者
-(``earnings_preannouncement_v2``)一起搬去了 research/。``research/pods/podF2_preannounce_neutral/
-earnings_preannouncement_v2.py`` 照常 ``from quant.alpha.orthogonalize import
-gram_schmidt_orthogonalize``(research/pods 里的模块本来就允许 import ``quant.*``)。
+**2026-08-18 user criterion narrowed:** statically "zero importers" != unused -- the shrink may
+only delete RETIRED / OUTDATED / DUPLICATE, not toolbox functions. ``orthogonalize.py``
+(``gram_schmidt_orthogonalize`` / ``symmetric_orthogonalize``, general signal-orthogonalization
+utilities, not the private implementation of some REJECT factor) therefore **stays in**
+``src/quant/alpha`` and does not move out with the pod factor modules -- even though its only
+src consumer at the time (``earnings_preannouncement_v2``) moved to research/ together with
+them. ``research/pods/podF2_preannounce_neutral/earnings_preannouncement_v2.py`` keeps doing
+``from quant.alpha.orthogonalize import gram_schmidt_orthogonalize`` (modules under
+research/pods are allowed to import ``quant.*`` anyway).
 
-这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,所以**不带** xfail 标记 —— 它的角色
-是永久回归守卫(有人再把这些模块加回 ``src/quant/alpha`` 会立刻红)。
+This is the wrap-up probe of a task ticket, not a bug probe: red then green within the same PR,
+so it carries **no** xfail marker -- its role is a permanent regression guard (if anyone adds
+these modules back into ``src/quant/alpha`` it goes red immediately).
 
-阳性对照钉住的是「探针测的是这 17 个模块,不是 alpha 包整体」:``features``/``providers``/
-``cn_option_variance``/``deribit_variance``/``combo``/``catalog`` 这些仍在 src 里被真消费的模块,
-以及 ``orthogonalize``(留在 src 的工具箱函数,连同它在 ``alpha/__init__.py`` 里的再导出)必须
-仍可 import;``python -m quant.probes`` 必须仍能跑通并且 ``test_qs_e1nu_7``(改了 import 后
-仍应保持登记、仍是绿的)不受影响。
+The positive control pins "the probe measures these 17 modules, not the alpha package as a
+whole": modules still genuinely consumed in src, such as ``features`` / ``providers`` /
+``cn_option_variance`` / ``deribit_variance`` / ``combo`` / ``catalog``, and ``orthogonalize``
+(a toolbox function kept in src, together with its re-export in ``alpha/__init__.py``), must
+remain importable; ``python -m quant.probes`` must still run through, and ``test_qs_e1nu_7``
+(whose import changed and which should remain registered and green) must be unaffected.
 """
 
 from __future__ import annotations
@@ -36,8 +41,9 @@ import quant.alpha as alpha
 
 REPO_ROOT = Path(__file__).resolve().parents[2]
 
-#: 17 个已 REJECT 的 pod 因子模块(``earnings_preannouncement`` 系列算三个)。``orthogonalize``
-#: 不在这里 —— 它是通用工具箱函数,留在 src(2026-08-18 用户判据)。
+#: The 17 already-REJECTed pod factor modules (the ``earnings_preannouncement`` series counts as
+#: three). ``orthogonalize`` is not here -- it is a general toolbox function kept in src
+#: (2026-08-18 user criterion).
 RETIRED_MODULES = (
     "quant.alpha.cn_lockup_supply",
     "quant.alpha.cn_futures_member",
@@ -58,8 +64,9 @@ RETIRED_MODULES = (
     "quant.alpha.expiry_calendar",
 )
 
-#: 阳性对照:仍在 src 里被真消费(或本身就是核心横截面算子/大 provider/通用工具箱)的模块,
-#: 必须仍然可 import。``orthogonalize`` 是本票唯一一个"曾经差点被迁走,判定该留下"的模块。
+#: Positive control: modules still genuinely consumed in src (or core cross-sectional operators /
+#: big providers / general toolbox) must remain importable. ``orthogonalize`` is the one module
+#: in this ticket that "almost got moved and was judged to stay".
 SURVIVING_MODULES = (
     "quant.alpha.features",
     "quant.alpha.providers",
@@ -70,7 +77,8 @@ SURVIVING_MODULES = (
     "quant.alpha.orthogonalize",
 )
 
-#: 每个退休模块在 ``research/pods/`` 下的新家 —— 迁移不是删除,是搬家。
+#: The new home of each retired module under ``research/pods/`` -- a migration is not a deletion, it
+#: is a move.
 NEW_HOMES = {
     "cn_lockup_supply": "research/pods/podI_lockup_supply/cn_lockup_supply.py",
     "cn_futures_member": "research/pods/podK_futures_member/cn_futures_member.py",
@@ -98,21 +106,26 @@ NEW_HOMES = {
 
 @pytest.mark.parametrize("module", RETIRED_MODULES)
 def test_retired_pod_modules_are_gone_from_alpha(module: str) -> None:
-    assert find_spec(module) is None, f"{module} 应已迁出 src/quant/alpha(qs-6yyk.12)"
+    assert find_spec(module) is None, (
+        f"{module} should have moved out of src/quant/alpha (qs-6yyk.12)"
+    )
 
 
 @pytest.mark.parametrize("module", RETIRED_MODULES)
 def test_retired_pod_modules_moved_not_deleted(module: str) -> None:
-    """迁移不是删除 —— 每个退休模块必须能在它新家的 research/pods/ 路径下找到。"""
+    """A migration is not a deletion -- every retired module must be findable at its new home under
+    research/pods/.
+    """
     stem = module.rsplit(".", 1)[-1]
     dest = REPO_ROOT / NEW_HOMES[stem]
-    assert dest.is_file(), f"{module} 应已迁到 {dest.relative_to(REPO_ROOT)}"
+    assert dest.is_file(), f"{module} should have moved to {dest.relative_to(REPO_ROOT)}"
 
 
 def test_orthogonalize_stays_in_src_and_alpha_all_positive_control() -> None:
-    """阳性对照:``orthogonalize`` 是工具箱函数(不是某个 REJECT 因子的私有实现),
-    2026-08-18 判据收窄后留在 src——``alpha/__init__.py`` 的再导出必须还在,证明本票没有
-    误伤它。"""
+    """Positive control: ``orthogonalize`` is a toolbox function (not the private implementation of
+    some REJECT factor), and stays in src after the 2026-08-18 criterion narrowing -- the
+    re-export in ``alpha/__init__.py`` must still be there, proving this ticket did not hit it
+    by mistake."""
     assert find_spec("quant.alpha.orthogonalize") is not None
     surviving_symbols = {"gram_schmidt_orthogonalize", "symmetric_orthogonalize"}
     assert surviving_symbols.issubset(alpha.__all__)
@@ -121,15 +134,19 @@ def test_orthogonalize_stays_in_src_and_alpha_all_positive_control() -> None:
 
 @pytest.mark.parametrize("module", SURVIVING_MODULES)
 def test_surviving_alpha_modules_still_importable_positive_control(module: str) -> None:
-    """阳性对照:同一判据施加在存活模块上必须为「在」——证明探针测的是模块,不是拼写。"""
-    assert find_spec(module) is not None, f"{module} 不应受本票影响"
+    """Positive control: the same criterion applied to a surviving module must say "present" --
+    proving the probe measures modules, not spelling.
+    """
+    assert find_spec(module) is not None, f"{module} should not be affected by this ticket"
 
 
 def test_probes_module_still_runs_and_registers_qs_e1nu_7_positive_control() -> None:
-    """``python -m quant.probes`` 是这套探针机制自己的收尾闸(ADR-0012)。``test_qs_e1nu_7.py``
-    的 import 在本票里改了指向(``quant.alpha.index_reconstitution`` ->
-    ``research.pods.podB_index_recon.index_reconstitution``),它必须仍然是一个能跑、能被
-    ``quant.probes`` 扫到的探针文件 —— 不是本票把它连带弄哑了。"""
+    """``python -m quant.probes`` is the closing gate of this probe mechanism itself (ADR-0012).
+    The import in ``test_qs_e1nu_7.py`` was repointed in this ticket
+    (``quant.alpha.index_reconstitution`` ->
+    ``research.pods.podB_index_recon.index_reconstitution``); it must still be a probe file that
+    runs and that ``quant.probes`` can scan -- this ticket must not have silenced it as a
+    side effect."""
     result = subprocess.run(
         [sys.executable, "-m", "quant.probes"],
         capture_output=True,
@@ -140,7 +157,9 @@ def test_probes_module_still_runs_and_registers_qs_e1nu_7_positive_control() -> 
     assert result.returncode == 0, result.stdout + result.stderr
 
     probe_file = REPO_ROOT / "tests" / "probes" / "test_qs_e1nu_7.py"
-    assert probe_file.is_file(), "test_qs_e1nu_7.py 不应被本票误删"
+    assert probe_file.is_file(), (
+        "test_qs_e1nu_7.py should not have been deleted by mistake in this ticket"
+    )
     from research.pods.podB_index_recon.index_reconstitution import (
         membership_panel,  # noqa: F401 -- import-resolves is the assertion
     )

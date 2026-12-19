@@ -1,4 +1,4 @@
-"""PMData 归档件:试用限额的本地预算记账 + 幂等跳过。零网络。"""
+"""PMData archiver: local budget accounting of the trial quota + idempotent skip. Zero network."""
 
 from __future__ import annotations
 
@@ -18,7 +18,7 @@ def test_budget_counts_and_refuses_when_exhausted(tmp_path: Path) -> None:
     b.spend_slug()
     with pytest.raises(RuntimeError, match="slug"):
         b.spend_slug()
-    # 持久化:重新打开同月记账不清零
+    # Persistence: reopening the same month does not reset the accounting
     b2 = Budget(tmp_path / "budget.json", slug_limit=3, day_limit=1)
     assert b2.slug_remaining() == 0
 

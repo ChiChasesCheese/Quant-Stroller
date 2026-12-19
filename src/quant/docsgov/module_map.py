@@ -22,7 +22,7 @@ Role precedence (first match wins — see ``classify_role``):
 5. ``tool``    — 0 such importers, but it has its own dedicated test file
    (``tests/**/test_<stem>.py``) or a real module-level docstring describing a
    capability. **This is the "ad hoc invoked, no importer, not dead" bucket the
-   ticket exists to protect** — mark it 「可临场调用」, don't delete it.
+   ticket exists to protect** — mark it "callable ad hoc" (「可临场调用」), don't delete it.
 6. ``test-only`` — 0 cross-package src importers, but ``tests/`` imports it directly.
 7. ``research-support`` — 0 cross-package src importers, but ``research/`` imports it.
 8. ``tool`` (fallback) — nothing imports it anywhere and it has no docstring either.

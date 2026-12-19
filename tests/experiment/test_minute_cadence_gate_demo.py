@@ -1,7 +1,7 @@
 """qs-uci7 demo: the ticket's reason for existing, pinned as a test.
 
-"没有分钟档的成本模型,任何分钟策略的闸门判决都是假的" — without a minute-cadence cost tier,
-a researcher who backtests a full-turnover-every-bar (minute-like) signal and (mistakenly, or
+"A cost model without a minute tier makes every minute strategy's gate verdict fake" -- without a
+minute-cadence cost tier, a researcher who backtests a full-turnover-every-bar (minute-like) signal and (mistakenly, or
 by not knowing better) charges it the DAILY ``cost_profile`` gets a result that can clear the
 gate. The same signal, same data, same DSR threshold, charged the honest MINUTE tier, does not.
 

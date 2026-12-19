@@ -1,22 +1,28 @@
-"""执行闸的整本书引擎每根 bar 只放行 100 笔订单,其余被 Nautilus 静默拒单(qs-m7rp,podAA 发现)。
+"""The execution gate's whole-book engine lets through only 100 orders per bar; the rest are
+silently rejected by Nautilus (qs-m7rp, found by podAA).
 
-`quant.backtest.book_engine.BookNautilusEngine` 用 Nautilus 默认的 ``RiskEngine`` 配置
-(``BacktestEngineConfig`` 未传 ``risk_engine``),其 ``max_order_submit_rate`` 默认
-``100/00:00:01``。一本书在某个再平衡日的**全部**订单都在同一根 bar 的时间戳上提交,于是第 101 笔
-起一律 ``Exceeded MAX_ORDER_SUBMIT_RATE`` 被拒,只在 ``skipped`` 里记一行 ``reason="denied"``。
+`quant.backtest.book_engine.BookNautilusEngine` uses Nautilus' default ``RiskEngine`` config
+(``BacktestEngineConfig`` is not passed a ``risk_engine``), whose ``max_order_submit_rate``
+defaults to ``100/00:00:01``. **All** of a book's orders on a rebalance day are submitted at the
+timestamp of the same bar, so from the 101st on every one is rejected with
+``Exceeded MAX_ORDER_SUBMIT_RATE``, leaving only a ``reason="denied"`` row in ``skipped``.
 
-实测(fornax,podAA / qs-2ytu.10):cheap500(500 名、CNY 3.6M)在 2022-04..2026-07 OOS 窗内
-B0 被拒 28,389 单、成交 38,529 单 —— 引擎测的是一本「表达不了自己目标」的书。所有宽于 100 名的
-``book_e2e`` 结论(podI2 #729、podS #732、podAA #745)都受影响。
+Measured (fornax, podAA / qs-2ytu.10): cheap500 (500 names, CNY 3.6M) over the 2022-04..2026-07
+OOS window had B0 reject 28,389 orders and fill 38,529 -- the engine was measuring a book that
+"cannot express its own target". Every ``book_e2e`` conclusion for books wider than 100 names
+(podI2 #729, podS #732, podAA #745) is affected.
 
-**主张**:一本 300 名等权、价格走平的 cn.stock 书在同一根 bar 上建仓,300 名都成交、无一被拒。
+**Claim**: a 300-name equal-weight cn.stock book with flat prices, opened on the same bar, fills
+all 300 names with none rejected.
 
-**已修复(qs-m7rp,#745)**:引擎把 ``RiskEngineConfig.max_order_submit_rate`` 抬到
-``BOOK_ORDER_SUBMIT_RATE``(只放开速率上限,``bypass`` 的事前检查仍开)。探针 XPASS 后摘掉
-``xfail``,转为永久回归守卫。
+**Fixed (qs-m7rp, #745)**: the engine raises ``RiskEngineConfig.max_order_submit_rate`` to
+``BOOK_ORDER_SUBMIT_RATE`` (only the rate limit is lifted; the ``bypass`` pre-trade checks stay
+on). After the probe XPASSed, the ``xfail`` was removed and it became a permanent regression
+guard.
 
-**阳性对照**:同一套测量在 50 名(低于 100 的速率上限)时读出 50 名全部成交 —— 证明「数成交名数」
-这件事本身读得准,红灯不是测量读不出东西。
+**Positive control**: the same measurement at 50 names (below the 100 rate limit) reads all 50
+filled -- proving that "counting the filled names" itself reads accurately, so the red light is
+not a measurement that cannot read anything.
 """
 
 from __future__ import annotations
@@ -28,7 +34,8 @@ from quant.backtest.book_engine import BookNautilusEngine
 
 
 def _deploy(n_names: int) -> tuple[int, int]:
-    """(成交的名数, 被 denied 的单数):n_names 只股票同一根 bar 等权建仓。"""
+    """(number of names filled, number of orders denied): n_names stocks opened equal-weight on
+    the same bar."""
     idx = pd.date_range("2024-01-02", periods=5, freq="B", tz="UTC")
     px = np.full(len(idx), 10.0)
     bars = {

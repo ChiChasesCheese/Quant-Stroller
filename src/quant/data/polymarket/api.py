@@ -1,13 +1,18 @@
-"""Gamma / CLOB HTTP 客户端 — 本包唯一直接访问 Polymarket 端点的模块。
+"""Gamma / CLOB HTTP client: the only module in this package that hits Polymarket endpoints
+directly.
 
-取数契约(2026-07-09 一手实测,共四条,全部钉进测试):
-1. /prices-history 永远走 interval=max —— resolved 的 startTs/endTs 返回空、显式窗有
-   最大跨度限制("interval is too long"),interval=max 两态通吃;
-2. interval=max 在细 fidelity 下只回最近窗(fid=60 ≈ 30 天)→ 细数据靠归档器前向累积;
-3. Gamma ?slug= 默认只匹配 active,resolved 必须补 closed=true 重查;
-4. 读端点全部无鉴权(L1/L2 key 只管下单与私有读)。
-细粒度历史不可回填 → 场外解法与用户裁定(现阶段只用官方 12h/日频 + PMData 试用归档)
-见 spec D4 与 backlog data.md。"""
+Fetch contract (measured first-hand on 2026-07-09, four rules, all pinned in tests):
+1. /prices-history always uses interval=max: for resolved markets startTs/endTs return empty
+   and an explicit window has a maximum span ("interval is too long"); interval=max works for
+   both states;
+2. at fine fidelity interval=max returns only the most recent window (fid=60 ~ 30 days), so
+   fine-grained data accumulates forward through the archiver;
+3. Gamma ?slug= matches only active markets by default; resolved ones need a re-query with
+   closed=true;
+4. read endpoints need no auth at all (L1/L2 keys only cover placing orders and private reads).
+Fine-grained history cannot be backfilled; the off-platform workaround and the user's ruling
+(for now use only the official 12h/daily data + the PMData trial archive) are in spec D4 and
+backlog data.md."""
 
 from __future__ import annotations
 
@@ -24,8 +29,9 @@ CLOB_BASE = "https://clob.polymarket.com"
 
 
 def _get(url: str, params: dict[str, Any], timeout: float, attempts: int = 4) -> requests.Response:
-    """带指数退避的 GET:5xx/429/连接错误重试(vendor 深分页偶发 500,2026-07-10 实测),
-    其余 4xx 立即返回由调用方 raise。"""
+    """GET with exponential backoff: retry on 5xx/429/connection errors (vendor deep pagination
+    occasionally returns 500, measured 2026-07-10); other 4xx are returned immediately for the
+    caller to raise."""
     last: requests.Response | None = None
     for i in range(attempts):
         try:
@@ -61,7 +67,8 @@ MARKET_COLS = [
 
 
 def parse_markets(rows: list[dict[str, Any]]) -> pd.DataFrame:
-    """Gamma /markets 报文 → 一行一个二元市场;缺 token 的行跳过(未上 CLOB)。"""
+    """Gamma /markets payload -> one row per binary market; rows without a token are skipped (not
+    on the CLOB)."""
     out: list[dict[str, Any]] = []
     for m in rows:
         raw_tokens = m.get("clobTokenIds")
@@ -103,11 +110,12 @@ def fetch_markets(
     order_by_volume: bool = False,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
-    """分页拉 Gamma /markets;短页即停。closed=None 拉全部。
+    """Page through Gamma /markets; stop on a short page. closed=None fetches all.
 
-    实测(2026-07-09):Gamma 每页上限 100——传更大的 limit 会被静默截到 100,
-    使"短页即停"提前误停,所以默认页宽钉在 100。order_by_volume=True 按累计成交
-    降序翻页——研究场景常配 volume 阈值,读到阈值下方即可提前停。"""
+    Measured (2026-07-09): Gamma caps each page at 100; a larger limit is silently truncated to
+    100, which makes "stop on a short page" stop early by mistake, so the default page size is
+    pinned at 100. order_by_volume=True pages in descending cumulative volume; research use
+    usually pairs it with a volume threshold, so reading can stop early once below it."""
     frames: list[pd.DataFrame] = []
     for page in range(max_pages):
         params: dict[str, Any] = {"limit": limit, "offset": page * limit}
@@ -137,13 +145,15 @@ def fetch_markets_by_volume(
     max_bands: int = 2000,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
-    """全量拉取 volume ≥ min_volume 的市场,绕过 Gamma offset≈2000 上限。
+    """Fetch all markets with volume >= min_volume, getting around Gamma's offset~2000 cap.
 
-    实测契约(2026-07-10):offset=2100 → 422("Unprocessable Entity"),深度翻页不可用;
-    但 volume_num_min/max 过滤可用 → 按 volumeNum 降序走**游标降档**:每个 band 内
-    offset 翻页不超过 pages_per_band(远离上限),band 结束后把游标 volume_num_max 设为
-    本 band 最低量、offset 归零。边界行跨 band 重复,靠 condition_id 去重;游标不再下降
-    时强制减一个 epsilon 保证前进。"""
+    Measured contract (2026-07-10): offset=2100 -> 422 ("Unprocessable Entity"), deep paging is
+    unusable; but the volume_num_min/max filters work, so walk in descending volumeNum with a
+    **cursor stepping down band by band**: within each band offset paging stays below
+    pages_per_band (far from the cap); when a band ends, set the cursor volume_num_max to that
+    band's lowest volume and reset offset to zero. Boundary rows repeat across bands and are
+    de-duplicated by condition_id; if the cursor stops decreasing, force a subtraction of an
+    epsilon to guarantee progress."""
     frames: list[pd.DataFrame] = []
     cursor: float | None = None
     for _band in range(max_bands):
@@ -173,7 +183,7 @@ def fetch_markets_by_volume(
         if exhausted or band_lowest is None:
             break
         if cursor is not None and band_lowest >= cursor:
-            band_lowest = cursor - 0.01  # 同量值扎堆时强制前进
+            band_lowest = cursor - 0.01  # force progress when many markets share the same volume
         cursor = band_lowest
         if _band % 10 == 0:
             n_rows = sum(len(f) for f in frames)
@@ -194,10 +204,10 @@ def fetch_markets_by_volume(
 
 
 def fetch_market_by_slug(slug: str, timeout: float = 30.0) -> pd.Series | None:
-    """单市场元数据(Gamma 按 slug 精确查);不存在返回 None。
+    """Single-market metadata (Gamma exact lookup by slug); returns None if absent.
 
-    实测契约(2026-07-09):``?slug=`` 默认只匹配 active 市场,resolved 必须补
-    ``closed=true`` 再查一次——所以最多两个请求。"""
+    Measured contract (2026-07-09): ``?slug=`` matches only active markets by default; resolved
+    ones need a second query with ``closed=true``, so at most two requests."""
     for extra in ({}, {"closed": "true"}):
         params: dict[str, Any] = {"slug": slug, **extra}
         resp = _get(f"{GAMMA_BASE}/markets", params, timeout)
@@ -214,11 +224,13 @@ def fetch_price_history(
     fidelity_minutes: int = 720,
     timeout: float = 30.0,
 ) -> pd.DataFrame:
-    """CLOB /prices-history → [ts, price],永远 ``interval=max``。
+    """CLOB /prices-history -> [ts, price], always ``interval=max``.
 
-    实测契约(2026-07-09):resolved 市场 startTs/endTs 返回空、显式窗有最大跨度限制;
-    interval=max 对 resolved/active 两态通吃(细 fidelity 下只回最近窗,如 fid=60 ≈ 30 天
-    → 细数据靠归档器每轮合并前向累积)。时间窗过滤在调用方客户端做。"""
+    Measured contract (2026-07-09): for resolved markets startTs/endTs return empty and an
+    explicit window has a maximum span; interval=max works for both resolved and active (at fine
+    fidelity it returns only the most recent window, e.g. fid=60 ~ 30 days, so fine-grained data
+    accumulates forward as the archiver merges each round). Time-window filtering is done
+    client-side by the caller."""
     params: dict[str, Any] = {
         "market": token_id,
         "fidelity": fidelity_minutes,

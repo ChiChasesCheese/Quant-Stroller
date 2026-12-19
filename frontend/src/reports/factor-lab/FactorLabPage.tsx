@@ -18,9 +18,10 @@ type HeatmapView = "corr" | "cov";
 export function FactorLabPage() {
   const [fit, setFit] = useState<Fit>("ols");
   const [lookback, setLookback] = useState(252);
-  // 默认相关系数(对角=1,更可读);可切回原始协方差。
+  // Default to correlation (diagonal = 1, more readable); can switch back to raw covariance.
   const [heatmapView, setHeatmapView] = useState<HeatmapView>("corr");
-  // 中性化 on/off 教学对照:off 时看原始(未中性化)动量 book 的归因——factor 线才会动起来。
+  // Neutralization on/off teaching contrast: with it off, the raw (un-neutralized) momentum book's
+// attribution is shown, and only then does the factor line move.
   const [neutralized, setNeutralized] = useState(true);
   const { data, isLoading, isError } = useQuery(factorLabQueryOptions({ fit, lookback }));
 

@@ -1,10 +1,10 @@
-"""FINRA 空头双轨 warehouse 切片的端到端测试(共享 conftest 的一次 dbt build)。
+"""End-to-end test of the FINRA short-selling dual-track warehouse slice (one dbt build shared via conftest).
 
-fixtures(合成小样本 CSV)-> 快照 parquet -> stg_short_interest / stg_short_volume ->
-short_interest_delta / short_volume_ratio_daily,schema 测试 + singular 测试
-(svr∈[0,1]、publication_date 严格晚于 settlement_date)全绿。模型带 enabled 门控
-(缺 var 时整链禁用,别人的部分-var dbt build 不受影响),conftest 供齐全部 var
-所以这里全部物化。
+fixtures (small synthetic CSVs) -> snapshot parquet -> stg_short_interest / stg_short_volume ->
+short_interest_delta / short_volume_ratio_daily; schema tests and singular tests
+(svr in [0,1], publication_date strictly later than settlement_date) all green. The models carry an
+enabled gate (the whole chain is disabled when a var is missing, so others' partial-var dbt builds
+are unaffected); conftest supplies every var, so everything is materialized here.
 """
 
 from __future__ import annotations
@@ -22,10 +22,10 @@ pytest.importorskip(
 
 def test_finra_marts_materialize_and_derive_correctly(warehouse_db: dict[str, Path]) -> None:
     con = duckdb.connect(str(warehouse_db["db"]))
-    # staging 清洗:SI 丢掉 short_interest 为 NULL 的行;SV 丢掉 total_volume<=0 的行
+    # staging cleaning: SI drops rows where short_interest is NULL; SV drops rows where total_volume<=0
     assert con.execute("select count(*) from stg_short_interest").fetchone()[0] == 8
     assert con.execute("select count(*) from stg_short_volume").fetchone()[0] == 8
-    # svr 面板逐行 = short/total,且全部在 [0,1]
+    # svr panel is short/total row by row, and all within [0,1]
     svr = con.execute(
         "select svr from short_volume_ratio_daily where symbol='AAA' and date=date '2026-07-08'"
     ).fetchone()[0]
@@ -44,7 +44,7 @@ def test_finra_marts_materialize_and_derive_correctly(warehouse_db: dict[str, Pa
 def test_finra_pit_invariant_publication_strictly_after_settlement(
     warehouse_db: dict[str, Path],
 ) -> None:
-    """发布日必须严格晚于结算日 —— singular 测试之外这里再断言一次(PIT 硬语义)。"""
+    """Publication date must be strictly later than settlement date; asserted again here on top of the singular test (hard PIT semantics)."""
     con = duckdb.connect(str(warehouse_db["db"]))
     assert (
         con.execute(

@@ -1,26 +1,30 @@
-"""qs-6yyk.10 — backtest/execution 零调用收缩的可执行形式(ADR-0012)。
+"""qs-6yyk.10 -- executable form of the backtest/execution zero-caller shrink (ADR-0012).
 
-**2026-08-18 用户规则收窄**:静态"0 调用者"≠未用 —— agent 也会临时 import 工具模块,shrink
-只能删 RETIRED / OUTDATED / DUPLICATE,能力模块(capability)留下。据此复核四组主张:
+**2026-08-18 user rule narrowed it**: statically "0 callers" != unused -- agents also import
+tool modules ad hoc, so the shrink may only delete RETIRED / OUTDATED / DUPLICATE and keeps
+capability modules. On that basis the four groups of claims were rechecked:
 
-* (a) ``quant.execution.policy`` / ``quant.execution.optimal_execution`` 与 ``LiveEngine`` 的
-  ``policy`` / ``ac_batch`` 分支、``costs.ExecutionStyleCost`` —— **误判,已恢复**:执行风格
-  (maker/taker、AC 分批)是能力,不是 Nautilus ``ExecAlgorithm`` 在我们 ``LiveEngine`` 路径里的
-  重复实现;
-* (b) ``quant.backtest.costs`` 的 ``ProfileCost`` / ``RealisticCost`` 与 ``FlatCost(bps)`` /
-  ``PanelCost(realistic_cost_bps(...))`` 数值同构(``np.allclose``)——**确认是重复**,折叠为
-  ``profile_cost`` 工厂,``ExecutionStyleCost`` 因为是能力而非重复,单独保留;
-* (c) ``quant.backtest.exit_backtest`` / ``quant.backtest.xs_exits`` 只剩 research 消费者 ——
-  **确认是 OUTDATED**,迁 ``research/``;
-* (d) ``quant.backtest.slippage``(内联进消费者)、``quant.backtest.turnover.portfolio_turnover``
-  (真零调用重复)——**确认收缩**;``quant.strategy.event_window``(qs-lve.13 batch/bar-by-bar
-  parity prover)、``quant.portfolio.sizing.scale_to_gross`` —— **误判,已恢复**:都是 agent 可能
-  临时调用的工具/能力模块,不是废弃件。
+* (a) ``quant.execution.policy`` / ``quant.execution.optimal_execution`` and the ``policy`` /
+  ``ac_batch`` branches of ``LiveEngine``, ``costs.ExecutionStyleCost`` -- **misjudged, restored**:
+  execution style (maker/taker, AC slicing) is a capability, not a duplicate of Nautilus
+  ``ExecAlgorithm`` on our ``LiveEngine`` path;
+* (b) ``ProfileCost`` / ``RealisticCost`` in ``quant.backtest.costs`` are numerically isomorphic
+  (``np.allclose``) to ``FlatCost(bps)`` / ``PanelCost(realistic_cost_bps(...))`` -- **confirmed
+  duplicate**, folded into the ``profile_cost`` factory; ``ExecutionStyleCost`` is kept
+  separately because it is a capability and not a duplicate;
+* (c) ``quant.backtest.exit_backtest`` / ``quant.backtest.xs_exits`` have only research
+  consumers left -- **confirmed OUTDATED**, moved to ``research/``;
+* (d) ``quant.backtest.slippage`` (inlined into its consumers) and
+  ``quant.backtest.turnover.portfolio_turnover`` (a true zero-caller duplicate) -- **confirmed
+  shrink**; ``quant.strategy.event_window`` (the qs-lve.13 batch/bar-by-bar parity prover) and
+  ``quant.portfolio.sizing.scale_to_gross`` -- **misjudged, restored**: both are tool/capability
+  modules an agent may call ad hoc, not abandoned pieces.
 
-阳性对照钉住「删的是真重复,不是缝本身」:``LiveEngine.tick`` / ``ProtectionManager`` /
-``corwin_schultz_spread_bps``(cost_profile 测量管线出处)/ ``ExecutionModel``
-(``research/maker_taker_costwall.py`` 用)/ 恢复的 policy·optimal_execution·event_window·
-ExecutionStyleCost·scale_to_gross 必须还在。
+The positive controls pin "what was deleted is the true duplicate, not the seam itself":
+``LiveEngine.tick`` / ``ProtectionManager`` / ``corwin_schultz_spread_bps`` (provenance of the
+cost_profile measurement pipeline) / ``ExecutionModel`` (used by
+``research/maker_taker_costwall.py``) / the restored policy, optimal_execution, event_window,
+ExecutionStyleCost and scale_to_gross must still be there.
 """
 
 from __future__ import annotations
@@ -41,7 +45,9 @@ _RETIRED_MODULES = (
 
 @pytest.mark.parametrize("module", _RETIRED_MODULES)
 def test_retired_module_is_gone(module: str) -> None:
-    assert find_spec(module) is None, f"{module} 仍可导入 —— qs-6yyk.10 收缩未落地"
+    assert find_spec(module) is None, (
+        f"{module} is still importable -- qs-6yyk.10 shrink not landed"
+    )
 
 
 def test_turnover_module_has_no_portfolio_turnover_duplicate() -> None:
@@ -58,7 +64,7 @@ def test_costs_module_collapsed_profile_and_realistic_but_kept_execution_style()
     ``ExecutionStyleCost`` wraps a real capability (maker/taker style) and stays a class."""
     costs = importlib.import_module("quant.backtest.costs")
     for gone in ("ProfileCost", "RealisticCost"):
-        assert not hasattr(costs, gone), f"quant.backtest.costs.{gone} 仍在"
+        assert not hasattr(costs, gone), f"quant.backtest.costs.{gone} is still there"
     assert callable(costs.profile_cost)
     assert inspect.isclass(costs.ExecutionStyleCost)
 

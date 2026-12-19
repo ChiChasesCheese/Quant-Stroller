@@ -145,10 +145,11 @@ def test_raw_adjustment_scale_empty_for_missing_symbol(lake: Path) -> None:
 
 
 def test_str_start_end_window_filters(lake: Path) -> None:
-    """字符串日期窗口(研究脚本的常见形态)能过滤,不炸 AttributeError。
+    """A string date window (the common shape in research scripts) filters, without blowing up
+    with AttributeError.
 
-    回归钉:此前 ``start.tzinfo`` 假设 datetime 输入,传 "2024-01-03" 直接
-    AttributeError——fornax 真数据冒烟一调就挂。
+    Regression pin: ``start.tzinfo`` used to assume datetime input, and passing "2024-01-03"
+    raised AttributeError -- the fornax real-data smoke test died on the first call.
     """
     df = raw_bars("US", "SPLITCO", root=lake, start="2024-01-03", end="2024-01-04")
     assert len(df) == 2

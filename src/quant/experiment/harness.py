@@ -387,8 +387,9 @@ class PrecomputedExperiment:
     family: str
     stack: str
     arm: str
-    #: qs-pg3r:这次实验假设了哪一档成本。落盘是为了让离散度能**分档估计** ——
-    #: 同一个策略跑五个成本档产生的 Sharpe 跨度是**确定性**的,不是抽样噪声。
+    #: qs-pg3r: which cost tier this experiment assumed. Persisted so dispersion can be **estimated
+    #: per tier** -- the Sharpe spread from running one strategy under five cost tiers is
+    #: **deterministic**, not sampling noise.
     cost_scenario: str
     market: str | None
     lookback: int
@@ -473,9 +474,11 @@ def precompute_experiment(
     ``finish_experiment(precompute_experiment(...))``, the split is purely internal structure.
     """
     exp_id = exp_id or uuid.uuid4().hex[:12]
-    # 策略栈层(alpha/overlay/book):实验声明自己主张的是什么——选股/择时 edge、风险覆盖、
-    # 还是组合拼装。不传则按 family 名回填(legacy 兼容)。scoreboard 按层分组呈现,
-    # overlay 的 beta+风控 Sharpe 从此不和横截面 alpha 同榜。取值见 ledger.STACKS / ADR-0001。
+    # Strategy-stack layer (alpha/overlay/book): the experiment declares what it claims -- a
+    # stock-selection/timing edge, a risk overlay, or a portfolio assembly. If omitted it is
+    # backfilled from the family name (legacy compat). The scoreboard groups by layer, so an
+    # overlay's beta + risk-control Sharpe no longer shares a board with cross-sectional alpha.
+    # See ledger.STACKS / ADR-0001 for the values.
     if stack is not None and stack not in ledger.STACKS:
         raise ValueError(f"stack must be one of {ledger.STACKS}, got {stack!r}")
     stack = stack or ledger.infer_stack(family)
@@ -837,7 +840,7 @@ def finish_experiment(
     family = pre.family
     gates: list[GateResult] = list(pre.gates)
 
-    # Cumulative DSR (BACKLOG 框架高优先): charge the gate with EVERY trial this direction
+    # Cumulative DSR (BACKLOG, top framework priority): charge the gate with EVERY trial this direction
     # ever spent, not just this call's sweep — prior runs live in the append-only ledger.
     # The realized Sharpe dispersion of those runs replaces the analytic null when deep
     # enough (≥3 runs). Fresh ledgers (every test's tmp_path) have zero history, so the
@@ -941,13 +944,15 @@ def finish_experiment(
         "market": str(pre.market) if pre.market else "",
         "verdict": verdict,
         "sharpe": float(pre.sharpe),
-        # qs-un46: 这个 sharpe 跑在多少根上。此前一行里并存两个 Sharpe —— 全样本的
-        # `sharpe` 与只在基准重叠期上的 `ts_sharpe` —— 而**只有后者**带 `ts_n_obs`,
-        # 于是它们看起来平级,实际口径不同,读一条 PASS 的人无从回答「这个 0.675 是哪个
-        # 口径」。注意这个数是 `len(oos) - 1`:`compute_metrics` 走 equity 往返
-        # (`(1+oos).cumprod()` 再 `pct_change().dropna()`)会掉第一根,而 DSR 闸拿的是原始
-        # `oos`(N 根)。两者本就该被看见,而不是被抹平 —— 抹平要改动四个模块的 Sharpe
-        # 实现,那是这张票剩下的那半。
+        # qs-un46: how many bars this sharpe was computed on. Previously one row held two
+        # Sharpes -- the full-sample `sharpe` and `ts_sharpe` over only the benchmark-overlap
+        # period -- and **only the latter** carried `ts_n_obs`, so they looked like peers while
+        # using different bases, and a reader of a PASS could not answer "which basis is this
+        # 0.675". Note this number is `len(oos) - 1`: `compute_metrics` takes an equity round trip
+        # (`(1+oos).cumprod()` then `pct_change().dropna()`) that drops the first bar, while the
+        # DSR gate takes the raw `oos` (N bars). The two should be seen, not flattened -- flattening
+        # means changing the Sharpe implementations in four modules, which is the remaining
+        # half of this ticket.
         "n_obs": len(pre.metrics.returns),
         "lookback": int(pre.lookback),
         "holding": int(pre.holding),
@@ -955,9 +960,10 @@ def finish_experiment(
         # stored value must be this run's own budget (the effective figure is derived).
         "n_trials": int(pre.n_trials),
         "n_trials_effective": effective_trials,
-        # scope 标记(qs-dgj 修复):family-union 行的 effective 在写入时已吞并整个
-        # 别名并集历史,读侧可安全取 max;local(use_ledger_trials=False)只含本次
-        # 预算,绝不能被当成全量计费读取。
+        # scope marker (qs-dgj fix): a family-union row's effective was already written with the
+        # whole alias-union history absorbed, so the read side can safely take max; local
+        # (use_ledger_trials=False) holds only this run's budget and must never be read as full
+        # charging.
         "n_trials_effective_scope": "family-union" if use_ledger_trials else "local",
         # qs-psrppy: the calendar the Sharpe/DSR were computed on. Without it a later change to
         # the gate's math cannot be audited against history — the PSR ppy fix had to reconstruct

@@ -1,10 +1,11 @@
-"""impact — code-change → doc-change 影响闸.
+"""impact — the code-change -> doc-change impact gate.
 
-``config/docsgov-impact.json`` 定义 code glob → docs 映射规则.当 PR 改动了匹配
-pattern 的代码文件,但受影响的 docs 页面不在同一 PR 的 diff 中 → WARN 或 FAIL.
+``config/docsgov-impact.json`` defines code glob -> docs mapping rules. When a PR changes a code
+file matching a pattern but the affected docs page is not in the same PR's diff -> WARN or FAIL.
 
-机制:纯文本匹配,不 import 任何 quant.* 模块.读 git diff 的 changed files 列表
-(由 narrative.changed_files 提供),匹配 impact rules,输出结构化 finding.
+Mechanism: pure text matching, no quant.* module is imported. It reads the changed-files list of
+the git diff (supplied by narrative.changed_files), matches the impact rules, and emits
+structured findings.
 """
 
 from __future__ import annotations

@@ -94,22 +94,24 @@ def test_env_reads_outside_config_are_whitelisted() -> None:
     found = _all_literal_env_keys()
     leaked = set(found) - WHITELIST
     assert not leaked, (
-        f"新 os.environ 字面量读取未登记进白名单: {sorted(leaked)} — 见于 "
-        f"{[found[k] for k in sorted(leaked)]}。要么改走 Settings,要么把键名加进 "
-        f"tests/architecture/test_env_reads_whitelist.py::WHITELIST 并同步 quant/config.py "
-        f"顶部文档(qs-6yyk.8)。"
+        f"Literal os.environ reads not in the whitelist: {sorted(leaked)} -- found in "
+        f"{[found[k] for k in sorted(leaked)]}. Either go through Settings, or add the key to "
+        f"tests/architecture/test_env_reads_whitelist.py::WHITELIST and update the header docs "
+        f"of quant/config.py in step (qs-6yyk.8)."
     )
 
 
 def test_whitelist_has_no_stale_entries() -> None:
-    """反向兜底:白名单条目若在源码里已经找不到,说明它该被摘掉——防止清单只涨不缩。"""
+    """Reverse backstop: a whitelist entry that can no longer be found in the source should be
+    removed -- keeps the list from only growing."""
     found = _all_literal_env_keys()
     stale = WHITELIST - set(found)
-    assert not stale, f"白名单里这些键已经没有字面量读取点了,应该删掉: {sorted(stale)}"
+    assert not stale, f"Whitelist keys with no literal read site left, delete them: {sorted(stale)}"
 
 
 def test_config_py_itself_is_exempt_and_still_owns_settings() -> None:
-    """阳性对照:config.py 自己不受此扫描约束(否则 Settings 的 env 绑定会先自触发)。"""
+    """Positive control: config.py itself is exempt from this scan (otherwise Settings' env bindings
+    would trigger it first)."""
     from quant.config import Settings
 
     assert "eodhd_api_key" in Settings.model_fields

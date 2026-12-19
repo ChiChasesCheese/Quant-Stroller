@@ -65,19 +65,21 @@ def test_returns_wide_or_long(tmp_path) -> None:  # type: ignore[no-untyped-def]
 
 
 def test_naive_start_against_warm_store_is_cache_hit(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """tz-naive start/end(CLI 字符串日期的真实形态)对已 warm 的 store 不炸、且命中缓存。
+    """tz-naive start/end (the real shape of CLI string dates) must not blow up on a warm store
+    and must hit the cache.
 
-    回归钉:store 的 fetched envelope 是 tz-aware(UTC),此前 naive 输入在 _gaps
-    比较时抛 `TypeError: Cannot compare tz-naive and tz-aware timestamps`——
-    committed market_data/macro 上 macro_panel("2004-01-01", ...) 一调就挂。
+    Regression pin: the store's fetched envelope is tz-aware (UTC), and naive input used to
+    raise `TypeError: Cannot compare tz-naive and tz-aware timestamps` in the _gaps comparison
+    -- macro_panel("2004-01-01", ...) on the committed market_data/macro died on the first call.
     """
     store = MacroStore(root=tmp_path)
     src = _CountingSource()
     load_macro(["VIX"], _S, _E, source=src, store=store)  # warm(tz-aware envelope)
     df = load_macro(["VIX"], datetime(2024, 1, 5), datetime(2024, 1, 20), source=src, store=store)
-    assert len(src.calls) == 1  # naive 窗口落在 envelope 内 → 零 fetch
+    assert len(src.calls) == 1  # naive window falls inside the envelope -> zero fetches
     assert not df.empty
-    # 字符串日期(CLI 形态)同样成立——包括 cache-hit 分支的日志不炸
+    # string dates (CLI shape) hold as well -- including the cache-hit branch's logging not blowing
+    # up
     df2 = load_macro(["VIX"], "2024-01-05", "2024-01-20", source=src, store=store)  # type: ignore[arg-type]
     assert len(src.calls) == 1
     assert not df2.empty
@@ -114,10 +116,11 @@ def test_macro_pit_panel_dedups_weekend_collisions_and_normalizes_tz() -> None:
 
 
 def test_offline_serves_the_store_and_never_fetches(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """`offline=True` = cache-only(qs-e1nu.31):不建 source、不取、不记 envelope。
+    """`offline=True` = cache-only (qs-e1nu.31): no source is built, nothing fetched, no envelope
+    recorded.
 
-    这是判决路径(`short_rate_series` → `run_experiment`)要的模式:一个可能被 vendor 应答、
-    也可能没有的数字是不可复现的。
+    This is the mode the verdict path (`short_rate_series` -> `run_experiment`) needs: a number
+    that may or may not be answered by the vendor is not reproducible.
     """
     store = MacroStore(root=tmp_path)
     src = _CountingSource()
@@ -126,19 +129,20 @@ def test_offline_serves_the_store_and_never_fetches(tmp_path) -> None:  # type: 
 
     df = load_macro(["VIX"], _S, _E, store=store, offline=True)
     assert not df.empty
-    assert len(src.calls) == 1  # offline 臂没有也不可能再取
+    assert len(src.calls) == 1  # the offline arm has not fetched and cannot fetch again
 
 
 def test_offline_on_an_empty_store_is_empty_not_a_fetch(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """空仓 + offline → 空结果,而不是「那我去取一下」。调用方自己决定怎么兜底。"""
+    """Empty store + offline -> empty result, rather than "let me go fetch it". The caller decides
+    the fallback."""
     df = load_macro(["VIX"], _S, _E, store=MacroStore(root=tmp_path), offline=True)
     assert df.empty
     assert not (tmp_path / "VIX.csv").exists()
-    assert not (tmp_path / "VIX.meta.json").exists()  # 没取就不许记 envelope
+    assert not (tmp_path / "VIX.meta.json").exists()  # no envelope may be recorded without a fetch
 
 
 def test_offline_with_an_explicit_source_raises(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """两个参数互相矛盾时必须炸,而不是安静地忽略其中一个。"""
+    """Two contradictory parameters must blow up rather than quietly ignoring one."""
     import pytest
 
     with pytest.raises(ValueError, match="offline"):

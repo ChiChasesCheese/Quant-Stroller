@@ -3,11 +3,11 @@
 Python owns the rails; this module is the **default, hermetic** judge that a
 scheduled agent (Prefect / cron) can call without an LLM. Checks:
 
-1. **bd 去重** — open ticket title collision → reject
-2. **scoreboard 饱和** — crowded families / keywords → reject
-3. **formula_space** — published formula archive → reject (存档不追)
+1. **bd dedup** — open ticket title collision → reject
+2. **scoreboard saturation** — crowded families / keywords → reject
+3. **formula_space** — published formula archive → reject (archived, not chased)
 4. **tooling** — framework/SDK without testable alpha → reject
-5. **小容量论点** — tier-1 buckets (capacity / data / structure) → accept
+5. **small-capacity thesis** — tier-1 buckets (capacity / data / structure) → accept
 
 Context is injected (:class:`RubricContext`); zero network, zero ledger I/O.
 """

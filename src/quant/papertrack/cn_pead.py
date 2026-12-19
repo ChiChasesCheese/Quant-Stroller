@@ -1,7 +1,7 @@
 """cn_pead — the deployable market-neutral guidance-PEAD book, as a paper-track BookSpec.
 
-The A-share guidance-PEAD edge: firms pre-announce earnings (业绩预告) days before the full report,
-and the surprise drifts. Retail can't short single A-shares, so the deployable form is LONG a basket
+The A-share guidance-PEAD edge: firms pre-announce earnings (earnings guidance) days before the full report, and the
+surprise drifts. Retail can't short single A-shares, so the deployable form is LONG a basket
 of the biggest positive guidance surprises + SHORT the index (IF/IC futures, which ARE shortable) to
 strip market beta — a market-neutral sleeve. The surprise is the guidance YoY-change midpoint,
 strictly point-in-time by ``pub_date`` (announcement date); the hedge leg is a synthetic ``INDEX``

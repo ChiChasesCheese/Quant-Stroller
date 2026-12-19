@@ -1,8 +1,11 @@
-"""Spec for quant.scout.insights — 方法论编码的洞见层(分档/按日归档/可检查)。
+"""Spec for quant.scout.insights -- the methodology-encoding insight layer (tiered / archived by day
+/ inspectable).
 
-分档不是标签装饰,是搜索预算的定价:公式空间(tier 3)被 2026-07-08 因子库战役
-的 282 个判决证伪,所以自动洞见把它压到最低档;高档留给数据轴/容量角落/结构
-窗口——「你不知道你不知道」的东西藏在输入空间和结构空间,不在变换空间。
+Tiering is not label decoration, it is pricing of the search budget: the formula space (tier 3)
+was falsified by the 282 verdicts of the 2026-07-08 factor-library campaign, so automatic insights
+push it to the lowest tier; the high tiers are kept for data axes / capacity corners / structural
+windows -- the things "you don't know you don't know" hide in input space and structure space, not
+in transform space.
 """
 
 from __future__ import annotations
@@ -60,7 +63,7 @@ def test_taxonomy_prices_formula_space_lowest() -> None:
     assert CATEGORIES["structure_window"].tier == 1
     assert CATEGORIES["execution"].tier == 2
     assert CATEGORIES["formula_space"].tier == 3
-    # 方法论随分档携带:每档必须写清「找什么」和「为什么」
+    # the methodology travels with the tier: every tier must spell out "what to look for" and "why"
     for c in CATEGORIES.values():
         assert c.what_to_look_for and c.rationale
 
@@ -71,7 +74,7 @@ def test_classify_routes_by_methodology_keywords() -> None:
     assert classify("Tick size regime change after the 2026 rule amendment") == "structure_window"
     assert classify("13F holdings clustering of hedge funds") == "who_knows_what"
     assert classify("Transaction cost and market impact of order splitting") == "execution"
-    # 默认档:纯公式/因子论文 -> 存档档
+    # default tier: pure formula / factor papers -> archive tier
     assert classify("Yet another momentum factor with rank transforms") == "formula_space"
 
 
@@ -152,7 +155,7 @@ def test_save_is_idempotent_by_stable_item_id(tmp_path: Path) -> None:
     assert insight_id(a) == expected
 
     first = save_insights([a], root=tmp_path)
-    second = save_insights([a], root=tmp_path)  # 重跑不重复
+    second = save_insights([a], root=tmp_path)  # a rerun does not duplicate
 
     assert first == [tmp_path / "items" / f"{expected}.json"]
     assert second == []
@@ -160,7 +163,8 @@ def test_save_is_idempotent_by_stable_item_id(tmp_path: Path) -> None:
 
 
 def test_post_insight_curated_entry(tmp_path: Path) -> None:
-    """agent 轮蒸馏出的洞见走同一存储 —— origin=curated,tier 由档决定。"""
+    """Insights distilled by an agent round go through the same storage -- origin=curated, tier set
+    by the category."""
     post_insight(
         date="2026-07-08",
         category="capacity_niche",
@@ -204,12 +208,13 @@ def test_attach_ticket_patches_only_item_ticket_id(tmp_path: Path) -> None:
 
 
 def test_stale_lock_file_does_not_block_item_write(tmp_path: Path) -> None:
-    """SIGKILL 遗留的孤儿 .lock 不得让保存永远静默 no-op(盘上却什么都没有)。"""
+    """An orphan .lock left by SIGKILL must not make saving a silent no-op forever (with nothing on
+    disk)."""
     a = Insight("2026-07-08", "data_axis", 1, "locked once", "b", "s", "auto:arxiv")
     iid = insight_id(a)
     items = tmp_path / "items"
     items.mkdir(parents=True)
-    (items / f".{iid}.json.lock").touch()  # 旧锁机制崩溃后留下的孤儿锁
+    (items / f".{iid}.json.lock").touch()  # orphan lock from an old-mechanism crash
 
     written = save_insights([a], root=tmp_path)
 

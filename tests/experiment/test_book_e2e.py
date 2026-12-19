@@ -1,4 +1,4 @@
-"""book_e2e — the whole-book execution gate (彻底解 of the sampled-e2e ticket).
+"""book_e2e — the whole-book execution gate (the full solution to the sampled-e2e ticket).
 
 One number out: the annualized gap between the vectorized book and the SAME book run
 whole through NautilusTrader (shared cash account, board lots, structural constraints).

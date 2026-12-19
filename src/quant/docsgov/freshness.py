@@ -1,11 +1,12 @@
-"""freshness — 现状页 review 时限闸(注册表 + inventory 默认值).
+"""freshness — the review-deadline gate for shipped-state pages (registry + inventory defaults).
 
-两种数据源合并:
-1. ``freshness.pages`` 显式注册(手动,精确控制)—— 有 window_days 覆盖;
-2. ``inventory.pages`` 自动发现(新页面无需手动注册)—— 从 type 推导 window.
+Two data sources are merged:
+1. ``freshness.pages`` explicit registration (manual, precise control) — carries a window_days override;
+2. ``inventory.pages`` auto-discovery (new pages need no manual registration) — window derived from type.
 
-超窗 → WARN;超 2 倍窗或页面不存在 → FAIL.历史页(diary/adr/changelog)天然豁免.
-auto-touch:当 PR 改动了某现状页,自动刷新其 last_reviewed.
+Past the window -> WARN; past 2x the window or page missing -> FAIL. History pages
+(diary/adr/changelog) are naturally exempt.
+auto-touch: when a PR changes a shipped-state page, its last_reviewed is refreshed automatically.
 """
 
 from __future__ import annotations

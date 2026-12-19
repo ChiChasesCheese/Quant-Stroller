@@ -15,7 +15,7 @@ the two seams that would silently diverge first:
    caller's weights onto the bars' own timestamp axis (``w.reindex(index=close.index)``) — so if
    a vendor's bar timestamps were ever off by so much as one bar from the panel the strategy
    layer produced, the reindex silently fills every row with 0.0. No exception, no fill, no
-   rebalance — exactly the "错位一根 bar" hazard qs-6gv8 describes, and exactly the class of bug
+   rebalance — exactly the "bar misaligned by one" hazard qs-6gv8 describes, and the class of bug
    the overnight_etf incident (docs/superpowers/specs/2026-07-28-strategy-lifecycle-contract-design.md
    §1) already produced once.
 3. qs-l8e2 (T3 of ``docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md``):
@@ -115,7 +115,8 @@ def test_deployment_fill_lands_exactly_on_the_panel_row_that_ordered_it() -> Non
 
 
 def test_offset_panel_index_silently_drops_every_rebalance() -> None:
-    """Canary: this is what "换一个 vendor 就可能悄悄错位一根 bar" looks like in practice.
+    """Canary: this is what "switching vendor can silently misalign by one bar" looks like in
+    practice.
 
     ``BookNautilusEngine.run`` reindexes the caller's weight panel onto the bars' own
     timestamp axis (``w.reindex(index=close.index)``). If a vendor's bar timestamps were ever

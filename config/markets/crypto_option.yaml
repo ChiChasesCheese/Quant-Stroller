@@ -4,7 +4,7 @@ data:                             # local default bar source (registry). The tra
   adjusted: true                  # (raw/deribit_options/, qs-cob1); `raw` here keeps the registry
                                   # contract uniform and raises RawUnavailableError off-fornax —
                                   # same fail-loud posture as crypto.spot, never a vendor fallback.
-calendar: 24x7                    # Deribit trades continuously → 365 年化 (run_experiment market=)
+calendar: 24x7                    # Deribit trades continuously -> 365 annualisation (run_experiment market=)
 session:
   timezone: UTC                   # expiries settle 08:00 UTC on the named date
 trading:

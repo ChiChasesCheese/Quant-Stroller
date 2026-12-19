@@ -1,10 +1,13 @@
-"""Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。
+"""Polymarket daily bars source: close = YES token probability in [0,1].
 
-语义与其它 DataSource 的差异(调用方必读):
-* close 是概率不是价格;NO 腿 = 1 - close,不设独立 symbol;
-* volume 恒 0.0 —— /prices-history 无逐日量(逐笔量在 data-api,归 L0 archiver);
-* resolved 市场走 interval=max(12h/日粒度全史),active 市场按窗取数;
-* symbol 生命周期短(结算即死),audit_bars 的 staleness/量检查对本市场语义不适用。"""
+How the semantics differ from other DataSources (callers must read this):
+* close is a probability, not a price; the NO leg = 1 - close and gets no separate symbol;
+* volume is always 0.0: /prices-history has no per-day volume (tick-level volume lives in
+  data-api and belongs to the raw archiver);
+* resolved markets use interval=max (full history at 12h/daily granularity), active markets are
+  fetched by window;
+* symbols are short-lived (die on resolution), so audit_bars' staleness / volume checks do not
+  apply to these markets."""
 
 from __future__ import annotations
 

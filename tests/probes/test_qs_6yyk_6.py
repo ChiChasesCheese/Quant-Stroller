@@ -1,34 +1,41 @@
-"""表面层零消费者清理(qs-6yyk.6,收缩 epic qs-6yyk)——narrowed 2026-08-18。
+"""Surface-layer zero-consumer cleanup (qs-6yyk.6, shrink epic qs-6yyk) -- narrowed 2026-08-18.
 
-审计(S1/S7/S11/S12,A 级探针:import 图 + 端点对照 + 引用扫描)最初判四组零消费者,
-但用户判据 2026-08-18 收紧了收缩范围:**静态「零 importer」≠ 没用**——agent 常临场用
-工具取结果不留档,收缩只准删 RETIRED / OUTDATED / DUPLICATE,能力型工具不删。据此
-本票**部分回退**,只保留真正 OUTDATED/DUPLICATE 的四项:
+The audit (S1/S7/S11/S12, grade-A probes: import graph + endpoint comparison + reference scan)
+initially judged four groups to have zero consumers, but the user's criterion of 2026-08-18
+tightened the shrink scope: **statically "zero importers" != unused** -- agents often use tools
+ad hoc to fetch results without leaving a record, so the shrink may only delete RETIRED /
+OUTDATED / DUPLICATE, and capability-type tools are not deleted. On that basis this ticket
+**partially rolled back**, keeping only the four items that are truly OUTDATED/DUPLICATE:
 
-* Streamlit legacy dashboard ``quant.app``(``dashboard.py`` 422 行,DUPLICATE)——web
-  控制台 23 个 ``/api`` 端点已镜像全部六 tab,是唯一看板。``[app]`` extra 改名
-  ``[scheduler]``(``prefect`` 是 ``quant.scheduler.flows.*`` 的活依赖,streamlit/
-  plotly/redis 才是死重)。
-* ``quant.data.intraday_accumulate``(71 行 + CLI ``intraday-accumulate``,OUTDATED)——
-  唯一源 EODHD 1m 已死。
-* ``scripts/migrate_ledger.py``(OUTDATED,ADR-0009 一次性迁移已完成)。
-* ``scripts/seed_crypto_options_tickets.sh``(OUTDATED,票已建完)。
+* The Streamlit legacy dashboard ``quant.app`` (``dashboard.py``, 422 lines, DUPLICATE) -- the
+  web console's 23 ``/api`` endpoints already mirror all six tabs and it is the only dashboard.
+  The ``[app]`` extra was renamed ``[scheduler]`` (``prefect`` is a live dependency of
+  ``quant.scheduler.flows.*``; streamlit/plotly/redis were the dead weight).
+* ``quant.data.intraday_accumulate`` (71 lines + the CLI ``intraday-accumulate``, OUTDATED) --
+  its only source, EODHD 1m, is dead.
+* ``scripts/migrate_ledger.py`` (OUTDATED; the ADR-0009 one-off migration is done).
+* ``scripts/seed_crypto_options_tickets.sh`` (OUTDATED; the tickets are already created).
 
-**已回退、与 origin/main 逐字节一致**(能力型工具,不是 RETIRED/OUTDATED/DUPLICATE):
+**Rolled back, byte-for-byte identical to origin/main** (capability-type tools, not
+RETIRED/OUTDATED/DUPLICATE):
 
-* ``scripts/video_harvest_batch.sh``——视频线去留待 qs-6yyk.26 裁决,不在本票范围内抢先删。
-* ``scripts/ingest_top_crypto.py``——取数工具,agent 临场调用不留 importer 痕迹。
-* ``scripts/seed_sentiment_data.py``——数据种子工具,同上。
-* ``quant.notify`` 的 ``data_quality_alert`` / ``build_notify_manager`` /
-  ``DEFAULT_EXPERIMENT_ALERT_PATH`` 及其测试、``research/notify_demo.py``——notify
-  是能力型 outbound-alert 工具集,静态零 importer 不代表没用。
+* ``scripts/video_harvest_batch.sh`` -- the fate of the video line awaits the qs-6yyk.26
+  verdict; not deleted ahead of it in this ticket.
+* ``scripts/ingest_top_crypto.py`` -- a data-fetch tool, called ad hoc by agents without
+  leaving an importer trace.
+* ``scripts/seed_sentiment_data.py`` -- a data seed tool, same as above.
+* ``data_quality_alert`` / ``build_notify_manager`` / ``DEFAULT_EXPERIMENT_ALERT_PATH`` of
+  ``quant.notify`` and their tests, ``research/notify_demo.py`` -- notify is a
+  capability-type outbound-alert toolkit; statically zero importers does not mean unused.
 
-这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,所以**不带** xfail 标记 ——
-它的角色是永久回归守卫(有人再把保留删除的这四项加回来会立刻红)。
+This is the wrap-up probe of a task ticket, not a bug probe: red then green within the same PR,
+so **no** xfail marker -- its role is a permanent regression guard (if anyone adds back these
+four items that stay deleted, it goes red immediately).
 
-阳性对照钉住的是「探针测的是保留删除的这四项,不是整个模块/包,也不是被回退的能力型工具」:
-``quant.web``、``quant.notify`` 的活/回退符号、``quant --help`` 的 ``data-health``、
-``scripts/resolve_market_configs.py``、四个回退文件均须保持在。
+The positive control pins that "the probe measures these four kept-deleted items, not the whole
+module/package, nor the capability tools that were rolled back": ``quant.web``, the live/rolled-back
+symbols of ``quant.notify``, ``data-health`` of ``quant --help``,
+``scripts/resolve_market_configs.py``, and the four rolled-back files must all stay in place.
 """
 
 from __future__ import annotations
@@ -55,13 +62,15 @@ def _root_help() -> str:
 
 
 def test_quant_app_is_gone() -> None:
-    assert find_spec("quant.app") is None, "quant.app(Streamlit legacy dashboard)应已退休"
+    assert find_spec("quant.app") is None, (
+        "quant.app (Streamlit legacy dashboard) should have been retired"
+    )
 
 
 def test_pyproject_has_no_app_extra() -> None:
     data = tomllib.loads((_REPO_ROOT / "pyproject.toml").read_text(encoding="utf-8"))
     extras = data["project"]["optional-dependencies"]
-    assert "app" not in extras, "[app] extra(streamlit/plotly/redis)应已删除"
+    assert "app" not in extras, "the [app] extra (streamlit/plotly/redis) should have been deleted"
 
 
 # ---- B. intraday-accumulate (OUTDATED — kept deleted) ----------------------
@@ -69,7 +78,7 @@ def test_pyproject_has_no_app_extra() -> None:
 
 def test_intraday_accumulate_module_is_gone() -> None:
     assert find_spec("quant.data.intraday_accumulate") is None, (
-        "intraday_accumulate 唯一源 EODHD 1m 已死,应已退休"
+        "intraday_accumulate's only source, EODHD 1m, is dead; it should have been retired"
     )
 
 
@@ -77,7 +86,7 @@ def test_intraday_accumulate_command_is_gone_from_cli_help() -> None:
     assert "intraday-accumulate" not in _root_help()
 
 
-# ---- C. 2 个 OUTDATED 一次性脚本(kept deleted) -----------------------------
+# ---- C. 2 OUTDATED one-off scripts (kept deleted) ---------------------------
 
 
 @pytest.mark.parametrize(
@@ -89,21 +98,24 @@ def test_intraday_accumulate_command_is_gone_from_cli_help() -> None:
 )
 def test_outdated_one_off_script_is_gone(rel_path: str) -> None:
     assert not (_REPO_ROOT / rel_path).exists(), (
-        f"{rel_path} 应已退休(OUTDATED,一次性迁移/建票已完成)"
+        f"{rel_path} should have been retired (OUTDATED; the one-off migration / ticket creation is done)"
     )
 
 
-# ---- D. notify 零消费辅助符号 — 阳性对照见下(用户判据后回退,不再删除) -------
+# ---- D. notify zero-consumer helper symbols -- positive control below (rolled back per the user
+# criterion, no longer deleted) -------
 
 
-# ---- 阳性对照 -----------------------------------------------------------------
+# ---- Positive controls --------------------------------------------------------
 
 
 def test_web_console_still_importable_with_full_api_surface_positive_control() -> None:
-    """阳性对照:web 控制台是唯一看板,26 个 /api 端点全须保持在(镜像六 tab)。
+    """Positive control: the web console is the only dashboard; all 26 /api endpoints must stay
+    (mirroring the six tabs).
 
-    2026-08-23 由 23 升到 26:macroflow 加了 /panel、/latest、/state 三个只读端点(#709)。
-    这个数字是**下限守卫**——它防的是 Streamlit 退役时误删端点,不是禁止新增。"""
+    2026-08-23 raised from 23 to 26: macroflow added three read-only endpoints /panel, /latest,
+    /state (#709). This number is a **lower-bound guard** -- it guards against deleting
+    endpoints by mistake when Streamlit retires, not against adding new ones."""
     from quant.web.app import app
 
     api_routes = [r for r in app.routes if getattr(r, "path", "").startswith("/api")]
@@ -125,7 +137,9 @@ def test_kept_script_still_exists_positive_control() -> None:
 
 
 def test_notify_restored_helpers_still_present_positive_control() -> None:
-    """阳性对照:用户判据回退了这三个符号——能力型工具,静态零 importer 不代表没用。"""
+    """Positive control: the user criterion rolled these three symbols back -- capability tools;
+    statically zero importers does not mean unused.
+    """
     import quant.notify as notify
 
     assert hasattr(notify, "data_quality_alert")
@@ -143,5 +157,7 @@ def test_notify_restored_helpers_still_present_positive_control() -> None:
     ],
 )
 def test_restored_capability_tool_still_exists_positive_control(rel_path: str) -> None:
-    """阳性对照:用户判据回退了这四个文件——能力型工具,不是 RETIRED/OUTDATED/DUPLICATE。"""
-    assert (_REPO_ROOT / rel_path).exists(), f"{rel_path} 应与 origin/main 一致地保留"
+    """Positive control: the user criterion rolled these four files back -- capability tools, not
+    RETIRED/OUTDATED/DUPLICATE.
+    """
+    assert (_REPO_ROOT / rel_path).exists(), f"{rel_path} should be kept identical to origin/main"

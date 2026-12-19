@@ -1,15 +1,15 @@
 """``Settings`` — the ``.env``-backed pydantic config. ``settings()`` is ``lru_cache``d; tests
 must call ``settings.cache_clear()`` after ``monkeypatch.setenv``.
 
-环境变量白名单(Settings 之外,qs-6yyk.8):这些 env 键**不**搬进 ``Settings`` ——
-``settings()`` 的 ``lru_cache`` 与 fornax 部署运行期覆盖 env 会打架,搬进去等于跟
-``cache_clear()`` 打架。每个键只有一处读取点,``tests/architecture/test_env_reads_whitelist.py``
-用 ast 扫描全仓兜底,新增裸 ``os.environ`` 读会在那里先报红。
+Env-var allowlist (outside ``Settings``, qs-6yyk.8): these env keys are **not** moved into
+``Settings`` -- ``settings()``'s ``lru_cache`` clashes with fornax's runtime env overrides, and
+moving them in would mean fighting ``cache_clear()``. Each key has one read site;
+``tests/architecture/test_env_reads_whitelist.py`` backstops it with an ast scan of the repo.
 
 - ``CN_DATASET`` / ``FORNAX_DATASET`` — ``quant.data.cn_ashare.cn_root`` / ``cn_archive_root``
-- ``QUANT_RAW_ROOT`` — ``quant.data.raw.raw_root``(经 ``RAW_ROOT_ENV`` 常量间接读)
+- ``QUANT_RAW_ROOT`` -- ``quant.data.raw.raw_root`` (read indirectly via the ``RAW_ROOT_ENV`` constant)
 - ``QUANT_LAKE`` — ``quant.data.tick.histdata``
-- ``QUANT_LEDGER`` — ``quant.experiment.ledger``(经 ``LEDGER_ENV`` 常量间接读)
+- ``QUANT_LEDGER`` -- ``quant.experiment.ledger`` (read indirectly via the ``LEDGER_ENV`` constant)
 - ``QUANT_WAREHOUSE_INVENTORY`` — ``quant.web.routers.warehouse``
 - ``QUANT_YT_COOKIES`` / ``QUANT_YT_PROXY`` — ``quant.scout.video``
 - ``QUANT_REPO_ROOT`` — ``quant.probes``
@@ -78,7 +78,7 @@ class Settings(BaseSettings):
     # its ONLY absolute-money order-size guard -- the BrokerRouter shell's RiskManager
     # (price_band_pct / max_symbol_position_pct / drawdown breaker) is not wired into Nautilus
     # TradingNode, and qs-df69 keeps the two shells separate rather than merged. Default =
-    # 0.25 * the propshop AUM ceiling (<$0.5M, CLAUDE.md "资金规模"), mirroring the
+    # 0.25 * the propshop AUM ceiling (<$0.5M, CLAUDE.md "Capital scale"), mirroring the
     # max_symbol_position_pct=0.25 flow_production_risk_manager() already uses on the other
     # shell (quant.scheduler.flows.daily) rather than picking an unrelated number. Whole
     # dollars -- Nautilus's own RiskEngineConfig.max_notional_per_order is typed dict[str, int].

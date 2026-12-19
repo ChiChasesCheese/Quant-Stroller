@@ -6,7 +6,7 @@ via ``.cursor/BUGBOT.md``:
 - design doc under ``docs/superpowers/specs/``
 - tests under ``tests/test_<pkg>*``
 - docs page that mentions the package
-- changelog updated in the same change set (feeds web console 更新日志)
+- changelog updated in the same change set (feeds the web console changelog page)
 - low coupling: no top-level imports of other ``quant.*`` packages
 """
 
@@ -160,7 +160,7 @@ def check_rubric(
                 title="changelog missing for src/quant change",
                 body=(
                     "src/quant changed but docs/changelog.md is not in the same change set. "
-                    "Web console 更新日志 reads this file verbatim — update it in-PR "
+                    "Web console changelog page reads this file verbatim — update it in-PR "
                     "(quant.docsgov.changelog hard gate)."
                 ),
                 path="docs/changelog.md",

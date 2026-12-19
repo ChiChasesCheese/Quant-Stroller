@@ -1,4 +1,4 @@
-"""SEC new-issuance line — parser / store / PIT spec (signal #4, 逃顶 family).
+"""SEC new-issuance line — parser / store / PIT spec (signal #4, top-escape family).
 
 Synthetic data only, zero network. The EDGAR quarterly ``form.idx`` is a
 fixed-width text index (Form Type | Company | CIK | Date Filed | File Name);

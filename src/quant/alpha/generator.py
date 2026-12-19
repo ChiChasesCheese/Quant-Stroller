@@ -111,7 +111,8 @@ _FAMILIES: list[dict[str, Any]] = [
         "tmpl": "(((high - low) / close).rolling({k}).std())",
         "mechanism": "振幅不稳定(vol-of-vol 代理):估值不确定被乐观者高估",
     },
-    # --- 2026-07-06 扩充:+10 机制族(每族x窗口=50+ 新候选 + 两两复合)---
+    # --- 2026-07-06 expansion: +10 mechanism families (family x window = 50+ new candidates
+    # + pairwise composites) ---
     {
         "family": "kurtosis",
         "sign": "-",
@@ -172,7 +173,8 @@ _FAMILIES: list[dict[str, Any]] = [
         "tmpl": "(((close - close.shift(1)) * volume).rolling({k}).sum() / (volume.rolling({k}).sum() * close + 1e-12))",
         "mechanism": "资金流(价变x量的累计):净买压的方向签名量代理,预测下期",
     },
-    # --- 2026-07-07 全量扩充:再 +19 机制族(穷举能想到的 OHLCV 机制)---
+    # --- 2026-07-07 full expansion: another +19 mechanism families (every OHLCV mechanism
+    # we could think of) ---
     {
         "family": "trend_eff",
         "sign": "+",
@@ -302,7 +304,7 @@ def generate_formulas(
     """Enumerate factor specs (``{id, formula, family, mechanism}``), deduped, deterministic.
 
     ``pairwise=True`` adds rank-average composites of distinct single-window families —
-    the "排列组合" that blends two orthogonal mechanisms into one signal.
+    the "permutations and combinations" that blend two orthogonal mechanisms into one signal.
     """
     specs: list[dict[str, Any]] = []
     seen: set[str] = set()

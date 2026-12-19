@@ -9,7 +9,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "../../components/ui/ca
 
 const SECTION_CARD = "rounded-card border border-stripe-border shadow-stripe";
 const SECTION_TITLE = "text-sm font-semibold text-stripe-slate";
-// 全量数据都可翻到,但一次只挂 200 行 DOM(2000+ 行 x 17 列一次性渲染会卡)
+// All data is reachable by paging, but only 200 rows are mounted in the DOM at a time
+// (rendering 2000+ rows x 17 columns at once would lag)
 const PAGE_SIZE = 200;
 
 type Row = (string | number | boolean | null)[];
@@ -68,8 +69,8 @@ export function FactorZooPage() {
     });
   }, [rows, idx, selOrigins, selStatuses, selTags, tags, search]);
 
-  // 任何筛选变化都回到第一页,避免停在越界页
-  // biome-ignore lint/correctness/useExhaustiveDependencies: 依赖 filtered 的长度即可
+  // Any filter change returns to the first page so we never sit on an out-of-range page
+  // biome-ignore lint/correctness/useExhaustiveDependencies: depending on filtered's length is enough
   useEffect(() => {
     setPage(0);
   }, [filtered.length]);

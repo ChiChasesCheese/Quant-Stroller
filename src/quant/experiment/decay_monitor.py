@@ -1,22 +1,23 @@
-"""DecayMonitor:把散落的 alpha-decay / live-vs-paper 证据收成一个深模块出口。
+"""DecayMonitor: gather the scattered alpha-decay / live-vs-paper evidence into one deep-module outlet.
 
-设计定稿见 ``docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md``。
+The final design is in ``docs/superpowers/specs/2026-07-18-decay-monitor-tracking-supervisor-design.md``.
 
-现状(浅):衰减逻辑碎在四处——``capacity.sharpe_decay``(OOS 半窗 Sharpe)、
-``reconcile``(live vs paper)、``incubation_gate``(决策后孵化),各自被
-promote / patrol / web 分别调用,没有统一出口。本模块提供一个**窄接口**吃
-「book + 收益流」,吐出可投影的 :class:`DecayReport`,让 promote / daily patrol /
-web 健康条 / notify **共享同一判决**。
+Current state (shallow): decay logic is scattered over four places -- ``capacity.sharpe_decay``
+(OOS half-window Sharpe), ``reconcile`` (live vs paper), ``incubation_gate`` (post-decision
+incubation), each called separately by promote / patrol / web, with no unified outlet. This
+module provides a **narrow interface** that takes "book + return stream" and emits a projectable
+:class:`DecayReport`, so promote / daily patrol / web health bar / notify **share one verdict**.
 
-边界(**零新数学**,只组合现有函数):
+Boundary (**zero new math**, only composes existing functions):
 
-- 不重写 ``alpha.decay``(那是信号物理);本模块是 **book 健康**。
-- 不把 capacity(F4) 变成杀闸(propshop:capacity 只报上界)。
-- 不在 monitor 里拉 ``DataSource`` / 跑回测——调用方喂 Series。
+- Does not rewrite ``alpha.decay`` (that is signal physics); this module is **book health**.
+- Does not turn capacity (F4) into a kill gate (propshop: capacity only reports an upper bound).
+- Does not fetch a ``DataSource`` / run backtests inside the monitor -- the caller feeds Series.
 
-verdict 聚合(``ok`` / ``warn`` / ``fail``,fail>warn>ok)是本模块唯一的**策略**
-(非数学):任一硬失败条件(``oos_decay`` / ``live_decay`` / 孵化期满但 Sharpe 不达标)
-→ ``fail``;仅「还在孵化(天数未满)」→ ``warn``;否则 ``ok``。
+The verdict aggregation (``ok`` / ``warn`` / ``fail``, fail>warn>ok) is the only **policy** (not
+math) in this module: any hard failure condition (``oos_decay`` / ``live_decay`` / incubation
+period elapsed but Sharpe below the bar) -> ``fail``; only "still incubating (days not yet
+reached)" -> ``warn``; otherwise ``ok``.
 """
 
 from __future__ import annotations
@@ -48,29 +49,29 @@ DEFAULT_DECAY_ALERT_PATH = Path("research/ops/decay_alerts.jsonl")
 
 @dataclass(frozen=True)
 class DecayReport:
-    """一本 book 的衰减健康快照——promote / patrol / UI / notify 共享的单一判决。"""
+    """Decay-health snapshot of one book -- the single verdict shared by promote / patrol / UI / notify."""
 
     book_id: str
     verdict: Verdict
-    # 点估计(复用 capacity.sharpe_decay 字段)
+    # point estimates (reuse the capacity.sharpe_decay fields)
     first_half_sharpe: float
     second_half_sharpe: float
     decay_ratio: float
-    # 决策后孵化(可选;有 decision_ts 时填)
+    # post-decision incubation (optional; filled when decision_ts is given)
     incubation_days: int | None
     incubation_sharpe: float | None
-    # live vs paper(可选;有 live_returns 时填)
+    # live vs paper (optional; filled when live_returns is given)
     reconcile: ReconcileResult | None
-    # 人类可读:谁亏 / 卡在哪 / 下一步
+    # human-readable: who is losing / where it is stuck / next step
     who_loses: str
     blocked_by: tuple[str, ...]
     next_action: str
-    # 原始数字,供 UI / sink
+    # raw numbers, for UI / sink
     detail: dict[str, Any] = field(default_factory=dict)
 
 
 def _slice_from(returns: pd.Series, decision_ts: pd.Timestamp) -> pd.Series:
-    """决策日起(含)的切片;index 非单调时先排序,空/无匹配返回空 Series。"""
+    """Slice from the decision date (inclusive); sorts first if the index is non-monotonic, returns an empty Series on empty/no match."""
     s = returns.dropna()
     if s.empty:
         return s
@@ -79,7 +80,7 @@ def _slice_from(returns: pd.Series, decision_ts: pd.Timestamp) -> pd.Series:
 
 
 class DefaultDecayMonitor:
-    """纯组合 ``sharpe_decay`` +(有 live)``reconcile`` +(有 decision_ts)``incubation_gate``。"""
+    """Pure composition of ``sharpe_decay`` + (with live) ``reconcile`` + (with decision_ts) ``incubation_gate``."""
 
     def evaluate(
         self,
@@ -111,18 +112,18 @@ class DefaultDecayMonitor:
                 detail={"decay": None},
             )
 
-        # 1) OOS 半窗 Sharpe(总是可算)
+        # 1) OOS half-window Sharpe (always computable)
         decay = sharpe_decay(paper, periods_per_year=periods_per_year, min_ratio=min_ratio)
         first = float(decay["first_half_sharpe"])  # type: ignore[arg-type]
         second = float(decay["second_half_sharpe"])  # type: ignore[arg-type]
         ratio = float(decay["decay_ratio"])  # type: ignore[arg-type]
 
-        # 2) live vs paper(仅当喂了 live)
+        # 2) live vs paper (only when live was fed)
         rec: ReconcileResult | None = None
         if live_returns is not None and not live_returns.dropna().empty:
             rec = reconcile(live_returns, paper, periods_per_year=periods_per_year)
 
-        # 3) 决策后孵化(仅当喂了 decision_ts):优先 live,退回 paper,自决策日切片
+        # 3) post-decision incubation (only when decision_ts was fed): prefer live, fall back to paper, sliced from the decision date
         incub: IncubationVerdict | None = None
         if decision_ts is not None:
             stream = live_returns if live_returns is not None else paper
@@ -179,7 +180,7 @@ def _aggregate(
     min_ratio: float,
     min_overlap: int = 20,
 ) -> tuple[Verdict, str, tuple[str, ...], str]:
-    """把三路子信号合成 ok/warn/fail + 人类可读文案。本模块唯一的策略层。"""
+    """Combine the three sub-signals into ok/warn/fail + human-readable text. The only policy layer in this module."""
     blocked_by: list[str] = []
     reasons: list[str] = []
 
@@ -234,7 +235,7 @@ def _aggregate(
     return verdict, who_loses, tuple(blocked_by), next_action
 
 
-# ---- alert sinks (复用 quant.notify 缝,不另起平行 API) ----------------------
+# ---- alert sinks (reuse the quant.notify seam, no parallel API) ----------------------
 
 _VERDICT_LEVEL: dict[Verdict, Level] = {
     "ok": Level.INFO,
@@ -244,7 +245,7 @@ _VERDICT_LEVEL: dict[Verdict, Level] = {
 
 
 def decay_notification(report: DecayReport) -> Notification:
-    """把 :class:`DecayReport` 映射成 :class:`~quant.notify.Notification`(与 routine_alerts 同形)。"""
+    """Map a :class:`DecayReport` to a :class:`~quant.notify.Notification` (same shape as routine_alerts)."""
     return Notification(
         kind="decay",
         title=f"{report.verdict.upper()} — {report.book_id}",
@@ -264,13 +265,13 @@ def decay_notification(report: DecayReport) -> Notification:
 
 @runtime_checkable
 class DecaySink(Protocol):
-    """衰减判决出口的缝:emit 一个 :class:`DecayReport`。"""
+    """Seam for the decay-verdict outlet: emit one :class:`DecayReport`."""
 
     def emit(self, report: DecayReport) -> None: ...
 
 
 class NullDecaySink:
-    """默认:什么都不做(判决权威仍是 ledger,ADR-0004)。"""
+    """Default: do nothing (verdict authority remains the ledger, ADR-0004)."""
 
     def emit(self, report: DecayReport) -> None:
         return None
@@ -278,10 +279,10 @@ class NullDecaySink:
 
 @dataclass
 class NotifyDecaySink:
-    """复用 :class:`~quant.notify.NotificationManager` 把 :class:`DecayReport` 发出去。
+    """Send a :class:`DecayReport` out by reusing :class:`~quant.notify.NotificationManager`.
 
     ``FileDecaySink``(spec §2.3)= ``NotifyDecaySink(NotificationManager([FileSink(path)]))``
-    ——不重复实现 JSONL 追加,直接复用 notify 缝,输出与 ``routine_alerts.jsonl`` 同形。
+    -- no duplicate JSONL-append implementation; reuse the notify seam directly, with output in the same shape as ``routine_alerts.jsonl``.
     """
 
     manager: NotificationManager
@@ -292,7 +293,7 @@ class NotifyDecaySink:
 
 @dataclass
 class FilteringDecaySink:
-    """只转发 ``verdicts`` 内的判决——日巡超阈值走告警通道时用。"""
+    """Forward only verdicts in ``verdicts`` -- for when the daily patrol routes over-threshold items to the alert channel."""
 
     inner: DecaySink
     verdicts: frozenset[Verdict] = frozenset({"warn", "fail"})
@@ -304,7 +305,7 @@ class FilteringDecaySink:
 
 @dataclass
 class FanoutDecaySink:
-    """扇出到多个 :class:`DecaySink`;单 sink 失败不阻断其余(与 NotificationManager 同形)。"""
+    """Fan out to several :class:`DecaySink`; one sink failing does not block the rest (same shape as NotificationManager)."""
 
     sinks: tuple[DecaySink, ...]
 
@@ -319,7 +320,7 @@ class FanoutDecaySink:
 
 
 def file_decay_sink(path: Path | str = DEFAULT_DECAY_ALERT_PATH) -> NotifyDecaySink:
-    """便捷构造:把判决追加进 ``decay_alerts.jsonl``(与 routine_alerts 同形)。"""
+    """Convenience constructor: append verdicts to ``decay_alerts.jsonl`` (same shape as routine_alerts)."""
     return NotifyDecaySink(NotificationManager([FileSink(Path(path))]))
 
 
@@ -330,11 +331,11 @@ def alert_decay_sink(
     console: bool = True,
     webhook_transport: Callable[[str, dict[str, Any]], None] | None = None,
 ) -> DecaySink:
-    """日巡出口:全部判决 → JSONL(desk 健康条);``warn``/``fail`` → console/webhook。
+    """Daily-patrol outlet: all verdicts -> JSONL (desk health bar); ``warn``/``fail`` -> console/webhook.
 
-    不写 ledger(那是 ``qs-av1`` reconcile→ledger 本体);本缝只管告警通道。
-    ``webhook_transport`` 可注入以便 hermetic 测试(默认走 :class:`~quant.notify.WebhookSink`
-    内置 ``requests.post``)。
+    Does not write the ledger (that is the ``qs-av1`` reconcile->ledger proper); this seam only
+    handles the alert channel. ``webhook_transport`` can be injected for hermetic tests (the default
+    uses the built-in ``requests.post`` of :class:`~quant.notify.WebhookSink`).
     """
     file_sink: DecaySink = file_decay_sink(path)
     alert_channels: list[NotificationSink] = []
@@ -357,7 +358,7 @@ def alert_decay_sink(
 
 @dataclass(frozen=True)
 class BookDecayInput:
-    """一本 book 的衰减评估输入——patrol / 调用方喂给 :meth:`DefaultDecayMonitor.evaluate`。"""
+    """Decay-evaluation input for one book -- fed by patrol / callers to :meth:`DefaultDecayMonitor.evaluate`."""
 
     book_id: str
     paper_returns: pd.Series

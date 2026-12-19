@@ -45,7 +45,8 @@ def bd_executable() -> str | None:
         if configured_path.exists() and os.access(configured_path, os.X_OK):
             return str(configured_path)
         warnings.warn(
-            f"bd_cli: BD_BIN={configured!r} 不存在或不可执行,回落 PATH/~/.local/bin 解析",
+            f"bd_cli: BD_BIN={configured!r} does not exist or is not executable; "
+            "falling back to PATH/~/.local/bin resolution",
             stacklevel=2,
         )
     found = shutil.which("bd")

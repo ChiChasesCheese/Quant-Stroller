@@ -1,31 +1,39 @@
-"""preamble — changelog 前言完整性 + docs 冲突标记 + skip-ci 泄漏硬闸(qs-4dk).
+"""preamble — hard gate for changelog preamble integrity + docs conflict markers + skip-ci leakage (qs-4dk).
 
-来龙去脉:v0.4 评审浪潮里,Cursor 舰队重建 review 分支的 cherry-pick 工具反复吞掉
-``docs/changelog.md`` 的前言(标题行 / 维护约定 block),或把标题复制成两份;还有一次
-``=======`` 冲突标记直接躺进了 main,``mkdocs --strict`` 不检查纯文本内容所以没被发现。
-这两个都是**结构性**问题(不是某条 changelog 条目写得对不对),所以在 ``docsgov.changelog``
-(逐条 PR link/bullet 校验)之外单开一层,检查文件本身的骨架:
+Background: in the v0.4 review wave, the cherry-pick tool the Cursor fleet used to rebuild review
+branches repeatedly swallowed the preamble of ``docs/changelog.md`` (the title line / the
+maintenance-convention block), or duplicated the title into two copies; once, ``=======``
+conflict markers even landed in main, undetected because ``mkdocs --strict`` does not check
+plain-text content. Both are **structural** problems (not whether a given changelog entry is
+right), so a separate layer sits alongside ``docsgov.changelog`` (per-entry PR link/bullet
+validation) and checks the file's own skeleton:
 
-- ``check_changelog_preamble``:``docs/changelog.md`` 必须以 ``# 更新日志 (Changelog)``
-  开头(且只出现一次——防复制标题),标题与第一条日志之间的维护约定段落必须还在
-  (用「维护约定」关键字做存在性代理,而不是整段逐字匹配,允许措辞小改)。
-- ``check_no_conflict_markers``:``docs/**`` 下任意文件不得含未解决的 git 冲突标记
-  (``<<<<<<<`` / 整行恰为 ``=======`` / ``>>>>>>>``)。
-- ``check_no_skip_ci_directives``(同一起因家族,qs-cdk7 项 1 收编于此,更省一张票):
-  Cursor 舰队迭代时给中间提交标题加 ``[skip ci]`` 省 CI 分钟,squash 合并若不手动覆盖
-  body,GitHub 默认拼接每条被 squash 提交的消息——``[skip ci]`` 就此**原样**落进 main 那次
-  合并提交的消息里,**静默压掉 main 推送本该跑的 CI**(至少 7 次合并中招,只能事后本地
-  补跑全套闸门)。检查当前分支(``origin/main..HEAD``)里每条提交消息,任何一条含
-  GitHub 承认的 skip 指令(``[skip ci]`` / ``[ci skip]`` / ``[skip actions]`` /
-  ``[actions skip]`` / ``[no ci]``,大小写不敏感)就 FAIL——提醒必须在
-  ``gh pr merge --squash`` 时显式传 ``--subject``/``--body`` 覆盖,而不是让默认拼接
-  的 body 带着指令流进 main。**已知局限**:若最后一次 push 本身的 HEAD 提交也带
-  skip 指令,GitHub 连这次 PR CI 都不会跑,此闸也就跟着被压——这是该压制机制本身的
-  自指盲区,不是本闸能覆盖的;常见场景(仅中间提交带指令、最终触发合并检查的 push
-  不带)仍然能抓到。
+- ``check_changelog_preamble``: ``docs/changelog.md`` must start with ``# 更新日志 (Changelog)``
+  (and it may appear only once -- guards against a duplicated title), and the maintenance-convention
+  paragraph between the title and the first log entry must still be there (the keyword
+  "维护约定" is used as an existence proxy rather than a verbatim match of the whole paragraph,
+  allowing small wording edits).
+- ``check_no_conflict_markers``: no file under ``docs/**`` may contain unresolved git conflict
+  markers (``<<<<<<<`` / a line that is exactly ``=======`` / ``>>>>>>>``).
+- ``check_no_skip_ci_directives`` (same root-cause family, qs-cdk7 item 1 folded in here to save
+  a ticket): when the Cursor fleet iterates it adds ``[skip ci]`` to intermediate commit titles to
+  save CI minutes; if a squash merge does not manually override the body, GitHub by default
+  concatenates every squashed commit's message -- so ``[skip ci]`` lands **verbatim** in the
+  message of that merge commit on main and **silently suppresses the CI that the main push should
+  have run** (at least 7 merges were hit, with the full set of gates only run locally after the
+  fact). It checks every commit message on the current branch (``origin/main..HEAD``) and FAILs
+  if any contains a skip directive GitHub recognises (``[skip ci]`` / ``[ci skip]`` /
+  ``[skip actions]`` / ``[actions skip]`` / ``[no ci]``, case-insensitive) -- as a reminder that
+  ``gh pr merge --squash`` must explicitly pass ``--subject``/``--body`` to override, rather than
+  letting the default-concatenated body carry the directive into main. **Known limitation**: if
+  the HEAD commit of the last push itself carries a skip directive, GitHub will not even run this
+  PR's CI, so this gate is suppressed along with it -- a self-referential blind spot of the
+  suppression mechanism itself, which this gate cannot cover; the common scenario (only
+  intermediate commits carry the directive, the final push that triggers the merge check does
+  not) is still caught.
 
-机制:纯文本匹配 + 磁盘/``git log`` 读取,不 import 任何 quant.* 非 docsgov 模块
-(docsgov 耦合纪律,``tests/docsgov/test_docsgov_module.py``)。
+Mechanism: pure text matching + disk / ``git log`` reads, importing no non-docsgov quant.* module
+(docsgov coupling discipline, ``tests/docsgov/test_docsgov_module.py``).
 """
 
 from __future__ import annotations

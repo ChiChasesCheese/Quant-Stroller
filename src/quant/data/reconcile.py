@@ -218,7 +218,7 @@ def reconcile_fundamentals(
     (``|filed_a - filed_b|`` beyond ``filed_tol_days``), and a PIT-only mismatch still FAILs.
 
     Both frames need ``ticker/concept/period_end/filed_date/value``; returns one dict per canonical
-    ticker in the same shape the warehouse monitor's 交叉验证 section renders, plus the
+    ticker in the same shape the warehouse monitor's cross-validation section renders, plus the
     fundamentals-specific ``n_pit_divergent`` / ``max_filed_lag_days``.
     """
     for label, df in (("canonical", canonical), (name, corroborator)):

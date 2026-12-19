@@ -1,28 +1,36 @@
-"""生产装配路径构造 LiveEngine 时,从不问 venue 它手上有什么(qs-e1nu.1)。
+"""When the production assembly path constructs LiveEngine, it never asks the venue what it holds
+(qs-e1nu.1).
 
-文件名注:票号是 ``qs-e1nu.1``,``quant.probes.probe_path`` 的机械命名会得到
-``test_qs_e1nu.1.py`` —— 一个带点号的模块名 pytest 无法 import。这里按仓内约定把
-分隔符统一成下划线(``test_qs_e1nu_1.py``);该票 type=task,不受
-``test_every_bug_claim_has_a_probe`` 的 bug 闸管辖,命名分歧无副作用。
+Note on the file name: the ticket id is ``qs-e1nu.1``, and the mechanical naming of
+``quant.probes.probe_path`` would give ``test_qs_e1nu.1.py`` -- a module name with a dot that
+pytest cannot import. Here, following the repo convention, the separator is normalised to an
+underscore (``test_qs_e1nu_1.py``); the ticket is type=task, not governed by the bug gate
+``test_every_bug_claim_has_a_probe``, so the naming divergence has no side effect.
 
-主张(立票时 main @ fa9d6a20 复核):
+Claim (rechecked on main @ fa9d6a20 when the ticket was filed):
 
-* ``execution/boot_reconcile.require_aligned_boot`` —— 重启后发第一单前拉 venue 真实
-  持仓/挂单与本地 ``TradeDB`` 对账、漂移即 HALT 的那道闸 —— **生产调用者 0 个**。
-  仅 ``tests/execution/test_boot_reconcile.py`` 与 ``test_live_dry_run_e2e.py`` 手工调它。
-* ``LiveEngine`` 没有任何 boot gate:``tick()`` 第一行就开始推 marks、算目标、提交订单。
-  一个"从没问过 venue"的引擎和一个"刚对完账"的引擎在类型上完全无法区分。
+* ``execution/boot_reconcile.require_aligned_boot`` -- the gate that, after a restart and
+  before the first order, pulls the venue's real positions/open orders, reconciles them with the
+  local ``TradeDB`` and HALTs on drift -- has **0 production callers**. Only
+  ``tests/execution/test_boot_reconcile.py`` and ``test_live_dry_run_e2e.py`` call it by hand.
+* ``LiveEngine`` has no boot gate whatsoever: the first line of ``tick()`` already starts
+  pushing marks, computing targets and submitting orders. An engine that "never asked the
+  venue" and an engine that "has just reconciled" are indistinguishable by type.
 
-后果不是记账难看:进程崩溃重启后,本地 ``TradeDB`` 认为在途的单可能早已成交,venue 上
-还挂着我们不认识的孤儿单。在这两种分歧之上继续 reconcile 目标权重,正是一次重启把仓位
-做成两倍、或者和一次人工干预对打的方式。
+The consequence is not ugly bookkeeping: after a process crash and restart, an order the
+local ``TradeDB`` believes in flight may long since have filled, and the venue may still have
+orphan orders we do not recognise. Continuing to reconcile target weights on top of either
+divergence is exactly how a restart ends up doubling a position, or fighting a manual
+intervention.
 
-修法(spec §阶段1):``BootClearance`` frozen dataclass **只能由 require_aligned_boot()
-铸造**,``LiveEngine`` 把它设成无默认值的必填字段 —— "未对账"从此不是一个能构造出来的状态。
+The fix (spec phase 1): the ``BootClearance`` frozen dataclass **can only be minted by
+require_aligned_boot()**, and ``LiveEngine`` makes it a required field with no default --
+"not reconciled" is from then on not a state that can be constructed.
 
-**已修复**:``clearance`` 已是 ``LiveEngine`` 的 kw-only 必填字段;
-``_run_book_path``(持久化 book 路径)过真闸,纯模拟驱动用具名豁免
-``BootClearance.for_simulated_venue()``。xfail 已摘,下面两条是常绿回归守卫。
+**Fixed**: ``clearance`` is now a kw-only required field of ``LiveEngine``;
+``_run_book_path`` (the persistent book path) goes through the real gate, and pure simulation
+drivers use the named exemption ``BootClearance.for_simulated_venue()``. The xfail was removed;
+the two below are evergreen regression guards.
 """
 
 from __future__ import annotations
@@ -64,10 +72,11 @@ def _spec() -> BookSpec:
 
 
 class _GateCounter:
-    """统计 ``require_aligned_boot`` 被调用了几次 —— 换掉**每一个**已经绑定了这个名字的
-    模块属性,而不只是定义它的那个。``from ... import require_aligned_boot`` 会在调用方
-    模块上留一份独立引用,只打 patch 到 ``boot_reconcile`` 上会漏掉它,让探针在闸其实被
-    调用时仍然报 0 —— 一个恒红的探针和一个不响的探针一样没用。"""
+    """Count how many times ``require_aligned_boot`` is called -- swapping **every** module
+    attribute already bound to this name, not just the one that defines it. ``from ... import
+    require_aligned_boot`` leaves an independent reference on the caller module, and patching
+    only ``boot_reconcile`` would miss it, so the probe would still report 0 when the gate is in
+    fact called -- an always-red probe is as useless as one that never fires."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[Any, ...]] = []
@@ -98,8 +107,9 @@ def gate_counter(monkeypatch: pytest.MonkeyPatch) -> Iterator[_GateCounter]:
 
 
 def _run_persisted_book_tick(tmp_path: Path) -> Any:
-    """生产 book 路径的一次 tick —— 显式 marks/weights 让它完全离线(不碰 DuckDB/网络),
-    但装配、风控、LiveEngine.tick、TradeDB 落库全都是生产那一份代码。"""
+    """One tick of the production book path -- explicit marks/weights keep it entirely offline
+    (no DuckDB/network), but the assembly, risk control, LiveEngine.tick and TradeDB persistence
+    are all the production code."""
     from quant.scheduler.flows.daily import _run_book_path
 
     return _run_book_path(
@@ -117,54 +127,61 @@ def _run_persisted_book_tick(tmp_path: Path) -> Any:
     )
 
 
-# --------------------------------------------------------------- 主张
+# --------------------------------------------------------------- claim
 
 
 def test_the_persisted_book_path_asks_the_venue_before_its_first_order(
     tmp_path: Path, gate_counter: _GateCounter
 ) -> None:
-    """生产装配路径必须经过一次 ``require_aligned_boot``。
+    """The production assembly path must pass through ``require_aligned_boot`` once.
 
-    量的是"这条路径跑完,那道闸被调用过几次",不是"某个函数存在"。"""
+    What is measured is "after this path runs, how many times was that gate called", not "a
+    function exists"."""
     _run_persisted_book_tick(tmp_path)
 
     assert gate_counter.calls, (
-        "qs-e1nu.1: 持久化 book 路径跑完一次 tick,require_aligned_boot 一次都没被调用 —— "
-        "重启后的第一单不问 venue 手上有什么"
+        "qs-e1nu.1: after one tick of the persistent book path, require_aligned_boot was never called -- "
+        "the first order after a restart does not ask the venue what it holds"
     )
 
 
 def test_live_engine_is_unconstructible_without_a_boot_clearance() -> None:
-    """ "未对账"必须是一个**构造不出来**的状态,而不是一条要靠评审抓的规矩。"""
+    """ "Not reconciled" must be a state that **cannot be constructed**, not a rule that depends on
+    review to catch.
+    """
     router = BrokerRouter([PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)])
 
     with pytest.raises(TypeError):
         LiveEngine(router, RiskManager())  # type: ignore[call-arg]
 
 
-# --------------------------------------------------------------- 阳性对照
+# --------------------------------------------------------------- positive controls
 
 
 def test_the_gate_counter_sees_a_direct_call_positive_control(
     tmp_path: Path, gate_counter: _GateCounter
 ) -> None:
-    """对照一:探测器**真的会响**。
+    """Control 1: the detector **really fires**.
 
-    走和上面同一个被 patch 的名字直接调一次闸;计数器必须记到 1。没有这一条,上面那条
-    红可能只是因为我 patch 错了模块(``from ... import`` 的第二份引用),而不是因为闸
-    真的没人调 —— 一个永远报 0 的计数器看起来和一个诚实的红一模一样。
+    Call the gate once directly through the same patched name as above; the counter must record
+    1. Without this, the red above might only be because I patched the wrong module (the second
+    reference of ``from ... import``), not because nobody really calls the gate -- a counter
+    that always reports 0 looks exactly like an honest red.
 
-    闸本身抛不抛在这里无所谓,也**必须**无所谓:立票时它的签名收单个 broker,修好后收
-    ``BrokerRouter``,而这条对照量的只是"包装器有没有看见这次调用"。闸的行为由
-    ``tests/execution/test_boot_reconcile.py`` 钉。
+    Whether the gate itself raises does not matter here, and **must** not matter: when the
+    ticket was filed its signature took a single broker, after the fix it takes a
+    ``BrokerRouter``, and this control only measures "did the wrapper see this call". The
+    gate's behaviour is pinned by ``tests/execution/test_boot_reconcile.py``.
     """
     import contextlib
 
     from quant.execution.trade_db import TradeDB
 
     gate = getattr(boot_reconcile, "require_aligned_boot", None)
-    if gate is None:  # pragma: no cover - 闸消失了,主张本身失效
-        pytest.fail("require_aligned_boot 不存在了 —— 探针在指控一个不存在的缝")
+    if gate is None:  # pragma: no cover - the gate is gone, the claim itself is void
+        pytest.fail(
+            "require_aligned_boot no longer exists -- the probe is accusing a seam that does not exist"
+        )
 
     router = BrokerRouter([PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)])
     with contextlib.suppress(Exception):
@@ -176,23 +193,27 @@ def test_the_gate_counter_sees_a_direct_call_positive_control(
 def test_the_persisted_book_path_really_assembles_and_ticks_an_engine_positive_control(
     tmp_path: Path,
 ) -> None:
-    """对照二,钉住**位置**:上面那条驱动的确实是一条会装配 LiveEngine 并发单的路径。
+    """Control 2, pins the **location**: what the above drives really is a path that assembles a
+    LiveEngine and sends orders.
 
-    如果 ``_run_book_path`` 在这些入参下提前 return(warm-up / 空 panel),"闸没被调用"
-    就成了同义反复 —— 一条从来没有能力答对的探针(qs-ge8a 的教训)。这里要求它真的
-    提交了订单,而生产里提交订单的唯一出口就是 ``LiveEngine.tick``。
+    If ``_run_book_path`` returned early under these inputs (warm-up / empty panel), "the gate
+    was not called" would become a tautology -- a probe that never had the ability to answer
+    correctly (the lesson of qs-ge8a). Here it is required to actually submit orders, and in
+    production the only exit through which orders are submitted is ``LiveEngine.tick``.
     """
     result = _run_persisted_book_tick(tmp_path)
 
     assert result.ok
-    assert result.n_output >= 1, "这条路径没发出任何订单 —— 它没走到 LiveEngine.tick"
+    assert result.n_output >= 1, "this path sent no orders -- it did not reach LiveEngine.tick"
 
 
 def test_a_missing_required_field_really_raises_typeerror_positive_control() -> None:
-    """对照三:"少给一个必填字段就 ``TypeError``" 这个探测方式本身是有效的。
+    """Control 3: the detection method "give one fewer required field and get ``TypeError``" is
+    itself valid.
 
-    ``risk`` 今天已经是必填,漏掉它必须炸 —— 证明上面那条主张失败时,失败的原因是
-    ``clearance`` 可以不给,而不是 dataclass 根本不会因为缺字段报错。
+    ``risk`` is already required today, and omitting it must blow up -- proving that when the
+    claim above fails, the reason is that ``clearance`` can be omitted, and not that the
+    dataclass never errors on a missing field.
     """
     router = BrokerRouter([PaperBroker(initial_cash=100_000.0, slippage_bps=0.0)])
 

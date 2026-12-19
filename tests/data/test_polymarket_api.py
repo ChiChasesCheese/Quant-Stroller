@@ -1,4 +1,5 @@
-"""Polymarket Gamma/CLOB api 解析契约。fixture 是 2026-07-09 录制的真实报文,零网络。"""
+"""Polymarket Gamma/CLOB api parsing contract. Fixtures are real messages recorded on 2026-07-09; no
+network."""
 
 from __future__ import annotations
 
@@ -35,7 +36,7 @@ def test_parse_markets_resolved_fixture() -> None:
 def test_parse_markets_active_fixture_has_fee_type_and_nan_outcome() -> None:
     df = parse_markets(_recorded("markets_active"))
     assert (df["fee_type"] == "sports_fees_v2").all()
-    assert df["outcome_yes"].isna().all()  # 未结算,outcome 未知
+    assert df["outcome_yes"].isna().all()  # unresolved, outcome unknown
     assert not df["closed"].any()
 
 
@@ -53,21 +54,23 @@ def _resp(payload: object) -> Mock:
 
 
 def test_fetch_markets_paginates_until_short_page() -> None:
-    page1 = _recorded("markets_resolved")  # 4 行
-    page2 = _recorded("markets_resolved")[:1]  # 短页 → 停
+    page1 = _recorded("markets_resolved")  # 4 rows
+    page2 = _recorded("markets_resolved")[:1]  # short page -> stop
     with patch(
         "quant.data.polymarket.api.requests.get", side_effect=[_resp(page1), _resp(page2)]
     ) as g:
         df = fetch_markets(closed=True, limit=4)
-    # 两页同 condition_id 去重后剩 4 行,但翻页行为看调用次数与 offset
+    # after dedup of the same condition_id across two pages 4 rows remain, but paging behaviour is
+    # judged by call count and offset
     assert g.call_count == 2
     assert g.call_args_list[1].kwargs["params"]["offset"] == 4
     assert len(df) == 4
 
 
 def test_fetch_markets_by_volume_walks_bands_past_offset_cap() -> None:
-    # 实测契约(2026-07-10):Gamma offset 上限≈2000(offset=2100 → 422)→ 深度翻页必须用
-    # volume_num_max 游标降档;band 间边界行重叠靠 condition_id 去重。
+    # Measured contract (2026-07-10): Gamma offset cap ~2000 (offset=2100 -> 422) -> deep paging
+    # must step down with the volume_num_max cursor; boundary rows overlapping between bands are
+    # deduped by condition_id.
     from quant.data.polymarket.api import fetch_markets_by_volume
 
     base = _recorded("markets_resolved")
@@ -76,7 +79,7 @@ def test_fetch_markets_by_volume_walks_bands_past_offset_cap() -> None:
         {**base[1], "conditionId": "c2", "volumeNum": 500.0},
     ]
     band2 = [
-        {**base[2], "conditionId": "c2", "volumeNum": 500.0},  # 边界重叠行
+        {**base[2], "conditionId": "c2", "volumeNum": 500.0},  # boundary overlap row
         {**base[3], "conditionId": "c3", "volumeNum": 200.0},
     ]
     with patch(
@@ -84,15 +87,16 @@ def test_fetch_markets_by_volume_walks_bands_past_offset_cap() -> None:
         side_effect=[_resp(band1), _resp(band2), _resp([])],
     ) as g:
         df = fetch_markets_by_volume(closed=True, min_volume=100.0, limit=2, pages_per_band=1)
-    assert list(df["condition_id"]) == ["c1", "c2", "c3"]  # 去重后按序
+    assert list(df["condition_id"]) == ["c1", "c2", "c3"]  # in order after dedup
     p2 = g.call_args_list[1].kwargs["params"]
-    assert p2["volume_num_max"] == 500.0  # 第二 band 用上一 band 最低量作游标
+    assert p2["volume_num_max"] == 500.0  # band 2 cursors on band 1's lowest volume
     assert p2["volume_num_min"] == 100.0
-    assert p2["offset"] == 0  # 游标降档后 offset 归零,永不逼近 2000 上限
+    assert p2["offset"] == 0  # offset resets after the cursor step-down, never nears 2000
 
 
 def test_transient_5xx_retried_with_backoff() -> None:
-    # vendor 在深分页/高峰期偶发 500(2026-07-10 实测)→ 5xx/429 指数退避重试,4xx 立即抛。
+    # The vendor occasionally returns 500 on deep pages / at peak (measured 2026-07-10) -> 5xx/429
+    # retry with exponential backoff, 4xx raises immediately.
     from quant.data.polymarket import api as api_mod
 
     flaky = Mock(status_code=500)
@@ -108,8 +112,9 @@ def test_transient_5xx_retried_with_backoff() -> None:
 
 
 def test_fetch_price_history_always_interval_max() -> None:
-    # 实测契约(2026-07-09):resolved 的 startTs/endTs 返回空、显式窗有最大跨度限制,
-    # 而 interval=max 对 resolved/active 两态通吃 → 永远 interval=max,窗口过滤在客户端。
+    # Measured contract (2026-07-09): resolved startTs/endTs return empty, explicit windows have
+    # a maximum span, while interval=max works for both resolved and active -> always
+    # interval=max, with window filtering on the client.
     with patch(
         "quant.data.polymarket.api.requests.get",
         return_value=_resp(_recorded("prices_history_resolved_12h")),
@@ -125,7 +130,8 @@ def test_fetch_price_history_always_interval_max() -> None:
 
 
 def test_fetch_market_by_slug_retries_with_closed_for_resolved() -> None:
-    # 实测契约(2026-07-09):Gamma ?slug= 默认只查 active;resolved 市场必须补 closed=true。
+    # Measured contract (2026-07-09): Gamma ?slug= queries only active by default; resolved markets
+    # must add closed=true.
     from quant.data.polymarket.api import fetch_market_by_slug
 
     resolved_rows = _recorded("markets_resolved")[:1]

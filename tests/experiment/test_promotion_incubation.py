@@ -1,8 +1,9 @@
-"""Incubation 第三闸:回测确认(confirmed)≠ 可部署(deployable)。
+"""Incubation, the third gate: backtest-confirmed (confirmed) != deployable (deployable).
 
-Kevin Davey 的 Strategy Factory 方法论(视频蒸馏,2026-07-10)对照本仓闸门体系的
-结构性缺口:purged-CV/DSR/PBO 都是重采样闸,不消耗真实日历时间;incubation 要求
-promote 决策**之后**的 paper track 真实跑满 min_days 且实现 Sharpe 达标。
+Kevin Davey's Strategy Factory methodology (video-distilled, 2026-07-10) measured against the
+structural gaps of this repo's gate system: purged-CV/DSR/PBO are all resampling gates and consume
+no real calendar time; incubation requires that the paper track **after** the promote decision
+really runs min_days and reaches the realized-Sharpe bar.
 """
 
 from __future__ import annotations

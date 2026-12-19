@@ -1,4 +1,4 @@
--- singular 测试:svr 出界(<0 或 >1)= 数据故障信号(卖空量不可能超过总成交量)。
+-- singular test: svr out of range (<0 or >1) = data-fault signal (short volume cannot exceed total volume).
 select *
 from {{ ref('short_volume_ratio_daily') }}
 where svr < 0 or svr > 1

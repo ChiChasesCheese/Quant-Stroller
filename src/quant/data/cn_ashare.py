@@ -74,20 +74,26 @@ def cn_archive_root(root: str | Path | None = None) -> Path:
 # ``(subdir, shard pattern)``. A pattern with a ``*`` is year-sharded (concat in name order); a
 # bare filename is a single parquet. Adding an axis = one row here, never a path in research/.
 _AXES: dict[str, tuple[str, str]] = {
-    "mtss": ("mtss", "mtss_*.parquet"),  # 两融 balances
-    "billboard": ("billboard", "billboard_*.parquet"),  # 龙虎榜 seat flows
-    "locked_shares": ("locked_shares", "locked_*.parquet"),  # 限售解禁 schedule
-    "call_auction": ("call_auction", "call_auction_*.parquet"),  # 集合竞价 snapshots
+    "mtss": ("mtss", "mtss_*.parquet"),  # margin-trading & short-selling balances
+    "billboard": ("billboard", "billboard_*.parquet"),  # dragon-tiger list seat flows
+    "locked_shares": ("locked_shares", "locked_*.parquet"),  # restricted-share unlock schedule
+    "call_auction": ("call_auction", "call_auction_*.parquet"),  # call-auction snapshots
     "margin": ("margin", "margin_universe.parquet"),  # marginable universe
-    "holder_num": ("finance_extra", "holder_num.parquet"),  # 股东户数
-    "fin_forecast": ("finance_extra", "fin_forecast.parquet"),  # 业绩预告
-    "industry_pit": ("industry_pit", "industry_pit.parquet"),  # PIT 申万行业
+    "holder_num": ("finance_extra", "holder_num.parquet"),  # shareholder count
+    "fin_forecast": ("finance_extra", "fin_forecast.parquet"),  # earnings guidance
+    "industry_pit": ("industry_pit", "industry_pit.parquet"),  # PIT Shenwan industry
     "is_st": ("is_st", "is_st_*.parquet"),  # ST flags
     "valuation": ("daily/valuation", "*.parquet"),  # daily pb/pe/turnover/market_cap
     "fin_indicator": ("financials", "indicator.parquet"),  # pubDate-anchored fundamentals
-    "fin_income": ("financials", "income.parquet"),  # 利润表(年初至今累计,需转单季)
-    "fin_balance": ("financials", "balance.parquet"),  # 资产负债表(时点值)
-    "fin_cashflow": ("financials", "cash_flow.parquet"),  # 现金流量表(累计,需转单季)
+    "fin_income": (
+        "financials",
+        "income.parquet",
+    ),  # income statement (year-to-date cumulative; convert to single-quarter)
+    "fin_balance": ("financials", "balance.parquet"),  # balance sheet (point-in-time values)
+    "fin_cashflow": (
+        "financials",
+        "cash_flow.parquet",
+    ),  # cash-flow statement (cumulative; convert to single-quarter)
 }
 
 AxisName = Literal[
@@ -179,7 +185,7 @@ def cn_shortable_panel(
     """Point-in-time (date x code) mask of names that were BORROWABLE, for the borrow gate.
 
     Built from the ``margin`` axis (jqdata ``margin_universe``), keeping ``kind == 'sec'`` —
-    the 融券标的 list, i.e. what may be sold short. ``kind == 'cash'`` is the 融资 (margin-buy)
+    the securities-lending eligible list, i.e. what may be sold short. ``kind == 'cash'`` is the margin-buy
     list and is a different permission; conflating them would grant a locate that never existed.
 
     The list is published as of-dates, so entries are forward-filled to daily and any bar
@@ -223,7 +229,7 @@ def cn_shortable_panel(
 
 
 def cn_fin_forecast(root: str | Path | None = None) -> pd.DataFrame:
-    """Raw earnings-guidance events (业绩预告, jqdata STK_FIN_FORECAST) from the L0 zone.
+    """Raw earnings-guidance events (earnings guidance, jqdata STK_FIN_FORECAST) from the L0 zone.
 
     The data layer owns L0 access — upper layers (e.g. ``GuidanceProvider``) call this
     rather than opening ``~/dataset`` themselves (layer discipline). Vendor columns
@@ -243,17 +249,17 @@ def cn_daily_codes(root: str | Path | None = None) -> list[str]:
 
 
 def cn_mtss(root: str | Path | None = None) -> pd.DataFrame:
-    """Raw margin-trading & short-selling balances (两融, jqdata mtss) from L0.
+    """Raw margin-trading & short-selling balances (jqdata mtss) from L0.
 
-    Vendor columns verbatim: ``date/sec_code/fin_value(融资余额)/sec_value(融券余额)/
+    Vendor columns verbatim: ``date/sec_code/fin_value(margin-buy balance)/sec_value(short-sell balance)/
     fin_buy_value/fin_refund_value/...``. Data layer owns L0 access (layer discipline)."""
     return cn_axis("mtss", root=root)
 
 
 def cn_billboard(root: str | Path | None = None) -> pd.DataFrame:
-    """Raw dragon-tiger-list seat flows (龙虎榜, jqdata) from L0.
+    """Raw dragon-tiger-list seat flows (jqdata) from L0.
 
-    Vendor columns verbatim: ``code/day/net_value(席位净买额)/buy_value/sell_value/...``."""
+    Vendor columns verbatim: ``code/day/net_value(seat net buy)/buy_value/sell_value/...``."""
     return cn_axis("billboard", root=root)
 
 
@@ -692,13 +698,13 @@ def cn_spliced_guidance(
     return splice_guidance(jq_ff, inc, freeze=pd.Timestamp(freeze))
 
 
-# --- universe hygiene: PIT 申万行业 + is_st (qs-pkp) -----------------------------------------
+# --- universe hygiene: PIT Shenwan industry + is_st (qs-pkp) -----------------------------------------
 
 
 def cn_industry_pit_long(root: str | Path | None = None) -> pd.DataFrame:
     """Raw PIT industry membership (jqdata ``industry_pit/industry_pit.parquet``).
 
-    Columns include ``date``, ``code``, ``sw_l1`` (申万一级) and deeper levels. Each row is the
+    Columns include ``date``, ``code``, ``sw_l1`` (Shenwan level 1) and deeper levels. Each row is the
     industry assignment *as of* ``date`` — do not backfill today's map onto history.
     """
     path = cn_root(root) / "industry_pit" / "industry_pit.parquet"
@@ -715,7 +721,7 @@ def cn_sw_l1_panel(
     *,
     root: str | Path | None = None,
 ) -> pd.DataFrame:
-    """Date x code 申万一级行业 panel, PIT-aligned (ffill within each code, never peek ahead)."""
+    """Date x code Shenwan level-1 industry panel, PIT-aligned (ffill within each code, never peek ahead)."""
     raw = cn_industry_pit_long(root)
     if raw.empty or "sw_l1" not in raw.columns:
         return pd.DataFrame(index=index, columns=columns, dtype=object)

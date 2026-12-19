@@ -26,7 +26,7 @@ from quant.web.serialize import frame_to_series, frame_to_table
 router = APIRouter()
 
 # Module-level so tests can point them at an empty tmp_path to exercise the empty-state path.
-# qs-ldg: one seam decides canonical(仓外) → git snapshot(云端) → legacy dir.
+# qs-ldg: one seam decides canonical (outside the repo) → git snapshot (cloud) → legacy dir.
 _LEDGER_ROOT = readable_ledger()
 _VAULT_ROOT = Path("research/vault")
 

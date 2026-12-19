@@ -1,18 +1,22 @@
-"""mkdocs hook — 研究实况页(因子目录快照 / Scout 洞见流 / beads 票据看板 / 研究记分板),
-构建时自动生成。
+"""mkdocs hook -- live research pages (factor-catalog snapshot / Scout insight stream / beads
+ticket board / research scoreboard), generated automatically at build time.
 
-与 ``research_reports.py`` 同款 ``File.generated`` 虚拟页模式:零磁盘副本、单一真相源。
-CI 的 docs job 与 Cloudflare 部署跑的都是同一条 ``mkdocs build``,所以 main 上任何一次
-推送(包括 cloud routine 每日直推的洞见归档)都会让文档站自动刷新这些页。
+Same ``File.generated`` virtual-page pattern as ``research_reports.py``: no on-disk copies, a
+single source of truth. CI's docs job and the Cloudflare deploy both run the same
+``mkdocs build``, so any push to main (including the daily insight archive pushed directly by the
+cloud routine) refreshes these pages on the docs site automatically.
 
-因子目录快照在构建环境里按可加载源如实生成(``alphas`` extra 缺失时 ta_cn/ta/tsfresh
-进 skipped 提示,与 web 端点同一契约);全量交互表在 web 控制台 ``/reports/factor-zoo``。
+The factor-catalog snapshot is generated honestly from whatever sources are loadable in the build
+environment (when the ``alphas`` extra is missing, ta_cn/ta/tsfresh go into a skipped notice, the
+same contract as the web endpoint); the full interactive table is in the web console at
+``/reports/factor-zoo``.
 
-研究记分板从 committed ``research/ledger/*.parquet`` 经 ``scoreboard()`` 投影 ——
-与 CLI ``quant scoreboard`` / web ``/reports/scoreboard`` 同口径;表体勿手改。
+The research scoreboard is projected from the committed ``research/ledger/*.parquet`` via
+``scoreboard()`` -- the same definition as the CLI ``quant scoreboard`` / web
+``/reports/scoreboard``; do not edit the table body by hand.
 
-2026-07-18:``research/backlog/*.md`` 叙事页已退役(gitignore);开放工作只渲染
-``tickets.jsonl`` 看板。接活用 ``bd ready``。
+2026-07-18: the ``research/backlog/*.md`` narrative pages are retired (gitignored); open work is
+rendered only as the ``tickets.jsonl`` board. Use ``bd ready`` to pick up work.
 """
 
 from __future__ import annotations
@@ -46,7 +50,7 @@ def _cell(v: object, limit: int = 90) -> str:
     return s[: limit - 1] + "…" if len(s) > limit else s
 
 
-# ------------------------------------------------------------------ tickets(beads 镜像)
+# ------------------------------------------------------------------ tickets (beads mirror)
 
 _TICKETS_STATUS_ORDER = ("in_progress", "blocked", "open", "closed")
 _TICKETS_PRIO = {0: "P0", 1: "P1", 2: "P2", 3: "P3", 4: "P4"}
@@ -250,9 +254,9 @@ def _gen_insights() -> str:
 # ------------------------------------------------------------------ factor catalog
 
 
-# 文档站只展示高信息熵实体:ledger 判决 + scouted/vault。
-# generator/qlib/tsfresh/ta/alpha101/191 是 battery 原料或公开 zoo 归档,
-# 全表在 web `/reports/factor-zoo`,不在 textbook 站刷两千行未测垃圾。
+# The docs site shows only high-information entities: ledger verdicts + scouted/vault.
+# generator/qlib/tsfresh/ta/alpha101/191 are battery raw material or public zoo archives; the
+# full table is at web `/reports/factor-zoo`, not two thousand untested rows on the textbook site.
 _DOCS_SURFACE_ORIGINS = frozenset({"scouted", "vault", "ledger"})
 
 
@@ -289,10 +293,12 @@ def _gen_catalog() -> str:
             vault_root=research / "vault",
             ledger=ledger,
         )
-        # Same candidate rule as the 研究记分板 page (qs-e1nu.23) — two pages of one site must
+        # Same candidate rule as the research scoreboard page (qs-e1nu.23) — two pages of one site must
         # not disagree about whether a row is this direction's result.
         table = join_ledger_status(entities, ledger, candidates=candidate_rows(ledger))
-    except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
+    except (
+        Exception
+    ) as e:  # degrade the page when the build env lacks deps; don't break the whole site
         lines.append(f"(本次构建环境无法生成快照:`{type(e).__name__}: {e}`)")
         lines.append(_live_footer(depth="live"))
         return "\n".join(lines)
@@ -374,7 +380,9 @@ def _gen_scoreboard() -> str:
         # Display seam (qs-e1nu.23) — see quant.experiment.ledger.load_ledger.
         ledger = load_ledger(_ROOT / "research" / "ledger", tolerate_unreadable=True)
         return scoreboard_markdown(ledger, generated_at=stamp)
-    except Exception as e:  # 构建环境缺依赖时页面降级,不炸整站
+    except (
+        Exception
+    ) as e:  # degrade the page when the build env lacks deps; don't break the whole site
         return (
             "# 研究记分板(自动生成)\n\n"
             "> 本页由构建时从 `research/ledger/*.parquet` 投影 —— **不要手改表体**。\n\n"

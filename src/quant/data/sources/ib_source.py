@@ -40,7 +40,7 @@ misalignment, not a documentation gap.** Verified by reading Nautilus's own IB i
 converts it to ``ts_event = start`` (its own docstring: "ts_event is set to the start of the bar
 period") and ``ts_init = start + bar_duration`` (its own docstring: "ts_init is set to the end of
 the bar period"). ``ts_init`` is therefore Nautilus's close-time field -- the one CONTEXT.md's
-"bar 时刻" convention and ``tests/backtest/test_bar_timestamp_convention.py`` both key on. An
+"bar-time" convention and ``tests/backtest/test_bar_timestamp_convention.py`` both key on. An
 earlier revision of this module read ``ts_event`` (bar OPEN) in :meth:`IBSource.fetch_bars`,
 :func:`bars_to_close_panel` and :func:`bars_to_panels` -- every IB-sourced bar was keyed one bar
 width early. Fixed here; see the qs-3jxz PR description for the blast-radius check (no

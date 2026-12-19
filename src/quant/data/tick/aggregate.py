@@ -17,7 +17,7 @@ Two honesty rules, both encoded as tests:
 
 Bars are stamped at their **close** — ``ts`` = the instant the bucket is known to have
 completed, interval ``(start, end]`` — matching the repo-wide bar timestamp convention
-(CONTEXT.md "bar 时刻"; ``quant.data.base.DataSource.fetch_bars``; NautilusTrader's
+(CONTEXT.md "bar-time"; ``quant.data.base.DataSource.fetch_bars``; NautilusTrader's
 ``ts_init``, which is defined as the bar's close and is the sole key used for sort order
 and look-ahead guards). For :func:`time_bars` the close is the fixed wall-clock bucket
 boundary (``floor(ts) + freq``), not the timestamp of whichever tick happened to trade

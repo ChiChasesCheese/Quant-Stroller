@@ -1,25 +1,30 @@
-"""quant.data.warehouse_report — 从活数据源动态生成的数据仓库状态页。
+"""quant.data.warehouse_report — data warehouse status page generated dynamically from live sources.
 
-这不是一份手写文档,而是一台**生成器**:读全部数据契约(``config/data_contracts/*.yaml``,
-经 :func:`quant.data.contract.load_catalog`)+ 一份 fornax 库存快照(JSON),对账出
+This is not a hand-written document but a **generator**: it reads every data contract
+(``config/data_contracts/*.yaml``, via :func:`quant.data.contract.load_catalog`) plus a fornax
+inventory snapshot (JSON) and reconciles them into
 
-1. **数据契约表** —— 每个数据集的声明(schema/coverage/PIT/freshness/owner…);
-2. **数据可达性(reachability)** —— 哪些契约在 fornax 上真的落了盘,哪些只有声明;
-3. **归档库存 x 市场** —— 每条轴的文件数 / 体积 / 覆盖日期,按市场汇总;
-4. **数据监控(monitoring)** —— 新鲜度(最后更新 vs ``freshness_sla_days``)、陈旧告警、
-   以及 ``_state/failures.jsonl`` 汇总的抓取失败。
+1. **Data contract table** — each dataset's declaration (schema/coverage/PIT/freshness/owner…);
+2. **Reachability** — which contracts are really on disk on fornax and which are declared only;
+3. **Archive inventory x market** — per-axis file count / size / covered dates, summarised by market;
+4. **Monitoring** — freshness (last update vs ``freshness_sla_days``), stale alerts, and the
+   fetch failures summarised from ``_state/failures.jsonl``.
 
-**轴 ≠ 归档端点(qs-2fgw)**:一条数据轴的新鲜度**只**由轴上最新观测(``max_date``)判定,
-``last_fetched``(cron 最后一次拉端点的时间)**不作证据**。两者背离正是最危险的情形 ——
-vendor 停发或 schema 变了、轴上数据停在三个月前,而端点每天照拉不误,页面一片绿。拿不到
-可归属于本轴的 ``max_date``(包括匹配到的是被多个契约共用的归档目录这种"端点非轴"情形)
-一律记 :data:`ENDPOINT_ONLY`:SLA **未被验证**,而未验证的 SLA 不算达标。
+**Axis != archive endpoint (qs-2fgw)**: an axis's freshness is judged **only** by the newest
+observation on the axis (``max_date``); ``last_fetched`` (when cron last pulled the endpoint) is
+**not evidence**. A divergence between the two is the most dangerous case — the vendor stopped
+publishing or changed schema, the axis data stops three months ago, yet the endpoint is still
+pulled daily and the page is all green. Anything without a ``max_date`` attributable to this axis
+(including a match to an archive directory shared by several contracts, the "endpoint, not axis"
+case) is recorded as :data:`ENDPOINT_ONLY`: the SLA is **not verified**, and an unverified SLA
+does not count as met.
 
-纯逻辑、零网络。**离 fornax 也能跑**:库存不可用时优雅降级为「只有声明」的契约表,并在页首
-标注 ``inventory: unavailable off-host``。生成两份产物:一份机器 JSON(:func:`build_report`)、
-一份 mkdocs 人读页(:func:`render_markdown`)。
+Pure logic, zero network. **Runs off fornax too**: when the inventory is unavailable it degrades
+to a "declarations only" contract table and marks the page head with
+``inventory: unavailable off-host``. Two artifacts are produced: a machine JSON
+(:func:`build_report`) and a human-readable mkdocs page (:func:`render_markdown`).
 
-库存 JSON 的 schema(fornax 上一个 cron/长跑 dump、拉回本地喂给生成器):
+Inventory JSON schema (a cron / long-running dump on fornax, pulled back locally to feed the generator):
 
 .. code-block:: json
 
@@ -40,10 +45,11 @@ vendor 停发或 schema 变了、轴上数据停在三个月前,而端点每天�
       ]
     }
 
-``scripts/eodhd_archive.py --inventory`` 目前吐的是一个 ``{as_of, zones, done_keys,
-credits_spent_today}`` 的旧形态(zones 只有 ``files``/``mb``);:meth:`Inventory.from_dict`
-两种形态都吃 —— 旧 ``zones`` 会被并成 ``axes``(``min_date``/``max_date``/``last_fetched``
-置空)。轴的 key 优先按契约 id 命名,匹配不到时按契约 ``path`` 的目录段做兜底桥接。
+``scripts/eodhd_archive.py --inventory`` currently emits an older shape,
+``{as_of, zones, done_keys, credits_spent_today}`` (zones carry only ``files``/``mb``);
+:meth:`Inventory.from_dict` accepts both shapes — old ``zones`` are merged into ``axes``
+(``min_date``/``max_date``/``last_fetched`` left empty). Axis keys are named by contract id first;
+when nothing matches, the directory segment of the contract ``path`` is used as a fallback bridge.
 """
 
 from __future__ import annotations

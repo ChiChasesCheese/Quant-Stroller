@@ -1,6 +1,6 @@
 """Unified factor library — the full public alpha zoos behind ONE spec/registry format.
 
-量大管饱, reuse-first: the 101 WorldQuant formulas (Kakushadze 2016, arXiv:1601.00991) and the
+Breadth over depth, reuse-first: the 101 WorldQuant formulas (Kakushadze 2016, arXiv:1601.00991) and the
 191 GTJA formulas (Guotai Junan 2017) come from the community **ta_cn** package (wukan1986,
 MIT, pip-installable) — we do NOT re-transcribe them. This module wraps every formula in a
 :class:`FactorSpec` carrying its attribution tag (source library + paper + license), required
@@ -26,7 +26,7 @@ Bundle: TypeAlias = dict[str, pd.DataFrame]
 
 _TA_CN_TAG = "ta_cn 0.5.x (wukan1986, MIT)"
 _A101_SRC = f"{_TA_CN_TAG} / Kakushadze 2016 arXiv:1601.00991"
-_A191_SRC = f"{_TA_CN_TAG} / GTJA 2017《基于短周期价量特征的多因子选股》"
+_A191_SRC = f"{_TA_CN_TAG} / GTJA 2017, Multi-factor stock selection from short-horizon price-volume features"
 
 
 @dataclass(frozen=True)

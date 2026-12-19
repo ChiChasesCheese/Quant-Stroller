@@ -1,33 +1,40 @@
-"""八张票关在了一条从未合入的分支上(qs-16r7)。
+"""Eight tickets were closed on a branch that was never merged (qs-16r7).
 
-ADR-0012 现在守两个方向:开票方向(open 缺陷票必须有探针)与 qs-1kwa 加的反方向(已关缺陷
-票的探针不许仍 XFAIL)。**两道都抓不到这一类** —— 这些票根本没有探针,它的 close_reason 是
-散文,而没有任何东西核验那段散文点名的交付物是否真的进了 main。
+ADR-0012 now guards two directions: the open direction (an open defect ticket must carry a
+probe) and, added by qs-1kwa, the reverse (the probe of a closed defect ticket must not still
+XFAIL). **Neither catches this class** -- these tickets never had a probe, their close_reason is
+prose, and nothing verifies that the deliverable that prose names actually reached main.
 
-实测(2026-08-30,对 origin/main 验):
+Measured (2026-08-30, checked against origin/main):
 
-    git merge-base --is-ancestor 7844edcc origin/main ; echo $?   # -> 1(不是祖先)
-    git branch -a --contains 7844edcc                            # -> 只有 origin/feat/scout-fanout-qs-i2c
+    git merge-base --is-ancestor 7844edcc origin/main ; echo $?   # -> 1 (not an ancestor)
+    git branch -a --contains 7844edcc                            # -> only origin/feat/scout-fanout-qs-i2c
 
-commit ``7844edcc``(«feat(scout): fan-out pods + baseline readiness evidence»)加了约 1,500 行,
-八张票在 2026-07-18/19 依据它被关闭,而它从未合入。qs-zadr 是同一形态的第九例(qs-1kwa 为它
-立的票),所以这不是个案,是系统性的。
+Commit ``7844edcc`` ("feat(scout): fan-out pods + baseline readiness evidence") added about 1,500
+lines; eight tickets were closed on 2026-07-18/19 on the strength of it, and it was never merged.
+qs-zadr is a ninth case of the same shape (qs-1kwa filed a ticket for it), so this is not an
+isolated incident but a systemic one.
 
-**判据为什么钉具体符号,而不是一条通用的「close_reason 必须可核验」闸**:后者我量过,三种
-写法都不成立,数字记在这里以免下一个人重做一遍(对 374 张已关票):
+**Why the criterion pins concrete symbols instead of a generic "close_reason must be verifiable"
+gate**: I measured the latter, and none of three formulations works. The numbers are recorded
+here so the next person need not redo it (over the 374 closed tickets):
 
-* **路径 token**(``src/…py`` / ``tests/…py``):只命中 1 张,而且是**假阳性** ——
-  qs-e1nu.11 的 close_reason 点名 ``src/quant/reports.py``,那正是它**自己**改名掉的旧路径。
-  这八张一张都抓不到,因为它们点的是符号不是路径。
-* **符号存在性**(snake_case / CamelCase token 在 HEAD 上有无定义):能抓到 8 张里的 6 张,
-  但同时flag **101/374(27%)** —— ``GitHub``、``max_repairs``、``opening_qty``、
-  ``data_contracts`` 这类散文里正当出现的参数名/目录名全中。**一道 27% 噪声的闸会被静音**,
-  那就退化成 qs-ge8a 说的「一个从来答不出问题的检测器」。
-* **commit/PR 号可达性**:近乎零噪声,但八张里只有 qs-16q 引了 PR 号。覆盖太窄。
+* **Path tokens** (``src/...py`` / ``tests/...py``): hit only 1 ticket, and it is a **false
+  positive** -- qs-e1nu.11's close_reason names ``src/quant/reports.py``, which is the old path
+  it **itself** renamed away. It catches none of the eight, because they name symbols, not paths.
+* **Symbol existence** (is a snake_case / CamelCase token defined at HEAD): catches 6 of the 8,
+  but also flags **101/374 (27%)** -- parameter and directory names that legitimately appear in
+  prose, such as ``GitHub``, ``max_repairs``, ``opening_qty``, ``data_contracts``, all hit.
+  **A gate with 27% noise gets muted**, and then degrades into what qs-ge8a called "a detector
+  that never answers the question".
+* **Commit/PR number reachability**: near-zero noise, but of the eight only qs-16q cites a PR
+  number. Coverage is too narrow.
 
-所以本探针**不**假装自己是那道通用闸;它钉的是**这一次已经查实的事实**,红得具体、绿得明确:
-一旦 ``origin/feat/scout-fanout-qs-i2c`` 按裁决合入(或八张票被重开),它就转绿。
-通用闸的设计仍未解决 —— 见 qs-16r7 的 notes,那是本票剩下的部分。
+So this probe does **not** pretend to be that generic gate; it pins **the one fact already
+verified this time**, red in a specific way and green in a definite way: once
+``origin/feat/scout-fanout-qs-i2c`` is merged per the verdict (or the eight tickets are
+reopened), it turns green. The design of the generic gate is still unsolved -- see the notes of
+qs-16r7, which is the remaining part of this ticket.
 """
 
 from __future__ import annotations
@@ -36,8 +43,9 @@ import subprocess
 
 import pytest
 
-#: close_reason 点名、且只存在于 origin/feat/scout-fanout-qs-i2c 的交付物。
-#: 取「定义」而不是「出现」:``def``/``class``/模块文件名,散文里提到不算数。
+#: Deliverables named in close_reason that exist only on origin/feat/scout-fanout-qs-i2c.
+#: Take the "definition", not the "mention": ``def``/``class``/module file name; a mention in
+#: prose does not count.
 _STRANDED_DELIVERABLES = {
     "qs-bc9": "rmt_denoise_cov",
     "qs-qst": "src/quant/experiment/tsbootstrap.py",
@@ -53,9 +61,10 @@ def _tracked_on_head() -> set[str]:
 
 
 def _defined_on_head(symbol: str) -> bool:
-    """HEAD 上是否**定义**了这个符号(不是散文里提到)。"""
+    """Whether this symbol is **defined** at HEAD (not merely mentioned in prose)."""
     out = subprocess.run(
-        # POSIX ERE 写法:\s / \b 是 GNU 扩展,macOS 的 git grep 不认(阳性对照会在 Mac 上恒红)
+        # POSIX ERE form: \s / \b are GNU extensions that macOS git grep does not know (the
+        # positive control would be permanently red on a Mac)
         [
             "git",
             "grep",
@@ -84,23 +93,26 @@ def _missing() -> dict[str, str]:
 
 @pytest.mark.xfail(
     strict=True,
-    reason="qs-16r7: 八张票关在 origin/feat/scout-fanout-qs-i2c 上,该分支从未合入 main",
+    reason="qs-16r7: eight tickets closed on origin/feat/scout-fanout-qs-i2c, a branch never merged into main",
 )
 def test_closed_tickets_deliverables_are_actually_on_head() -> None:
-    """一张票不许凭「我做了 X」关闭,而 X 只存在于一条没合入的分支上。"""
+    """A ticket must not be closed on "I did X" when X exists only on an unmerged branch."""
     bad = _missing()
     assert not bad, (
-        "这些票已关闭,但 close_reason 点名的交付物在 HEAD 上不存在 —— "
-        f"它们只在 origin/feat/scout-fanout-qs-i2c 上:{bad}"
+        "These tickets are closed, but the deliverables named in close_reason do not exist at "
+        f"HEAD -- they exist only on origin/feat/scout-fanout-qs-i2c: {bad}"
     )
 
 
 def test_positive_control_the_criterion_sees_things_that_do_exist() -> None:
-    """阳性对照:同一套判据必须把**确实存在**的交付物判为存在。
+    """Positive control: the same criterion must judge a deliverable that **does exist** as
+    existing.
 
-    不做这条,上面那句可能因为 git 调用失败、或判据恒假而「红得毫无意义」——
-    那正是这张票要消灭的形态。
+    Without this, the claim above could be "red for no reason" because a git call failed or the
+    criterion is constantly false -- exactly the shape this ticket exists to eliminate.
     """
-    assert "src/quant/probes.py" in _tracked_on_head(), "判据看不见一个确实存在的文件"
-    assert _defined_on_head("audit_probes"), "判据看不见一个确实存在的定义"
-    assert not _defined_on_head("qs16r7_symbol_that_never_existed"), "判据把不存在的符号判成存在"
+    assert "src/quant/probes.py" in _tracked_on_head(), "criterion cannot see a file that exists"
+    assert _defined_on_head("audit_probes"), "criterion cannot see a definition that exists"
+    assert not _defined_on_head("qs16r7_symbol_that_never_existed"), (
+        "criterion judges a nonexistent symbol as existing"
+    )

@@ -1,7 +1,9 @@
-"""overlay benchmark 闸 — stack=overlay + benchmark= 按净增益判,非 overlay 字节不变。
+"""overlay benchmark gate -- stack=overlay + benchmark= judged on net gain; non-overlay is byte-
+identical.
 
-票 qs-oqi: overlay 不该再用 vs 零的 DSR 冒充 edge;该问的是 vs 裸 benchmark 的 ΔSharpe /
-尾部改善。52wh-vs-MA200 手工原型(research/high52w_timing_e2e.py)应能落成自动闸。
+Ticket qs-oqi: an overlay should no longer pass off a DSR vs zero as edge; the question to ask
+is delta-Sharpe / tail improvement vs the bare benchmark. The hand-made 52wh-vs-MA200 prototype
+(research/high52w_timing_e2e.py) should be landable as an automatic gate.
 """
 
 from __future__ import annotations
@@ -87,15 +89,17 @@ def test_run_experiment_overlay_benchmark_replaces_dsr(tmp_path) -> None:  # typ
 
 
 def test_overlay_without_benchmark_is_refused(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """overlay 少了 benchmark= 必须报错,不再静默回落到 DSR-vs-零(qs-armc)。
+    """An overlay missing benchmark= must raise, no longer silently falling back to DSR-vs-zero
+    (qs-armc).
 
-    这条测试原本是一条**向后兼容钉**:qs-oqi 把净增益闸建对了却留成 opt-in,于是不传
-    benchmark 的 overlay 仍旧走 DSR-vs-零。兼容窗口关掉是因为代价被量出来了——本闸要治的
-    那两个脚本(`research/high52w_timing_e2e.py` 的 guard 原型、
-    `research/macro_vol_target_e2e.py`)一个都没接上,ledger 里因此躺着 7 行 PASS,它们的
-    策略臂分数**低于自己声明的 raw 对照**(0.782 vs 0.785、0.796 vs 0.813、0.879 vs 0.900)。
-    一条按波动率缩放的多头股票敞口靠 beta 就能过 DSR-vs-零 —— 一道谁都能过的闸等于没有闸。
-    """
+    This test was originally a **backward-compatibility pin**: qs-oqi built the net-gain gate
+    correctly but left it opt-in, so an overlay that did not pass benchmark still took
+    DSR-vs-zero. The compatibility window was closed because the cost was measured -- of the
+    two scripts this gate was meant to cure (the guard prototype in
+    `research/high52w_timing_e2e.py` and `research/macro_vol_target_e2e.py`) neither was wired
+    up, so the ledger holds 7 PASS rows whose strategy-arm scores are **below their own declared
+    raw control** (0.782 vs 0.785, 0.796 vs 0.813, 0.879 vs 0.900). A vol-scaled long equity
+    exposure can pass DSR-vs-zero on beta alone -- a gate everyone can pass is no gate."""
     with pytest.raises(ValueError, match="overlay-stack experiment"):
         run_experiment(
             _buy_hold,
@@ -112,8 +116,9 @@ def test_overlay_without_benchmark_is_refused(tmp_path) -> None:  # type: ignore
 
 
 def test_the_naked_leg_itself_is_registered_as_a_control(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """裸腿本身没有「增益」可言,所以 arm="control" 豁免 benchmark 要求——但它必须显式声明
-    自己是对照,这样 scoreboard 不会把它当成家族成果上榜(它正是被当成成果的那 7 行)。"""
+    """A bare leg has no "gain" to speak of, so arm="control" is exempt from the benchmark
+    requirement -- but it must explicitly declare itself a control, so the scoreboard does not
+    list it as a family result (it is exactly the 7 rows that were taken for results)."""
     res = run_experiment(
         _buy_hold,
         {"close": _panel()},
@@ -134,7 +139,7 @@ def test_the_naked_leg_itself_is_registered_as_a_control(tmp_path) -> None:  # t
 
 
 def test_alpha_stack_ignores_benchmark_kwarg(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """benchmark= 只对 overlay 生效;alpha 层仍 DSR,避免误用。"""
+    """benchmark= only takes effect for overlay; the alpha layer is still DSR, to prevent misuse."""
     res = run_experiment(
         _buy_hold,
         {"close": _panel()},
@@ -154,7 +159,7 @@ def test_alpha_stack_ignores_benchmark_kwarg(tmp_path) -> None:  # type: ignore[
 
 
 def test_high52w_vs_ma200_prototype_as_automatic_gate(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """复现 high52w_timing_e2e 的 guard:近高点择时若打不过 MA200 → REJECT。"""
+    """Reproduce the high52w_timing_e2e guard: near-high timing that cannot beat MA200 -> REJECT."""
     idx = pd.date_range("2015-01-01", periods=900, freq="B", tz="UTC")
     rng = np.random.default_rng(42)
     # trending series so MA200 has real edge; near-high with tight thresh underperforms

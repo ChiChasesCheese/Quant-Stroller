@@ -1,10 +1,12 @@
-## 2026-08-17 · IBKR 外汇 raw 区读取器 + 归档(qs-a1pi,#700)
+## 2026-08-17 · IBKR FX raw-zone reader + archive (qs-a1pi, #700)
 
-- **新增**:`quant.data.raw_ib` —— IBKR raw 区读取器(`raw/ib/forex/<PAIR>/<1d|1h>/<MIDPOINT|BID|ASK>.parquet`):
-  `ib_forex_bars` 给 `[ts,ohlcv]` UTC bars(FX 无成交,IB 的 `volume=-1` 哨兵归零)、
-  `ib_forex_spread` 从 BID/ASK 给逐 bar `spread_bps`(FX 成本模型此前缺的输入)、`ib_forex_pairs`;
-  `IbForexSource`(`ib_fx`)是其 `DataSource` 外壳。归档器 `research/ib_archive.py --tier fx`:
-  14 对 IDEALPRO 现汇,日线 `30 Y` 一次拿全、小时线按 `2 Y` 分页,可续跑。(#700)
-- **说明**:fornax LAN 出口只放行境外 :443,IB 网关 4000/4001 不通(根因记入
-  `docs/reference/fornax-environments.md`);IBKR 执行迁到 chi-mini,fornax 仅研究/回测,
-  故不含任何 fornax 出口挂钩。
+- **New**: `quant.data.raw_ib`, the IBKR raw-zone reader
+  (`raw/ib/forex/<PAIR>/<1d|1h>/<MIDPOINT|BID|ASK>.parquet`): `ib_forex_bars` gives `[ts,ohlcv]` UTC
+  bars (FX has no traded volume; IB's `volume=-1` sentinel is zeroed), `ib_forex_spread` gives
+  per-bar `spread_bps` from BID/ASK (an input the FX cost model has been missing), and
+  `ib_forex_pairs`; `IbForexSource` (`ib_fx`) is its `DataSource` shell. Archiver
+  `research/ib_archive.py --tier fx`: 14 IDEALPRO spot pairs, daily bars fetched in one `30 Y`
+  request, hourly bars paged by `2 Y`, resumable. (#700)
+- **Note**: the fornax LAN egress lets through only overseas :443, so the IB gateway on 4000/4001 is
+  unreachable (root cause recorded in `docs/reference/fornax-environments.md`); IBKR execution moved
+  to chi-mini, with fornax for research/backtest only, so nothing here hooks into fornax egress.

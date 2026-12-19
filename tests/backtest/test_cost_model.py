@@ -71,7 +71,8 @@ def test_default_cost_scenario_from_config() -> None:
 
 def test_resolve_fee_bps_named_market_uses_config_default() -> None:
     # naming a market (no explicit fee, no explicit scenario) now applies that market's MEASURED
-    # cost at the config default scenario — not the academic 5.0. This is the "全聚德" global default.
+    # cost at the config default scenario — not the academic 5.0. This is the blanket
+    # ("Quanjude") global default.
     got = resolve_fee_bps(None, market="cn.stock", scenario=None)
     assert got == cost_bps("cn.stock", "central")
     assert got != 5.0

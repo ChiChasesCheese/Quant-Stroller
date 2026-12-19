@@ -3,8 +3,9 @@
 # WHY: across the last 80 commits on main, docs/changelog.md was touched by 53 of them and
 # docs/research-log.md by 17. Both are append-at-top logs, so every pair of concurrent PRs
 # collides on the same hunk. Landing one PR dirties every other one in flight, each of which
-# then needs a rebase and a full CI rerun — N parallel PRs cost O(N^2) CI for O(N) work. On a
-# four-runner self-hosted pool that is the binding limit on parallel throughput.
+# then needs a rebase and a full CI rerun — N parallel PRs cost O(N^2) CI for O(N) work. That was
+# the binding limit on parallel throughput on the original four-runner self-hosted pool, and it
+# is still the main driver of CI minutes now that CI runs on GitHub-hosted runners.
 #
 # merge=union is git's built-in answer: on a conflicting hunk, keep BOTH sides. For an
 # append-only log that is not a heuristic — it is the correct merge, because two independent

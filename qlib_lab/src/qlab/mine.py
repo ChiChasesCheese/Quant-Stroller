@@ -1,6 +1,6 @@
 """Expression-factor mining: qlib expressions -> IC scoring -> quant.vault artifacts.
 
-The automation unit for "海量因子挖掘": a :class:`Recipe` declares instruments, span,
+The automation unit for "mass factor mining": a :class:`Recipe` declares instruments, span,
 a dict of candidate expressions and a label; :func:`run_mining` evaluates every
 candidate on the dumped bundle, scores daily cross-sectional IC / ICIR / Rank IC on
 the evaluation window only, and persists survivors above the recipe threshold into

@@ -1,7 +1,7 @@
 version: 2
 models:
   - name: edgar_fundamentals_pit
-    description: 首次披露季度基本面事件面板(PIT 锚=filed_date;重述计入 n_vintages 不覆盖)
+    description: First-disclosure quarterly fundamentals event panel (PIT anchor = filed_date; restatements count toward n_vintages and do not overwrite)
     columns:
       - name: cik
         tests: [not_null]

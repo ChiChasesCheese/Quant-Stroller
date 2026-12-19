@@ -143,7 +143,7 @@ def _github_token() -> str | None:
     route to global search is the GitHub MCP tool (routed via Anthropic's
     servers, interactive sessions only) fed through
     :func:`github_repos_from_payload`. See ``docs/changelog.md`` (2026-07-11
-    GitHub scout 云端:MCP 桥接是唯一出路).
+    GitHub scout in the cloud: the MCP bridge is the only way out).
     """
     for var in ("GH_TOKEN", "GITHUB_TOKEN"):
         val = os.environ.get(var, "")

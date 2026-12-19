@@ -132,7 +132,7 @@ test("shows methodology cards and the latest day grouped by tier", async () => {
   await waitFor(() => expect(screen.getByText(/方法论:edge 在哪找/)).toBeInTheDocument());
   expect(screen.getByText("新数据轴")).toBeInTheDocument();
   expect(screen.getAllByText(/发表即衰减/).length).toBeGreaterThan(0);
-  // 默认最新一天:tier1 curated 条目可见,前一天的 execution 条目不可见
+  // Default is the latest day: tier1 curated entries visible, the previous day's execution entries not
   expect(screen.getByText("EODHD 升档拉 earnings")).toBeInTheDocument();
   expect(screen.queryByText("lob-simulator")).not.toBeInTheDocument();
 });
@@ -143,7 +143,7 @@ test("curated next_action is read-only — no web ticket button, routes to agent
 
   await waitFor(() => expect(screen.getByText("拉一月 All-In-One earnings")).toBeInTheDocument());
   expect(screen.getByText("下一步")).toBeInTheDocument();
-  // 建票只走 agent / CLI:面板不再提供建票按钮,只给出漏斗指引
+  // Tickets are filed only via agent / CLI: the panel no longer has a file-ticket button, only funnel guidance
   expect(screen.queryByRole("button", { name: "建票" })).not.toBeInTheDocument();
   expect(screen.getByText(/建票走 agent \/ CLI/)).toBeInTheDocument();
 });

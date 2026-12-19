@@ -1,5 +1,5 @@
--- 半月频 ΔSI 面板:publication_date 是 PIT 对齐的唯一合法日期列
--- (settlement_date 对齐价格 = lookahead,契约 notes 有钉)。
+-- Semi-monthly delta-SI panel: publication_date is the only legitimate date column for PIT alignment
+-- (aligning prices on settlement_date = look-ahead; pinned in the contract notes).
 {{ config(enabled=var('short_interest_path', '') != '') }}
 select
     symbol,

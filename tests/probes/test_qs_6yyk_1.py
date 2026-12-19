@@ -1,27 +1,33 @@
-"""data 域重复实现(DUPLICATE)已从生产包中移走(qs-6yyk.1,收缩 2026-08)。
+"""Duplicate implementations (DUPLICATE) in the data domain were moved out of the production
+package (qs-6yyk.1, shrink 2026-08).
 
-审计(D2/D5/D6/D7/D8/D10/D13)最初按「静态零 importer」列了七组模块。用户判据(2026-08-18)
-收窄了范围:**静态零 importer ≠ 没用**——agent 常临场 import 工具取结果不留档;收缩只准删
-RETIRED / OUTDATED / DUPLICATE,能力型工具不删不迁。于是本票最终只动两项 DUP:
+The audit (D2/D5/D6/D7/D8/D10/D13) originally listed seven groups of modules by "statically zero
+importers". The user's criterion (2026-08-18) narrowed the scope: **statically zero importers !=
+unused** -- agents often import a tool ad hoc to fetch a result without leaving a record; the
+shrink may only delete RETIRED / OUTDATED / DUPLICATE, and capability-type tools are neither
+deleted nor migrated. So this ticket ended up touching only two DUPs:
 
-* ``quant.data.sources.yfinance_src`` —— 与 ``yahoo_chart`` 同后端,从不在 ``_SOURCE_BUILDERS``
-  → 删
+* ``quant.data.sources.yfinance_src`` -- same backend as ``yahoo_chart``, never in
+  ``_SOURCE_BUILDERS`` -> deleted
 * ``quant.data.storage.parquet_store`` + ``ingest.ingest(parquet=)`` + ``quant ingest --parquet``
-  —— 四个 bar store 对一个概念,IntradayStore 已 parquet 落盘 → 删
+  -- four bar stores for one concept, IntradayStore already persists to parquet -> deleted
 
-另 ``quant.data.tick.nautilus_bars`` 只是两个测试的 R-vs-N 平价 oracle → 移入 ``tests/helpers``
-(oracle 仍在,不算删能力)。
+In addition ``quant.data.tick.nautilus_bars`` was only the R-vs-N parity oracle of two tests ->
+moved into ``tests/helpers`` (the oracle is still there, so no capability is deleted).
 
-**按用户判据恢复、与 origin/main 逐字节一致**的五项(它们从否定断言改成阳性对照,钉住「还在」):
-``options/reconcile``、``openbb/fundamental_src`` + ``to_fundamentals``、``universe_pipeline``、
-``sources/gecko_src``、``storage/r2_artifacts``。
+Five items **restored per the user's criterion, byte-for-byte identical to origin/main** (they
+changed from negative assertions into positive controls that pin "still there"):
+``options/reconcile``, ``openbb/fundamental_src`` + ``to_fundamentals``, ``universe_pipeline``,
+``sources/gecko_src``, ``storage/r2_artifacts``.
 
-这份探针写在动手**之前**(ADR-0012):此刻每一条否定主张都红;删完之后绿,并留下来当
-永久回归守卫——谁把 DUP 模块加回 ``src/`` 就会再次变红。
+This probe was written **before** the work (ADR-0012): at that moment every negative claim was
+red; after the deletions it is green and stays as a permanent regression guard -- whoever adds a
+DUP module back into ``src/`` turns it red again.
 
-阳性对照钉住 KEEP 清单:``tick/aggregate``(VectorEngine 用的 R 实现)、``CsvBarStore``
-(CI 基线唯一后端)、``yahoo`` builder 与 EODHD 家族都**必须仍在**——否则「find_spec 为 None」
-可能只是因为整个 ``quant.data`` 都坏了,而不是因为这些模块被删了。
+The positive controls pin the KEEP list: ``tick/aggregate`` (the R implementation used by
+VectorEngine), ``CsvBarStore`` (the only backend of the CI baseline), the ``yahoo`` builder and
+the EODHD family **must still be there** -- otherwise "find_spec is None" could merely mean the
+whole ``quant.data`` is broken, not that these modules were deleted.
 """
 
 from __future__ import annotations
@@ -43,14 +49,15 @@ _REMOVED_FROM_SRC = (
 )
 
 _KEPT_IN_SRC = (
-    # 用户判据(2026-08-18)恢复的五项:能力型工具,静态零 importer 不等于没用
+    # Five items restored per the user criterion (2026-08-18): capability tools; statically zero
+    # importers does not mean unused
     "quant.data.options.reconcile",
     "quant.data.openbb.fundamental_src",
     "quant.data.openbb.to_fundamentals",
     "quant.data.universe_pipeline",
     "quant.data.sources.gecko_src",
     "quant.data.storage.r2_artifacts",
-    # 原 KEEP 清单
+    # Original KEEP list
     "quant.data.tick.aggregate",
     "quant.data.storage.csv_store",
     "quant.data.storage.duckdb_store",
@@ -65,17 +72,19 @@ _KEPT_IN_SRC = (
 
 @pytest.mark.parametrize("module", _REMOVED_FROM_SRC)
 def test_the_zero_consumer_module_is_gone_from_the_production_package(module: str) -> None:
-    """核心契约:判定为 DUPLICATE 的模块不再住在 ``src/quant``。"""
+    """Core contract: modules judged DUPLICATE no longer live in ``src/quant``."""
     assert importlib.util.find_spec(module) is None, f"{module} still importable from src/"
 
 
 def test_ingest_no_longer_takes_a_parquet_side_store() -> None:
-    """``ingest.ingest(parquet=)`` 是 ParquetStore 唯一的生产入口;store 走了,参数也走。"""
+    """``ingest.ingest(parquet=)`` was the only production entry to ParquetStore; the store is gone,
+    so the parameter goes too.
+    """
     assert "parquet" not in inspect.signature(ingest.ingest).parameters
 
 
 def test_the_ingest_cli_no_longer_offers_parquet() -> None:
-    """``quant ingest --parquet`` 是同一个概念的 CLI 面。"""
+    """``quant ingest --parquet`` is the CLI face of the same concept."""
     from quant.data.commands import ingest as ingest_cmd
 
     names = {opt for p in ingest_cmd.params for opt in p.opts}
@@ -91,7 +100,9 @@ def test_the_public_data_namespace_no_longer_exports_parquet_store() -> None:
 
 
 def test_no_test_file_still_imports_the_removed_modules() -> None:
-    """删模块不删测试会留下一堆 ImportError 的收集失败——把那也钉住。"""
+    """Deleting a module without its tests leaves collection failures from ImportError -- pin that
+    too.
+    """
     hits: list[str] = []
     for path in (_REPO_ROOT / "tests").rglob("*.py"):
         if path.name == Path(__file__).name:
@@ -103,20 +114,25 @@ def test_no_test_file_still_imports_the_removed_modules() -> None:
 
 @pytest.mark.parametrize("module", _KEPT_IN_SRC)
 def test_the_keep_list_is_still_importable_positive_control(module: str) -> None:
-    """阳性对照:``find_spec`` 找得到 KEEP 清单(含用户判据恢复的五项)——上面那些 None
-    不是整包坏了,而恢复项也确实还在。"""
+    """Positive control: ``find_spec`` finds the KEEP list (including the five restored per the
+    user's criterion) -- the Nones above do not mean the whole package is broken, and the
+    restored items really are still there."""
     assert importlib.util.find_spec(module) is not None
 
 
 def test_the_yahoo_and_eodhd_builders_are_still_registered_positive_control() -> None:
-    """阳性对照:``yfinance`` 从来不在 ``_SOURCE_BUILDERS`` 里;``yahoo`` / ``eodhd`` 仍在。"""
+    """Positive control: ``yfinance`` was never in ``_SOURCE_BUILDERS``; ``yahoo`` / ``eodhd`` are
+    still there.
+    """
     assert "yahoo" in ingest._SOURCE_BUILDERS
     assert "eodhd" in ingest._SOURCE_BUILDERS
     assert "yfinance" not in ingest._SOURCE_BUILDERS
 
 
 def test_the_ingest_cli_still_offers_its_other_options_positive_control() -> None:
-    """阳性对照:``--parquet`` 没了,但 ``--timeframe`` / ``--exchange`` 还在——命令没被掏空。"""
+    """Positive control: ``--parquet`` is gone but ``--timeframe`` / ``--exchange`` remain -- the
+    command was not hollowed out.
+    """
     from quant.data.commands import ingest as ingest_cmd
 
     names = {opt for p in ingest_cmd.params for opt in p.opts}
