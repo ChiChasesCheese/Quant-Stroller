@@ -101,7 +101,7 @@ class DataSource(ABC):
     An empty result carries these same dtypes — build it with :func:`empty_bars`, never
     ``pd.DataFrame(columns=...)`` (see that function for the pandas-2 concat time-bomb).
 
-    **Timestamp convention (bar 时刻, see CONTEXT.md)**: ``ts`` MUST be the bar's
+    **Timestamp convention (bar-time, see CONTEXT.md)**: ``ts`` MUST be the bar's
     **close** time, and the bar covers the left-open/right-closed interval
     ``(start, end]``. This mirrors NautilusTrader's own contract: sorting and
     look-ahead prevention are keyed on ``ts_init`` (stable sort) alone, ``ts_init``

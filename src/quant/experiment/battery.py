@@ -80,7 +80,7 @@ class Provenance:
 class RealizedBetaReport:
     """The causal realized-beta proof — minted only by :func:`measure_realized_beta`, which
     wraps the strictly-causal ``realized_beta_gate`` (never a full-sample OLS). Carrying this
-    is what makes 美元中性≠beta中性 (the qs-jms disaster) a required field, not a footnote."""
+    is what makes dollar-neutral != beta-neutral (the qs-jms disaster) a required field, not a footnote."""
 
     beta: float
     window: int

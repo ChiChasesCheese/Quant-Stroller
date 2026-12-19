@@ -4,7 +4,7 @@ The strategy-level companion to ``health.cross_source_reconcile``: Yahoo bars (t
 frozen golden fixture) and EODHD bars (recorded /api/eod payloads) for the same symbol
 and window are run through the same strategy pipeline, and the reports must agree.
 
-Basis note (实测 2026-07-06): EODHD's ``close`` is the raw as-traded print while
+Basis note (measured 2026-07-06): EODHD's ``close`` is the raw as-traded print while
 Yahoo's is split-adjusted — the two are only comparable on windows with no splits.
 SPY/AAPL 2024-25 is such a window, and there the vendors are bit-identical (return
 corr 1.0, report Δ ~1e-8), so the tolerances below leave room only for float noise.

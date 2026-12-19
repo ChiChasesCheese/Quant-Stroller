@@ -1,16 +1,19 @@
-"""对照臂不得冒充家族成果(qs-armc)。
+"""A control arm must not pass itself off as a family result (qs-armc).
 
-事故驱动。审计 384 行 ledger 时发现:e2e 脚本习惯把策略臂和对照臂(buy-and-hold、未叠加的
-`raw` 腿、MA200 过滤器)写进**同一个 family**,而 scoreboard 取的是 family 内的 max Sharpe。
-代价是可数的:
+Incident-driven. Auditing the 384-row ledger showed that e2e scripts habitually wrote the strategy
+arm and the control arms (buy-and-hold, the un-overlaid `raw` leg, the MA200 filter) into the
+**same family**, while the scoreboard takes the max Sharpe within a family. The cost is countable:
 
-* 8 个家族的「最佳一行」就是它自己的对照;
-* 31 个 PASS 里 7 行本身是基准(`e2e_mvt_raw`、`e2e_vrp_buy_hold`、`..._base_ma200` …);
-* `macro_vol_target` / `macro_overlay` / `mvt_` / `high52w_timing` 四族的策略臂**打不过自己
-  声明的对照**,却全部记着 PASS —— `high52w_timing` 的思路闸本来就写着「必须打败 MA200」。
+* in 8 families the "best row" was the family's own control;
+* of 31 PASS rows, 7 were themselves benchmarks (`e2e_mvt_raw`, `e2e_vrp_buy_hold`,
+  `..._base_ma200` ...);
+* in the `macro_vol_target` / `macro_overlay` / `mvt_` / `high52w_timing` families the strategy arm
+  **could not beat its own declared control**, yet all were recorded as PASS -- the idea gate of
+  `high52w_timing` literally says "must beat MA200".
 
-刻意**不**做的事:对照臂照旧计入 `family_history` 的 trial 费用。剔除它会让闸门变松,而
-`family_history` 的契约是「绝不放宽」;多收一点费是保守方向。
+Deliberately **not** done: control arms still count toward the `family_history` trial charge.
+Dropping them would loosen the gate, and the `family_history` contract is "never relax";
+overcharging a little is the conservative direction.
 """
 
 from __future__ import annotations
@@ -47,7 +50,8 @@ def test_arms_vocabulary_is_closed() -> None:
 
 
 def test_the_control_never_becomes_the_family_headline() -> None:
-    """本仓真实事故的最小复现:对照 0.900 高于策略 0.879,记分板必须报策略那一行。"""
+    """Minimal repro of a real incident in this repo: control 0.900 beats strategy 0.879, and the
+    scoreboard must report the strategy row."""
     led = pd.DataFrame(
         [
             _row("macro_vol_target", "mvt_macro_vt", 0.879, "strategy"),
@@ -60,7 +64,7 @@ def test_the_control_never_becomes_the_family_headline() -> None:
     assert row["sharpe"] == pytest.approx(0.879)
     assert row["control_sharpe"] == pytest.approx(0.900)
     assert row["beats_control"] is False or bool(row["beats_control"]) is False
-    # 全部运行次数照旧计入,对照臂并没有从账上消失
+    # All runs still count; the control arm did not vanish from the books
     assert int(row["n_runs"]) == 2
 
 
@@ -76,7 +80,7 @@ def test_a_real_improvement_reads_as_true() -> None:
 
 
 def test_no_declared_control_is_not_the_same_as_passing() -> None:
-    """没声明对照 = 没人验证过它比什么都不做更好。必须是 <NA>,不能是 True。"""
+    """No declared control = nobody verified it beats doing nothing. Must be <NA>, not True."""
     led = pd.DataFrame([_row("overnight_anom_ts_etf", "on_w40", 1.167, "strategy")])
     row = scoreboard(led).iloc[0]
     assert pd.isna(row["beats_control"])
@@ -84,11 +88,12 @@ def test_no_declared_control_is_not_the_same_as_passing() -> None:
 
 
 def test_a_pre_arm_row_is_still_a_candidate_when_its_claim_is_not_comparative() -> None:
-    """整段 pre-arm 历史不因收紧被掏空(qs-e1nu.23)。
+    """The whole pre-arm history is not hollowed out by the tightening (qs-e1nu.23).
 
-    alpha 的判决是「vs 零」,它是哪只臂并不改变那个数字的含义,所以在**没有任何申报**的
-    family 里,未申报的 alpha 行仍按候选读。收紧只落在两处判据上:family 已经会申报了,
-    或者判决本身是比较性的(overlay)。"""
+    An alpha verdict is "vs zero"; which arm it is does not change what that number means, so in a
+    family with **no declarations at all** an undeclared alpha row is still read as a candidate.
+    The tightening applies on only two criteria: the family already declares arms, or the verdict
+    itself is comparative (overlay)."""
     led = pd.DataFrame(
         [
             {
@@ -109,27 +114,32 @@ def test_a_pre_arm_row_is_still_a_candidate_when_its_claim_is_not_comparative() 
 
 
 def test_a_family_with_only_a_control_still_appears_but_claims_nothing() -> None:
-    """只有对照臂的家族不该从记分板上消失(静默丢行会藏掉已经做过的工作),但它也没有
-    任何可判决的候选 —— 所以行留着,主张列一律不呈现(qs-e1nu.23)。
+    """A control-only family must not vanish from the scoreboard (silently dropping rows would hide
+    work already done), but it has no candidate to give a verdict on -- so the row stays and the
+    claim columns are never shown (qs-e1nu.23).
 
-    收紧前这一行的 ``sharpe`` 列写着 0.5,而 0.5 是**对照臂**跑出来的数;记分板的
-    ``sharpe`` 列读作「这个方向试出了什么」,把基准的数字填进去正是 qs-armc 要禁的
-    冒名。对照臂的成绩本来就有 ``control_sharpe`` 列可看,不需要冒充家族成果。"""
+    Before the tightening this row's ``sharpe`` column read 0.5, and 0.5 was a number produced by
+    the **control arm**; the scoreboard's ``sharpe`` column reads as "what this direction tried
+    out", and filling in the benchmark's number is exactly the impersonation qs-armc forbids. The
+    control's result already has its own ``control_sharpe`` column; it need not pose as a family
+    result."""
     led = pd.DataFrame([_row("probe_only_control", "ctrl", 0.5, "control", verdict="REJECT")])
     sb = scoreboard(led)
     assert list(sb["family"]) == ["probe_only_control"]
-    assert pd.isna(sb.iloc[0]["sharpe"]), "没有候选臂 = 没有可报的成绩"
+    assert pd.isna(sb.iloc[0]["sharpe"]), "no candidate arm = no result to report"
     assert sb.iloc[0]["verdict"] == VERDICT_UNDECLARED
-    assert sb.iloc[0]["control_sharpe"] == pytest.approx(0.5)  # 对照的数字仍然看得见
-    assert int(sb.iloc[0]["n_runs"]) == 1, "做过的工作一次都不许从账上消失"
+    assert sb.iloc[0]["control_sharpe"] == pytest.approx(0.5)  # the control's number stays visible
+    assert int(sb.iloc[0]["n_runs"]) == 1, "no work already done may vanish from the books"
 
 
 def test_an_undeclared_row_never_impersonates_a_declared_familys_candidate() -> None:
-    """qs-e1nu.23 的实测形状:family 已经会申报 arm 了,那条始终没申报的行就是陈旧行。
+    """The measured shape of qs-e1nu.23: the family already declares arms, so the row that never
+    declared one is a stale row.
 
-    ``top_overlay_rig`` 重跑把四条 naive 基线申报为 control,而两行 look-ahead oracle
-    (脚本 docstring 自认 "never a result")重跑够不到、arm 始终空 —— 它们曾是整个
-    overlay 段的第一名。已经会申报的 family 里,沉默不是 legacy,是陈旧。"""
+    The ``top_overlay_rig`` rerun declared four naive baselines as control, while two look-ahead
+    oracle rows (the script docstring itself admits "never a result") were out of the rerun's
+    reach and their arm stayed empty -- they used to be first place in the whole overlay section.
+    In a family that already declares, silence is not legacy, it is stale."""
     led = pd.DataFrame(
         [
             _row("rig", "rig_naked_control", 0.610, "control", verdict="REJECT"),
@@ -139,17 +149,18 @@ def test_an_undeclared_row_never_impersonates_a_declared_familys_candidate() -> 
     )
     row = scoreboard(led).iloc[0]
     assert row["verdict"] == VERDICT_UNDECLARED
-    assert pd.isna(row["sharpe"]), "1.010 是 arm 空的陈旧行,不许当成 family 的成绩"
-    assert pd.isna(row["beats_control"]), "没有候选可比 —— False 会读成「候选输了」"
+    assert pd.isna(row["sharpe"]), "1.010 is a stale row with an empty arm, not a family result"
+    assert pd.isna(row["beats_control"]), "no candidate to compare -- False would read as 'lost'"
     assert int(row["n_runs"]) == 3
 
 
 def test_an_undeclared_overlay_row_cannot_carry_a_comparative_claim() -> None:
-    """``top_cn_issuance`` 的形状:六行 arm 全空,榜首是它自己的对照臂。
+    """The shape of ``top_cn_issuance``: all six arm values empty, top row is its own control arm.
 
-    overlay 的 PASS 意思是「比裸腿多赚了 ΔSharpe」。一行不说自己站哪侧,这个主张就
-    无从成立 —— 而 ``benchmark_sharpe`` 分辨不了:rig 给对照臂也写 ``benchmark=``,
-    ``top_cn_issuance_base_voltarget`` 正是记着 benchmark 的对照臂拿了 PASS。"""
+    An overlay PASS means "earned an extra delta-Sharpe over the bare leg". A row that does not say
+    which side it is on cannot support that claim -- and ``benchmark_sharpe`` cannot tell:
+    the rig also writes ``benchmark=`` for the control arm, and ``top_cn_issuance_base_voltarget``
+    is exactly a control arm that has a benchmark recorded and took the PASS."""
     led = pd.DataFrame(
         [
             {**_row("iss", "iss_base_voltarget", 0.447, "control", verdict="PASS"), "arm": None},
@@ -162,7 +173,7 @@ def test_an_undeclared_overlay_row_cannot_carry_a_comparative_claim() -> None:
 
 
 def test_the_board_says_whose_number_the_headline_is() -> None:
-    """读者不该需要翻日志才知道榜首那一行是不是申报过的候选。"""
+    """A reader should not need the logs to know whether the top row is a declared candidate."""
     led = pd.DataFrame(
         [
             _row("declared", "d_strat", 0.9, "strategy"),
@@ -172,53 +183,63 @@ def test_the_board_says_whose_number_the_headline_is() -> None:
     sb = scoreboard(led).set_index("family")
     assert sb.loc["declared", "arm"] == "strategy"
     assert sb.loc["legacy_alpha", "arm"] == ARM_UNDECLARED
-    assert ARM_UNDECLARED not in ARMS, "「未申报」是投影的渲染,不是可申报的臂"
+    assert ARM_UNDECLARED not in ARMS, (
+        "'undeclared' is a projection rendering, not a declarable arm"
+    )
 
 
 def test_the_demotion_survives_whatever_dtype_the_ledger_happens_to_have() -> None:
-    """被掩的列 dtype 是**数据**决定的:一个每行都记了 ``deployable`` 的账本会给出 numpy
-    bool 列,而往 numpy bool 里写 ``pd.NA`` 在 pandas 2 是 FutureWarning、将来直接抛。
-    这条钉住掩码走 ``Series.where``(正常升型),而不是 ``.loc`` 就地赋值。"""
+    """The masked column's dtype is decided by the **data**: a ledger where every row records
+    ``deployable`` yields a numpy bool column, and writing ``pd.NA`` into a numpy bool is a
+    FutureWarning in pandas 2 and will raise in future. This pins that the mask goes through
+    ``Series.where`` (normal upcasting), not an in-place ``.loc`` assignment."""
     led = pd.DataFrame(
         [
             {**_row("fam", "a", 0.5, "control"), "deployable": True},
             {**_row("fam", "b", 0.4, "control"), "deployable": False},
         ]
     )
-    assert led["deployable"].dtype == bool  # fixture 真的给出了 numpy bool 列
+    assert led["deployable"].dtype == bool  # the fixture really gives a numpy bool column
     with warnings.catch_warnings():
         warnings.simplefilter("error", FutureWarning)
         row = scoreboard(led).iloc[0]
     assert row["verdict"] == VERDICT_UNDECLARED
-    assert row["deployable"] is pd.NA, "掩掉的 deployable 要是 <NA>,不是 nan"
+    assert row["deployable"] is pd.NA, "a masked deployable must be <NA>, not nan"
 
 
 def test_the_demotion_never_shrinks_the_honest_n() -> None:
-    """**绝不放宽**:降级只在投影侧,累计计费一分不许少收(ADR-0004 动投影不动日志)。"""
+    """**Never relax**: demotion happens only on the projection side; cumulative charging must not
+    drop a cent (ADR-0004: touch the projection, not the log)."""
     rows = [
         {**_row("rig", "rig_ctrl", 0.61, "control", verdict="REJECT"), "n_trials_effective": 30},
         {**_row("rig", "rig_stale", 1.01, "control", verdict="PASS"), "arm": None},
     ]
     rows[1]["n_trials_effective"] = 10
     row = scoreboard(pd.DataFrame(rows)).iloc[0]
-    assert row["verdict"] == VERDICT_UNDECLARED  # 降级确实发生了
-    assert int(row["cum_trials"]) == 30, "cum_trials 是诚实 N,降级不许让它变小"
-    assert int(row["n_runs"]) == 2, "两次搜索都发生过"
+    assert row["verdict"] == VERDICT_UNDECLARED  # the demotion really happened
+    assert int(row["cum_trials"]) == 30, "cum_trials is the honest N; demotion must not shrink it"
+    assert int(row["n_runs"]) == 2, "both searches did happen"
 
 
 def test_the_demotion_takes_the_commentary_on_the_claim_with_it() -> None:
-    """``unreviewable`` 是**从被掩掉的那一行派生出来的 claim**,不许留在原地(qs-e1nu.23)。
+    """``unreviewable`` is a **claim derived from the masked row** and must not stay behind
+    (qs-e1nu.23).
 
-    ``True`` 在说「这个 PASS 复核不了」,``False`` 更糟 —— 它在说「这一行没问题」。两句都在
-    谈一个已经被判定「不该当成这个方向成绩」的行,读者会以为那一行仍有判决可谈。
+    ``True`` says "this PASS cannot be reviewed", and ``False`` is worse -- it says "this row is
+    fine". Both talk about a row already judged "not to be taken as this direction's result", and a
+    reader would think that row still has a verdict to discuss.
     """
-    # 这一行既是未申报的 overlay(会被降级),又缺 benchmark/span(会被 unreviewable 标红)。
+    # This row is both an undeclared overlay (gets demoted) and lacks benchmark/span (would be
+    # flagged red by unreviewable).
     stale = {**_row("rig", "rig_oracle", 1.01, "control", verdict="PASS"), "arm": None}
     demoted = scoreboard(pd.DataFrame([stale])).iloc[0]
     assert demoted["verdict"] == VERDICT_UNDECLARED
-    assert demoted["unreviewable"] is pd.NA, "主张列全掩了,却还留着对主张的评注"
+    assert demoted["unreviewable"] is pd.NA, (
+        "claim columns all masked, yet a comment on the claim remains"
+    )
 
-    # 阳性对照:申报过的候选照旧被标红 —— 掩码只针对被降级的行,不许连坐。
+    # Positive control: a declared candidate is still flagged red -- the mask targets only the
+    # demoted row, with no collateral damage.
     declared = {**stale, "arm": "strategy"}
     kept = scoreboard(pd.DataFrame([declared])).iloc[0]
     assert kept["verdict"] == "PASS"
@@ -226,11 +247,14 @@ def test_the_demotion_takes_the_commentary_on_the_claim_with_it() -> None:
 
 
 def test_a_candidate_pool_with_no_comparable_score_still_gets_its_line() -> None:
-    """收紧把 ``idxmax`` 挪到了子集上,于是「候选行全无 sharpe」第一次可达(qs-e1nu.23)。
+    """The tightening moved ``idxmax`` onto a subset, so "no candidate row has a sharpe" became
+    reachable for the first time (qs-e1nu.23).
 
-    全 NA 的 ``idxmax`` 返回 NaN,``df.loc[[nan]]`` 抛 ``KeyError``,并伴随 pandas 承诺将来
-    直接改抛的 ``FutureWarning``。经 harness 不可达(每行都记真 sharpe),但 ``union_by_name``
-    会把缺列的旧 parquet 读成 NULL。这一族必须照常出现,而且绝不许因此去借非候选行的分数。
+    An all-NA ``idxmax`` returns NaN, ``df.loc[[nan]]`` raises ``KeyError``, along with the
+    ``FutureWarning`` pandas promises to turn into a raise. Unreachable through the harness (every
+    row records a real sharpe), but ``union_by_name`` reads an old parquet with a missing column as
+    NULL. The family must still appear as usual, and must never borrow a non-candidate row's score
+    because of it.
     """
     led = pd.DataFrame(
         [
@@ -243,13 +267,15 @@ def test_a_candidate_pool_with_no_comparable_score_still_gets_its_line() -> None
         sb = scoreboard(led)
     assert list(sb["family"]) == ["fam"]
     row = sb.iloc[0]
-    assert pd.isna(row["sharpe"]), "候选没有分数就是没有分数,不许借对照臂的 0.7"
-    assert row["verdict"] == "REJECT", "它有候选,只是候选没分 —— 不是「未申报」"
+    assert pd.isna(row["sharpe"]), (
+        "a candidate with no score has no score; never borrow the control's 0.7"
+    )
+    assert row["verdict"] == "REJECT", "it has a candidate, just unscored -- not 'undeclared'"
     assert row["control_sharpe"] == pytest.approx(0.7)
 
 
 def test_control_arms_still_pay_the_multiple_testing_charge(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """绝不放宽:对照臂仍进 family_history 的累计 trial 计费。"""
+    """Never relax: control arms still count toward family_history's cumulative trial charge."""
     from quant.experiment.harness import run_experiment
     from quant.experiment.ledger import family_history
 

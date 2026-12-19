@@ -2,8 +2,8 @@
 
 Pulls interest-over-time for a basket of concept keywords via pytrends ([trends]
 extra) and appends a snapshot tagged with today's pull date into the as-of store
-(contract ``config/data_contracts/us_search_trends.yaml``). Signal #3 of the 逃顶
-bull-top family.
+(contract ``config/data_contracts/us_search_trends.yaml``). Signal #3 of the top-escape
+(bull-top) family.
 
 Trends re-normalizes on every pull, so the value is honest only as-of the pull
 day: this script is meant to run on a schedule and accrete FORWARD history. It

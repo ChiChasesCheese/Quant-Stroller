@@ -1,9 +1,10 @@
-"""EODHD archiver 写端 timezone 契约强制(qs-eeg)。
+"""EODHD archiver write-side timezone contract enforcement (qs-eeg).
 
-契约声明(config/data_contracts/):us.eod `timezone: naive (exchange date)`,
-us.intraday `timezone: UTC (via timestamp)`。archiver 是 raw 的唯一写入方,落盘前
-必须 assert 声明的约定 —— vendor 漂移(date 列突然带 tz offset / intraday 丢
-timestamp 列)要 fail-loud,不许静默写进 raw。
+The contracts declare (config/data_contracts/): us.eod `timezone: naive (exchange date)`,
+us.intraday `timezone: UTC (via timestamp)`. The archiver is raw's only writer and must assert
+the declared convention before writing to disk -- vendor drift (the date column suddenly
+carrying a tz offset / intraday losing its timestamp column) must fail loud, never be silently
+written into raw.
 
 Loaded via importlib because scripts/ is not an importable package.
 """
@@ -30,7 +31,8 @@ def test_assert_dates_naive_passes_plain_exchange_dates() -> None:
 
 
 def test_assert_dates_naive_rejects_tz_offset_dates() -> None:
-    """契约声明 naive (exchange date):vendor 突然给带 offset 的日期 → fail-loud。"""
+    """Contract declares naive (exchange date): vendor suddenly gives dates with an offset -> fail-
+    loud."""
     df = pd.DataFrame({"date": ["2024-06-03T00:00:00+02:00"], "close": [1.0]})
     with pytest.raises(ValueError, match="naive"):
         archive._assert_dates_naive(df, "eod/US/AAPL")
@@ -44,8 +46,9 @@ def test_assert_dates_naive_noop_without_date_column() -> None:
 
 
 def test_assert_dates_naive_rejects_negative_offset_and_aware_dtype() -> None:
-    """评审发现的回归钉:负偏移(美东 -05:00/-04:00,最可能的 vendor 漂移形态)
-    与 tz-aware datetime64 列同样必须被写端拦下,不许只拦正偏移。"""
+    """Regression pin found in review: negative offsets (US Eastern -05:00/-04:00, the most likely
+    form of vendor drift) and tz-aware datetime64 columns must be stopped by the write side
+    just like positive offsets, not only the positive ones."""
     eastern = pd.DataFrame({"date": ["2024-06-03T00:00:00-05:00"], "close": [1.0]})
     with pytest.raises(ValueError, match="naive"):
         archive._assert_dates_naive(eastern, "eod/US/AAPL")
@@ -57,8 +60,9 @@ def test_assert_dates_naive_rejects_negative_offset_and_aware_dtype() -> None:
 
 
 def test_assert_intraday_epoch_requires_integer_timestamp() -> None:
-    """契约声明 UTC (via timestamp):fresh vendor 帧的 epoch 列就是 tz 的载体,
-    缺了/类型不对 → fail-loud,不许再静默回退到 df.columns[0]。"""
+    """Contract declares UTC (via timestamp): the epoch column of a fresh vendor frame is the
+    carrier of the tz; missing / wrong type -> fail-loud, no more silent fallback to
+    df.columns[0]."""
     good = pd.DataFrame({"timestamp": [1719321000, 1719321060], "close": [1.0, 2.0]})
     archive._assert_intraday_epoch(good, "AAPL.US")  # no raise
     missing = pd.DataFrame({"datetime": ["2024-06-25 13:30"], "close": [1.0]})
@@ -70,9 +74,10 @@ def test_assert_intraday_epoch_requires_integer_timestamp() -> None:
 
 
 def test_pull_intraday_tolerates_legacy_parquet_without_epoch(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """评审发现的回归钉:契约检查只对 fresh vendor 帧生效;与旧 fallback 落盘的遗留
-    parquet(无 timestamp 列 → concat 后 float64)合并不许 raise,否则该 symbol 的
-    归档会永久停更且每日重复烧全量 API 预算。"""
+    """Regression pin found in review: the contract check applies only to fresh vendor frames;
+    merging with legacy parquet written by the old fallback (no timestamp column -> float64 after
+    concat) must not raise, otherwise that symbol's archive would stall permanently and burn the
+    full API budget again every day."""
     arch = archive.Archiver(tmp_path, "k", archive.Budget("k", 10**9))
     legacy_dir = tmp_path / "raw" / "eodhd" / "intraday" / "1m"
     legacy_dir.mkdir(parents=True)
@@ -86,9 +91,10 @@ def test_pull_intraday_tolerates_legacy_parquet_without_epoch(tmp_path, monkeypa
 
 
 def test_refresh_eod_asserts_fresh_not_stored_history(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """评审发现的回归钉:增量路径只对 fresh(本次要写的新数据)断言;历史存量
-    在写入时已验过,tainted 遗留文件不该让每天的增量刷新永久崩死整个 t1 tier,
-    而 fresh 里的 vendor 漂移必须当场拦下。"""
+    """Regression pin found in review: the incremental path asserts only on fresh (the new data
+    about to be written); historical stock was validated when written, so a tainted legacy file
+    must not permanently crash the whole t1 tier's daily incremental refresh, while vendor
+    drift inside fresh must be stopped on the spot."""
     arch = archive.Archiver(tmp_path, "k", archive.Budget("k", 10**9))
     path = tmp_path / "raw" / "eodhd" / "eod" / "US" / "AAPL.parquet"
     path.parent.mkdir(parents=True)

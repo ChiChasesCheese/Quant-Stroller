@@ -1,16 +1,17 @@
 """YouTube video-content scout: channel listings, search, and transcripts.
 
-第三条 scout 源(前两条:arXiv / GitHub)。视频是量化博主经验分享的主要载体,
-文本化后走与论文/仓库相同的洞见分档管线(``insights.video_digest``)。
+The third scout source (the first two: arXiv / GitHub). Video is the main vehicle for quant
+bloggers' shared experience; once turned into text it goes through the same insight-tiering
+pipeline as papers/repos (``insights.video_digest``).
 
-Open-source deps(optional ``[video]`` extra,主环境不强装):
+Open-source deps (optional ``[video]`` extra, not force-installed in the main env):
 
-* **yt-dlp** — 频道视频列表 / 搜索,flat extraction 只拉元数据、绝不下载视频;
-* **youtube-transcript-api** — 字幕/CC 文本(人工或自动生成),无需 API key。
+* **yt-dlp** — channel video listing / search; flat extraction pulls metadata only and never downloads video;
+* **youtube-transcript-api** — subtitle/CC text (manual or auto-generated), no API key needed.
 
 Both are lazy-imported; calling a fetcher without the extra installed raises a
-clear ``ScoutDependencyError`` naming ``uv sync --extra video``. 网络失败沿用
-:class:`~quant.scout.sources.ScoutNetworkError`(命名要 allowlist 的 host)。
+clear ``ScoutDependencyError`` naming ``uv sync --extra video``. Network failures keep using
+:class:`~quant.scout.sources.ScoutNetworkError` (naming the host that needs allowlisting).
 
 Every fetcher accepts an injectable seam (``extract=`` / ``fetch=``) so tests run
 with zero network and without the extra installed — same pattern as the
@@ -55,13 +56,15 @@ def channel_url(channel: str) -> str:
 
 
 def _ytdlp_env_opts() -> dict[str, Any]:
-    """海量采集的两个逃生阀,从环境变量直通 yt-dlp:
+    """Two escape valves for bulk harvesting, passed straight from env vars to yt-dlp:
 
-    * ``QUANT_YT_COOKIES`` — Netscape 格式 cookie 文件路径(浏览器导出)。云 IP 批量
-      抓取触发「Sign in to confirm you're not a bot」时,带账号 cookie 是官方 FAQ 解法。
-    * ``QUANT_YT_PROXY``  — 代理 URL(如住宅代理),换出被标记的 IP 段。
+    * ``QUANT_YT_COOKIES`` — path of a Netscape-format cookie file (exported from a browser). When
+      batch scraping from a cloud IP triggers "Sign in to confirm you're not a bot", sending an
+      account cookie is the official FAQ fix.
+    * ``QUANT_YT_PROXY``  — proxy URL (e.g. a residential proxy), to get out of a flagged IP range.
 
-    都不设 = 行为不变。批采跑在非云 IP(如 fornax)上通常两者都不需要。
+    Setting neither = behaviour unchanged. Batch harvesting on a non-cloud IP (e.g. fornax)
+    usually needs neither.
     """
     opts: dict[str, Any] = {}
     cookies = os.environ.get("QUANT_YT_COOKIES", "")
@@ -224,9 +227,10 @@ def _ytdlp_fetch_transcript(
 ) -> VideoTranscript:
     """Transcript channel B: yt-dlp full extract -> caption-track json3 direct fetch.
 
-    实测(2026-07-10,云 IP):youtube-transcript-api 的 innertube 路径被限流时,
-    这条 yt-dlp 播放器伪装 + timedtext 直拉的通道仍然畅通——它是海量转录的主力,
-    代价是每视频多一次完整页面抽取(~2-4s)。Manual subs 优先于 auto captions。
+    Measured (2026-07-10, cloud IP): when the innertube path of youtube-transcript-api is
+    rate-limited, this yt-dlp player-spoofing + direct timedtext fetch channel still works — it
+    is the workhorse of bulk transcription, at the cost of one extra full page extraction per
+    video (~2-4s). Manual subs take priority over auto captions.
     """
     ex = extract or _ytdlp_extract
     get = http_get or _httpx_get_json

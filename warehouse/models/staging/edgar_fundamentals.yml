@@ -1,16 +1,16 @@
 version: 2
-# 独立声明文件(不并入共享 sources.yml,避免并行 agent 冲突)。
-# 契约层出处:config/data_contracts/us_edgar_fundamentals.yaml(同一数据集,单一出处)。
+# Standalone declaration file (not merged into the shared sources.yml, to avoid parallel-agent conflicts).
+# Contract-layer source: config/data_contracts/us_edgar_fundamentals.yaml (same dataset, single source).
 sources:
   - name: edgar
-    description: SEC EDGAR XBRL 基本面 bulk(DERA Financial Statement Data Sets),raw/edgar/fsds 季度 zip 归档
+    description: SEC EDGAR XBRL fundamentals bulk (DERA Financial Statement Data Sets), quarterly zip archive under raw/edgar/fsds
     tables:
       - name: fundamentals
-        description: 规范化 records(cik×tag×period_end×filed;PIT 键=filed,重述=新 vintage 行)。契约 id = us.edgar_fundamentals
+        description: Normalized records (cik x tag x period_end x filed; PIT key = filed, restatement = new vintage row). Contract id = us.edgar_fundamentals
 
 models:
   - name: stg_edgar_fundamentals
-    description: 自然键去重 + UTC 日期规整的长表 facts(全 vintage 保留)
+    description: Long-table facts deduplicated on the natural key with UTC dates normalized (all vintages kept)
     columns:
       - name: cik
         tests: [not_null]

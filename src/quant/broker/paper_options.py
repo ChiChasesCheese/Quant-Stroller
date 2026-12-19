@@ -125,7 +125,7 @@ class PaperOptionsBroker(BaseBroker):
     level. Structural constants (contract size, lot size, tick, short margin, fees) come
     from ``config/markets/crypto_option.yaml`` via :class:`MarketStructure` /
     :func:`market_config`; **none of them are relaxed for small capital** (``CLAUDE.md``
-    §资金规模) — the Deribit 0.1-contract lot floor bites harder at small size, and that
+    capital-scale section) — the Deribit 0.1-contract lot floor bites harder at small size, and that
     is a finding, not a knob."""
 
     name = "paper-options"

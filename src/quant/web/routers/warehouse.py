@@ -1,4 +1,5 @@
-"""数据仓库状态 endpoint — 契约 x 可达性 x 库存 x 新鲜度,一份实时对账的机器 JSON。
+"""Data warehouse status endpoint -- contract x reachability x inventory x freshness, one
+live-reconciled machine-readable JSON.
 
 Read-only. Builds the report live from ``config/data_contracts/*.yaml`` (pure, network-free)
 joined against an optional fornax inventory snapshot. The snapshot path comes from the

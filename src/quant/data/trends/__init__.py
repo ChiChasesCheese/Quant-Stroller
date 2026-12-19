@@ -1,8 +1,8 @@
 """Search-attention typed family (source / store / pit).
 
 Google Trends concept-keyword interest, snapshotted **as-of** because Trends
-re-normalizes on every pull. Signal #3 of the 逃顶 bull-top family: concept-word
-search interest (HBM / 存储 / 光互联) rolling over = attention saturated. The PIT
+re-normalizes on every pull. Signal #3 of the top-escape (bull-top) family: concept-word
+search interest (HBM / storage / optical interconnect) rolling over = attention saturated. The PIT
 anchor is the pull ``as_of``; a signal at ``t`` reads only ``as_of <= t``
 snapshots (``store.read_as_of``), so today's re-normalized series can never be
 read on history.

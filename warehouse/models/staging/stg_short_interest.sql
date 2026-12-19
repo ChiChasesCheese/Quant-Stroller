@@ -1,7 +1,8 @@
--- FINRA 半月频 consolidated short interest(轨 A,契约 id = us.short_interest)。
--- 源是 scripts/finra_archive.py --export 的封印快照 parquet(loader 规范化输出)。
--- enabled 门控:缺 var 时整链禁用 —— 别人的全量 dbt build 不因缺 finra 快照而挂;
--- finra 链自己的测试用 --select + 显式 var 跑(见 tests/test_finra_slice.py)。
+-- FINRA semi-monthly consolidated short interest (track A, contract id = us.short_interest).
+-- Source is the sealed snapshot parquet from scripts/finra_archive.py --export (normalized loader output).
+-- enabled gate: without the var the whole chain is disabled, so others' full dbt builds do not break
+-- for lack of a finra snapshot; the finra chain's own tests run with --select + explicit vars
+-- (see tests/test_finra_slice.py).
 {{ config(enabled=var('short_interest_path', '') != '') }}
 select
     symbol,

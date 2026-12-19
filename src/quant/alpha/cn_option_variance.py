@@ -861,8 +861,8 @@ def simulate_variance_harvest(
         navs.append(max(equity, 0.0))
 
     ret = pd.Series(rets, index=dates, name="ret")
-    # A daily loss worse than -95% is ruin, not a return: clip so the NAV stays定义良好 and the
-    # clip count is surfaced rather than smoothed away.
+    # A daily loss worse than -95% is ruin, not a return: clip so the NAV stays well-defined and
+    # the clip count is surfaced rather than smoothed away.
     n_clipped = int((ret < -0.95).sum())
     ret = ret.clip(lower=-0.95)
     nav = pd.Series(navs, index=dates, name="nav")

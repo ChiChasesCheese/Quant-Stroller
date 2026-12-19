@@ -1,8 +1,10 @@
-"""quant.data.warehouse_report — 动态数据仓库状态页生成器的 spec。
+"""quant.data.warehouse_report -- spec for the dynamic data-warehouse status page generator.
 
-喂一个假的 config/data_contracts 目录 + 一份假的 fornax 库存 JSON,断言:契约表、可达性
-(落盘 vs 仅声明)、库存 x 市场汇总、新鲜度分类(fresh/stale/unknown/declared-only/frozen)。
-纯逻辑、零网络、零 fornax。同时覆盖两件事:离 fornax 的降级视图、以及旧 ``zones`` 库存形态的桥接。
+Feed a fake config/data_contracts directory + a fake fornax inventory JSON, and assert: the
+contract table, reachability (on disk vs declared only), the inventory x market summary, and
+freshness classification (fresh/stale/unknown/declared-only/frozen). Pure logic, zero network,
+zero fornax. Covers two things: the degraded view when off fornax, and bridging the old
+``zones`` inventory shape.
 """
 
 from __future__ import annotations
@@ -218,10 +220,12 @@ def test_legacy_zones_shape_bridges_by_path_token(tmp_path: Path) -> None:
 
 # -------------------------------------------------- axis != archive endpoint (qs-2fgw)
 #
-# 一条**数据轴**的新鲜度 ≠ 某个**归档端点**最后一次被拉的时间。最危险的情形正是两者背离而
-# 页面一切正常:vendor 停更 / schema 变了,轴上最新观测停在三个月前,而 cron 每天照拉不误。
-# 下面三个测试把这个区分钉死:时间上(抓取时间不能冒充观测日期)、身份上(一个被多个契约
-# 共用的归档 key 是端点,不是轴)。
+# The freshness of a **data axis** != the last time some **archive endpoint** was pulled. The
+# most dangerous case is exactly when the two diverge while the page looks perfectly normal:
+# the vendor stopped updating / the schema changed, the newest observation on the axis sits three
+# months back, yet the cron keeps pulling every day. The three tests below pin this distinction
+# down: in time (fetch time cannot pose as observation date) and in identity (an archive key
+# shared by several contracts is an endpoint, not an axis).
 
 
 def _sla_catalog(tmp_path: Path) -> Path:

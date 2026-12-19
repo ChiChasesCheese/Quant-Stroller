@@ -1,17 +1,18 @@
-"""一行自己记了「我的 Sharpe 基本上是 beta」,而记分板仍按绝对 Sharpe 把它排在真 alpha 之上
-(qs-e1nu.35)。
+"""A row records for itself "my Sharpe is basically beta", and the scoreboard still ranks it above
+real alpha by absolute Sharpe (qs-e1nu.35).
 
-``quant.experiment.harness`` 落 ``ts_*`` 扁平列时,注释写明了理由(harness.py:931-935):
+When ``quant.experiment.harness`` writes the flat ``ts_*`` columns, a comment states the reason
+(harness.py:931-935):
 
     ...so the scoreboard can rank on ALPHA instead of an absolute Sharpe that may be mostly
     market beta.
 
-**这个意图从来没有实现。** :func:`quant.experiment.ledger.scoreboard` 只读 ``sharpe``,
-从不读 ``ts_alpha_sharpe`` / ``ts_beta_dominated``;而 :func:`unreviewable_passes` ——
-本仓「这一行不能当成赢」的既有通道 —— 的三条理由(no benchmark / no span / below floor)
-恰好一条都不覆盖 beta 支配。
+**This intent was never implemented.** :func:`quant.experiment.ledger.scoreboard` reads only
+``sharpe``, and never ``ts_alpha_sharpe`` / ``ts_beta_dominated``; and the three reasons of
+:func:`unreviewable_passes` -- this repo's existing channel for "this row cannot be counted as a
+win" -- (no benchmark / no span / below floor) happen not to cover beta domination at all.
 
-主账实测(478 行,14 个 PASS,其中只有 3 行留下了 tearsheet):
+Measured on the main ledger (478 rows, 14 PASSes, of which only 3 left a tearsheet):
 
 ===================================  ======  ========  ===============  ==========
 row                                  sharpe  ts_beta   ts_alpha_sharpe  dominated
@@ -21,16 +22,19 @@ risk_parity/risk_parity_sleeve        0.688     0.939           -1.428  True
 multiasset_tsmom/deep_macro_trend     0.606    -0.030           +0.638  False
 ===================================  ======  ========  ===============  ==========
 
-两条 beta 支配、residual alpha 为**负**的行,排在唯一一条 residual alpha 为正的行之上。
-而且这两行都明确申报了 ``arm="strategy"`` —— PR #662 的 arm 规则按设计碰不到它们,所以这
-不是 #662 漏修的,是**另一个洞**。
+Two rows that are beta-dominated with **negative** residual alpha rank above the only row with
+positive residual alpha. And both rows explicitly declared ``arm="strategy"`` -- the arm rule of
+PR #662 by design cannot touch them, so this is not something #662 missed; it is **another
+hole**.
 
-闸看见了并且记了:``gate_report_beta_dominated`` 对这两行都是 ``warn``。但它 WARN by design
+The gate saw it and recorded it: ``gate_report_beta_dominated`` is ``warn`` for both rows. But it
+WARNs by design
 (``tearsheet.report_gate``:"Never itself a FAIL: a deliberate beta-tilt pod is legitimate"),
-而那个理由是**对的** —— 争点不在闸该不该 FAIL,而在记分板不该拿绝对 Sharpe 排名:故意的
-beta 倾斜 pod 合法,但它不该排在真 alpha 前面,更不该以「本方向试出了什么」的身份出现。
+and that reason is **right** -- the dispute is not whether the gate should FAIL, but that the
+scoreboard should not rank by absolute Sharpe: a deliberate beta-tilt pod is legitimate, but it
+should not rank above real alpha, and still less appear as "what this direction turned up".
 
-探针用合成 ledger:主张是关于**投影机制**的。
+The probe uses a synthetic ledger: the claim is about the **projection mechanism**.
 """
 
 from __future__ import annotations
@@ -39,15 +43,18 @@ import pandas as pd
 
 from quant.experiment.ledger import MIN_DEPLOYABLE_SHARPE, scoreboard, unreviewable_passes
 
-_BETA_BOOK = "probe_e1nu35_beta_book"  # 等权基准形状:beta~1,residual alpha 为负
-_REAL_ALPHA = "probe_e1nu35_real_alpha"  # 低绝对 Sharpe,但 residual alpha 为正
+_BETA_BOOK = "probe_e1nu35_beta_book"  # EW-benchmark shape: beta~1, negative residual alpha
+_REAL_ALPHA = "probe_e1nu35_real_alpha"  # low absolute Sharpe, but positive residual alpha
 
 
 def _rows() -> pd.DataFrame:
-    """两行都是 PASS、都有 span、都在 MIN_DEPLOYABLE_SHARPE 之上、都是 alpha stack。
+    """Both rows are PASS, both have a span, both are above MIN_DEPLOYABLE_SHARPE, both are alpha
+    stacks.
 
-    刻意让 :func:`unreviewable_passes` 现有的三条理由**一条都不成立**,这样它若仍不标记,
-    唯一的解释就是它不看 beta 支配 —— 而不是 fixture 恰好绕开了它。
+    This deliberately makes **none** of the three existing reasons of
+    :func:`unreviewable_passes` hold, so that if it still does not flag the row, the only
+    explanation is that it does not look at beta domination -- not that the fixture happened to
+    sidestep it.
     """
     return pd.DataFrame(
         [
@@ -88,26 +95,28 @@ def _flagged(ledger: pd.DataFrame) -> set[str]:
 
 
 def test_a_beta_dominated_pass_cannot_be_presented_as_an_unqualified_result() -> None:
-    """核心契约:一行自己记下「我的 Sharpe 主要是 beta、residual alpha 是负的」之后,
-    它就不能再以一个未加限定的成绩出现。
+    """Core contract: once a row records for itself "my Sharpe is mostly beta and my residual
+    alpha is negative", it can no longer appear as an unqualified result.
 
-    ``unreviewable_passes`` 的文档说它管的是「PASS rows nobody can check」,并且第三条理由
-    (below floor)守的正是「清了 delta 不等于绝对水平值得交易」。beta 支配是同一件事的另一
-    半:绝对水平够高,但那个高度不是这条策略挣来的。
+    The docs of ``unreviewable_passes`` say it covers "PASS rows nobody can check", and its third
+    reason (below floor) guards exactly "clearing delta does not mean the absolute level is worth
+    trading". Beta domination is the other half of the same thing: the absolute level is high
+    enough, but that height was not earned by this strategy.
     """
     assert _BETA_BOOK in _flagged(_rows())
 
 
 def test_the_scoreboard_exposes_the_alpha_it_says_it_exists_to_rank_on() -> None:
-    """第二条主张,直取 ``harness.py:931-935`` 那句话的字面意思。
+    """The second claim, taking the literal meaning of the sentence at ``harness.py:931-935``.
 
-    那段注释说落 ``ts_*`` 扁平列是「so the scoreboard can rank on ALPHA instead of an
-    absolute Sharpe that may be mostly market beta」。那么记分板上**至少要有一列**承载这个
-    alpha —— 今天一列都没有:``scoreboard()`` 把 ``ts_alpha_sharpe`` 整个丢掉了,读者在榜上
-    无从知道榜首那一行的 residual alpha 是 **-3.883**。
+    That comment says the flat ``ts_*`` columns are written "so the scoreboard can rank on ALPHA
+    instead of an absolute Sharpe that may be mostly market beta". Then the scoreboard must have
+    **at least one column** carrying that alpha -- today it has none: ``scoreboard()`` drops
+    ``ts_alpha_sharpe`` entirely, and a reader of the board has no way to know that the top row's
+    residual alpha is **-3.883**.
 
-    这条比上面那条更直接:上面问「有没有被标记」,这条问「这个数字在不在」。修好其中任何
-    一条都会 XPASS,正是想要的收尾压力。
+    This is more direct than the one above: that one asks "is it flagged", this one asks "is the
+    number there". Fixing either one will XPASS, which is exactly the wrap-up pressure we want.
     """
     board = scoreboard(_rows())
 
@@ -115,10 +124,11 @@ def test_the_scoreboard_exposes_the_alpha_it_says_it_exists_to_rank_on() -> None
 
 
 def test_the_alpha_number_is_present_in_the_ledger_positive_control() -> None:
-    """阳性对照:榜上没有**不是因为账上没有**。
+    """Positive control: its absence from the board is **not because the books lack it**.
 
-    数据就在那一行里,而且这一行的绝对 Sharpe 是全表最高的 —— 所以只要按 ``sharpe`` 排名,
-    它必然是头名。这三个断言在修好之后**仍然成立**(修的是投影,不是这一行的数字)。
+    The data is right there in the row, and this row's absolute Sharpe is the highest in the
+    table -- so ranking by ``sharpe`` necessarily puts it first. These three assertions **still
+    hold** after the fix (what gets fixed is the projection, not this row's numbers).
     """
     rows = _rows()
     beta = rows.set_index("family").loc[_BETA_BOOK]
@@ -129,10 +139,11 @@ def test_the_alpha_number_is_present_in_the_ledger_positive_control() -> None:
 
 
 def test_the_detector_can_fire_at_all_positive_control() -> None:
-    """阳性对照一:``unreviewable_passes`` 在这个 fixture 上确实**够得着** —— 把 beta 那行的
-    span 抹掉,它立刻被标出来。
+    """Positive control one: ``unreviewable_passes`` really **can reach** this fixture -- wipe the
+    beta row's span and it is flagged immediately.
 
-    没有这一条,上面那条红可能只是「我构造的 DataFrame 根本没进函数」。
+    Without this, the red above might only mean "the DataFrame I built never even entered the
+    function".
     """
     rows = _rows()
     rows.loc[rows["family"] == _BETA_BOOK, "ts_n_obs"] = pd.NA
@@ -141,21 +152,25 @@ def test_the_detector_can_fire_at_all_positive_control() -> None:
 
 
 def test_a_positive_alpha_pass_is_never_flagged_positive_control() -> None:
-    """阳性对照二:判据必须**能答对** —— residual alpha 为正、样本充足的那行,今天不标、
-    修好之后也不许标。一个把所有 PASS 都标掉的检测器等于没有检测器。
+    """Positive control two: the criterion must **be able to answer correctly** -- the row with
+    positive residual alpha and a sufficient sample is not flagged today, and must not be flagged
+    after the fix either. A detector that flags every PASS is the same as no detector.
     """
     assert _REAL_ALPHA not in _flagged(_rows())
 
 
 def test_the_beta_row_evades_all_three_existing_reasons_positive_control() -> None:
-    """阳性对照三:钉住「为什么它今天躲得掉」,免得将来有人以为是 fixture 巧合。
+    """Positive control three: pin "why it escapes today", so nobody later takes it for a fixture
+    coincidence.
 
-    三条既有理由逐条不成立:它是 alpha stack(no-benchmark 理由对 alpha 免除)、它有 span、
-    它的绝对 Sharpe 远在下限之上 —— 于是绝对 Sharpe 越高越安全,这正是本票要修的反常。
+    Each of the three existing reasons fails to hold: it is an alpha stack (the no-benchmark
+    reason is waived for alpha), it has a span, and its absolute Sharpe is far above the floor --
+    so the higher the absolute Sharpe, the safer it is, and that is exactly the anomaly this
+    ticket fixes.
     """
     beta_row = _rows().set_index("family").loc[_BETA_BOOK]
 
-    assert str(beta_row["stack"]) == "alpha"  # no-benchmark 理由不适用
-    assert pd.notna(beta_row["ts_n_obs"])  # no-span 理由不适用
-    assert float(beta_row["sharpe"]) > MIN_DEPLOYABLE_SHARPE  # below-floor 理由不适用
-    assert float(beta_row["ts_alpha_sharpe"]) < 0.0  # 而它的 residual alpha 其实是负的
+    assert str(beta_row["stack"]) == "alpha"  # no-benchmark reason does not apply
+    assert pd.notna(beta_row["ts_n_obs"])  # no-span reason does not apply
+    assert float(beta_row["sharpe"]) > MIN_DEPLOYABLE_SHARPE  # below-floor reason does not apply
+    assert float(beta_row["ts_alpha_sharpe"]) < 0.0  # and its residual alpha is in fact negative

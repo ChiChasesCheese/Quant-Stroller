@@ -1,21 +1,26 @@
 """CLI:``python -m quant.docsgov <check>``.
 
 - ``refs`` / ``freshness`` / ``inventory`` / ``impact`` / ``changelog`` / ``preamble``: stdlib-only;
-- ``changelog``: 改 src/quant 代码必须同 PR 新增 ``changelog.d/*.md`` 碎片(带 PR link +
-  bullet)硬闸(qs-t2s2:碎片目录,发布时 ``scripts/changelog_compile.py`` 聚合进
-  ``docs/changelog.md``,避免单文件顶部插入的并行冲突);
-- ``preamble``: changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 不得含冲突标记
-  + 当前分支提交消息不得含 skip-ci 指令(防 squash body 泄漏静默压 CI)(qs-4dk / qs-cdk7 项 1);
-- ``ideas``: 需要 pandas 读 ledger;
-- ``module-map``: `docs/architecture/module-map.md` 的 AUTOGEN 表体是否与 AST 现状一致(qs-6yyk.27);
-  ``--write`` 重新生成并写回提交的页面,不带 ``--write`` 时只检查、漂了就 FAIL;
-- ``all``: 七个硬闸 + impact + changelog + preamble;freshness-warn 只打印不置红;
-- ``narrative --base <ref>``: advisory 报告;
-- ``touch <docs/页.md>``: review 过某现状页后刷新 last_reviewed;
-- ``touch --all-reviewed``: 批量刷新所有已注册页;
-- ``auto-touch --base <ref>``: PR 合并后自动 touch 改动过的页面.
+- ``changelog``: changing src/quant code must add a ``changelog.d/*.md`` fragment in the same PR
+  (with a PR link + bullet) — hard gate (qs-t2s2: a fragment directory; at release time
+  ``scripts/changelog_compile.py`` aggregates it into ``docs/changelog.md``, avoiding the
+  parallel conflicts of inserting at the top of a single file);
+- ``preamble``: the changelog title + maintenance-convention preamble must be present (guards
+  against a cherry-pick swallowing the head) + docs/** must not contain conflict markers
+  + the current branch's commit messages must not contain a skip-ci directive (guards against a
+  squash body leaking one and silently suppressing CI) (qs-4dk / qs-cdk7 item 1);
+- ``ideas``: needs pandas to read the ledger;
+- ``module-map``: whether the AUTOGEN table body of `docs/architecture/module-map.md` matches the
+  current AST (qs-6yyk.27); ``--write`` regenerates it and writes back the committed page;
+  without ``--write`` it only checks and FAILs on drift;
+- ``all``: the seven hard gates + impact + changelog + preamble; freshness-warn only prints and
+  does not turn red;
+- ``narrative --base <ref>``: advisory report;
+- ``touch <docs/page.md>``: refresh last_reviewed after reviewing a shipped-state page;
+- ``touch --all-reviewed``: bulk-refresh all registered pages;
+- ``auto-touch --base <ref>``: after a PR merges, automatically touch the pages it changed.
 
-退出码:硬 finding 存在 → 1;否则 0.
+Exit code: 1 if a hard finding exists; otherwise 0.
 """
 
 from __future__ import annotations
@@ -171,11 +176,13 @@ def main(argv: list[str] | None = None) -> int:
         pr_files = changed  # in `all` mode, check against same diff
         findings += check_impact(ROOT, changed, pr_files=pr_files)
     if args.check in ("changelog", "all"):
-        # 独立 `changelog` 与 `all` 都用真 diff(dev 本地也能自查);拿不到 diff → 优雅退空
+        # Both the standalone `changelog` and `all` use the real diff (a local dev can self-check
+        # too); if no diff is available, degrade gracefully to empty.
         cl_changed, _ = changed_files(args.base)
-        # DOCSGOV_PR_NUMBER: CI 在 pull_request 事件里传 github.event.pull_request.number
-        # (见 .github/workflows/ci.yml)——给了就把 PR-link 判据收紧成"必须是本 PR 自己的
-        # 号",不能靠引用别的票混过闸。本地/push 事件没有这个变量时 `or None` 退回宽松判据。
+        # DOCSGOV_PR_NUMBER: CI passes github.event.pull_request.number on pull_request events
+        # (see .github/workflows/ci.yml) — when given, the PR-link criterion tightens to "must be
+        # this PR's own number", so referencing another ticket cannot sneak past the gate. Local /
+        # push events have no such variable, and `or None` falls back to the lenient criterion.
         findings += check_changelog(
             cl_changed,
             fragment_added_lines=added_fragment_lines(args.base),

@@ -44,7 +44,8 @@ import click
 def allweather(
     store_root: str | None, markets: str, min_train: int, exclude: str, as_json: bool
 ) -> None:
-    """全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+    """All-weather factor-timing book: standardized factor library -> three-layer shrinkage
+    timing -> target weights + lambda risk dashboard.
 
     Pools every store-resident factor of the chosen markets into one shrinkage-timed
     book (Lehnherr-Mehta-Nagel 2025), prints the OOS evidence (gross/net Sharpe vs

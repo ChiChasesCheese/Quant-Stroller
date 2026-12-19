@@ -1,6 +1,6 @@
 #!/bin/bash
-# P0 频道列表同步 + 全 catalog 转录批采(断点续采,可反复重跑)。
-# 用法: bash scripts/video_harvest_batch.sh [harvest_only]
+# P0 channel-list sync + batch transcription of the full catalog (resumable, safe to re-run).
+# Usage: bash scripts/video_harvest_batch.sh [harvest_only]
 set -u
 cd "$(dirname "$0")/.."
 LOG=research/video_scout/data/harvest.log
@@ -25,8 +25,9 @@ if [ "${1:-}" != "harvest_only" ]; then
   sync "https://www.youtube.com/channel/UC8hI87gt0dmTAIEupEcsckA" hudson_thames
 fi
 
-# 每频道一个配额批(优先方法论/机构技术含量高的),被限流的批会尽快返回,下一批继续;
-# 整脚本可重跑,已采的行状态是 ok 不会重采。
+# One quota batch per channel (methodology / institution-grade technical content first); a
+# rate-limited batch returns quickly and the next one continues; the whole script can be
+# re-run, rows already harvested have status ok and are not harvested again.
 for pair in "quantpy 40" "janestreet 30" "quantopian 40" "hudson_thames 25" \
             "flirting_with_models 30" "kevin_davey 30" "patrick_boyle 30" \
             "algovibes 25" "two_sigma 25" "cornell_cfem 25" "quantinsti 25" \

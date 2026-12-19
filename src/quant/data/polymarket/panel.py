@@ -1,8 +1,9 @@
-"""L2 事件面板 — (close, members) 宽表,横截面单位是事件不是资产。
+"""Event panel: (close, members) wide tables; the cross-sectional unit is an event, not an asset.
 
-members 语义:该日市场已有价格且未结算(存活窗)∧ 累计 volume ≥ 阈值。
-死亡(结算)后 close 为 NaN——**绝不 ffill 穿过结算日**,策略必须在死亡日平仓,
-与 SP500Universe 的"跌出指数清仓"同一纪律。close ∈ [0,1] 是 YES 概率。"""
+members semantics: on that day the market already has a price and is unresolved (alive window)
+AND cumulative volume >= threshold. After death (resolution) close is NaN; **never ffill across
+the resolution date**, strategies must close out on the death date, the same discipline as
+SP500Universe's "drops out of the index, exit". close in [0,1] is the YES probability."""
 
 from __future__ import annotations
 
@@ -21,7 +22,8 @@ def event_close_panel(
     end: datetime | None = None,
     root: Path | str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """日期 x slug 的 (close, members) 宽表;members = 存活窗内有价 ∧ volume 达标。"""
+    """Date x slug (close, members) wide tables; members = priced within the alive window AND volume
+    above threshold."""
     markets = raw_markets(root)
     markets = markets[markets["volume"].fillna(0) >= min_volume]
     closes: dict[str, pd.Series] = {}

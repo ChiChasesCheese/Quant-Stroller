@@ -159,7 +159,7 @@ def test_buy_rejected_without_cash_for_the_premium() -> None:
 
 
 def test_lot_size_floor_is_not_relaxed_for_small_capital() -> None:
-    """Deribit's 0.1-contract minimum/increment is structural (CLAUDE.md §资金规模)."""
+    """Deribit's 0.1-contract minimum/increment is structural (CLAUDE.md "Capital scale")."""
     b = _broker()
     b.set_quote(CALL, bid=0.04, ask=0.06, underlying=90_000.0)
     assert b.submit(_order(CALL, OrderSide.BUY, 0.05)).status == OrderStatus.REJECTED

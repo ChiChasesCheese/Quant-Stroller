@@ -1,6 +1,6 @@
 """Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12).
 
-Spec: ``docs/architecture/live-and-event-driven.md`` §4「频率阶梯(日 → 分 → 秒 → tick)」.
+Spec: ``docs/architecture/live-and-event-driven.md`` §4 (frequency ladder: day → minute → second → tick).
 
 A book's *cadence* is the one knob that decides three things at once, so they can
 never drift apart:

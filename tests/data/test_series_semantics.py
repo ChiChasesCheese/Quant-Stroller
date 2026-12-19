@@ -1,25 +1,29 @@
-"""`audit_bars` 的判据不是全都普适的:价格语义 vs level 语义(qs-e1nu.24)。
+"""`audit_bars` criteria are not all universal: price semantics vs level semantics (qs-e1nu.24).
 
-`quant.data.panel.cross_market_close_panel` 对每条**保留**的序列调 `raise_if_failed()`,
-而 `_check_ohlc` 的 `OHLC <= 0` 判据在**收益率/利率 level** 序列上把整段负利率时代误判成缺陷。
-实测(committed cross-market 档案):DE1Y **2092** 个负值日、FR3M 2127、ES3M 1913、DE10Y 788;
-US3M 10 天(2008/2020 票据挤兑——那反而是真实市场)。于是那个 helper 对收益率面板**根本不可用**,
-`research/bond_term_carry_prep.py` 与 `research/cn_fut_carry_round2.py` 只能把它的语义 inline 复刻。
+`quant.data.panel.cross_market_close_panel` calls `raise_if_failed()` on every **kept** series,
+and the `OHLC <= 0` criterion in `_check_ohlc` misreads the whole negative-rate era as a defect on
+**yield / rate level** series. Measured (committed cross-market archive): DE1Y has **2092**
+negative days, FR3M 2127, ES3M 1913, DE10Y 788; US3M has 10 days (the 2008/2020 bill squeezes --
+those are real market moves). So the helper is **unusable** on a yield panel, and
+`research/bond_term_carry_prep.py` and `research/cn_fut_carry_round2.py` could only re-implement
+its semantics inline.
 
-票面低估了扩面。这里逐条列全**五个**隐含价格语义的判据,一次设计接口,而不是只修一条
-——只修一条正是本 epic 要消灭的「半截缝」:
+The ticket underestimated the scope. Here all **five** criteria that imply price semantics are
+listed, and the interface is designed once, instead of fixing a single one -- fixing just one is
+exactly the "half a seam" this epic exists to eliminate:
 
-| 判据 | 它对 level 问了个什么问题 |
+| Criterion | What it asks of a level series |
 | --- | --- |
-| `ohlc_sanity` | 「价格 > 0」—— 负利率时代是诚实数据 |
-| `constant_series` | 「close 不动 = 占位数据」—— 央行钉住利率时它真的不动 |
-| `staleness` | 数 `volume == 0` —— 收益率面板没有有意义的 volume |
-| `outliers` | `log(x_t/x_{t-1})` —— 序列一旦穿过零就**没有定义** |
-| `ohlc_basis_consistency` | 「open/close 复权基准是否一致」—— 收益率没有拆股和分红 |
+| `ohlc_sanity` | "price > 0" -- the negative-rate era is honest data |
+| `constant_series` | "close not moving = placeholder" -- a pinned central-bank rate really does not move |
+| `staleness` | counts `volume == 0` -- a yield panel has no meaningful volume |
+| `outliers` | `log(x_t/x_{t-1})` -- **undefined** once a series crosses zero |
+| `ohlc_basis_consistency` | "open/close share an adjustment basis?" -- yields have no splits or dividends |
 
-**判据的方向是「哪些问题问得出口」,不是「把闸放松」**(#648 先例:报告不消音,raise 只武装
-价格侧)。level 下 raise 一样致命,能问的判据(高低序、跳变、平段)一条不少;换掉的是那些
-对这类数据**没有意义**的问法。
+**The direction is "which questions can be asked", not "loosen the gate"** (#648 precedent: the
+report is not muted, only the raise arms the price side). Under level semantics a raise is just as
+fatal, and every askable criterion (high/low ordering, jumps, flat stretches) is still there; what
+is swapped out are the questions that are **meaningless** for this kind of data.
 """
 
 from __future__ import annotations
@@ -34,7 +38,7 @@ _N = 800
 
 
 def _bars(close: np.ndarray) -> pd.DataFrame:
-    """一条 close-only 的 OHLC 序列(O=H=L=C),正是跨市场收益率面板的形状。"""
+    """A close-only OHLC series (O=H=L=C) -- exactly the shape of a cross-market yield panel."""
     idx = pd.date_range("2015-01-01", periods=len(close), freq="B", tz="UTC")
     return pd.DataFrame(
         {
@@ -49,7 +53,7 @@ def _bars(close: np.ndarray) -> pd.DataFrame:
 
 
 def _negative_rate_era() -> pd.DataFrame:
-    """一条走进负值区、又走回来的收益率 level —— DE1Y 2015-2022 的形状。"""
+    """A yield level that walks into negative territory and back -- the DE1Y 2015-2022 shape."""
     rng = np.random.default_rng(3)
     drift = np.linspace(0.6, -0.7, _N)
     return _bars(drift + rng.normal(0.0, 0.01, _N))
@@ -61,23 +65,23 @@ def _price_series() -> pd.DataFrame:
 
 
 # ---------------------------------------------------------------------------------------
-# 1 · level 语义:负利率不再误 FAIL
+# 1 · level semantics: negative rates no longer FAIL by mistake
 # ---------------------------------------------------------------------------------------
 
 
 def test_a_negative_rate_era_does_not_fail_under_level_semantics() -> None:
-    """核心契约:声明了 level 之后,负值不再是缺陷。"""
+    """Core contract: once level is declared, negative values are not a defect."""
     rep = audit_bars(_negative_rate_era(), semantics="level")
 
     assert rep.worst is not Severity.FAIL, [
         (c.name, c.severity.value, c.detail) for c in rep.checks if c.severity is Severity.FAIL
     ]
-    rep.raise_if_failed()  # 这正是 cross_market_close_panel 走的那一步
+    rep.raise_if_failed()  # this is exactly the step cross_market_close_panel takes
 
 
 def test_the_same_series_does_fail_under_price_semantics_positive_control() -> None:
-    """阳性对照:同一条序列在 price 语义下**确实**FAIL —— 所以上面那条绿是「换了问法」,
-    不是「夹具本来就没有负值」。"""
+    """Positive control: the same series **does** FAIL under price semantics -- so the green above
+    is "asked a different question", not "the fixture never had negatives"."""
     rep = audit_bars(_negative_rate_era(), semantics="price")
 
     failed = {c.name for c in rep.checks if c.severity is Severity.FAIL}
@@ -86,37 +90,42 @@ def test_the_same_series_does_fail_under_price_semantics_positive_control() -> N
 
 
 def test_the_fixture_really_is_negative_for_a_long_stretch_positive_control() -> None:
-    """第二个阳性对照:夹具真的有大段负值(否则上面两条都是空真)。"""
+    """Second positive control: the fixture really has a large negative stretch (else both
+    above are vacuous)."""
     close = _negative_rate_era()["close"]
 
     assert int((close < 0).sum()) > 200
 
 
 # ---------------------------------------------------------------------------------------
-# 2 · level 语义仍然抓得住错刺(验收要求的另一半)
+# 2 · level semantics still catch bad prints (the other half of the acceptance criteria)
 # ---------------------------------------------------------------------------------------
 
 
 def test_a_zero_fake_print_is_still_caught_under_level_semantics() -> None:
-    """验收:level 下仍抓 `0.000` 假打印类错刺 —— 放宽正值断言不等于放弃这条序列的体检。
+    """Acceptance: level still catches `0.000` false-print spikes -- relaxing the positivity
+    assertion is not abandoning the health check.
 
-    这是把「正值断言」换成「绝对跳变」的全部理由:同一个错刺,换一把量得出来的尺子。
+    This is the whole reason for swapping the "positivity assertion" for an "absolute jump":
+    the same bad print, measured with a different ruler.
     """
     close = np.full(_N, 4.9)
-    close[400] = 0.0  # 一天的假打印
+    close[400] = 0.0  # a one-day false print
     rep = audit_bars(_bars(close), semantics="level")
 
     assert rep.worst is Severity.FAIL
     ohlc = next(c for c in rep.checks if c.name == "ohlc_sanity")
     assert ohlc.severity is Severity.FAIL
-    assert ohlc.detail["level_spikes"] == 1  # 判据数的是**那一根**,不是它的两条腿
+    assert ohlc.detail["level_spikes"] == 1  # counts **that one** bar, not its two legs
 
 
 def test_a_one_way_regime_step_is_not_a_spike_positive_control() -> None:
-    """阳性对照(假阳性方向,也是这条判据最容易伤到的人):一次**单向**的政策台阶不是错刺。
+    """Positive control (false-positive direction, where this criterion is most likely to hurt): a
+    **one-way** policy step is not a spike.
 
-    一条判据若分不清「出去又回来」和「出去就不回来」,会把每一次加息都判成缺陷 —— 那就是
-    把 `_check_ohlc` 从一个问错问题的判据换成另一个问错问题的判据。
+    A criterion that cannot tell "goes out and comes back" from "goes out and stays" would flag
+    every rate hike as a defect -- which just swaps `_check_ohlc` from one criterion asking the
+    wrong question for another one asking the wrong question.
     """
     from quant.data.quality import _level_spikes
 
@@ -130,7 +139,8 @@ def test_a_one_way_regime_step_is_not_a_spike_positive_control() -> None:
 
 
 def test_a_pegged_rate_is_reported_but_not_fatal() -> None:
-    """央行钉住利率 = close 真的不动。仍然**报**(#648:报告不消音),但不致命。"""
+    """A central bank pins the rate = close really does not move. Still **reported** (#648: the
+    report is not muted), but not fatal."""
     rep = audit_bars(_bars(np.full(_N, 0.0)), semantics="level")
     const = next(c for c in rep.checks if c.name == "constant_series")
 
@@ -139,17 +149,19 @@ def test_a_pegged_rate_is_reported_but_not_fatal() -> None:
 
 
 def test_a_flat_price_is_still_fatal_positive_control() -> None:
-    """阳性对照:同一条判据在 price 语义下仍然 FAIL —— 降级只发生在 level 那一侧。"""
+    """Positive control: the same criterion still FAILs under price semantics -- the downgrade
+    only happens on the level side."""
     rep = audit_bars(_bars(np.full(_N, 100.0)), semantics="price")
 
     assert next(c for c in rep.checks if c.name == "constant_series").severity is Severity.FAIL
 
 
 def test_level_semantics_drops_the_questions_a_level_cannot_be_asked() -> None:
-    """`quote_bounce` / `ohlc_basis_consistency` 在 level 下**不出现**。
+    """`quote_bounce` / `ohlc_basis_consistency` do **not appear** under level.
 
-    跳过好过自信地回答一个错的问题:前者从 `close.pct_change()` 的一阶自相关推断买卖价跳动,
-    后者问 open/close 的**复权**基准是否一致 —— 收益率既没有买卖价跳动的那种构造,也没有拆股。
+    Skipping beats confidently answering a wrong question: the former infers bid/ask bounce from
+    the first-order autocorrelation of `close.pct_change()`, the latter asks whether open/close
+    share an **adjustment** basis -- yields have neither a bid/ask bounce construction nor splits.
     """
     names = {c.name for c in audit_bars(_negative_rate_era(), semantics="level").checks}
 
@@ -158,14 +170,16 @@ def test_level_semantics_drops_the_questions_a_level_cannot_be_asked() -> None:
 
 
 # ---------------------------------------------------------------------------------------
-# 3 · price 语义逐位不变(金样)
+# 3 · price semantics unchanged bit for bit (golden sample)
 # ---------------------------------------------------------------------------------------
 
 
 def test_price_semantics_unchanged() -> None:
-    """金样:显式 `semantics="price"` 与不传参**逐字段相同**,且判据集合一条不少。
+    """Golden sample: explicit `semantics="price"` is **field-for-field identical** to passing
+    nothing, and no criterion is missing.
 
-    这条守的是「新增一个旋钮」没有顺手改动默认那条路径 —— 本仓每一个既有调用方都走默认。
+    This guards that adding "a new knob" did not quietly change the default path -- every
+    existing caller in this repo takes the default.
     """
     df = _price_series()
 
@@ -189,8 +203,9 @@ def test_price_semantics_unchanged() -> None:
 
 
 def test_the_outlier_measure_is_the_one_the_semantics_calls_for() -> None:
-    """`outliers` 在 price 下量对数收益,在 level 下量绝对差 —— 因为 level 穿过零之后
-    `log(x_t/x_{t-1})` 没有定义,而 0.05% -> 0.10% 是 +69% 的对数收益、却是平平无奇的一天。"""
+    """`outliers` measures log returns under price and absolute differences under level --
+    because once a level crosses zero `log(x_t/x_{t-1})` is undefined, and 0.05% -> 0.10% is a
+    +69% log return yet an unremarkable day."""
     price = next(c for c in audit_bars(_price_series()).checks if c.name == "outliers")
     level = next(
         c
@@ -203,23 +218,24 @@ def test_the_outlier_measure_is_the_one_the_semantics_calls_for() -> None:
 
 
 def test_the_log_return_measure_would_have_been_undefined_positive_control() -> None:
-    """阳性对照:证明换尺子不是审美问题 —— 旧尺子在这条序列上算出来的是 NaN。"""
+    """Positive control: swapping the ruler is not an aesthetic choice -- the old ruler
+    computes NaN on this series."""
     close = _negative_rate_era()["close"].to_numpy(dtype="float64")
 
     with np.errstate(divide="ignore", invalid="ignore"):
         logret = np.log(close[1:] / close[:-1])
 
-    assert np.isnan(logret).any(), "夹具没穿过零 —— 这条对照没有量到东西"
+    assert np.isnan(logret).any(), "fixture never crosses zero -- this control measures nothing"
 
 
 # ---------------------------------------------------------------------------------------
-# 4 · cross_market_close_panel 可用于收益率面板
+# 4 · cross_market_close_panel works on a yield panel
 # ---------------------------------------------------------------------------------------
 
 
 @pytest.fixture
 def yield_zone(monkeypatch: pytest.MonkeyPatch) -> None:
-    """把 raw 缝换成两条现造的收益率 level —— 零 fornax 依赖、零磁盘。"""
+    """Swap the raw seam for two hand-made yield levels -- zero fornax dependency, zero disk."""
     import quant.data.raw as raw
 
     frames = {"DE1Y": _negative_rate_era(), "US10Y": _bars(np.linspace(1.5, 3.0, _N))}
@@ -228,7 +244,8 @@ def yield_zone(monkeypatch: pytest.MonkeyPatch) -> None:
 
 
 def test_cross_market_close_panel_accepts_a_yield_basket(yield_zone: None) -> None:
-    """验收:那个 helper 现在能建收益率面板 —— 这正是两个 research 脚本被迫 inline 复刻的东西。"""
+    """Acceptance: the helper can now build a yield panel -- exactly what the two research
+    scripts were forced to re-implement inline."""
     from quant.data.panel import cross_market_close_panel
 
     close, traded, audit = cross_market_close_panel(
@@ -238,19 +255,23 @@ def test_cross_market_close_panel_accepts_a_yield_basket(yield_zone: None) -> No
     assert list(close.columns) == ["DE1Y", "US10Y"]
     assert all(a["kept"] for a in audit.values())
     assert traded.shape == close.shape
-    assert (close["DE1Y"] < 0).sum() > 200  # 负利率那段**留下来了**,不是被剔掉换来的绿
+    # the negative-rate stretch **was kept**, not a green bought by dropping it
+    assert (close["DE1Y"] < 0).sum() > 200
 
 
 def test_the_same_basket_loses_europe_under_price_semantics_positive_control(
     yield_zone: None,
 ) -> None:
-    """阳性对照:同一个篮子在默认(price)语义下**留不住**那条负利率序列。
+    """Positive control: the same basket under default (price) semantics **cannot keep** the
+    negative-rate series.
 
-    实测出的形状比票面写的还早一步:`max_abs_return`(价格规则——一天 >100% 是misprint)
-    在审计之前就把 DE1Y 剔了,理由是「impossible move」——因为一条利率从 -0.01 走到 +0.01
-    在价格口径下是 -200% 的「收益」。也就是说 price 语义下这个 helper 不是「抛错」,而是
-    **静默地删掉欧洲的整段负利率历史**,只留下从未转负的 US10Y。那正是
-    `research/bond_term_carry_prep.py` 拒绝使用它的理由,而静默删数据比抛错更难发现。
+    The measured shape is one step earlier than the ticket described: `max_abs_return` (a price
+    rule -- a >100% day is a misprint) drops DE1Y before the audit even runs, on the grounds of an
+    "impossible move" -- because a rate going from -0.01 to +0.01 is a -200% "return" on a price
+    basis. So under price semantics the helper does not "raise"; it **silently deletes Europe's
+    whole negative-rate history**, leaving only US10Y which never went negative. That is exactly
+    why `research/bond_term_carry_prep.py` refuses to use it, and silently deleted data is harder
+    to notice than a raise.
     """
     from quant.data.panel import cross_market_close_panel
 

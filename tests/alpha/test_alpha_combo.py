@@ -1,7 +1,8 @@
 """Portfolio-combo primitives — inverse-vol (risk-parity) sleeve blending, hold extension,
 and the correlation diagnosis. Synthetic data only, zero network. These tests are the spec:
-the names state the behavior (「vol 1:2 的不相关 sleeve 得到逆波动率权重」「值在形成日前
-可见即违规」), so the smallcap low-risk combo can be built causally and honestly."""
+the names state the behavior ("uncorrelated sleeves with vol 1:2 get inverse-vol weights", "a
+value visible before the formation date is a violation"), so the smallcap low-risk combo can be
+built causally and honestly."""
 
 from __future__ import annotations
 

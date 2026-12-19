@@ -212,5 +212,6 @@ def smallcap_ohlcv_panels(
     }
     out["close"] = masked
     out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
-    # qs-zzrq: 这条路径此前完全没有审计闸,而它服务的正是复权 artifact 最密集的宇宙。
+    # qs-zzrq: this path previously had no audit gate at all, yet it serves the universe with the
+    # densest adjustment artifacts.
     return gate_assembled_panels(out, audit=audit)

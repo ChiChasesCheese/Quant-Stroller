@@ -44,17 +44,20 @@ _OHLCV = ["open", "high", "low", "close", "volume"]
 def gate_assembled_panels(
     panels: dict[str, pd.DataFrame], *, audit: bool = True
 ) -> dict[str, pd.DataFrame]:
-    """装配器的出口闸(qs-zzrq)—— 每个公开装配器返回前的最后一步。
+    """Exit gate of the assemblers (qs-zzrq) — the last step before any public assembler returns.
 
-    这道闸原本只装在 `ohlcv_panels` **分发器**里,而三个装配器都是公开可直接 import 的
-    函数,research/ 里有 16 处正是这么用的(us 1 / cn 9 / smallcap 6)。于是最需要它的那条
-    路径完全没有它:`smallcap_ohlcv_panels` 服务的是小微盘 + 长退市尾巴,复权 artifact
-    最密集的宇宙。
+    The gate used to be installed only in the `ohlcv_panels` **dispatcher**, but the three
+    assemblers are public functions that can be imported directly, and research/ does exactly that
+    in 16 places (us 1 / cn 9 / smallcap 6). So the path that needed it most had none:
+    `smallcap_ohlcv_panels` serves micro-caps plus a long delisted tail, the universe with the
+    densest adjustment artifacts.
 
-    一道**只装在某一个入口上**的硬闸不是硬闸,是那个入口的礼貌。把它下沉到装配器之后,
-    没有任何调用方式能绕过去 —— 包括直接 import。
+    A hard gate installed on **only one entry point** is not a hard gate, it is that entry
+    point's courtesy. Pushed down below the assemblers, no calling convention can bypass it —
+    including a direct import.
 
-    `audit=False` 仍然保留:原始面板的诊断/取证需要看未经审计的数据,而那是**显式**的选择。
+    `audit=False` is kept: diagnosing/forensics on raw panels needs to see unaudited data, and that
+    is an **explicit** choice.
     """
     if audit:
         from quant.data.quality import audit_panels
@@ -105,9 +108,10 @@ def ohlcv_panels(
     else:
         raise ValueError(f"no L2 ohlcv_panels for market {market!r}")
 
-    # qs-zzrq: 闸已下沉到各装配器(`gate_assembled_panels`),分发器只对它自己内联装配的
-    # 那条私有路径(`_raw_basket_panels`)兜底。分发器不再是闸的唯一住处 —— 它曾经是,
-    # 而那正是直接 import 装配器就能绕过去的原因。
+    # qs-zzrq: the gate now lives in each assembler (`gate_assembled_panels`); the dispatcher only
+    # backstops the one private path it assembles inline (`_raw_basket_panels`). The dispatcher is
+    # no longer the gate's only home — it used to be, and that is exactly why importing an
+    # assembler directly could bypass it.
     if market in ("fx.spot", "crypto.spot"):
         return gate_assembled_panels(panels, audit=audit)
     return panels
@@ -210,7 +214,7 @@ def us_ohlcv_panels(
     }
     out["close"] = cleaned
     out["vwap"] = (out["high"] + out["low"] + out["close"]) / 3.0
-    # qs-zzrq: 闸在装配器里,不在分发器里 —— 直接 import 也绕不过去。
+    # qs-zzrq: the gate is in the assemblers, not the dispatcher — a direct import cannot bypass it.
     return gate_assembled_panels(out, audit=audit)
 
 

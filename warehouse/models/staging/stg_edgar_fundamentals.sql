@@ -1,7 +1,8 @@
--- EDGAR bulk fundamentals staging(契约 id = us.edgar_fundamentals)。
--- 源 = python 侧 bulk.parse_quarter 导出的规范化 records parquet(RECORD_COLS,UTC 时戳);
--- zip/cp1252/tag 漂移归一属 python 解码层,SQL 只做关系建模:自然键去重 + 日期落到 DATE。
--- 未传 edgar_fundamentals_path 时本链整体禁用,共享的全量 dbt build 不受影响。
+-- EDGAR bulk fundamentals staging (contract id = us.edgar_fundamentals).
+-- Source = normalized records parquet exported by the Python-side bulk.parse_quarter (RECORD_COLS, UTC timestamps);
+-- zip/cp1252/tag-drift normalization belongs to the Python decoding layer; SQL only does relational
+-- modeling: natural-key dedup + dates landed as DATE.
+-- When edgar_fundamentals_path is not passed the whole chain is disabled, so the shared full dbt build is unaffected.
 {{ config(enabled=var('edgar_fundamentals_path', '') != '') }}
 with src as (
     select * from read_parquet('{{ var("edgar_fundamentals_path") }}')
@@ -19,7 +20,7 @@ select
     ticker,
     cik,
     concept,
-    -- UTC 时戳显式按 UTC 落成 DATE:直接 cast 会走 session 时区,凌晨 UTC 会倒退一天
+    -- Land UTC timestamps as DATE explicitly in UTC: a plain cast uses the session time zone, and early-morning UTC would slip back a day
     cast(period_start at time zone 'UTC' as date) as period_start,
     cast(period_end at time zone 'UTC' as date)   as period_end,
     cast(filed_date at time zone 'UTC' as date)   as filed_date,

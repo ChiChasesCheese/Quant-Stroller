@@ -1,8 +1,11 @@
-"""Cloud Review Loop — PR 评审回流到任意 coding agent 的入口。
+"""Cloud Review Loop -- entry point that feeds PR reviews back to any coding agent.
 
-Cursor Bugbot / 人类评审 / CI 失败经 GitHub 拉取 → 结构化 inbox → 可执行 ActionPlan。
-本地 rubric 对**新模块**强制设计文档、测试、文档链、changelog/网站同步、低耦合高内聚。
-模块纪律同 ``quant.docsgov``:stdlib-only、不 import 其他 ``quant.*``。
+Cursor Bugbot / human reviews / CI failures are pulled via GitHub -> structured inbox ->
+executable ActionPlan.
+A local rubric enforces, for **new modules**, a design doc, tests, a doc link chain,
+changelog/site sync, and low coupling / high cohesion.
+Module discipline is the same as ``quant.docsgov``: stdlib-only, no import of other
+``quant.*``.
 """
 
 from __future__ import annotations

@@ -1,31 +1,40 @@
-"""experiment 零消费者清理(qs-6yyk.3,收缩 epic qs-6yyk)—— 收窄复核(2026-08-18)。
+"""experiment zero-consumer cleanup (qs-6yyk.3, shrink epic qs-6yyk) -- narrowing recheck
+(2026-08-18).
 
-用户规则(2026-08-18):静态「0 importers」≠ 未用 —— agent 会临时 import 工具模块、不留代码
-痕迹;shrink 只能删 RETIRED / OUTDATED / DUPLICATE,能力模块要留。据此复核原票删除项:
+User rule (2026-08-18): statically "0 importers" != unused -- agents import tool modules ad
+hoc and leave no code trace; the shrink may only delete RETIRED / OUTDATED / DUPLICATE, and
+capability modules stay. On that basis the deletions in the original ticket were rechecked:
 
-- ``quant.experiment.alpha_league``:**恢复**。Alpha League 是能力模块(vault 相关矩阵 →
-  ensemble/gate_book 入口),不是废弃代码,即使 research/scripts 目前零消费者。
-- ``quant.experiment.research_loop`` + CLI ``research-loop`` 组(含 ``ClickPhaseRunner``):
-  **恢复**。研究状态机是能力,routine/skills/CI 零引用不代表它是 RETIRED/OUTDATED/DUPLICATE。
-- ``quant.experiment.tracking`` + ``Settings.tracking_backend``:**恢复**。MLflow/W&B sidecar
-  懒导入薄适配,主 env 不装不代表能力该删。
-- ``quant.experiment.xref``:**恢复**。``check_xref`` 是完整性检测能力(接 ledger 家族名与
-  ``family_aliases`` 注册表的交叉引用),不是 demo;``family_aliases.registered_alias_pairs``
-  随之恢复(xref 唯一消费者)。
-- CLI ``experiment`` / ``book`` 命令:**恢复**。原判「demo、非能力」不成立——`research_loop`
-  的 ``gate`` 相位就接在 ``quant experiment`` 上(``DEFAULT_PHASE_CLI["gate"]``),两者是
-  research-loop 的真实消费者,不属灰区;删了它们等于砍断 research_loop 唯一能自动前进
-  (非 HITL)的相位。
+- ``quant.experiment.alpha_league``: **restored**. Alpha League is a capability module (vault
+  correlation matrix -> ensemble/gate_book entry), not abandoned code, even though
+  research/scripts currently have zero consumers.
+- ``quant.experiment.research_loop`` + the CLI ``research-loop`` group (including
+  ``ClickPhaseRunner``): **restored**. The research state machine is a capability; zero
+  references from routine/skills/CI do not make it RETIRED/OUTDATED/DUPLICATE.
+- ``quant.experiment.tracking`` + ``Settings.tracking_backend``: **restored**. The MLflow/W&B
+  sidecar is a thin lazy-import adapter; that the main env does not install it does not mean
+  the capability should be deleted.
+- ``quant.experiment.xref``: **restored**. ``check_xref`` is an integrity-check capability
+  (cross-referencing ledger family names against the ``family_aliases`` registry), not a demo;
+  ``family_aliases.registered_alias_pairs`` is restored with it (xref's only consumer).
+- CLI ``experiment`` / ``book`` commands: **restored**. The original judgement "demo, not a
+  capability" does not hold -- the ``gate`` phase of `research_loop` hangs directly off
+  ``quant experiment`` (``DEFAULT_PHASE_CLI["gate"]``), so the two are real consumers of
+  research-loop and not a grey area; deleting them would cut the only phase through which
+  research_loop can advance automatically (non-HITL).
 
-结论:qs-6yyk.3 原提交的四模块+两玩具命令删除全部不满足用户规则,**全部恢复**。本票在
-#686 里剩下站得住的删除只有三处**模块搬迁**(events/causal_audit/qlib_gate_loop 跟着各自
-唯一消费者走,不是删除)和两处**单实现 Protocol 收回**(DeskProjection/DecayMonitor →
-具体类),两者都不改变可达能力,这个探针不覆盖它们。
+Conclusion: the deletion of four modules + two toy commands in the original qs-6yyk.3 commit
+fails the user rule in every case, and **all are restored**. The only deletions of this ticket
+that still stand in #686 are three **module moves** (events/causal_audit/qlib_gate_loop follow
+their respective only consumers; not deletions) and two **single-implementation Protocol
+take-backs** (DeskProjection/DecayMonitor -> concrete classes); neither changes reachable
+capability, and this probe does not cover them.
 
-探针形状:``find_spec`` 为 not None(模块级,四项全恢复)+ ``quant --help`` 表面(CLI 级:
-research-loop / experiment / book 全回归)+ ``Settings.model_fields``(配置级:
-tracking_backend 回归)。阳性对照证明同一套检测手段对**该留下的东西**(ledger /
-family_aliases / probes / scoreboard / check-ledger-charges / quant_data_cache)答得出「在」。
+Probe shape: ``find_spec`` is not None (module level, all four restored) + the ``quant --help``
+surface (CLI level: research-loop / experiment / book all back) + ``Settings.model_fields``
+(config level: tracking_backend back). The positive control shows the same detection means can
+answer "present" for **what should stay** (ledger / family_aliases / probes / scoreboard /
+check-ledger-charges / quant_data_cache).
 """
 
 from __future__ import annotations
@@ -57,7 +66,9 @@ def _root_help() -> str:
 
 
 def _root_commands() -> set[str]:
-    """``quant --help`` 列出的顶层命令名(取 Commands: 块每行首个 token)。"""
+    """The top-level command names listed by ``quant --help`` (the first token of each line of the
+    Commands: block).
+    """
     text = _root_help()
     block = text.split("Commands:", 1)[1]
     return {
@@ -97,13 +108,13 @@ def test_experiment_facade_still_exposes_restored_names() -> None:
 
 
 def test_kept_modules_still_import_positive_control() -> None:
-    """同一把尺子量该留下的:ledger / family_aliases / probes 都在。"""
+    """The same yardstick on what should stay: ledger / family_aliases / probes are all there."""
     for mod in ("quant.experiment.ledger", "quant.experiment.family_aliases", "quant.probes"):
         assert find_spec(mod) is not None, mod
 
 
 def test_kept_commands_still_on_the_cli_surface_positive_control() -> None:
-    """``scoreboard`` / ``check-ledger-charges``(ADR-0009)还在同一份 help 里。"""
+    """``scoreboard`` / ``check-ledger-charges`` (ADR-0009) are still in the same help."""
     assert {"scoreboard", "check-ledger-charges"} <= _root_commands()
 
 

@@ -1,5 +1,5 @@
 # Google Trends search-attention — as-of snapshots of concept-keyword interest
-# (trends.google.com via pytrends). Signal #3 of the 逃顶 bull-top family.
+# (trends.google.com via pytrends). Signal #3 of the "top-escape" (bull-top) family.
 # See docs/deep/data-governance.md.
 id: us.search_trends
 source: pytrends

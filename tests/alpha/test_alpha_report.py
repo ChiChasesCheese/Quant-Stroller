@@ -74,17 +74,19 @@ def test_empty_ledger_is_graceful() -> None:
 
 
 def test_a_demoted_row_is_never_announced_as_a_deployable_lead() -> None:
-    """阶段一/三读投影,不读原始 ledger(qs-e1nu.23)。
+    """Phases 1/3 read the projection, not the raw ledger (qs-e1nu.23).
 
-    这两段原来直接筛 ``ledger[verdict == "PASS"]``,于是记分板已经判为 ``UNDECLARED`` 的行
-    在同一份 markdown 里复活成「可部署 lead」。实测活账本上那一行是 ``top_overlay_rig``
-    净 Sharpe **+1.01** —— ``research/top_overlay_e2e.py`` 自己标注为 look-ahead oracle、
-    "never a result" 的行 —— 而阶段二的表里同一个 family 印着 UNDECLARED。两段走同一个
-    ``ScoreboardResponse`` / 同一个 Streamlit tab,自相矛盾会同屏出现。
+    These two sections used to filter ``ledger[verdict == "PASS"]`` directly, so a row the
+    scoreboard had already judged ``UNDECLARED`` was resurrected in the same markdown as a
+    "deployable lead". On the live ledger that row was ``top_overlay_rig`` with net Sharpe
+    **+1.01** -- a row ``research/top_overlay_e2e.py`` itself labels a look-ahead oracle,
+    "never a result" -- while the phase-2 table printed UNDECLARED for the same family. Both
+    sections go through the same ``ScoreboardResponse`` / the same Streamlit tab, so the
+    contradiction would appear on one screen.
     """
     led = pd.DataFrame(
         [
-            {  # 未申报的 overlay:比较性的主张,不说站哪侧就撑不起来 → 降级
+            {  # undeclared overlay: a comparative claim needs a side -> demoted
                 "exp_id": "rig_oracle",
                 "family": "top_overlay_rig",
                 "verdict": "PASS",
@@ -94,7 +96,7 @@ def test_a_demoted_row_is_never_announced_as_a_deployable_lead() -> None:
                 "arm": None,
                 "n_trials": 5,
             },
-            {  # 阳性对照:申报过的候选照旧上榜
+            {  # positive control: a declared candidate is still listed as before
                 "exp_id": "real_us",
                 "family": "a26_mom",
                 "verdict": "PASS",
@@ -109,7 +111,7 @@ def test_a_demoted_row_is_never_announced_as_a_deployable_lead() -> None:
     md = staged_alpha_report(led)
     leads = md.split("## 阶段三 · 可部署 lead", 1)[1]
 
-    assert "top_overlay_rig" not in leads, "被投影降级的行不许在同一份报告里复活成 lead"
+    assert "top_overlay_rig" not in leads, "a demoted row must not be resurrected as a lead"
     assert "1.01" not in leads
     assert "a26_mom" in leads and "+0.72" in leads
     assert "通过双闸门(PASS):**1** 族" in md

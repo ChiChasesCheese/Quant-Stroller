@@ -1,22 +1,27 @@
-"""钩子必须跟**被操作的那棵工作树**走,不跟某个 checkout 走(qs-indz)。
+"""Hooks must follow **the worktree being operated on**, not any one checkout (qs-indz).
 
-`core.hooksPath` 是**仓级**配置,被所有 worktree 共享。它存成**绝对路径**时——实测主
-checkout 上就是这么配的——每个 worktree agent 推送时执行的,是**主 checkout 当前停在哪个
-commit** 上的那份钩子,而主 checkout 长期不在 main 上(它是人在用的工作副本)。
+`core.hooksPath` is **repo-level** config shared by every worktree. When it is stored as an
+**absolute path** -- measured to be exactly how the primary checkout is configured -- each
+worktree agent's push runs the hooks from **whatever commit the primary checkout is sitting on**,
+and the primary checkout is rarely on main (it is the human's working copy).
 
-净效果:ADR-0012 最早的拦截点对每一个 worktree worker 都是死的。实测过两次代价:
-supervisor 自己立了 qs-zn6a(P1 bug)却没写探针,**本地 pre-push 全绿推了上去**;
-qs-e1nu.34/.35 同样,红只在 CI 才出现,并因此继承性阻塞了同期五个 PR。fornax 的
-self-hosted runner 只有 4 个且经常排队——闸的价值在于**尽早**响,而这道闸被搬到了最晚的位置。
+Net effect: the earliest interception point of ADR-0012 is dead for every worktree worker. The
+cost was measured twice: the supervisor filed qs-zn6a (a P1 bug) without a probe and **pushed
+with a fully green local pre-push**; qs-e1nu.34/.35 likewise, with red appearing only in CI and
+thereby blocking five concurrent PRs. fornax's self-hosted runners number only 4 and often
+queue -- a gate is worth most when it rings **early**, and this one had been moved to the
+latest possible position.
 
-**这里测的是什么,以及为什么这样测**:qs-indz 立票时说「写不出一条诚实的红探针」,因为
-坏的是**安装方式**(操作者机器上的配置),而针对它的断言会变成环境相关、退化成 skip——
-那正是 `test_every_probe_in_the_repo_is_free_of_silent_skips` 明令禁止的形状。
+**What is tested here, and why this way**: when qs-indz was filed it said "no honest red probe
+can be written", because what is broken is the **install method** (configuration on the
+operator's machine), and an assertion against it would be environment-dependent and degrade to
+a skip -- exactly the shape `test_every_probe_in_the_repo_is_free_of_silent_skips` forbids.
 
-那条判断对**探针**成立,对**这个**不成立:下面不去问「这台机器配对了没有」,而是在
-`tmp_path` 里**现造一个仓 + 一棵 worktree**,把绝对 `core.hooksPath` 那个坏形状复现出来,
-再断言仓里的分发器把它救回来。判据因此是**仓自己的代码**的性质,不是某台机器的状态——
-零 skip、任何机器上结论相同。
+That reasoning holds for a **probe**, not for **this**: instead of asking "is this machine
+configured correctly", the tests **build a repo + a worktree** in `tmp_path`, reproduce the bad
+shape of an absolute `core.hooksPath`, and then assert that the repo's dispatcher rescues it.
+The criterion is therefore a property of **the repo's own code**, not of some machine's state --
+zero skips, same verdict on any machine.
 """
 
 from __future__ import annotations
@@ -40,11 +45,11 @@ def _git(*args: str, cwd: Path) -> subprocess.CompletedProcess[str]:
 
 @pytest.fixture
 def two_worktrees(tmp_path: Path) -> tuple[Path, Path]:
-    """一个主 checkout + 一棵 worktree(+ 一个裸远端,pre-push 要有地方推),
-    两边各有自己的 `.githooks`,内容刻意不同。
+    """A primary checkout + a worktree (+ a bare remote so pre-push has somewhere to push),
+    each with its own `.githooks` whose contents deliberately differ.
 
-    主树那份写成「陈旧」的,worktree 那份写成「新鲜」的 —— 于是钩子实际从哪棵树读出来,
-    是一个可以直接读到的事实,而不是一个需要推断的东西。
+    The primary tree's copy is written as "stale" and the worktree's as "fresh" -- so which tree
+    the hook was actually read from is a directly readable fact, not something to infer.
     """
     main, wt, remote = tmp_path / "main", tmp_path / "wt", tmp_path / "remote.git"
     main.mkdir()
@@ -81,7 +86,8 @@ def _drive(hook: str, wt: Path) -> subprocess.CompletedProcess[str]:
 
 
 def _install(tree: Path, name: str, tag: str) -> None:
-    """把仓里真正的分发器装进 `tree`,底下挂一个会报出自己身份的钩子体。"""
+    """Install the repo's real dispatcher into `tree`, with a hook body that reports its own
+    identity."""
     shutil.copy(HOOKS / name, tree / ".githooks" / name)
     (tree / ".githooks" / name).chmod(0o755)
     body = tree / ".githooks" / "hooks.d" / name
@@ -93,8 +99,9 @@ def _install(tree: Path, name: str, tag: str) -> None:
 def test_an_absolute_hookspath_still_runs_the_worktrees_own_hook(
     name: str, two_worktrees: tuple[Path, Path]
 ) -> None:
-    """核心契约:即使 `core.hooksPath` 被钉成主 checkout 的绝对路径,worktree 里的操作
-    仍然执行 **worktree 自己**那份钩子体。这就是 qs-indz 那个坏形状。"""
+    """Core contract: even when `core.hooksPath` is pinned to the primary checkout's absolute
+    path, operations in the worktree still run **the worktree's own** hook body. This is the
+    bad shape of qs-indz."""
     main, wt = two_worktrees
     _install(main, name, "STALE-MAIN-CHECKOUT")
     _install(wt, name, "FRESH-WORKTREE")
@@ -110,11 +117,13 @@ def test_an_absolute_hookspath_still_runs_the_worktrees_own_hook(
 def test_a_relative_hookspath_needs_no_redirect_positive_control(
     name: str, two_worktrees: tuple[Path, Path]
 ) -> None:
-    """阳性对照一:相对 `core.hooksPath` 本来就按工作树解析,分发器不该多此一举。
+    """Positive control one: a relative `core.hooksPath` already resolves per worktree, so the
+    dispatcher should not interfere.
 
-    实测(qs-indz 复核):相对值 `.githooks` 在 worktree 里解析到 worktree 自己的那份,
-    绝对值才会钉死在主树 —— 所以给操作者的一行修法是**把它改成相对值**,而这一层分发器
-    是为「改不动别人机器上的配置」准备的兜底。
+    Measured (qs-indz re-check): the relative value `.githooks` resolves to the worktree's own
+    copy inside a worktree, and only the absolute value pins to the primary tree -- so the
+    one-line fix for the operator is **to make it relative**, and this dispatcher layer is the
+    backstop for configuration on other people's machines that we cannot change.
     """
     main, wt = two_worktrees
     _install(main, name, "STALE-MAIN-CHECKOUT")
@@ -124,17 +133,19 @@ def test_a_relative_hookspath_needs_no_redirect_positive_control(
     out = _drive(name, wt)
 
     assert "BODY=FRESH-WORKTREE" in out.stderr + out.stdout
-    assert "钩子体取自本工作树" not in out.stderr  # 无需重定向,也就不该噪声
+    assert "钩子体取自本工作树" not in out.stderr  # no redirect needed, hence no noise
 
 
 @pytest.mark.parametrize("name", HOOK_NAMES)
 def test_the_hook_body_really_can_block_the_operation_positive_control(
     name: str, two_worktrees: tuple[Path, Path]
 ) -> None:
-    """阳性对照二:这条链**真的**能拦住操作。
+    """Positive control two: this chain **really** can block an operation.
 
-    没有它,上面两条可能只是在比对两段 echo,而真正要保证的是「钩子体的非零退出码穿透
-    分发器」—— 一个吞掉退出码的 shim 会让每一道闸静默失效,正是本票要消灭的形状。
+    Without it, the two tests above might just be comparing two echoes, when what must be
+    guaranteed is that "the hook body's non-zero exit code passes through the dispatcher" -- a
+    shim that swallows the exit code silently disables every gate, the very shape this ticket
+    set out to eliminate.
     """
     main, wt = two_worktrees
     _install(main, name, "STALE-MAIN-CHECKOUT")
@@ -143,26 +154,29 @@ def test_the_hook_body_really_can_block_the_operation_positive_control(
 
     out = _drive(name, wt)
 
-    assert out.returncode != 0, "钩子体 exit 1 没有拦住 commit —— 分发器吞掉了退出码"
+    assert out.returncode != 0, (
+        "hook body exit 1 did not block the commit -- the dispatcher swallowed the exit code"
+    )
 
 
 @pytest.mark.parametrize("name", HOOK_NAMES)
 def test_the_shipped_dispatcher_is_executable_and_delegates(name: str) -> None:
-    """仓里发布的那两个分发器本身必须是可执行的、且真的指向 hooks.d。
+    """The two dispatchers shipped in the repo must be executable and really point at hooks.d.
 
-    一个不可执行的钩子 git 会**静默跳过** —— 与「闸绿着但什么都没守」是同一个形状。
-    """
+    git **silently skips** a non-executable hook -- the same shape as "the gate is green but
+    guards nothing"."""
     shim = HOOKS / name
     body = HOOKS / "hooks.d" / name
 
-    assert shim.is_file() and shim.stat().st_mode & 0o111, f"{shim} 不可执行"
-    assert body.is_file() and body.stat().st_mode & 0o111, f"{body} 不可执行"
+    assert shim.is_file() and shim.stat().st_mode & 0o111, f"{shim} is not executable"
+    assert body.is_file() and body.stat().st_mode & 0o111, f"{body} is not executable"
     assert f"hooks.d/{name}" in shim.read_text(encoding="utf-8")
     assert "rev-parse --show-toplevel" in shim.read_text(encoding="utf-8")
 
 
 def test_the_probe_gate_is_still_in_the_pre_push_body() -> None:
-    """qs-indz 的原始症状是 pre-push 里**少了** probes 那一行。钉住它还在。"""
+    """The original symptom of qs-indz was the probes line **missing** from pre-push. Pin that it is
+    still there."""
     body = (HOOKS / "hooks.d" / "pre-push").read_text(encoding="utf-8")
 
     assert "quant.probes" in body

@@ -1,18 +1,21 @@
-"""视频元数据目录库(catalog)+ 转录归档 + 断点续采。
+"""Video metadata catalog + transcript archive + resumable harvesting.
 
-用户裁定(2026-07-10):视频**元数据必须表化归档**,所有 URL 可点查;转录文本
-落盘归档、目录行记录状态——海量爬取是目标,限流只能是「慢」,不能是「丢」。
+User ruling (2026-07-10): video **metadata must be archived as a table**, with every URL
+point-queryable; transcript text is archived to disk and the catalog row records the status —
+bulk crawling is the goal, and rate limiting may only mean "slow", never "lost".
 
-存储形态(git-friendly,零 DB 依赖):
+Storage shape (git-friendly, zero DB dependency):
 
-* ``<root>/catalog.csv`` — 一行一视频的主表(video_id 主键):频道、标题、URL、
-  时长、播放量、``transcript_status``(pending/ok/unavailable)、语言、字符数。
-  排序稳定(channel_key, video_id),diff 干净;DuckDB/pandas 都能直接查。
-* ``<root>/transcripts/<video_id>.txt`` — 转录全文,一文件一视频。
+* ``<root>/catalog.csv`` — the main table, one row per video (video_id primary key): channel,
+  title, URL, duration, view count, ``transcript_status`` (pending/ok/unavailable), language,
+  character count. Stable sort (channel_key, video_id), clean diffs; queryable directly with
+  DuckDB/pandas.
+* ``<root>/transcripts/<video_id>.txt`` — full transcript text, one file per video.
 
-``harvest_transcripts`` 是断点续采器:逐条取 pending → 走 ``video_transcript``
-双通道链 → **每条立即 checkpoint**(进程被杀也不丢已采);遇 ScoutNetworkError
-(整 IP 被限流)停批,下轮从断点继续。默认根:``research/video_scout/data``。
+``harvest_transcripts`` is the resumable harvester: take pending rows one by one -> go through the
+``video_transcript`` two-channel chain -> **checkpoint each one immediately** (already-harvested
+rows are not lost if the process is killed); on ScoutNetworkError (the whole IP is rate-limited)
+stop the batch and resume from the breakpoint next round. Default root: ``research/video_scout/data``.
 """
 
 from __future__ import annotations
@@ -66,13 +69,16 @@ class VideoCatalog:
         self._df = out
 
     def new_items(self, videos: list[VideoItem]) -> list[VideoItem]:
-        """``upsert_videos`` 的只读预览:本批中目录尚未收录的行,不写盘。
+        """Read-only preview of ``upsert_videos``: the rows in this batch not yet in the catalog; nothing is written.
 
-        给「先持久化消费侧产出、再推进目录去重」的 checkpoint 场景用
-        (见 ``video_pipeline.harvest_video_ideas``):先看清哪些是新行,消费侧
-        落账后才 upsert——目录一旦推进,重跑就把这些行当"已知"跳过了。
+        For the checkpoint scenario "persist the consumer-side output first, then advance the
+        catalog dedup" (see ``video_pipeline.harvest_video_ideas``): see which rows are new first,
+        and upsert only after the consumer side has written them to the ledger — once the catalog
+        advances, a rerun would skip those rows as "already known".
         """
-        known = set(self._df["video_id"])  # 本地副本,顺带吸收批内重复 video_id
+        known = set(
+            self._df["video_id"]
+        )  # local copy, which also absorbs duplicate video_ids within the batch
         out: list[VideoItem] = []
         for v in videos:
             if not v.video_id or v.video_id in known:
@@ -84,9 +90,10 @@ class VideoCatalog:
     def upsert_videos(self, channel_key: str, videos: list[VideoItem]) -> list[VideoItem]:
         """Insert listing rows that aren't already known. Returns the NEW items only.
 
-        返回值就是「本次真正新增」的集合——下游(如 ``run_video_insights``)只应
-        把这些行送去分档归档;把全量拉取结果原样下传会在缺省 ``limit=None``
-        时逐日回灌整段频道历史(qs-gg8 膨胀事故)。
+        The return value is exactly "what is genuinely new this time" — downstream (such as
+        ``run_video_insights``) should send only these rows to tiering/archiving; passing the
+        full fetch result down as-is would re-flood the whole channel history day by day under the
+        default ``limit=None`` (the qs-gg8 bloat incident).
         """
         new_items = self.new_items(videos)
         rows = [
@@ -132,7 +139,7 @@ class VideoCatalog:
         return self._df.copy()
 
     def get(self, video_id: str) -> dict[str, Any] | None:
-        """Point query one video's row (the user-mandated 点查 path)."""
+        """Point query one video's row (the user-mandated point-query path)."""
         rows = self._df[self._df["video_id"] == video_id]
         if rows.empty:
             return None

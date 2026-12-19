@@ -1,4 +1,4 @@
-"""Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket.
+"""Whole-book e2e gate — the full fix for the portfolio-level e2e backlog ticket.
 
 This gate runs the ENTIRE weight panel through one NautilusTrader backtest
 (`BookNautilusEngine`) and reports a single deployment-relevant number: the

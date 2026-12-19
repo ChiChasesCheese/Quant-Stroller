@@ -114,11 +114,13 @@ def test_default_source_for_cn_is_cn_stock_source() -> None:
 
 
 def test_fetch_bars_accepts_naive_and_str_window(tmp_path: Path) -> None:
-    """naive datetime / 字符串日期窗口(研究脚本与 panel 入口的真实形态)不炸、过滤正确。
+    """Naive datetime / string date windows (the real shape from research scripts and the panel
+    entry point) do not blow up and filter correctly.
 
-    回归钉:此前 ``out["ts"] >= pd.Timestamp(start)`` 对 tz-aware ts 列比较 naive
-    输入直接 TypeError——fornax 上 ``ohlcv_panels("cn.stock", "2024-01-01", ...)``
-    一调就挂(cn_ashare 把调用者的窗口原样下传)。修复 = 共享 to_utc 归一。
+    Regression pin: previously ``out["ts"] >= pd.Timestamp(start)`` compared a tz-aware ts column
+    with naive input and raised TypeError -- on fornax ``ohlcv_panels("cn.stock", "2024-01-01",
+    ...)`` died on the first call (cn_ashare passes the caller's window down as-is). Fix =
+    normalize through the shared to_utc.
     """
     _make_fixture(tmp_path)
     src = CNStockSource(root=tmp_path)

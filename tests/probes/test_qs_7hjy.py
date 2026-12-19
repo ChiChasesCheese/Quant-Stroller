@@ -1,34 +1,43 @@
-"""PaperBroker 反手时保留旧 `avg_price`,给新腿贴上一个 venue 从没报过的价(qs-7hjy)。
+"""PaperBroker keeps the old `avg_price` on a flip, stamping the new leg with a price the venue
+never quoted (qs-7hjy).
 
-`PaperBroker._upsert_position`(`src/quant/broker/paper.py:314-315`)只用**符号**区分分支:
+`PaperBroker._upsert_position` (`src/quant/broker/paper.py:314-315`) tells the branches apart by
+**sign** only:
 
     if existing.qty * qty_delta < 0:
         avg = existing.avg_price  # shrinking
 
-注释写的是 shrinking(减仓),而减仓时保留 `avg_price` 确实**对** —— 幸存的那条腿的成本
-基础没变。问题是这个条件对**反手**同样为真:多 +100 卖出 150 之后,旧的多头腿已经被平掉、
-一条全新的空头腿按成交价开出,旧均价对它没有任何意义。于是空头 -50 带着 `avg_price=10.1`
-走下去,而它的每一股都是在 19.8 成交的。
+The comment says shrinking (reducing), and keeping `avg_price` on a reduction is indeed
+**right** -- the surviving leg's cost basis is unchanged. The problem is that this condition is
+equally true for a **flip**: after selling 150 against a long +100, the old long leg has been
+closed and a brand-new short leg is opened at the fill price, so the old average price means
+nothing to it. The short -50 then carries on with `avg_price=10.1`, although every share of it
+was filled at 19.8.
 
-本仓自己的均价 helper(`quant.broker._position_math.apply_fill`,qs-6yyk.16 从三份逐字
-拷贝收敛出的共享实现,其中一份是本仓曾经的常驻持仓 keeper `PositionState.apply`,
-qs-lve.14,已退休)对同一件事的判决是 "flipped past flat → `avg = fill_price`" ——
-所以这不是两种可接受的约定之争,是 PaperBroker 与本仓已写下的语义**不一致**。
+The repo's own average-price helper (`quant.broker._position_math.apply_fill`, the shared
+implementation that qs-6yyk.16 converged from three verbatim copies, one of which was the
+repo's former resident position keeper `PositionState.apply`, qs-lve.14, now retired) gives
+the verdict "flipped past flat -> `avg = fill_price`" on the same thing -- so this is not a
+dispute between two acceptable conventions; PaperBroker is **inconsistent** with the semantics
+the repo has already written down.
 
-判据必须能分**三**格,不能只看符号 —— 一个「反号就贴成交价」的修法会让下面的主张变绿,
-同时把纯减仓那格弄坏:
+The criterion must tell **three** cells apart, not just look at the sign -- a fix of "stamp the
+fill price whenever the sign flips" would turn the claim below green while breaking the
+pure-reduction cell:
 
-| 情况 | 期望 `avg_price` |
+| case | expected `avg_price` |
 |---|---|
-| 同向加仓 | 加权平均 |
-| 纯减仓 | 保留旧均价(幸存腿的成本基础没变) |
-| 反手 | `fill_price`(旧腿已平,新腿按成交价开) |
+| same-direction add | weighted average |
+| pure reduction | keep the old average (the surviving leg's cost basis is unchanged) |
+| flip | `fill_price` (the old leg is closed, the new leg opens at the fill price) |
 
-区分点是 `abs(qty_delta) > abs(existing.qty)`,不是 `existing.qty * qty_delta < 0`。
+The distinguishing point is `abs(qty_delta) > abs(existing.qty)`, not `existing.qty * qty_delta <
+0`.
 
-探针全程用 **`slippage_bps=100`**,于是成交价 ≠ mark(买 10→10.1,卖 20→19.8)。这是
-刻意的:如果成交价恰好等于 mark,一个错读 `market_price` 的探针也会「答对」,那它就一直
-在量别的东西(qs-ge8a 的教训)。
+The probe uses **`slippage_bps=100`** throughout, so the fill price != the mark (buy 10 ->
+10.1, sell 20 -> 19.8). This is deliberate: if the fill price happened to equal the mark, a
+probe that wrongly reads `market_price` would also "answer correctly", and then it would keep
+measuring something else (the lesson of qs-ge8a).
 """
 
 from __future__ import annotations
@@ -41,7 +50,8 @@ from quant.core.types import Position
 
 SYM = Symbol.parse("us.stock.AAPL")
 
-# slippage_bps=100 -> 1% -> 买贵 1%,卖便宜 1%;成交价与 mark 必然不同。
+# slippage_bps=100 -> 1% -> buys cost 1% more, sells get 1% less; the fill price necessarily differs
+# from the mark.
 _SLIP_BPS = 100.0
 _BUY_AT_10 = 10.0 * 1.01  # 10.1
 _SELL_AT_20 = 20.0 * 0.99  # 19.8
@@ -54,7 +64,7 @@ def _broker() -> PaperBroker:
 
 
 def _long_100_at_10() -> PaperBroker:
-    """开一条 +100 的多头腿,成交价 10.1(mark 10 + 1% 滑点)。"""
+    """Open a +100 long leg, filled at 10.1 (mark 10 + 1% slippage)."""
     broker = _broker()
     broker.set_mark(SYM, 10.0)
     broker.market_buy(SYM, 100.0, "open-long")
@@ -68,14 +78,17 @@ def _only_position(broker: PaperBroker) -> Position:
 
 
 def test_a_reversal_reprices_the_new_leg_at_the_fill() -> None:
-    """核心契约:反手之后,持仓的 `avg_price` 就是开出这条新腿的那个成交价。
+    """Core contract: after a flip, the position's `avg_price` is the fill price at which the new
+    leg was opened.
 
-    两个方向都断言 —— 它们走的是同一个分支,一个坏另一个必然也坏。
+    Both directions are asserted -- they take the same branch, so if one is broken the other must be
+    too.
 
-    立票时这条带 `xfail(strict=True)` 提交(commit 620e1805,红);修复后 XPASS 逼回来
-    摘标记,此后它是永久回归守卫。
+    When the ticket was filed this was committed with `xfail(strict=True)` (commit 620e1805,
+    red); after the fix an XPASS forced the marker to be removed, and since then it is a
+    permanent regression guard.
     """
-    # 多 -> 空:+100 @10.1,卖 150 @19.8 => -50 @19.8
+    # long -> short: +100 @10.1, sell 150 @19.8 => -50 @19.8
     long_to_short = _long_100_at_10()
     long_to_short.set_mark(SYM, 20.0)
     long_to_short.market_sell(SYM, 150.0, "flip-to-short")
@@ -83,11 +96,11 @@ def test_a_reversal_reprices_the_new_leg_at_the_fill() -> None:
 
     assert flipped_short.qty == pytest.approx(-50.0)
     assert flipped_short.avg_price == pytest.approx(_SELL_AT_20), (
-        f"反手后的空头腿每一股都是在 {_SELL_AT_20} 成交的,"
-        f"却带着 avg_price={flipped_short.avg_price}"
+        f"every share of the post-flip short leg was filled at {_SELL_AT_20}, "
+        f"yet it carries avg_price={flipped_short.avg_price}"
     )
 
-    # 空 -> 多:-100 @9.9,买 250 @5.05 => +150 @5.05
+    # short -> long: -100 @9.9, buy 250 @5.05 => +150 @5.05
     short_to_long = _broker()
     short_to_long.set_mark(SYM, 10.0)
     short_to_long.market_sell(SYM, 100.0, "open-short")
@@ -97,16 +110,18 @@ def test_a_reversal_reprices_the_new_leg_at_the_fill() -> None:
 
     assert flipped_long.qty == pytest.approx(150.0)
     assert flipped_long.avg_price == pytest.approx(_BUY_AT_5), (
-        f"反手后的多头腿每一股都是在 {_BUY_AT_5} 成交的,却带着 avg_price={flipped_long.avg_price}"
+        f"every share of the post-flip long leg was filled at {_BUY_AT_5}, yet it carries avg_price={flipped_long.avg_price}"
     )
 
 
 def test_a_pure_reduction_keeps_the_surviving_legs_cost_positive_control() -> None:
-    """阳性对照一(**今天是绿的,必须保持绿**):纯减仓保留旧均价。
+    """Positive control 1 (**green today, must stay green**): a pure reduction keeps the old average
+    price.
 
-    这条是针对**假修复**的:把 `existing.qty * qty_delta < 0` 整个分支改成
-    `avg = fill_price` 会让上面那条主张立刻变绿,同时把这一格弄坏 —— 幸存的 +70 的成本
-    基础并没有因为卖掉 30 股而变成 19.8。没有这条对照,「主张绿了」不等于「修对了」。
+    This one targets a **fake fix**: changing the whole `existing.qty * qty_delta < 0` branch to
+    `avg = fill_price` would turn the claim above green at once while breaking this cell -- the
+    cost basis of the surviving +70 did not become 19.8 because 30 shares were sold. Without
+    this control, "the claim turned green" does not mean "fixed correctly".
     """
     broker = _long_100_at_10()
     broker.set_mark(SYM, 20.0)
@@ -115,15 +130,16 @@ def test_a_pure_reduction_keeps_the_surviving_legs_cost_positive_control() -> No
 
     assert position.qty == pytest.approx(70.0)
     assert position.avg_price == pytest.approx(_BUY_AT_10), (
-        "减仓不改变幸存腿的成本基础;这一格在 qs-7hjy 之前就是对的,修反手不许把它弄坏"
+        "a reduction does not change the surviving leg's cost basis; this cell was right before qs-7hjy, and fixing the flip must not break it"
     )
 
 
 def test_adding_to_a_leg_still_weight_averages_positive_control() -> None:
-    """阳性对照二(**今天是绿的,必须保持绿**):同向加仓仍是加权平均。
+    """Positive control 2 (**green today, must stay green**): a same-direction add is still a
+    weighted average.
 
-    针对更粗暴的假修复:干脆删掉分支、一律 `avg = fill_price`。那样上面的主张也会绿,
-    而这一格会从 15.15 变成 20.2。
+    Targets a cruder fake fix: just delete the branch and always use `avg = fill_price`. The
+    claim above would also turn green, and this cell would go from 15.15 to 20.2.
     """
     broker = _long_100_at_10()
     broker.set_mark(SYM, 20.0)
@@ -136,12 +152,14 @@ def test_adding_to_a_leg_still_weight_averages_positive_control() -> None:
 
 
 def test_the_probe_reads_avg_price_not_the_mark_positive_control() -> None:
-    """阳性对照三(**够得着**):探针读的确实是 `avg_price`,而且它与 mark 可区分。
+    """Positive control 3 (**reachable**): the probe really reads `avg_price`, and it is
+    distinguishable from the mark.
 
-    刚开仓时 `avg_price` 必须是**成交价** 10.1,不是 `market_price` 10.0。一个错读
-    `market_price` 的探针会在这里失败 —— 这就是「给它一个已知答案,它答不答得对」。
-    顺带钉住:反手那条主张断言的 19.8 也确实不等于当时的 mark 20.0,所以它不可能被
-    「碰巧读到 mark」蒙对。
+    Right after opening, `avg_price` must be the **fill price** 10.1, not the `market_price`
+    10.0. A probe that wrongly reads `market_price` fails here -- this is "give it a known
+    answer and see whether it gets it right". It also pins that the 19.8 asserted by the flip
+    claim is indeed not equal to the mark of 20.0 at the time, so it cannot be "right by
+    accidentally reading the mark".
     """
     broker = _long_100_at_10()
     position = _only_position(broker)
@@ -153,14 +171,16 @@ def test_the_probe_reads_avg_price_not_the_mark_positive_control() -> None:
 
 
 def test_the_shared_position_math_says_a_flip_reprices_at_the_fill_positive_control() -> None:
-    """阳性对照四(**期望不是我编的**):本仓自己的均价 helper 对这三格的判决。
+    """Positive control 4 (**the expectation is not made up by me**): the repo's own average-price
+    helper's verdict on the three cells.
 
-    `quant.broker._position_math.apply_fill` 是 qs-6yyk.16 从三份逐字拷贝(含本仓曾经
-    的常驻持仓 keeper `PositionState.apply`,qs-lve.14,已退休)收敛出的那一份共享实现。
-    同一串成交喂给它:反手 -> `avg = fill_price`,纯减仓 -> 保留旧均价。所以上面要求
-    PaperBroker 做的事,正是本仓已经写下、并且是 `PaperBroker`/`PaperOptionsBroker`
-    两个 broker 都在用的语义 —— 这条对照同时证明「反手 avg == fill」这个断言形状是
-    **可满足的**,不是一个永远答不对的探测器。
+    `quant.broker._position_math.apply_fill` is the shared implementation that qs-6yyk.16
+    converged from three verbatim copies (including the repo's former resident position keeper
+    `PositionState.apply`, qs-lve.14, now retired). Feed it the same series of fills: flip ->
+    `avg = fill_price`, pure reduction -> keep the old average. So what the above asks of
+    PaperBroker is exactly the semantics the repo has already written down and that both
+    `PaperBroker`/`PaperOptionsBroker` use -- this control also proves that the assertion shape
+    "flip avg == fill" is **satisfiable**, and not a detector that can never answer correctly.
     """
     from quant.broker._position_math import apply_fill
 
@@ -168,9 +188,13 @@ def test_the_shared_position_math_says_a_flip_reprices_at_the_fill_positive_cont
     assert flipped_avg == pytest.approx(_BUY_AT_10)
     flipped_qty, flipped_avg = apply_fill(flipped_qty, flipped_avg, -150.0, _SELL_AT_20)
     assert flipped_qty == pytest.approx(-50.0)
-    assert flipped_avg == pytest.approx(_SELL_AT_20), "helper: 反手按成交价重开新腿"
+    assert flipped_avg == pytest.approx(_SELL_AT_20), (
+        "helper: a flip reopens the new leg at the fill price"
+    )
 
     shrunk_qty, shrunk_avg = apply_fill(0.0, 0.0, 100.0, _BUY_AT_10)
     shrunk_qty, shrunk_avg = apply_fill(shrunk_qty, shrunk_avg, -30.0, _SELL_AT_20)
     assert shrunk_qty == pytest.approx(70.0)
-    assert shrunk_avg == pytest.approx(_BUY_AT_10), "helper: 减仓保留幸存腿的成本基础"
+    assert shrunk_avg == pytest.approx(_BUY_AT_10), (
+        "helper: a reduction keeps the surviving leg's cost basis"
+    )

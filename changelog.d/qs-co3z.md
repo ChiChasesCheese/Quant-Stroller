@@ -1,35 +1,47 @@
-## 2026-08-20 · 美股基本面块:同一套东西在美股是另一个结果(qs-co3z,#706)
+## 2026-08-20 · US fundamentals block: the same thing gives a different result in the US (qs-co3z, #706)
 
-- **新增**:`quant.alpha.fundamental_us` + `fundamental_us_specs` —— **71 个美股基本面因子、
-  9 个 cluster**,与 A 股 73 因子/9 cluster 逐维度对应。两市场共用同一个
-  `FundamentalPanels`(原 `CnFundamentalPanels`,本就市场无关,已改名并保留别名),
-  所以 **CN-US 差异是市场差异,不是两套管线的差异**。数据源 SEC EDGAR FSDS
-  (2824 万条记录 / 16000 ticker / 2011-12..2026-01)。(#706)
-- **变更**:`quant.data.fundamentals.bulk.CONCEPT_TAGS` **9 → 40 个概念 / 73 个 tag 别名**,
-  补齐资产负债表、利润表、现金流量表。7 个测试钉的是**别名机制**而非算术 —— 这层真正会坏的
-  是别名漂移(ASC 606 把营收挪到 `RevenueFromContractWithCustomer*`、cost of sales 在 filer
-  间分裂、长期债务三种写法):优先序即偏好序、一个 tag 只属一个概念、自定义扩展 tag
-  (`version == adsh`)必须拒绝、一个 filing 报多别名时最优先者胜。(#706)
-- **修复**:三个我自己的实现缺陷,都是跑起来才暴露的。①TTM builder 原写成
-  concept×month×ticker 三重循环(真实面板上约 1500 万次 pandas 过滤,跑不完),
-  且它实际只取「最新年度 fact」——那正是 `merge_asof` 一步的事,已向量化;
-  「去年同期」从二次搜索改为 `shift(12)`,这是 PIT 的正确定义(YoY 分母应是**一年前能看见
-  的数**)。②市值覆盖率只有 53.9%(`CommonStockSharesOutstanding` 仅 12.7k/16k filer 报,
-  而市值是整个 Value cluster 的分母),`share_count` 改为跨四个股本概念 coalesce → 62.3%。
-  ③最终拼装时 MultiIndex 重复(EDGAR 的 ticker 映射不是单射,多个 CIK 会共用符号),
-  在 stack 接缝处显式去重。(#706)
-- **修复(数据质量,决定所有数字可不可信)**:第一版结果里**所有臂的超额 SR 精确等于 −0.27**
-  (26 行),而绝对 Sharpe 明显不同 —— 不可能是真的。根因是等权市场月收益 **std 331%、
-  年化 51.2%**,由仙股/OTC 价格错误主导(`NXTT 2022-06 +109544x` 反向拆股被当成收益、
-  `DCTH +450x`、`CDIX +332x`)。**问题在宇宙不在统计**:A 股只剔最小 30% 市值就够,
-  美股必须加机构可投资筛(`price >= $5` + 日均成交额 `>= $1M`),并按 `data_quality_gate`
-  同一条线(|return| > 100%)截断残余故障。筛后 forward return std 从 331% 降到 **13.0%**,
-  样本 347k → 267k。(#706)
-- **结论**:**基本面在美股能自己站住,在 A 股不能**。单因子 |t|>2 美股 48/71 vs A 股 27/73;
-  差距最大的正是 A 股上近乎死掉的 Quality(0.85→3.30)、LowLeverage(0.58→3.15)、
-  DebtIssuance(0.53→3.45)。仅 Accruals(1.90 vs 1.04)与 ProfitGrowth(1.94 vs 1.60)
-  A 股更强,而 A 股 Accruals 靠的是本轮新增的增速差构造 —— **盈余操纵信号在 A 股更值钱**。
-  交互结论亦反转:A 股两种形式都成立(+54%),美股仅条件化的 C2 成立(+9%),混合式 C1 反而
-  低于价量基线。**最该看的不是绝对 Sharpe**:价量臂 0.67 但超额 SR −0.02、换手 13x
-  (赚的是市场本身),基本面臂 0.65 但超额 **+0.51**、换手仅 4x —— 只看绝对值会得出错误的
-  部署判断。详见 `research/fundamental_us.md`。(#706)
+- **New**: `quant.alpha.fundamental_us` + `fundamental_us_specs`: **71 US fundamental factors in 9
+  clusters**, matching the A-share 73 factors / 9 clusters dimension by dimension. Both markets share
+  the same `FundamentalPanels` (formerly `CnFundamentalPanels`, which was already market-agnostic;
+  renamed with an alias kept), so **CN-US differences are market differences, not differences
+  between two pipelines**. Data source: SEC EDGAR FSDS (28.24M records / 16000 tickers /
+  2011-12..2026-01). (#706)
+- **Change**: `quant.data.fundamentals.bulk.CONCEPT_TAGS` goes from **9 to 40 concepts / 73 tag
+  aliases**, completing the balance sheet, income statement and cash-flow statement. Seven tests pin
+  the **alias mechanism**, not the arithmetic: what actually breaks at this layer is alias drift
+  (ASC 606 moved revenue to `RevenueFromContractWithCustomer*`, cost of sales splits across filers,
+  long-term debt has three spellings): priority order is preference order, a tag belongs to one
+  concept only, custom extension tags (`version == adsh`) must be rejected, and when one filing
+  reports several aliases the highest-priority one wins. (#706)
+- **Fix**: three defects in my own implementation, all exposed only by running it. (1) The TTM
+  builder was written as a concept x month x ticker triple loop (about 15M pandas filters on the
+  real panel, would not finish) and in fact took only the "latest annual fact", which is exactly
+  what one `merge_asof` does; it is now vectorised, and "same period last year" went from a
+  quadratic search to `shift(12)`, which is the correct PIT definition (the YoY denominator should
+  be the number **visible one year ago**). (2) Market-cap coverage was only 53.9%
+  (`CommonStockSharesOutstanding` is reported by only 12.7k of 16k filers, and market cap is the
+  denominator of the whole Value cluster); `share_count` now coalesces across four share-count
+  concepts -> 62.3%. (3) In final assembly the MultiIndex had duplicates (EDGAR's ticker mapping is
+  not injective, several CIKs share a symbol); they are now deduplicated explicitly at the stack
+  seam. (#706)
+- **Fix (data quality, decides whether any number can be trusted)**: in the first-run results the
+  **excess SR of all arms was exactly -0.27** (26 rows) while absolute Sharpes clearly differed,
+  which cannot be real. Root cause: the equal-weight market monthly return had **std 331%, 51.2%
+  annualised**, dominated by penny-stock/OTC price errors (`NXTT 2022-06 +109544x` reverse split
+  treated as a return, `DCTH +450x`, `CDIX +332x`). **The problem is the universe, not the
+  statistics**: for A-shares dropping the smallest 30% by market cap is enough, but the US must add
+  an institutionally investable screen (`price >= $5` + average daily turnover `>= $1M`) and truncate
+  residual faults at the same line as `data_quality_gate` (|return| > 100%). After screening, the
+  forward-return std falls from 331% to **13.0%**, and the sample from 347k to 267k. (#706)
+- **Conclusion**: **fundamentals stand on their own in the US, and do not in A-shares.** Single
+  factors with |t|>2: US 48/71 vs A-shares 27/73; the biggest gaps are exactly the factors that are
+  nearly dead in A-shares: Quality (0.85->3.30), LowLeverage (0.58->3.15), DebtIssuance
+  (0.53->3.45). Only Accruals (1.90 vs 1.04) and ProfitGrowth (1.94 vs 1.60) are stronger in
+  A-shares, and the A-share Accruals relies on the growth-rate-difference construction added this
+  round: **the earnings-manipulation signal is worth more in A-shares**. The interaction conclusion
+  also reverses: in A-shares both forms hold (+54%), in the US only the conditioned C2 holds (+9%),
+  and the blended C1 is actually below the price-volume baseline. **What to look at is not absolute
+  Sharpe**: the price-volume arm has 0.67 but excess SR -0.02 and 13x turnover (it earns the market
+  itself), while the fundamentals arm has 0.65 but excess **+0.51** and only 4x turnover; judging by
+  absolute values alone leads to the wrong deployment call. Details in
+  `research/fundamental_us.md`. (#706)

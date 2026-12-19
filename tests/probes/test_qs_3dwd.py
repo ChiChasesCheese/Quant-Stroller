@@ -1,26 +1,33 @@
-"""Yahoo 是注册表里唯一默认不做股息复权的价格源(qs-3dwd)。
+"""Yahoo is the only price source in the registry that does not default to dividend adjustment
+(qs-3dwd).
 
-`CONTEXT.md` 的「复权基准」条目写死了这条规矩:**收益型研究必须 adjusted**(WMT 拆股假崩盘
-教训),而 `raw` 与 `eodhd` 两个 builder 都照做了(默认 `adjusted=True`,并读 yaml 的
-`data.adjusted`)。`yahoo` 那一行是 `lambda c: YahooChartSource()` —— 既不默认复权,
-**也不读那个配置键**,于是同一个 `data.adjusted: true` 在两个 vendor 上意思相反。
+The "adjustment basis" entry of `CONTEXT.md` states the rule outright: **return-type research
+must be adjusted** (the lesson of the WMT split false crash), and both the `raw` and `eodhd`
+builders comply (default `adjusted=True`, and they read yaml's `data.adjusted`). The `yahoo` row
+is `lambda c: YahooChartSource()` -- it neither defaults to adjusted **nor reads that config
+key**, so the same `data.adjusted: true` means opposite things on two vendors.
 
-Yahoo 的 `close` 已含拆股调整,所以缺的正好是**股息**,方向是系统性**低估总回报**。
+Yahoo's `close` already includes split adjustment, so what is missing is exactly **dividends**,
+and the direction is a systematic **underestimate of total return**.
 
-评审报告在这条上有两处不准,探针按事实写,不按报告写:
+The review report is inaccurate on two points here; the probe is written to the facts, not to
+the report:
 
-* 报告说「32 个构造点,只有 2 个传了 adjusted」—— 实际 research/ 有 **28** 个
-  `YahooChartSource(` 构造点,传 `adjusted=` 的是 **0** 个;那 2 个是
-  `EODHDEODSource(adjusted=True)`,另一个 vendor。
-* 报告说「它不在 `_SOURCE_BUILDERS` 里,所以『被排除』不是闸」—— 它**在**注册表里
-  (`ingest.py` 的 `"yahoo"` 一行)。真正的缺陷不是「不可达」,而是**可达且口径与同侪相反**。
+* The report says "32 construction sites, only 2 pass adjusted" -- in fact research/ has **28**
+  `YahooChartSource(` construction sites, and **0** of them pass `adjusted=`; the 2 are
+  `EODHDEODSource(adjusted=True)`, a different vendor.
+* The report says "it is not in `_SOURCE_BUILDERS`, so 'excluded' is not a gate" -- it **is** in
+  the registry (the `"yahoo"` row of `ingest.py`). The real defect is not "unreachable" but
+  **reachable with a basis opposite to its peers**.
 
-所以本探针钉的是**注册表这一处**,不是 28 个调用点:调用点是下游证据,默认值才是缺陷。
-改默认值一次修正全部下游,而挨个改调用点会漏掉第 29 个。
+So this probe pins **this one place in the registry**, not the 28 call sites: the call sites are
+downstream evidence, the default is the defect. Changing the default fixes everything downstream
+at once, whereas patching call sites one by one would miss the 29th.
 
-**已修复(2026-08-02)**:构造函数默认与 builder 同时翻成 `adjusted=True`,builder 也开始读
-`data.adjusted`。28 个调用点一行没改 —— 这正是把探针钉在默认值上而不是调用点上的收益。
-xfail 标记随之摘除,探针留在 CI 里永久守着这条回归。
+**Fixed (2026-08-02)**: the constructor default and the builder both flipped to `adjusted=True`,
+and the builder now reads `data.adjusted`. Not one of the 28 call sites changed -- which is the
+payoff of pinning the probe on the default rather than on the call sites. The xfail marker was
+removed accordingly; the probe stays in CI to guard this regression permanently.
 """
 
 from __future__ import annotations
@@ -33,34 +40,40 @@ def _built(name: str, cfg: dict[str, object] | None = None) -> object:
 
 
 def test_the_yahoo_builder_yields_total_return_prices_by_default() -> None:
-    """核心契约:注册表建出来的价格源,默认口径必须是收益型研究能直接用的那个。"""
+    """Core contract: the default basis of a registry-built price source must be the one return-type
+    research can use directly.
+    """
     src = _built("yahoo")
 
     assert getattr(src, "adjusted", None) is True
 
 
 def test_the_yahoo_builder_honours_the_adjusted_config_key() -> None:
-    """第二半:同一个 yaml 键在不同 vendor 上必须是同一个意思。
+    """Second half: the same yaml key must mean the same thing on every vendor.
 
-    没有这一条,把默认翻成 True 也只是把不一致挪了个位置 —— `data.adjusted: false`
-    在 raw/eodhd 上会拿到原始价,在 yahoo 上仍然拿到那个写死的值。
+    Without this, flipping the default to True merely moves the inconsistency elsewhere --
+    `data.adjusted: false` gets raw prices on raw/eodhd, but on yahoo still gets that
+    hard-coded value.
 
-    判据必须用 ``True`` 那一侧。写成 ``{"adjusted": False} -> False`` 会**恒真**(默认本来
-    就是 False),分辨不出「读了配置」和「永远是那个写死的值」—— 这条最初就是那么写的,
-    strict xfail 当场 XPASS 把它抓了出来。一个无信息量的判据比没有判据更危险。
+    The criterion must use the ``True`` side. Writing ``{"adjusted": False} -> False`` would be
+    **constantly true** (the default is already False) and could not tell "read the config" from
+    "always the hard-coded value" -- this was originally written that way, and the strict xfail
+    caught it on the spot with an XPASS. An uninformative criterion is more dangerous than none.
     """
     assert getattr(_built("yahoo", {"adjusted": True}), "adjusted", None) is True
 
 
 def test_the_peer_builders_do_default_to_total_return_positive_control() -> None:
-    """阳性对照:同一段断言施加在同侪身上会通过 —— 证明它测的是口径,不是拼写。
+    """Positive control: the same assertion applied to the peers passes -- proving it measures the
+    basis, not the spelling.
 
-    这一条同时钉住了「同侪契约」本身:若哪天 raw/eodhd 也被改成默认不复权,
-    这里会先红,而不是让上面两条悄悄变得没有参照系。
+    This also pins the "peer contract" itself: if raw/eodhd were ever changed to default to
+    unadjusted, this goes red first, rather than letting the two above quietly lose their
+    reference frame.
     """
     assert _built("raw").basis == "adjusted"  # type: ignore[attr-defined]
     assert _built("eodhd").adjusted is True  # type: ignore[attr-defined]
 
-    # 且它们**读**那个配置键 —— 这正是 yahoo 缺的那一半
+    # and they **read** that config key -- the very half that yahoo lacks
     assert _built("raw", {"adjusted": False}).basis == "raw"  # type: ignore[attr-defined]
     assert _built("eodhd", {"adjusted": False}).adjusted is False  # type: ignore[attr-defined]

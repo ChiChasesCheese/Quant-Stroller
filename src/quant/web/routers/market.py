@@ -1,4 +1,4 @@
-"""行情回测与数据健康 endpoints — SMA-crossover backtest + store-wide health audit.
+"""Market backtest and data-health endpoints — SMA-crossover backtest + store-wide health audit.
 
 Mirrors the retired Streamlit ``tab_market`` block (qs-6yyk.6): reads the
 ``CsvBarStore`` baseline cache (offline, no network), runs the vectorized research
@@ -43,7 +43,7 @@ def market_backtest(symbol: str, fast: int = 20, slow: int = 50) -> BacktestResp
     from quant.reports import sma_backtest
 
     if fast >= slow:
-        raise HTTPException(status_code=422, detail="fast 必须 < slow")
+        raise HTTPException(status_code=422, detail="fast must be < slow")
 
     try:
         sym = Symbol.parse(symbol)

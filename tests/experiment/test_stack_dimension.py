@@ -1,12 +1,16 @@
-"""策略栈(stack)维度 — ledger 把 alpha / overlay / book 三层分开记账、分开呈现。
+"""Strategy-stack (stack) dimension -- the ledger books and presents alpha / overlay / book
+separately.
 
-事故驱动(2026-07-07):scoreboard 是一张平表,macro vol-target overlay 的 PASS(吃 beta+
-风控抹平曲线)和横截面 alpha 的 PASS 同榜排序,看起来像"6 个 alpha 通过"——实际是 2-3 个
-overlay 的重复别名。修法不是拆两个 ledger(会打碎 per-family 累计 DSR 记账),而是加一个
-``stack`` 维度:每行实验声明自己在策略栈的哪一层,scoreboard 按层分组。
+Incident-driven (2026-07-07): the scoreboard was a flat table, so the PASS of a macro vol-target
+overlay (takes beta + a risk control that smooths the curve) ranked on the same board as the PASS
+of a cross-sectional alpha, looking like "6 alphas passed" -- in fact 2-3 duplicate aliases of
+overlays. The fix is not to split into two ledgers (that would break the per-family cumulative DSR
+accounting) but to add a ``stack`` dimension: each experiment row declares which layer of the
+strategy stack it is on, and the scoreboard groups by layer.
 
-命名:字段叫 ``stack`` 而非 ``layer``——"layer" 在本仓已是数据分层(L0/L1/L2,
-test_layer_discipline)的 canonical 词,一词两义正是这次混淆的根。见 CONTEXT.md / ADR-0001。
+Naming: the field is ``stack`` rather than ``layer`` -- "layer" is already the canonical word in
+this repo for data layering (L0/L1/L2, test_layer_discipline), and one word with two meanings was
+the root of this confusion. See CONTEXT.md / ADR-0001.
 """
 
 from __future__ import annotations
@@ -47,7 +51,8 @@ def _cash(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def test_infer_stack_classifies_overlay_families() -> None:
-    # 风险覆盖:vol-target / VRP 降险 / macro overlay(吃 beta + 抹平曲线,不主张选股 edge)
+    # Risk overlay: vol-target / VRP de-risking / macro overlay (takes beta + smooths the curve,
+    # claims no stock-selection edge)
     for fam in (
         "macro_overlay",
         "macro_vol_target",
@@ -59,13 +64,14 @@ def test_infer_stack_classifies_overlay_families() -> None:
 
 
 def test_infer_stack_classifies_book_families() -> None:
-    # 组合层:多 sleeve 拼装(risk-parity / ERC / ensemble)
+    # Book layer: multi-sleeve assembly (risk-parity / ERC / ensemble)
     for fam in ("risk_parity", "erc_book", "multi_asset_book", "ensemble_ls"):
         assert infer_stack(fam) == "book", fam
 
 
 def test_infer_stack_defaults_to_alpha() -> None:
-    # 选股/择时信号是默认层——包括单资产择时(它主张 edge,和 overlay 不同)
+    # Selection/timing signals are the default layer -- including single-asset timing (it claims
+    # an edge, unlike an overlay)
     for fam in (
         "aq_pead_guidance",
         "vault_upside_vol",
@@ -149,8 +155,9 @@ def _ledger_row(family: str, sharpe: float, **extra: object) -> dict[str, object
 
 
 def test_scoreboard_separates_stacks_legacy_rows_inferred() -> None:
-    # 混合 ledger:一行带 stack 列(新),两行没有(legacy)→ 全部落对层,且 alpha 组排在
-    # overlay/book 前——overlay 的 0.9 不得再压在 alpha 的 0.5 头上冒充最强结果。
+    # Mixed ledger: one row with a stack column (new), two without (legacy) -> all land on the
+    # right layer, and the alpha group sorts ahead of overlay/book -- the overlay's 0.9 must not
+    # sit on top of the alpha's 0.5 posing as the strongest result.
     df = pd.DataFrame(
         [
             _ledger_row("aq_pead_guidance", 0.52),  # legacy, no stack col -> alpha
@@ -166,6 +173,7 @@ def test_scoreboard_separates_stacks_legacy_rows_inferred() -> None:
         "macro_vol_target_spx": "overlay",
         "risk_parity": "book",
     }
-    # 分组次序:alpha 先,overlay/book 在后(按 STACKS 顺序),组内仍按 sharpe 降序
+    # Group order: alpha first, overlay/book after (in STACKS order), still sharpe-descending
+    # within a group
     assert list(sb["stack"]) == sorted(sb["stack"], key=list(STACKS).index)
     assert sb["family"].iloc[0] == "aq_pead_guidance"

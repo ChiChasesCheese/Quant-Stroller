@@ -1,4 +1,4 @@
-"""Top-detection states (逃顶 qs-tp1/tp2/tp3): market-level [0,1] risk scalars.
+"""Top-detection states (top escape qs-tp1/tp2/tp3): market-level [0,1] risk scalars.
 
 Each state maps its axis primitive into the ``TopOverlay`` contract: a
 ``(dates,)`` scalar in [0,1], 0 = risk-on, 1 = top/stand-down, emitted

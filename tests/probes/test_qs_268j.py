@@ -1,18 +1,22 @@
-"""钩子链的体检器存在,但没有任何东西会跑它(qs-268j)。
+"""The health checker for the hook chain exists, but nothing ever runs it (qs-268j).
 
-qs-indz 落地了 ``.githooks/doctor.sh``,它**确实**能分辨那三种 ``core.hooksPath``:相对值(对)、
-绝对路径(钉在某个 checkout 上)、以及最坏的一种 —— 一份**拷贝**(``bd hooks install`` 会把
-``.githooks/*`` 复制进 ``.beads/hooks/`` 再把 ``core.hooksPath`` 指过去)。拷贝那一支由
-「是不是分发器」判定(``grep hooks.d/<hook>``),判据是对的。
+qs-indz landed ``.githooks/doctor.sh``, which **does** tell the three ``core.hooksPath`` shapes
+apart: a relative value (good), an absolute path (pinned to one checkout), and the worst case --
+a **copy** (``bd hooks install`` copies ``.githooks/*`` into ``.beads/hooks/`` and then points
+``core.hooksPath`` there). The copy branch is decided by "is it a dispatcher" (``grep
+hooks.d/<hook>``), and that criterion is right.
 
-**缺的不是检测器,是没有人调它。** 全仓对 ``doctor.sh`` 的引用只有 ``.githooks/README.md`` 里
-的两处文档。于是这条链的健康状况**只在有人想起来手敲那条命令时**才被观测到——而这类故障的
-定义就是「看起来配好了」,没有人会想起来。
+**What is missing is not the detector but a caller.** Across the whole repo the only references
+to ``doctor.sh`` are two documentation mentions in ``.githooks/README.md``. So the health of this
+chain is observed **only when someone remembers to type that command by hand** -- and this class
+of failure is defined by "it looks configured", so nobody will remember.
 
-一个只在被想起时才运行的检测器,和没有检测器的区别,只在事后复盘的措辞上。
+A detector that only runs when remembered differs from no detector only in the wording of the
+retrospective.
 
-本探针钉的是**接线**:必须有一个自动入口(CI workflow 或 SessionStart 钩子)会执行它。
-判据只认真正的**调用**,不认文档里出现这个文件名 —— 这是 qs-e1nu.28 的教训:量行为,不量词面。
+This probe pins the **wiring**: there must be an automatic entry point (a CI workflow or a
+SessionStart hook) that executes it. The criterion accepts only a real **invocation**, not the
+file name appearing in documentation -- the lesson of qs-e1nu.28: measure behaviour, not wording.
 """
 
 from __future__ import annotations
@@ -22,11 +26,11 @@ from pathlib import Path
 
 import pytest
 
-#: 自动入口:CI workflow 与 Claude Code 的 SessionStart 钩子配置。
+#: Automatic entry points: CI workflows and the Claude Code SessionStart hook configuration.
 _AUTOMATED_ENTRYPOINTS = (".github/workflows", ".claude/settings.json", "scripts")
 
-#: 「跑它」= 以 sh/bash 执行,或直接作为命令出现在一行的开头位置。
-#: 只是提到文件名(README 里的说明)不算。
+#: "Running it" = executing with sh/bash, or appearing as a command at the start of a line.
+#: Merely mentioning the file name (an explanation in a README) does not count.
 _INVOCATION = re.compile(r"(?:sh|bash|\./)\s*\.?/?\.githooks/doctor\.sh")
 
 
@@ -53,21 +57,27 @@ def _invocation_sites() -> list[str]:
     return sorted(hits)
 
 
-@pytest.mark.xfail(strict=True, reason="qs-268j: doctor.sh 存在但没有任何自动入口会执行它")
+@pytest.mark.xfail(
+    strict=True, reason="qs-268j: doctor.sh exists but no automatic entry point executes it"
+)
 def test_hook_chain_doctor_is_actually_wired_to_something() -> None:
-    """体检器必须有人调 —— 否则它只是一份写得很好的、永远不运行的文档。"""
+    """Someone must call the health checker -- otherwise it is just a well-written document that
+    never runs.
+    """
     sites = _invocation_sites()
     assert sites, (
-        "没有任何 CI workflow / SessionStart 钩子 / 脚本会执行 .githooks/doctor.sh —— "
-        "这条链的健康状况只在有人手敲命令时才被观测到,而这类故障恰恰是无声的。"
+        "No CI workflow / SessionStart hook / script executes .githooks/doctor.sh -- the health "
+        "of this chain is observed only when someone types the command by hand, and this class "
+        "of failure is precisely the silent kind."
     )
 
 
 def test_positive_control_the_criterion_separates_running_from_mentioning() -> None:
-    """阳性对照:判据必须认得出真正的调用,也必须放过纯提及。
+    """Positive control: the criterion must recognise a real invocation and let a bare mention pass.
 
-    没有这条,上面那句可能因为正则永远匹配不上而恒红 —— 一道不可能变绿的闸不是闸,是墙
-    (tests/probes/README.md 记过这个教训)。
+    Without this, the claim above could be permanently red because the regex never matches -- a
+    gate that cannot turn green is not a gate, it is a wall (tests/probes/README.md records this
+    lesson).
     """
     assert _INVOCATION.search("sh .githooks/doctor.sh")
     assert _INVOCATION.search("  bash ./.githooks/doctor.sh || true")
@@ -76,10 +86,13 @@ def test_positive_control_the_criterion_separates_running_from_mentioning() -> N
 
 
 def test_the_detector_itself_still_distinguishes_a_copy() -> None:
-    """前提校验:本票说的是「没人调」,不是「检测器坏了」。
+    """Premise check: this ticket says "nobody calls it", not "the detector is broken".
 
-    如果哪天拷贝判据本身没了,那就是另一个缺陷,不该被这张票的红掩盖 ——
-    所以把前提也钉住,让两种失败在报错里分得开。
+    If the copy criterion itself ever disappears, that is a different defect and must not be
+    masked by this ticket's red -- so the premise is pinned too, letting the two failures be
+    told apart in the error report.
     """
     doctor = Path(".githooks/doctor.sh").read_text(encoding="utf-8")
-    assert "hooks.d/$hook" in doctor, "doctor.sh 不再靠分发器判据识别拷贝 —— 那是另一个缺陷"
+    assert "hooks.d/$hook" in doctor, (
+        "doctor.sh no longer identifies copies by the dispatcher criterion -- that is a different defect"
+    )

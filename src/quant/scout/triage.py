@@ -1,19 +1,25 @@
-"""Scout 想法漏斗:raw idea 事件日志 → AI-agent 复审 → 带优先级 ticket / reject 归档。
+"""Scout idea funnel: raw idea event log → AI-agent review → prioritised ticket / reject archive.
 
-设计见 ADR-0005。把原来"agent 手动蒸馏+落地"(CLAUDE.md 的 ③蒸馏④落地)固化成
-一条**确定性轨道 + agent 判断**的管线,复用 ADR-0004 的事件日志/派生投影原则:
+Design in ADR-0005. It solidifies the former "agent manually distils + lands" (steps 3 distil /
+4 land in CLAUDE.md) into a pipeline of **a deterministic track + agent judgment**, reusing the
+event-log / derived-projection principles of ADR-0004:
 
-- **raw idea 事件日志(写模型)**:一条想法一个不可变文件 `<root>/raw/<idea_id>.json`,
-  ``idea_id`` = content-hash(source + 自然键),**幂等 harvest**(同一篇论文再抓=同 id=跳过)。
-  这修掉 :mod:`quant.scout.insights` 的 per-day 可变单文件(read-modify-write 写竞争)反模式。
-- **triage 判决日志(写模型)**:一条想法一个不可变判决 `<root>/verdicts/<idea_id>.json`。
-  reject 也留痕(看过、说不、为什么)——审计 + 防重复复审。
-- **triage-queue(派生投影/读模型)**:raw 减 verdicts 的集合差 = "还没复审的想法"。
-- **投影出口**:accept → bd ticket(用 agent 判定的 priority,不是硬编码 2;``idea_id``
-  作 ``--external-ref`` 回溯到 raw 事件);reject/hold → 只留判决归档。
+- **raw idea event log (write model)**: one idea, one immutable file `<root>/raw/<idea_id>.json`,
+  ``idea_id`` = content-hash(source + natural key), **idempotent harvest** (re-fetching the same
+  paper = same id = skipped). This fixes the per-day mutable single-file anti-pattern of
+  :mod:`quant.scout.insights` (read-modify-write race).
+- **triage verdict log (write model)**: one idea, one immutable verdict
+  `<root>/verdicts/<idea_id>.json`. A reject also leaves a trace (looked at, said no, why) —
+  audit + no repeat review.
+- **triage-queue (derived projection / read model)**: raw minus verdicts as a set difference =
+  "ideas not yet reviewed".
+- **projection exit**: accept → bd ticket (with the priority the agent decided, not a hard-coded
+  2; ``idea_id`` goes in ``--external-ref`` to trace back to the raw event); reject/hold → only
+  the verdict archive is kept.
 
-**Python 提供轨道 + 幂等动词,agent 提供判断**:harvest / triage-queue / apply-verdict
-是确定性且可测的;中间"按 rubric 打分、定 priority、accept/reject"由(定时)agent 做。
+**Python provides the track + idempotent verbs, the agent provides judgment**: harvest /
+triage-queue / apply-verdict are deterministic and testable; the middle part, "score against the
+rubric, decide priority, accept/reject", is done by a (scheduled) agent.
 """
 
 from __future__ import annotations
@@ -42,20 +48,20 @@ _DECISIONS = ("accept", "reject", "hold")
 
 
 def _idea_id(source: str, natural_key: str) -> str:
-    """Content-hash id:同一来源+自然键恒定,与"何时抓到"无关 → 幂等 harvest。"""
+    """Content-hash id: constant for the same source + natural key, independent of "when it was fetched" → idempotent harvest."""
     return hashlib.sha1(f"{source}:{natural_key}".encode()).hexdigest()[:12]
 
 
 @dataclass(frozen=True, slots=True)
 class RawIdea:
-    """一条规范化的原始想法(跨 scout 源统一形状),raw 事件日志的记录单元。"""
+    """A normalised raw idea (one shape across scout sources), the record unit of the raw event log."""
 
     idea_id: str
     source: str  # "arxiv" | "github" | "video" | "xhs" | "x"
     title: str
     url: str
     summary: str
-    bucket: str  # 六档启发式方法论桶(hint;真正归档由 agent 判决,不由关键词决定)
+    bucket: str  # six-bucket heuristic methodology bucket (hint; the real archiving is the agent verdict, not decided by keywords)
     harvested_at: str
     raw: dict[str, Any] = field(default_factory=dict)
 
@@ -117,41 +123,46 @@ class RawIdea:
 
 @dataclass(frozen=True, slots=True)
 class Verdict:
-    """agent 对一条想法的复审判决,triage 判决日志的记录单元。"""
+    """The agent's review verdict on one idea, the record unit of the triage verdict log."""
 
     idea_id: str
     decision: str  # "accept" | "reject" | "hold"
     rationale: str
-    priority: int | None = None  # 0-4(0 最高),accept 必填
-    module: str | None = None  # backlog 模块,accept 必填
-    title: str = ""  # ticket 标题(accept)
+    priority: int | None = None  # 0-4 (0 highest), required for accept
+    module: str | None = None  # backlog module, required for accept
+    title: str = ""  # ticket title (accept)
     reviewer: str = "agent"
     reviewed_at: str = ""
-    ticket_id: str = ""  # accept 落 bd 后回填
+    ticket_id: str = ""  # backfilled after accept lands in bd
 
     def to_dict(self) -> dict[str, Any]:
         return asdict(self)
 
 
 def _atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
-    """原子落盘(tmp + os.replace),镜像 ledger.record 的并行安全写。"""
+    """Atomic write to disk (tmp + os.replace), mirroring the parallel-safe write of ledger.record."""
     atomic_write_json(path, payload, indent=2)
 
 
 def _read_json_object(path: Path) -> dict[str, Any] | None:
-    """读一个应为 JSON object 的 sidecar;缺失或损坏(半截写入)一律返回 None。
+    """Read a sidecar that should be a JSON object; missing or corrupt (half-written) always returns None.
 
-    损坏视同缺席:reconcile 会重算并原子重写,历史上被截断 JSON 卡死的状态自愈。
+    Corrupt counts as absent: reconcile recomputes and atomically rewrites, so states historically
+    stuck on a truncated JSON self-heal.
     """
     if not path.exists():
         return None
     try:
         loaded = json.loads(path.read_text())
     except (OSError, json.JSONDecodeError):
-        logger.warning("triage: sidecar {} 损坏/截断,视同缺席并重写", path)
+        logger.warning(
+            "triage: sidecar {} corrupt/truncated, treated as absent and rewritten", path
+        )
         return None
     if not isinstance(loaded, dict):
-        logger.warning("triage: sidecar {} 不是 JSON object,视同缺席并重写", path)
+        logger.warning(
+            "triage: sidecar {} is not a JSON object, treated as absent and rewritten", path
+        )
         return None
     return cast(dict[str, Any], loaded)
 
@@ -159,8 +170,8 @@ def _read_json_object(path: Path) -> dict[str, Any] | None:
 def _write_once_json(path: Path, payload: dict[str, Any]) -> dict[str, Any]:
     """Write a sidecar exactly once; if another run won, return the existing record.
 
-    落盘走 :func:`_atomic_write_json`(tmp + os.replace)——裸 ``open("x")`` 半截
-    崩溃会留下截断 JSON,把之后每次 reconcile 永久卡死。
+    The write goes through :func:`_atomic_write_json` (tmp + os.replace) — a bare ``open("x")``
+    that crashes halfway leaves truncated JSON, which would permanently block every later reconcile.
     """
     existing = _read_json_object(path)
     if existing is not None:
@@ -170,11 +181,11 @@ def _write_once_json(path: Path, payload: dict[str, Any]) -> dict[str, Any]:
 
 
 def record_raw_idea(idea: RawIdea, *, root: Path | None = None) -> Path:
-    """把一条想法追加进 raw 事件日志。**write-once**:已存在即不覆盖(不可变)。"""
+    """Append one idea to the raw event log. **write-once**: if it already exists it is not overwritten (immutable)."""
     root = Path(root) if root is not None else _DEFAULT_ROOT
     path = root / "raw" / f"{idea.idea_id}.json"
     if path.exists():
-        return path  # 一 idea 一不可变文件 —— 幂等,重抓不重复不覆盖
+        return path  # one idea, one immutable file — idempotent, re-harvest neither duplicates nor overwrites
     _atomic_write_json(path, idea.to_dict())
     return path
 
@@ -190,7 +201,7 @@ def load_raw_ideas(*, root: Path | None = None) -> list[dict[str, Any]]:
 
 
 def record_verdict(verdict: Verdict, *, root: Path | None = None) -> Path:
-    """把一条判决追加进 triage 判决日志。**write-once**:已判决即不覆盖。"""
+    """Append one verdict to the triage verdict log. **write-once**: an already-judged idea is not overwritten."""
     root = Path(root) if root is not None else _DEFAULT_ROOT
     path = root / "verdicts" / f"{verdict.idea_id}.json"
     if path.exists():
@@ -212,7 +223,7 @@ def load_verdicts(*, root: Path | None = None) -> dict[str, dict[str, Any]]:
 
 
 def triage_queue(*, root: Path | None = None) -> list[dict[str, Any]]:
-    """派生投影:还没被复审的 raw 想法(raw 减 verdicts 的集合差)。给 agent 消费。"""
+    """Derived projection: raw ideas not yet reviewed (raw minus verdicts, a set difference). For the agent to consume."""
     seen = set(load_verdicts(root=root))
     return [idea for idea in load_raw_ideas(root=root) if str(idea["idea_id"]) not in seen]
 
@@ -231,7 +242,7 @@ def _bd_create_args(verdict: Verdict, *, external_ref: str) -> list[str]:
         raise ValueError("accept verdict must carry a priority (0-4)")
     desc = (
         f"{verdict.rationale}\n\n"
-        f"来源: scout 自动挖掘 · raw idea {verdict.idea_id} · 复审 {verdict.reviewed_at}\n"
+        f"Source: scout auto-mining · raw idea {verdict.idea_id} · reviewed {verdict.reviewed_at}\n"
         f"module: {module}\n"
         f"reviewer: {verdict.reviewer}"
     )
@@ -302,10 +313,10 @@ def _verdict_from_record(record: dict[str, Any]) -> Verdict:
 
 
 def _file_bd_ticket(verdict: Verdict, *, root: Path | None, runner: Runner | None) -> str:
-    """accept 判决 → beads ticket。priority 来自 verdict;idea_id 作 external-ref 回溯。
+    """accept verdict → beads ticket. priority comes from the verdict; idea_id is the external-ref for tracing back.
 
-    幂等按标题(镜像 :func:`quant.scout.backlog.file_ticket`);``bd`` 缺席时抛
-    :class:`BeadsUnavailableError`(md 通道已退役)。
+    Idempotent by title (mirrors :func:`quant.scout.backlog.file_ticket`); raises
+    :class:`BeadsUnavailableError` when ``bd`` is absent (the md channel is retired).
     """
     del root  # reserved for future local fixtures; tickets go to beads only
     module = verdict.module
@@ -367,7 +378,9 @@ def reconcile_md_fallbacks(
     for record in fallback_records:
         verdict = _verdict_from_record(record)
         sidecar = root_path / "reconcile" / f"{verdict.idea_id}.json"
-        sidecar_record = _read_json_object(sidecar)  # 损坏的 sidecar 视同缺席,走重算+重写
+        sidecar_record = _read_json_object(
+            sidecar
+        )  # a corrupt sidecar counts as absent: recompute + rewrite
         if sidecar_record is not None:
             reconciled.append(sidecar_record)
             continue
@@ -407,14 +420,16 @@ def apply_verdict(
     root: Path | None = None,
     runner: Runner | None = None,
 ) -> str:
-    """记录判决并投影出口:accept→bd ticket;reject/hold→只留判决归档。
+    """Record the verdict and project the exit: accept→bd ticket; reject/hold→only the verdict archive.
 
-    幂等:同一 idea 只判一次——已判决则直接返回其 ticket_id,不重复建票。
-    返回 ticket id(accept)或 ""(reject/hold)。
+    Idempotent: one idea is judged only once — if already judged, its ticket_id is returned
+    directly and no ticket is created again.
+    Returns the ticket id (accept) or "" (reject/hold).
 
-    契约(fail loud,别静默吞票):``decision`` 必须是 accept|reject|hold —— 拼错的
-    decision 若被当成"非 accept"静默归档,会把一个该建票的想法悄悄丢掉;accept 必带
-    非空 title(priority / module 由 :func:`_file_bd_ticket` 校验)。
+    Contract (fail loud, never silently swallow a ticket): ``decision`` must be accept|reject|hold
+    — a misspelled decision treated as "not accept" and silently archived would quietly drop an
+    idea that should have become a ticket; accept must carry a non-empty title (priority /
+    module are validated by :func:`_file_bd_ticket`).
     """
     if verdict.decision not in _DECISIONS:
         raise ValueError(f"unknown decision {verdict.decision!r}; expected one of {_DECISIONS}")

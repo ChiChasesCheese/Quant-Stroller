@@ -1,8 +1,8 @@
 """cost_model minute cadence (qs-uci7) — the key to the v0.7 minute research gate (ADR-0011).
 
 A daily-cadence ``cost_profile`` reused for a minute-frequency book silently understates cost
-(the ticket's core claim: "日频的cost_profile用在分钟上会严重低估"). These tests pin down the
-honest fix: a distinct, separately-measured ``cadence="minute"`` tier that (a) is always more
+(the ticket's core claim: "a daily cost_profile used on minute bars badly understates cost").
+These tests pin down the honest fix: a distinct, separately-measured ``cadence="minute"`` tier that (a) is always more
 expensive than the daily tier it corresponds to — so nobody can quietly shrink it back below
 daily — and (b) raises rather than silently degrading for a market that genuinely hasn't been
 measured at minute grain yet (cn.stock, fx.spot)."""

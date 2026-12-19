@@ -1,5 +1,5 @@
--- singular 测试:发布戳必须在 report_date 至少 3 天之后(周二快照周五发布)。
--- 任何提早/缺失的 published_at 都是 lookahead 事故信号 —— 返回行即 FAIL。
+-- singular test: the publication stamp must be at least 3 days after report_date (Tuesday snapshot, Friday release).
+-- Any early/missing published_at signals a look-ahead incident; any returned row FAILs.
 {{ config(enabled=var('cot_path', '') != '') }}
 select *
 from {{ ref('stg_cot') }}

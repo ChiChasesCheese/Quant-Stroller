@@ -1,17 +1,20 @@
-"""`ohlc_sanity` 不得因浮点尘埃而 FAIL,但真违规必须照样 FAIL(qs-ohlctol)。
+"""`ohlc_sanity` must not FAIL on floating-point dust, but real violations must still FAIL
+(qs-ohlctol).
 
-事故驱动。`_check_ohlc` 原先用**无容差**的精确比较(`high < close` 等),而复权价格到达四个字段的
-算术路径不同 —— close 是复权锚点,open/high/low 是被缩放的 —— 所以在 `high` 与 `close` 数学上相等
-的那些 bar 上,比较会因一两个 ULP 而失败。在 raw 美股区实测:
+Incident-driven. `_check_ohlc` used to compare with **no tolerance** (`high < close` etc.), while
+adjusted prices reach the four fields through different arithmetic paths -- close is the
+adjustment anchor, open/high/low are scaled -- so on bars where `high` and `close` are
+mathematically equal, the comparison fails by an ULP or two. Measured in the raw US zone:
 
-    SPY / QQQ / EEM / LQD / IEF / TLT / DBC / VNQ  全部 FAIL
-    违规幅度 1e-15 绝对 / 1e-16 相对
+    SPY / QQQ / EEM / LQD / IEF / TLT / DBC / VNQ  all FAIL
+    violation size 1e-15 absolute / 1e-16 relative
 
-`raise_if_failed` 是致命的,所以**宇宙里最流动的那批标的在任何走 audit_bars 的路径上都不可用**,
-而原因只是舍入噪声。
+`raise_if_failed` is fatal, so **the most liquid names in the universe were unusable on any path
+that goes through audit_bars**, for nothing but rounding noise.
 
-这不是把判据放宽:真实的 OHLC 违规(供应商误印、未复权拆股漏进某一列)是 1e-4 相对量级或更大,
-比这个地板高十几个数量级 —— 本文件下半部分就是钉住这一点的。
+This is not loosening the criterion: real OHLC violations (vendor misprints, an unadjusted split
+leaking into one column) are of order 1e-4 relative or larger, a dozen-plus orders of magnitude
+above this floor -- the lower half of this file pins exactly that.
 """
 
 from __future__ import annotations

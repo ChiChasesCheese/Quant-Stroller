@@ -1,9 +1,10 @@
-"""Spec for the scout idea-triage funnel (raw idea 事件日志 → verdict → bd/reject).
+"""Spec for the scout idea-triage funnel (raw idea event log → verdict → bd/reject).
 
-设计见 ADR-0005。这些测试就是契约:确定性 content-hash id(幂等 harvest)、
-不可变 raw 事件日志、triage-queue = raw 减 verdicts 的集合差、accept→bd(用 agent
-判定的 priority 而非硬编码)、reject→只留判决归档不建票、全程幂等。零网络,bd 用
-runner 注入 mock(镜像 tests/scout/test_scout_backlog_ticket.py 的做法)。
+Design: ADR-0005. These tests are the contract: deterministic content-hash id (idempotent
+harvest), immutable raw event log, triage-queue = raw minus verdicts (set difference),
+accept→bd (using the priority the agent decided, not a hardcoded one), reject→verdict archive
+only, no ticket, idempotent throughout. Zero network; bd is a mock injected via runner
+(mirrors tests/scout/test_scout_backlog_ticket.py).
 """
 
 from __future__ import annotations
@@ -41,7 +42,7 @@ def _paper(
     )
 
 
-# ── 1. content-hash id: 幂等 harvest ────────────────────────────────────────
+# ── 1. content-hash id: idempotent harvest ──────────────────────────────────
 
 
 def test_idea_id_is_deterministic_and_independent_of_harvest_time() -> None:
@@ -96,7 +97,7 @@ def test_normalizers_cover_video_and_social() -> None:
     assert s.source == "xhs" and "因子" in s.summary
 
 
-# ── 2. raw 事件日志: append-only, 不可变 ────────────────────────────────────
+# ── 2. raw event log: append-only, immutable ────────────────────────────────
 
 
 def test_record_raw_idea_is_write_once_immutable(tmp_path: Path) -> None:
@@ -104,15 +105,16 @@ def test_record_raw_idea_is_write_once_immutable(tmp_path: Path) -> None:
     p1 = record_raw_idea(idea, root=tmp_path)
     assert p1.exists()
     first = p1.read_text()
-    # 再记一次(哪怕 harvested_at 变了)不覆盖、不重复 —— 一 idea 一不可变文件
+    # Record again (even if harvested_at changed): no overwrite, no duplicate -- one idea,
+    # one immutable file
     idea_later = RawIdea.from_arxiv(_paper(), harvested_at="2026-08-01")
     p2 = record_raw_idea(idea_later, root=tmp_path)
     assert p2 == p1
-    assert p2.read_text() == first  # 不可变
+    assert p2.read_text() == first  # immutable
     assert len(list((tmp_path / "raw").glob("*.json"))) == 1
 
 
-# ── 3. triage-queue = raw 减 verdicts (集合差投影) ───────────────────────────
+# ── 3. triage-queue = raw minus verdicts (set-difference projection) ────────
 
 
 def test_triage_queue_excludes_ideas_that_have_a_verdict(tmp_path: Path) -> None:
@@ -128,10 +130,10 @@ def test_triage_queue_excludes_ideas_that_have_a_verdict(tmp_path: Path) -> None
         runner=lambda args: "",  # never called for reject, but keep it injected
     )
     remaining = triage_queue(root=tmp_path)
-    assert [q["idea_id"] for q in remaining] == [i2.idea_id]  # i1 已判决,出队
+    assert [q["idea_id"] for q in remaining] == [i2.idea_id]  # i1 already judged, dequeued
 
 
-# ── 4. accept → bd ticket, 用 agent 判定的 priority(非硬编码 2) ─────────────
+# ── 4. accept → bd ticket, uses the agent-decided priority (not a hardcoded 2) ─
 
 
 def test_accept_files_bd_ticket_with_agent_priority(tmp_path: Path) -> None:
@@ -159,11 +161,11 @@ def test_accept_files_bd_ticket_with_agent_priority(tmp_path: Path) -> None:
     )
     assert ticket == "qs-new1"
     create = next(c for c in calls if c[:1] == ["create"])
-    # priority 来自 verdict(1),不是 file_ticket 的硬编码 2
+    # priority comes from the verdict (1), not file_ticket's hardcoded 2
     assert "-p" in create and create[create.index("-p") + 1] == "1"
-    # idea_id 作 external-ref 挂在票上,可回溯到 raw 事件
+    # idea_id hangs on the ticket as external-ref, traceable back to the raw event
     assert "--external-ref" in create and create[create.index("--external-ref") + 1] == idea.idea_id
-    # triage 与 file_ticket 对齐:必须带 origin:scout
+    # triage is aligned with file_ticket: must carry origin:scout
     assert "origin:scout" in " ".join(create)
 
 
@@ -188,12 +190,12 @@ def test_apply_verdict_is_idempotent(tmp_path: Path) -> None:
         rationale="x",
     )
     first = apply_verdict(v, root=tmp_path, runner=runner)
-    second = apply_verdict(v, root=tmp_path, runner=runner)  # 重跑
+    second = apply_verdict(v, root=tmp_path, runner=runner)  # rerun
     assert first == second == "qs-new1"
-    assert create_calls == 1  # 只建一次票
+    assert create_calls == 1  # ticket created only once
 
 
-# ── 5. reject → 只留判决归档, 不建票 ────────────────────────────────────────
+# ── 5. reject → verdict archive only, no ticket ─────────────────────────────
 
 
 def test_reject_records_verdict_but_files_no_ticket(tmp_path: Path) -> None:
@@ -210,38 +212,39 @@ def test_reject_records_verdict_but_files_no_ticket(tmp_path: Path) -> None:
         root=tmp_path,
         runner=lambda args: calls.append(args) or "",
     )
-    assert calls == []  # 从不碰 bd
+    assert calls == []  # never touches bd
     verdicts = load_verdicts(root=tmp_path)
-    assert verdicts[idea.idea_id]["decision"] == "reject"  # 留痕可审:看过、说不、为什么
+    assert verdicts[idea.idea_id]["decision"] == "reject"  # auditable: seen, said no, why
     assert "饱和" in verdicts[idea.idea_id]["rationale"]
 
 
-# ── 6. 六档启发式桶降级为 hint, 不再是决策 ─────────────────────────────────
+# ── 6. the six-bucket heuristic is demoted to a hint, no longer the decision ─
 
 
 def test_heuristic_bucket_is_carried_as_hint(tmp_path: Path) -> None:
     idea = RawIdea.from_arxiv(_paper(title="An intraday microstructure execution study"))
-    # bucket 存在且是字符串 hint(具体归档由 agent 判决,不由关键词决定)
+    # bucket exists and is a string hint (the actual archive is the agent verdict, not keywords)
     assert isinstance(idea.bucket, str) and idea.bucket
     p = record_raw_idea(idea, root=tmp_path)
     stored = json.loads(p.read_text())
     assert stored["bucket"] == idea.bucket
 
 
-# ── 7. 契约硬化: 别静默吞票 ─────────────────────────────────────────────────
+# ── 7. hardened contract: never silently swallow a ticket ───────────────────
 
 
 def test_typo_decision_fails_loud_not_silently_archived(tmp_path: Path) -> None:
     idea = RawIdea.from_arxiv(_paper(), harvested_at="2026-07-14")
     record_raw_idea(idea, root=tmp_path)
-    # 拼错的 decision 若被当"非 accept"静默归档,会悄悄丢掉一个该建票的想法 —— 必须 fail loud
+    # A misspelled decision treated as "not accept" and silently archived would quietly drop
+    # an idea that should be ticketed -- must fail loud
     with pytest.raises(ValueError, match="unknown decision"):
         apply_verdict(
             Verdict(idea_id=idea.idea_id, decision="acccept", rationale="typo"),
             root=tmp_path,
             runner=lambda args: "qs-x",
         )
-    assert load_verdicts(root=tmp_path) == {}  # 没有半吊子归档落下
+    assert load_verdicts(root=tmp_path) == {}  # no half-baked archive left behind
 
 
 def test_accept_without_title_is_rejected(tmp_path: Path) -> None:
@@ -263,7 +266,8 @@ def test_accept_without_title_is_rejected(tmp_path: Path) -> None:
 
 
 def test_accept_without_priority_is_rejected(tmp_path: Path) -> None:
-    """accept 必带 priority — 缺了 fail loud,别静默落一张无优先级票。"""
+    """accept must carry a priority -- if missing, fail loud; do not silently file an
+    unprioritized ticket."""
     idea = RawIdea.from_arxiv(_paper(), harvested_at="2026-07-14")
     record_raw_idea(idea, root=tmp_path)
     with pytest.raises(ValueError, match="priority"):
@@ -282,7 +286,7 @@ def test_accept_without_priority_is_rejected(tmp_path: Path) -> None:
     assert load_verdicts(root=tmp_path) == {}
 
 
-# ── 8. md fallback reconcile → bd ticket, verdict write-once 不改 ───────────
+# ── 8. md fallback reconcile → bd ticket, verdict stays write-once ──────────
 
 
 def test_reconcile_md_fallback_creates_bd_ticket_and_sidecar(tmp_path: Path) -> None:
@@ -356,7 +360,7 @@ def test_reconcile_md_fallback_reuses_existing_bd_by_title(tmp_path: Path) -> No
     def runner(args: list[str]) -> str:
         if args[:1] == ["list"]:
             return f'[{{"id": "qs-existing", "title": "{title}"}}]'
-        raise AssertionError("同名 bd 已存在时不得重复 create")
+        raise AssertionError("must not create again when a same-name bd ticket exists")
 
     mappings = reconcile_md_fallbacks(root=tmp_path, runner=runner)
 
@@ -404,27 +408,29 @@ def _record_md_fallback_accept(root: Path, idea_id: str, *, title: str) -> None:
 
 
 def test_reconcile_tolerates_corrupt_sidecar_and_repairs_it(tmp_path: Path) -> None:
-    """半截写入的 sidecar 不得永久卡死 reconcile——视同缺席,重算并原子重写自愈。"""
+    """A half-written sidecar must not wedge reconcile forever -- treat it as absent, recompute
+    and atomically rewrite (self-heal)."""
     idea = RawIdea.from_arxiv(_paper("2601.00005"), harvested_at="2026-07-14")
     record_raw_idea(idea, root=tmp_path)
     _record_md_fallback_accept(tmp_path, idea.idea_id, title="Heal corrupt sidecar")
     sidecar = tmp_path / "reconcile" / f"{idea.idea_id}.json"
     sidecar.parent.mkdir(parents=True)
-    sidecar.write_text('{"idea_id": "trunc')  # 崩溃遗留的截断 JSON
+    sidecar.write_text('{"idea_id": "trunc')  # truncated JSON left by a crash
 
     def runner(args: list[str]) -> str:
         if args[:1] == ["list"]:
             return "[]"
         return "qs-heal1"
 
-    mappings = reconcile_md_fallbacks(root=tmp_path, runner=runner)  # 不得 raise
+    mappings = reconcile_md_fallbacks(root=tmp_path, runner=runner)  # must not raise
 
     assert mappings[0]["bd_ticket_id"] == "qs-heal1"
-    assert json.loads(sidecar.read_text())["bd_ticket_id"] == "qs-heal1"  # 已重写修复
+    assert json.loads(sidecar.read_text())["bd_ticket_id"] == "qs-heal1"  # rewritten and repaired
 
 
 def test_reconcile_sidecar_stays_write_once(tmp_path: Path) -> None:
-    """完好的既有 sidecar 保持 write-once:原样返回、不重写、不重复建票。"""
+    """An intact existing sidecar stays write-once: returned as is, not rewritten, no duplicate
+    ticket."""
     idea = RawIdea.from_arxiv(_paper("2601.00006"), harvested_at="2026-07-14")
     record_raw_idea(idea, root=tmp_path)
     _record_md_fallback_accept(tmp_path, idea.idea_id, title="Keep existing sidecar")
@@ -437,7 +443,7 @@ def test_reconcile_sidecar_stays_write_once(tmp_path: Path) -> None:
     def runner(args: list[str]) -> str:
         if args[:1] == ["list"]:
             return "[]"
-        raise AssertionError("sidecar 已存在时不得重复 create")
+        raise AssertionError("must not create again when the sidecar already exists")
 
     assert reconcile_md_fallbacks(root=tmp_path, runner=runner) == [seeded]
     assert sidecar.read_text() == before

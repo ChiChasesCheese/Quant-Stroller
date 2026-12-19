@@ -57,7 +57,7 @@ class YahooChartSource(DataSource):
         # adjusted=True scales OHLC by adjclose/close (Yahoo's close is already
         # split-adjusted; this adds dividend adjustment → total-return prices).
         #
-        # The default is True (qs-3dwd). CONTEXT.md's 复权基准 entry makes it a rule that
+        # The default is True (qs-3dwd). CONTEXT.md's adjustment-basis entry makes it a rule that
         # return-type research MUST be adjusted, and `raw`/`eodhd` both default that way;
         # Yahoo defaulting the other way meant 28 research scripts silently measured price
         # return while believing they measured total return, systematically understating it.

@@ -28,7 +28,7 @@ a book's live-via-Nautilus sizing can never silently diverge from its measured b
 the way ``target_qty``'s hand-rolled ``math.floor(equity*gross/n_slots/price)`` could. ``lot``
 comes from ``quant.core.instruments.instrument_spec(market)`` -- the market yaml, not the
 Nautilus ``Instrument`` bound to the order's ``instrument_id``. Nautilus's own instrument fields
-are decorative here on purpose (see the open ticket for "Nautilus Instrument 字段是装饰品" --
+are decorative here on purpose (see the open ticket for "Nautilus Instrument fields are decorative" --
 search bd for that title): every engine in this repo enforces lot/tick in its OWN layer off the
 yaml, precisely so a ``TestInstrumentProvider`` fixture's default lot of 1 (backtest) can never
 quietly stand in for a real board lot (A-share 100) at the one place it would matter.
@@ -83,7 +83,7 @@ class _TokenSpec(TradableBook, Protocol):
     Deliberately NOT ``quant.papertrack.spec.BookSpec`` by name: ``quant.papertrack`` already
     imports ``quant.strategy.contract`` (for ``certify_tradable``), so importing ``BookSpec``
     back from here would close a cycle ``uv run lint-imports``'s acyclic-siblings contract
-    forbids. See ``CONTEXT.md``'s "Protocol 解环" entry for the general pattern -- this and
+    forbids. See ``CONTEXT.md``'s "Protocol cycle-breaking" entry for the general pattern -- this and
     ``quant.experiment.replay_decisions.ReplayableBook`` are the same solution to the same
     seam, two of four instances listed there."""
 

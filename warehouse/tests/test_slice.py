@@ -1,13 +1,14 @@
-"""warehouse/ dbt-duckdb 薄切片的端到端测试(ADR-0003)。
+"""End-to-end test of the warehouse/ dbt-duckdb thin slice (ADR-0003).
 
-证明"现代数据栈嵌入式版"跑得通:raw parquet fixture → stg_cn_price(清洗:去停牌 +
-pre_close 真收益)→ bars_cn(复权 + total-return 指数),物化进一个**临时 DuckDB**,
-schema 测试全绿。关键点:**DuckDB 同时是生产与测试仓库**——这个测试的"DB 依赖"就是
-tmp 文件里的 DuckDB,零外部服务、零 docker。
+Proves the embedded "modern data stack" works: raw parquet fixture -> stg_cn_price (cleaning: drop
+suspended rows + true returns from pre_close) -> bars_cn (adjusted + total-return index),
+materialized into a **temporary DuckDB**, with all schema tests green. Key point: **DuckDB is both
+the production and the test warehouse**; this test's "DB dependency" is just a DuckDB in a tmp file,
+with no external service and no docker.
 
-跑法(隔离项目,自带 lockfile,主 env 不装 dbt):
-``cd warehouse && uv sync --extra dev && uv run pytest``。dbt 未装则整体跳过。
-dbt build 本身由 conftest 的 session fixture 跑一次,COT 切片测试共享同一仓库。
+How to run (isolated project with its own lockfile; the main env does not install dbt):
+``cd warehouse && uv sync --extra dev && uv run pytest``. The whole module is skipped if dbt is not installed.
+The dbt build itself is run once by the conftest session fixture; the COT slice tests share the same warehouse.
 """
 
 from __future__ import annotations
@@ -26,7 +27,7 @@ pytest.importorskip(
 def test_dbt_build_materializes_bars_and_passes_schema_tests(
     warehouse_db: dict[str, Path],
 ) -> None:
-    """`dbt build`(conftest 已跑)against a tmp DuckDB: models materialize, tests pass."""
+    """`dbt build` (already run by conftest) against a tmp DuckDB: models materialize, tests pass."""
     fixture = warehouse_db["cn_price"]
     # the warehouse is a real DuckDB file the test can query — prod == test engine
     con = duckdb.connect(str(warehouse_db["db"]))

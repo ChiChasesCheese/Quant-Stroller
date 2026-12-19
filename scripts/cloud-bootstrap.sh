@@ -38,7 +38,7 @@ if ! command -v uv >/dev/null 2>&1; then
   export PATH="$HOME/.local/bin:$HOME/.cargo/bin:$PATH"
 fi
 
-# Canonical agent working set: the 收工 gate (pytest/ruff/mypy = dev),
+# Canonical agent working set: the wrap-up gate (pytest/ruff/mypy = dev),
 # backtest engines (backtest + nautilus), web console (web), app/dashboard
 # (app), and strict docs build (docs). Heavy/C-lib opt-ins (ta/alphas/ml/
 # video/qlib/llm/cloud) stay out — sync them on demand per CLAUDE.md.

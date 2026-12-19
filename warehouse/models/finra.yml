@@ -1,20 +1,21 @@
 version: 2
-# FINRA 空头双轨(独立声明文件 — 不动共享 sources.yml/schema.yml)。
-# 契约层出处:config/data_contracts/us_short_interest.yaml / us_short_volume.yaml。
+# FINRA short-selling dual track (standalone declaration file; leaves the shared sources.yml/schema.yml alone).
+# Contract-layer source: config/data_contracts/us_short_interest.yaml / us_short_volume.yaml.
 sources:
   - name: finra_raw
     description: >-
-      FINRA vendor-verbatim 归档(scripts/finra_archive.py,gitignored;License 内部研究可用、
-      禁再分发)。staging 实际读的是 --export 的封印快照 parquet(var 注入路径)。
+      FINRA vendor-verbatim archive (scripts/finra_archive.py, gitignored; license allows internal
+      research, no redistribution). Staging actually reads the sealed snapshot parquet from --export
+      (path injected via var).
     tables:
       - name: short_interest
-        description: 半月频 consolidated short interest(存量)。契约 id = us.short_interest
+        description: Semi-monthly consolidated short interest (stock). Contract id = us.short_interest
       - name: short_volume
-        description: 日度 Reg SHO CNMS short volume(流量)。契约 id = us.short_volume
+        description: Daily Reg SHO CNMS short volume (flow). Contract id = us.short_volume
 
 models:
   - name: stg_short_interest
-    description: 快照 parquet -> 规范列;publication_date 为 PIT 对齐唯一合法日期
+    description: Snapshot parquet -> canonical columns; publication_date is the only legitimate date for PIT alignment
     columns:
       - name: symbol
         tests: [not_null]
@@ -25,7 +26,7 @@ models:
       - name: short_interest
         tests: [not_null]
   - name: stg_short_volume
-    description: 快照 parquet -> 规范列;流量≠存量
+    description: Snapshot parquet -> canonical columns; flow != stock
     columns:
       - name: date
         tests: [not_null]
@@ -36,12 +37,12 @@ models:
       - name: total_volume
         tests: [not_null]
   - name: short_volume_ratio_daily
-    description: 日度 short-volume-ratio 长表(svr = short/total,含做市商卖空,用相对值)
+    description: Daily short-volume-ratio long table (svr = short/total, includes market-maker short sales, so use relative values)
     columns:
       - name: svr
         tests: [not_null]
   - name: short_interest_delta
-    description: 半月频 ΔSI + days-to-cover(按 publication_date 消费)
+    description: Semi-monthly delta SI + days-to-cover (consume by publication_date)
     columns:
       - name: publication_date
         tests: [not_null]

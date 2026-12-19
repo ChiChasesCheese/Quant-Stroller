@@ -1,4 +1,5 @@
-"""事件面板:短命 symbol 的 close/members 宽表,成员资格=存活窗 ∧ 流动性。"""
+"""Event panel: close/members wide tables of short-lived symbols; membership = alive window AND
+liquidity."""
 
 from __future__ import annotations
 
@@ -37,7 +38,7 @@ def test_members_die_at_resolution(tmp_path: Path) -> None:
     assert set(close.columns) == {"full-year", "dies-june"}
     assert bool(members.loc["2024-06-01", "dies-june"])
     assert not bool(members.loc["2024-07-01", "dies-june"])
-    assert pd.isna(close.loc["2024-07-01", "dies-june"])  # 死亡后不 ffill
+    assert pd.isna(close.loc["2024-07-01", "dies-june"])  # no ffill after death
     assert close["full-year"].between(0, 1).all()
 
 

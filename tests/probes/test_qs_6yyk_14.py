@@ -1,25 +1,30 @@
-"""策略 zoo 迁出 src(qs-6yyk.14,收缩 epic qs-6yyk)。
+"""Strategy zoo moved out of src (qs-6yyk.14, shrink epic qs-6yyk).
 
-证据(审计 ``strat_refs.py`` + T1/T2):``PortfolioStrategy`` ABC(生产子类 0)+ 9 个从未过闸的
-子类(cs_momentum / dual_momentum / dual_momentum_v2 / momentum_tilted_rp / topk_momentum_rp /
-trend_following / risk_parity / universal_rp / regime.HedgedStrategy)+ ``grid.py``
-(``GridStrategy``,引擎 3553c178 已退役,0 引用)+ 已 REJECT 的 bb_reversion(REJECT x1)/
-overnight_anomaly / relief_gated_rotation(REJECT x12)/ research_adapter(src 调用 0)——全部
-迁出 ``src/quant/strategy/`` 到 ``research/strategies/``。``regime.py`` 的 helper
-(``apply_vol_target`` / ``realized_vol`` / ``ma_crossover_regime``)审计后发现只被本次一并
-迁走的策略消费(universal_rp/topk_momentum_rp/momentum_tilted_rp/dual_momentum_v2/
-HedgedStrategy 自身),没有 src 里留下的消费者,所以整个文件随 ``HedgedStrategy`` 一起迁,
-不留半成品 helper。``adapter.py`` 只拆走 ``portfolio_signal_fn``(唯一消费者是被迁的
-``PortfolioStrategy`` 测试);``strategy_signal_fn`` / ``position_from_signal``(sma_crossover
-走的路径,被 golden e2e / data misuse invariants 等多处测试消费)留在 src。
+Evidence (audit ``strat_refs.py`` + T1/T2): the ``PortfolioStrategy`` ABC (0 production
+subclasses) + 9 subclasses that never passed a gate (cs_momentum / dual_momentum /
+dual_momentum_v2 / momentum_tilted_rp / topk_momentum_rp /
+trend_following / risk_parity / universal_rp / regime.HedgedStrategy) + ``grid.py``
+(``GridStrategy``, engine 3553c178 retired, 0 references) + the already-REJECTed bb_reversion
+(REJECT x1) / overnight_anomaly / relief_gated_rotation (REJECT x12) / research_adapter (0 src
+calls) -- all moved out of ``src/quant/strategy/`` to ``research/strategies/``. The helpers in
+``regime.py`` (``apply_vol_target`` / ``realized_vol`` / ``ma_crossover_regime``) turned out
+after audit to be consumed only by strategies moved in this same change (universal_rp /
+topk_momentum_rp / momentum_tilted_rp / dual_momentum_v2 / HedgedStrategy itself), with no
+consumer left in src, so the whole file moves together with ``HedgedStrategy``, leaving no
+half-finished helpers. ``adapter.py`` only gives up ``portfolio_signal_fn`` (its only consumer
+is the moved ``PortfolioStrategy`` tests); ``strategy_signal_fn`` / ``position_from_signal``
+(the path sma_crossover takes, consumed by many tests such as the golden e2e / data misuse
+invariants) stay in src.
 
-同 PR 内先红后绿,不带 xfail 标记——这是收尾探针,不是 bug 探针,角色是永久回归守卫:
-有人再把这些策略挪回 src 会立刻红。
+Red then green within the same PR, no xfail marker -- this is a wrap-up probe, not a bug probe,
+and its role is a permanent regression guard: if anyone moves these strategies back into src it
+goes red immediately.
 
-阳性对照钉住「探针测的是这批模块,不是 strategy 包整体」:``quant.strategy.base.Strategy``、
-``quant.strategy.sma_crossover``、``quant.strategy.exits``、``quant.strategy.adapter`` 的
-``strategy_signal_fn`` / ``position_from_signal`` 仍可 import;``research/strategies/`` 下能
-找到全部迁走的模块。
+The positive control pins "the probe measures this batch of modules, not the strategy package
+as a whole": ``quant.strategy.base.Strategy``, ``quant.strategy.sma_crossover``,
+``quant.strategy.exits``, and ``strategy_signal_fn`` / ``position_from_signal`` of
+``quant.strategy.adapter`` must remain importable; all moved modules must be found under
+``research/strategies/``.
 """
 
 from __future__ import annotations
@@ -73,11 +78,11 @@ _MOVED_FILENAMES = [
 
 @pytest.mark.parametrize("module", _RETIRED_MODULES)
 def test_retired_strategy_modules_are_gone_from_src(module: str) -> None:
-    assert find_spec(module) is None, f"{module} 应已迁出 src(见 qs-6yyk.14)"
+    assert find_spec(module) is None, f"{module} should have moved out of src (see qs-6yyk.14)"
 
 
 def test_no_portfoliostrategy_subclass_remains_under_src() -> None:
-    """AST 扫描 ``src/quant``,确认没有任何 ``class X(PortfolioStrategy)`` 残留。"""
+    """AST-scan ``src/quant`` and confirm no ``class X(PortfolioStrategy)`` remains."""
     hits: list[str] = []
     for path in _SRC_QUANT.rglob("*.py"):
         tree = ast.parse(path.read_text(encoding="utf-8"), filename=str(path))
@@ -86,20 +91,22 @@ def test_no_portfoliostrategy_subclass_remains_under_src() -> None:
                 bases = [ast.unparse(b) for b in node.bases]
                 if any("PortfolioStrategy" in b for b in bases):
                     hits.append(f"{path.relative_to(_REPO_ROOT)}:{node.name}")
-    assert hits == [], f"PortfolioStrategy 子类残留在 src: {hits}"
+    assert hits == [], f"PortfolioStrategy subclasses remain in src: {hits}"
 
 
 def test_portfolio_signal_fn_no_longer_in_src_adapter() -> None:
     import quant.strategy.adapter as adapter
 
     assert not hasattr(adapter, "portfolio_signal_fn"), (
-        "portfolio_signal_fn 应随 PortfolioStrategy 一起迁到 research/strategies/adapter.py"
+        "portfolio_signal_fn should have moved with PortfolioStrategy to research/strategies/adapter.py"
     )
 
 
 @pytest.mark.parametrize("name", _MOVED_FILENAMES)
 def test_moved_module_lands_in_research_strategies(name: str) -> None:
-    assert (_RESEARCH_STRATEGIES / name).is_file(), f"{name} 应迁入 research/strategies/"
+    assert (_RESEARCH_STRATEGIES / name).is_file(), (
+        f"{name} should have moved into research/strategies/"
+    )
 
 
 def test_positive_control_kept_strategy_modules_still_importable() -> None:

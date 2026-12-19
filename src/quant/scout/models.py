@@ -87,11 +87,12 @@ class DouyinVideo:
 
 @dataclass(frozen=True, slots=True)
 class SocialPost:
-    """One social post (小红书笔记 / X tweet) in a platform-agnostic shape.
+    """One social post (Xiaohongshu note / X tweet) in a platform-agnostic shape.
 
-    ``images`` are direct CDN URLs — 小红书图文笔记的关键信息常常只在图里,
-    用 :func:`quant.scout.social.download_images` 落盘后由 agent 视觉读图蒸馏
-    (与 video scout 的「转写归模块、蒸馏归 agent」同一分工)。
+    ``images`` are direct CDN URLs — the key information of a Xiaohongshu image-text note is
+    often only in the images; after :func:`quant.scout.social.download_images` writes them to
+    disk, the agent reads the images visually and distils them (the same division of labour as
+    the video scout's "transcription belongs to the module, distillation to the agent").
     """
 
     platform: str  # "xhs" | "x"

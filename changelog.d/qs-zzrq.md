@@ -1,12 +1,15 @@
-## 2026-08-02 · 面板审计闸下沉进装配器,任何入口都绕不过(qs-zzrq,#629)
+## 2026-08-02 · Panel audit gate pushed down into the assemblers, no entry point can bypass it (qs-zzrq, #629)
 
-- **修复**:新增 `quant.data.panel.gate_assembled_panels`,`us_ohlcv_panels` 与
-  `smallcap_ohlcv_panels` 返回前必过;`ohlcv_panels` 分发器只对它自己内联装配的私有路径
-  (`_raw_basket_panels`)兜底。两个装配器都新增 `audit: bool = True`,原始诊断仍可显式关闭。
-- **修的时候发现缺陷比票上写的更广**:票只点了 smallcap,实际**三个**装配器都是公开可直接
-  import 的函数,research/ 里有 **16 处**这么用(us 1 / cn 9 / smallcap 6)。
-  一道只装在某一个入口上的硬闸不是硬闸,是那个入口的礼貌。
-- **为什么这条最要紧**:`smallcap_ohlcv_panels` 服务的正是小微盘 + 长退市尾巴 ——
-  复权 artifact 最密集的宇宙,而它此前完全没有闸。
-- **尚未做**:四份装配尾巴(repair/clean 各自应用了不同子集)仍是四份 —— 那是评审里
-  「Worth exploring」的重构,与本缺陷(绕过闸)是两件事,不在本次范围。
+- **Fix**: new `quant.data.panel.gate_assembled_panels`, which `us_ohlcv_panels` and
+  `smallcap_ohlcv_panels` must pass before returning; the `ohlcv_panels` dispatcher backstops only
+  the private path it assembles inline (`_raw_basket_panels`). Both assemblers gain `audit: bool =
+  True`, and raw diagnostics can still switch it off explicitly.
+- **While fixing, the defect turned out wider than the ticket said**: the ticket named only
+  smallcap, but in fact **three** assemblers are public, directly importable functions, and
+  research/ uses them that way in **16 places** (us 1 / cn 9 / smallcap 6). A hard gate installed at
+  only one entry point is not a hard gate, it is that entry point's courtesy.
+- **Why this one matters most**: `smallcap_ohlcv_panels` serves exactly micro-caps + a long delisting
+  tail, the universe with the densest adjustment artifacts, and it previously had no gate at all.
+- **Not done yet**: the four assembly tails (repair/clean each apply a different subset) are still
+  four copies; that is the refactor flagged "Worth exploring" in the review, a separate matter from
+  this defect (bypassing the gate), and out of scope here.

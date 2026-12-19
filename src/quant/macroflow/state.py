@@ -5,10 +5,10 @@ The predictive study is REJECT across every tradeable target (12/12 gate verdict
 it forecasts nothing. It answers three questions a monitor can honestly answer from data
 already published:
 
-* **水位** — how much central-bank money is out there, and is it being added or drained?
+* **Level** — how much central-bank money is out there, and is it being added or drained?
   (Fed net liquidity = assets - TGA - RRP; global M2 in USD; reserve balances.)
-* **压力** — what does it cost to fund a position right now? (SOFR-IORB, HY OAS, MOVE, VIX.)
-* **已实现流向** — which way capital actually moved, measured as the relative return of two
+* **Stress** — what does it cost to fund a position right now? (SOFR-IORB, HY OAS, MOVE, VIX.)
+* **Realized flow** — which way capital actually moved, measured as the relative return of two
   legs that money has to choose between (EM vs US, credit vs duration, crypto vs equity).
   A relative return is not a proxy for flow: over any window it *is* the realized net
   preference of the marginal dollar, priced.

@@ -288,7 +288,7 @@ def build_panels(
     """Assemble PIT-aligned accounting panels for the requested months and universe.
 
     ``market_cap`` is passed in rather than read here so the caller owns the market side
-    (jqdata reports it in 亿元 — convert before calling). ``extra`` carries any caller-built
+    (jqdata reports it in units of 100M CNY (yi yuan) — convert before calling). ``extra`` carries any caller-built
     market panels (turnover, realised vol, ...) that market-and-accounting factors need.
     A missing axis degrades to an all-NaN panel, which surfaces downstream as low factor
     coverage rather than as a crash — the same fail-visible-not-loud choice the data layer

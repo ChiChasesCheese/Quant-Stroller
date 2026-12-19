@@ -11,7 +11,7 @@ corporate actions to adjust, and ``pre_close`` there is the prior *settlement*, 
 adjustment anchor -- applying the A-share ``pre_close`` back-adjustment would silently turn
 settlement-vs-close noise into fake returns.
 
-Vendor-spliced continuous series (``IC8888`` / ``IC9999`` / ``IC0000`` -- 主力/指数连续) sit in
+Vendor-spliced continuous series (``IC8888`` / ``IC9999`` / ``IC0000`` -- main-contract / index continuous) sit in
 the same directory but are **never a tradable contract**; this adapter refuses them so a
 contract glob cannot hold a splice as if it were one instrument (the qs-2ytu.4 run-1 defect).
 

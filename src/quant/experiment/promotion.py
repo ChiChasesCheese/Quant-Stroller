@@ -74,9 +74,10 @@ class PromotionResult:
     execution: GateOutcome | None  # None when the research gate rejected (e2e skipped)
     confirmed: bool
     deployability: dict[str, Any] = field(default_factory=dict)  # F4: turnover / capacity / decay
-    # incubation 第三闸(Davey):promote 决策后的 paper track 真实跑满天数 + 实现 Sharpe
-    # 达标。confirmed(两闸)语义不变;deployable = confirmed AND incubation.passed ——
-    # 没有孵化 track 的候选永远不可部署,回测确认只是入场券。
+    # incubation, the third gate (Davey): after the promote decision the paper track must really run
+    # the required days with realized Sharpe meeting the bar. confirmed (two gates) is unchanged;
+    # deployable = confirmed AND incubation.passed -- a candidate with no incubation track is
+    # never deployable; backtest confirmation is only an entry ticket.
     incubation: GateOutcome | None = None
     deployable: bool = False
     # Whole-book execution gap (bps/yr); set only for :class:`BookCandidate` survivors.
@@ -234,7 +235,7 @@ def promote(
             e2e_sharpe = float(summary["sharpe"])
             execution = GateOutcome(e2e_sharpe >= execution_min_sharpe, e2e_sharpe, summary)
         is_confirmed = research.passed and execution.passed
-        # incubation 第三闸:只有调用方提供了该候选决策后的 paper track 才可能 deployable。
+        # incubation, third gate: only deployable if the caller supplies that candidate's post-decision paper track.
         incubation: GateOutcome | None = None
         if incubation_returns is not None and c.name in incubation_returns:
             v = incubation_gate(

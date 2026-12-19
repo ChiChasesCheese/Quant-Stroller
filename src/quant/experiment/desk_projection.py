@@ -22,7 +22,7 @@ from quant.experiment.report_card import ReportCard, report_card_from_row
 from quant.risk.calibration_patrol import DEFAULT_CALIBRATION_ALERT_PATH
 
 _DEFAULT_ROUTINE_ALERT_PATH = Path("research/ops/routine_alerts.jsonl")
-# qs-ldg / ADR-0009: one seam resolves canonical(仓外) → git snapshot(云端) → legacy dir.
+# qs-ldg / ADR-0009: one seam resolves canonical (outside the repo) → git snapshot (cloud) → legacy dir.
 _DEFAULT_LEDGER_ROOT = readable_ledger()
 
 

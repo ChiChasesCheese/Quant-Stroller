@@ -4,7 +4,7 @@ The PIT death line: a filing dated ``d`` (EDGAR dissemination *date* — the for
 index carries no intraday time) enters the signal only strictly AFTER ``d``.
 Counting a same-day filing at ``t = d`` is lookahead.
 
-Signal #4 (超级 IPO 排队吸血) is a *market-level* supply gauge, not a
+Signal #4 (super-IPO queue draining liquidity) is a *market-level* supply gauge, not a
 cross-section: the quantity that matters is how much new equity is hitting the
 tape in a trailing window, so the primitive returns a ``(dates,)`` series. A
 top-overlay consumes its trailing z-score (supply running hot vs its own

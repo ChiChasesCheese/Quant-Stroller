@@ -1,6 +1,6 @@
-"""Funding leverage-saturation top-state — the crypto analog of 逃顶 signal #2.
+"""Funding leverage-saturation top-state — the crypto analog of top-escape signal #2.
 
-社媒情绪见顶 in crypto has a directly measurable market print: perp funding.
+Social-sentiment tops in crypto have a directly measurable market print: perp funding.
 Retail euphoria = crowded leveraged longs = funding running persistently hot vs
 its own history. The primitive is the equal-weight mean of the annualized
 funding panel (:func:`quant.data.funding.panel.annualized_funding` — interval-

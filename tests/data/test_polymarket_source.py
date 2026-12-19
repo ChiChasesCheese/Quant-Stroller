@@ -1,4 +1,5 @@
-"""PolymarketSource:slug → Gamma 元数据 → CLOB 价格 → 日频概率 bars。零网络。"""
+"""PolymarketSource: slug -> Gamma metadata -> CLOB prices -> daily probability bars. Zero
+network."""
 
 from __future__ import annotations
 
@@ -56,9 +57,9 @@ def test_bars_contract_probability_close() -> None:
     assert str(df["ts"].dt.tz) == "UTC"
     assert df["ts"].is_monotonic_increasing
     assert df["close"].between(0.0, 1.0).all()
-    assert (df["volume"] == 0.0).all()  # 端点无逐日量,docstring 契约
+    assert (df["volume"] == 0.0).all()  # the endpoint has no per-day volume, docstring contract
     assert (df["high"] >= df["low"]).all()
-    # 12h 两点/日 → 日 bar 应聚合而非逐点透传
+    # two points per day at 12h -> the daily bar should aggregate, not pass points through
     assert len(df) < len(_recorded("prices_history_resolved_12h")["history"])
 
 

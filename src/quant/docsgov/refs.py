@@ -1,14 +1,17 @@
-"""refs — 反引号引用存在性硬闸(docsgov 的确定性 drift 检测核心).
+"""refs — the hard gate for existence of backticked references (the deterministic drift-detection core of docsgov).
 
-从 markdown 的**行内**反引号里提取三类可机器验证的引用,逐一对照仓库现状:
+Extracts three kinds of machine-verifiable references from **inline** backticks in markdown and
+checks each against the current repo:
 
-- 文件路径:``src/... scripts/... config/...`` 等 → 磁盘存在;
-- 模块路径:``quant.a.b`` / ``quant.a.b.attr`` → 源文件存在,尾段属性用 ast 验证
-  (顶层 def/class/赋值),全程不 import 被检代码;
-- CLI 子命令:``quant <cmd>`` → 与 ``src/quant/cli.py`` 里 ast 解析出的注册命令比对。
+- file paths: ``src/... scripts/... config/...`` etc. -> must exist on disk;
+- module paths: ``quant.a.b`` / ``quant.a.b.attr`` -> the source file must exist, and the tail
+  attribute is verified with ast (top-level def/class/assignment), never importing the checked code;
+- CLI subcommands: ``quant <cmd>`` -> compared with the registered commands ast-parsed out of
+  ``src/quant/cli.py``.
 
-保守匹配:占位符(<>/{}/*)、URL、fenced code block(教学示例)一律跳过;
-剩余误报进 config/docsgov.json 的 allowlist,每条留原因。
+Conservative matching: placeholders (<>/{}/*), URLs and fenced code blocks (teaching examples)
+are always skipped; the remaining false positives go into the allowlist in config/docsgov.json,
+each with a reason.
 """
 
 from __future__ import annotations

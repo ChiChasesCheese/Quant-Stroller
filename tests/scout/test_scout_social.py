@@ -1,4 +1,4 @@
-"""Social-post scout tests (小红书 + X) — no network: MockTransport serves canned payloads."""
+"""Social-post scout tests (Xiaohongshu + X) — no network: MockTransport serves canned data."""
 
 from __future__ import annotations
 
@@ -115,7 +115,8 @@ def test_fetch_xhs_note_follows_short_link_with_mobile_ua() -> None:
 
 @pytest.mark.parametrize("host", ["xhslink.com", "xhslink.cn"])
 def test_fetch_post_accepts_both_xhslink_tlds(host: str) -> None:
-    """iOS 分享发 xhslink.cn,安卓/旧版发 .com — dispatch 必须都收 (否则 ValueError)。"""
+    """iOS share emits xhslink.cn, Android/older versions emit .com -- dispatch must accept both
+    (else ValueError)."""
 
     def handler(request: httpx.Request) -> httpx.Response:
         if request.url.host == host:

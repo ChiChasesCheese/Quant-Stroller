@@ -8,7 +8,7 @@ Options:
   --help            Show this message and exit.
 
 Commands:
-  allweather            全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+  allweather            All-weather factor-timing book: standardized factor library ->...
   backtest              Run an execution-realistic backtest on stored bars (NautilusEngine).
   book                  Run a Citadel-style pod book on the local us.stock baseline cache (no...
   check-ledger-charges  FAIL if a scratch/pod ledger holds searches the canonical history has...
@@ -18,36 +18,37 @@ Commands:
   experiment            Run a 12-1 cross-sectional momentum signal through the experiment...
   factor-report         The Citadel risk layer (F1-F5) on the local us.stock baseline cache (no...
   ingest                Fetch and persist historical bars.
-  insights              按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
-  jungle-autoloop       Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
+  insights              Generate the day's scout insights by methodology tier and archive them.
+  jungle-autoloop       Jungle cron entry: proposer -> run_queue -> ledger -> resubmit failed...
   kill                  Kill switch: cancel every open order (and, with --flatten, close every...
   macro                 List the macro-series catalog and the committed local coverage of each.
   macro-ingest          Cache-first fetch of one macro series (EODHD primary, Yahoo fallback)...
   macroflow             Global liquidity / fund-flow monitor (spec 2026-08-23).
   openbb                OpenBB ODP facade — probe / discovery (never the warehouse SoT).
   replay-decisions      Replay a registered book's decision sequence; diff it against a...
-  research-loop         研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+  research-loop         Research state machine (checkpoint / HITL / replay), wrapping the...
   scoreboard            Print the honest research scoreboard: best Sharpe per family, what gate...
   scout                 Fetch real-time strategy ideas (arXiv q-fin + GitHub activity).
-  scout-harvest         抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
-  scout-post            Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
+  scout-harvest         Fetch scout sources -> normalize -> append to the raw idea event log.
+  scout-post            Fetch one social post (Xiaohongshu note / X post) by URL, no login...
   scout-video           Video-content scout: listings / search / transcripts / catalog harvest.
   shadow-diff           Divergence-rate REPORT between a shadow-recorded decision sequence and...
   show                  Show the last N bars for a symbol from DuckDB.
   symbols               List symbols known to DuckDB.
-  triage-apply          记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
-  triage-queue          派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
-  triage-reconcile      把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
-  triage-run            定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
-  video-insights        视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
-  warehouse-report      动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控 + 交叉验证。
+  triage-apply          Record a review verdict and project its output (ADR-0005).
+  triage-queue          Derived projection: list raw ideas not yet reviewed (the set difference...
+  triage-reconcile      Backfill accept verdicts from the legacy md fallback into real beads...
+  triage-run            Scheduled entry: consume triage-queue -> rubric verdict -> apply...
+  video-insights        Cron-friendly automatic entry for the video source.
+  warehouse-report      Dynamic data warehouse status page: contract table + reachability +...
 
 =========================
 $ quant allweather --help
 =========================
 Usage: quant allweather [OPTIONS]
 
-  全天候因子择时书:标准化因子库 -> 三层收缩择时 -> 目标权重 + λ 风控仪表盘.
+  All-weather factor-timing book: standardized factor library -> three-layer shrinkage timing ->
+  target weights + lambda risk dashboard.
 
   Pools every store-resident factor of the chosen markets into one shrinkage-timed book (Lehnherr-
   Mehta-Nagel 2025), prints the OOS evidence (gross/net Sharpe vs static / equal-weight / un-
@@ -237,23 +238,31 @@ $ quant insights --help
 =======================
 Usage: quant insights [OPTIONS]
 
-  按方法论分档生成当日 scout 洞见并归档(cron 友好,按标题幂等)。
+  Generate the day's scout insights by methodology tier and archive them.
 
-  live 拉 arXiv/GitHub -> 六档分类(数据轴/容量角落/结构窗口/谁知道什么/执行层/ 公式空间存档档)->
-  research/insights/items/<insight_id>.json;web 因子台「Scout 洞见」页 直接读同一目录。curated 洞见用
-  quant.scout.insights.post_insight 写同一存储。
+  Cron-friendly; idempotent by title.
 
-  云会话里 egress 代理会挡死 GitHub 全局搜索端点(会话被绑定到授权仓库),`scout()` 对此优雅降级(GitHub 那路空)。要在云里也拿到 GitHub 洞见:用 MCP 的
-  search_repositories(GitHub App 令牌,不走代理)全站搜索,把返回 JSON 落盘,再 `--github-json 该文件` 喂进来——arXiv 仍走
-  live,digest 不关心 repos 从哪来。
+  Pulls arXiv/GitHub live -> six-tier classification (data axis / capacity corner / structural
+  window / who knows what / execution layer / formula-space archive tier) ->
+  research/insights/items/<insight_id>.json; the web factor desk's "Scout insights" page reads the
+  same directory. Curated insights are written to the same store with
+  quant.scout.insights.post_insight.
+
+  In a cloud session the egress proxy blocks the GitHub global search endpoint (the session is bound
+  to authorized repos), and `scout()` degrades gracefully (the GitHub side is empty). To get GitHub
+  insights in the cloud too: run a site-wide search with MCP search_repositories (GitHub App token,
+  bypasses the proxy), save the returned JSON to disk, and feed it in with `--github-json <that
+  file>` -- arXiv still goes live, and the digest does not care where the repos came from.
 
 Options:
-  --date TEXT             归档日期 YYYY-MM-DD(默认今天 UTC)
+  --date TEXT             archive date YYYY-MM-DD (default: today UTC)
   --arxiv-max INTEGER     [default: 30]
   --github-limit INTEGER  [default: 20]
-  --github-json FILE      改从此 JSON 读 GitHub repos(而非直连 api.github.com);云会话用 MCP search_repositories
-                          全站搜索的结果落盘后喂进来,绕过被代理挡死的全局搜索端点
-  --root PATH             洞见根目录(默认 research/insights)
+  --github-json FILE      read GitHub repos from this JSON instead of calling api.github.com
+                          directly; in a cloud session, feed in the saved result of a site-wide MCP
+                          search_repositories search, bypassing the global search endpoint blocked
+                          by the proxy
+  --root PATH             insights root directory (default research/insights)
   --help                  Show this message and exit.
 
 ==============================
@@ -261,12 +270,16 @@ $ quant jungle-autoloop --help
 ==============================
 Usage: quant jungle-autoloop [OPTIONS]
 
-  Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
+  Jungle cron entry: proposer -> run_queue -> ledger -> resubmit failed mutations (one unattended
+  round).
 
-  不绕过闸门;n_trials = 本轮 campaign 规模。``--dry-run`` 只规划不落账。 ``--n-jobs`` 是 ``run_queue`` 的执行档位(loky
-  进程),不改判决路径——本环把整轮候选压在 同一个 family 下,但 run_queue 的账本计费段(family_history 读账+DSR 闸+落账)永远串行、
-  按队列序在主进程执行,与 --n-jobs 无关,所以并行不会少计累计 DSR(qs-u201 根修)。 Related: qs-1xb (zoo Prefect) / qs-g6c (RD-
-  Agent) — 不在本命令范围。
+  Does not bypass the gates; n_trials = the size of this round's campaign. ``--dry-run`` only plans
+  and writes nothing to the ledger. ``--n-jobs`` is the execution tier of ``run_queue`` (loky
+  processes) and does not change the verdict path -- this loop puts the whole round's candidates
+  under one family, but run_queue's ledger-charging section (family_history read + DSR gate + ledger
+  write) always runs serially, in queue order, in the main process, independent of --n-jobs, so
+  parallelism cannot under-count the cumulative DSR (qs-u201 root fix). Related: qs-1xb (zoo
+  Prefect) / qs-g6c (RD-Agent) -- out of scope for this command.
 
 Options:
   --market TEXT         [default: us.stock]
@@ -467,10 +480,11 @@ $ quant research-loop --help
 ============================
 Usage: quant research-loop [OPTIONS] COMMAND [ARGS]...
 
-  研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+  Research state machine (checkpoint / HITL / replay), wrapping the existing CLI.
 
-  漏斗:harvest → triage → propose → gate → promote → patrol。 判决仍只走 ``run_experiment`` / ledger /
-  ``promote``;本命令只编排与持久化。
+  Not a LangGraph rewrite (qs-1yp.6). Funnel: harvest -> triage -> propose -> gate -> promote ->
+  patrol. Verdicts still go only through ``run_experiment`` / ledger / ``promote``; this command
+  only orchestrates and persists.
 
 Options:
   --help  Show this message and exit.
@@ -566,19 +580,24 @@ $ quant scout-harvest --help
 ============================
 Usage: quant scout-harvest [OPTIONS]
 
-  抓取 scout 源 → 规范化 → 追加进 raw idea 事件日志(幂等,一 idea 一不可变文件)。
+  Fetch scout sources -> normalize -> append to the raw idea event log.
 
-  管线第一步(ADR-0005):把 arXiv/GitHub 原始想法 content-hash 去重后落 research/ideas/raw/<idea_id>.json。同一篇论文重抓 =
-  同 id = 跳过。下一步用 `quant triage-queue` 取未复审想法交给(定时)agent 复审、`quant triage-apply` 落判决。
+  Idempotent: one immutable file per idea.
+
+  Pipeline step one (ADR-0005): raw arXiv/GitHub ideas are content-hash deduplicated and written to
+  research/ideas/raw/<idea_id>.json. Re-harvesting the same paper = same id = skipped. Next, use
+  `quant triage-queue` to hand unreviewed ideas to a (scheduled) agent for review, and `quant
+  triage-apply` to record the verdict.
 
 Options:
-  --date TEXT             harvest 日期 YYYY-MM-DD(默认今天 UTC)
+  --date TEXT             harvest date YYYY-MM-DD (default: today UTC)
   --arxiv-max INTEGER     [default: 30]
   --github-limit INTEGER  [default: 20]
-  --github-json FILE      改从此 JSON 读 GitHub repos(云会话绕过被代理挡死的全局搜索,同 insights)
-  --include-video         同时采视频目录新条目进 raw idea 事件日志
-  --video-limit INTEGER   --include-video 时每频道最多拉多少条  [default: 20]
-  --root PATH             想法漏斗根目录(默认 research/ideas)
+  --github-json FILE      read GitHub repos from this JSON instead (cloud sessions bypass the proxy-
+                          blocked global search, same as insights)
+  --include-video         also harvest new video-catalog items into the raw idea event log
+  --video-limit INTEGER   with --include-video, max items to pull per channel  [default: 20]
+  --root PATH             idea funnel root directory (default research/ideas)
   --help                  Show this message and exit.
 
 =========================
@@ -586,14 +605,17 @@ $ quant scout-post --help
 =========================
 Usage: quant scout-post [OPTIONS] URL
 
-  Fetch one social post (小红书笔记 / X 推文) by URL, no login required.
+  Fetch one social post (Xiaohongshu note / X post) by URL, no login required.
 
-  小红书走移动端 UA 的 SSR 抓取(xhslink.com 短链或完整笔记 URL,需保留 xsec_token 参数);X 走 api.fxtwitter.com 公开 JSON(长文
-  article 只能拿到 链接)。网络受限沙箱需 allowlist 对应主机。
+  Xiaohongshu is scraped from the SSR page with a mobile UA (an xhslink.com short link or a full
+  note URL; the xsec_token parameter must be kept); X goes through the public JSON of
+  api.fxtwitter.com (for long-form articles only the link can be obtained). In a network-restricted
+  sandbox the corresponding hosts must be allowlisted.
 
 Options:
   --json             Emit JSON (for agent consumption)
-  --images-dir TEXT  下载帖子图片到该目录(图文笔记关键信息常只在图里,落盘后由 agent 视觉读图)
+  --images-dir TEXT  download post images into this directory (image-text notes often carry key info
+                     only in the images; an agent reads them visually once saved)
   --help             Show this message and exit.
 
 ==========================
@@ -678,20 +700,24 @@ $ quant triage-apply --help
 ===========================
 Usage: quant triage-apply [OPTIONS]
 
-  记录一条复审判决并投影出口(ADR-0005):accept→bd 票(用给定 priority);reject/hold→归档。
+  Record a review verdict and project its output (ADR-0005).
 
-  幂等:同一 idea 只判一次,重跑返回原 ticket id、不重复建票。
+  accept -> bd ticket (with the given priority); reject/hold -> archive.
+
+  Idempotent: an idea is judged only once; a rerun returns the original ticket id and does not
+  create a duplicate ticket.
 
 Options:
-  --idea-id TEXT                  raw 事件日志里的 idea_id  [required]
+  --idea-id TEXT                  idea_id in the raw event log  [required]
   --decision [accept|reject|hold]
-                                  复审判决:accept→建 bd 票;reject/hold→只留判决归档  [required]
-  --priority INTEGER              accept 必填:0-4(0 最高)
-  --module TEXT                   accept 必填:backlog 模块
-  --title TEXT                    accept 的 ticket 标题
-  --rationale TEXT                判决理由(reject 也留痕:看过、说不、为什么)
+                                  review verdict: accept -> create a bd ticket; reject/hold ->
+                                  archive only  [required]
+  --priority INTEGER              required for accept: 0-4 (0 = highest)
+  --module TEXT                   required for accept: backlog module
+  --title TEXT                    ticket title for accept
+  --rationale TEXT                verdict rationale (kept for reject too: looked, said no, and why)
   --reviewer TEXT                 [default: agent]
-  --root PATH                     想法漏斗根目录
+  --root PATH                     idea funnel root directory
   --help                          Show this message and exit.
 
 ===========================
@@ -699,13 +725,15 @@ $ quant triage-queue --help
 ===========================
 Usage: quant triage-queue [OPTIONS]
 
-  派生投影:列出还没被复审的 raw 想法(raw 减 verdicts 的集合差)。
+  Derived projection: list raw ideas not yet reviewed (the set difference raw minus verdicts).
 
-  (定时)agent 读这个队列,逐条按 rubric 判决,再调 `quant triage-apply` 落判决。
+  A (scheduled) agent reads this queue, judges each item against the rubric, then calls `quant
+  triage-apply` to record the verdict.
 
 Options:
-  --json / --text  --json 输出 JSON(默认,给 agent 消费);--text 输出人类可读文本
-  --root PATH      想法漏斗根目录
+  --json / --text  --json prints JSON (default, for agents to consume); --text prints human-readable
+                   text
+  --root PATH      idea funnel root directory
   --help           Show this message and exit.
 
 ===============================
@@ -713,12 +741,13 @@ $ quant triage-reconcile --help
 ===============================
 Usage: quant triage-reconcile [OPTIONS]
 
-  把 legacy md fallback 的 accept verdict 回灌成真实 beads tickets。
+  Backfill accept verdicts from the legacy md fallback into real beads tickets.
 
-  不改写 write-once verdict;映射记录写到 research/ideas/reconcile/<idea_id>.json。
+  Does not rewrite the write-once verdict; the mapping record is written to
+  research/ideas/reconcile/<idea_id>.json.
 
 Options:
-  --root PATH  想法漏斗根目录
+  --root PATH  idea funnel root directory
   --json       Emit JSON mapping records
   --help       Show this message and exit.
 
@@ -727,14 +756,14 @@ $ quant triage-run --help
 =========================
 Usage: quant triage-run [OPTIONS]
 
-  定时入口:消费 triage-queue → rubric 判决 → apply(reject 留痕)。
+  Scheduled entry: consume triage-queue -> rubric verdict -> apply (reject leaves a trace).
 
-  cron 友好;`BEADS_ACTOR` 可覆盖默认 ``scout-triage:<reviewer>``。
+  Cron-friendly; `BEADS_ACTOR` can override the default ``scout-triage:<reviewer>``.
 
 Options:
-  --root PATH      想法漏斗根目录
-  --reviewer TEXT  写入 verdict.reviewer;bd actor=scout-triage:<reviewer>  [default: rubric]
-  --limit INTEGER  本轮最多处理条数(默认全队列)
+  --root PATH      idea funnel root directory
+  --reviewer TEXT  written to verdict.reviewer; bd actor=scout-triage:<reviewer>  [default: rubric]
+  --limit INTEGER  max items to process this round (default: the whole queue)
   --json           Emit JSON batch result
   --help           Show this message and exit.
 
@@ -743,18 +772,23 @@ $ quant video-insights --help
 =============================
 Usage: quant video-insights [OPTIONS]
 
-  视频源的 cron 友好自动入口:刷新频道目录 → 元数据分档 → 归档同一洞见存储。
+  Cron-friendly automatic entry for the video source.
 
-  等价于 arXiv/GitHub 那条的 `quant insights`,只是源换成视频(origin=auto:video, 落
-  research/insights/items/<insight_id>.json,web「Scout 洞见」页同页展示)。需要 [video] extra(`uv sync --extra
-  video`)。缺省从目录自身派生频道清单;读转录全文的蒸馏 与落地路由仍是 agent 的活(见 research/video_scout/README.md)。
+  Refresh the channel catalog -> tier by metadata -> archive into the same insight store.
+
+  Equivalent to `quant insights` for the arXiv/GitHub path, just with the source swapped to video
+  (origin=auto:video, written to research/insights/items/<insight_id>.json, shown on the same web
+  "Scout insights" page). Needs the [video] extra (`uv sync --extra video`). By default the channel
+  list is derived from the catalog itself; distilling the full transcript and landing routes remain
+  the agent's job (see research/video_scout/README.md).
 
 Options:
-  --date TEXT           归档日期 YYYY-MM-DD(默认今天 UTC)
-  --channel TEXT        只采这些频道(可重复);'key=@handle' 或裸 @handle/URL。缺省=目录里所有已知频道
-  --limit INTEGER       每频道最多拉多少条(默认全量)
-  --insights-root PATH  洞见根目录(默认 research/insights)
-  --catalog-root PATH   视频目录根(默认 research/video_scout/data)
+  --date TEXT           archive date YYYY-MM-DD (default: today UTC)
+  --channel TEXT        only harvest these channels (repeatable); 'key=@handle' or a bare
+                        @handle/URL. Default = all known channels in the catalog
+  --limit INTEGER       max items to pull per channel (default: all)
+  --insights-root PATH  insights root directory (default research/insights)
+  --catalog-root PATH   video catalog root (default research/video_scout/data)
   --json                Emit JSON (for agent consumption)
   --help                Show this message and exit.
 
@@ -763,10 +797,12 @@ $ quant warehouse-report --help
 ===============================
 Usage: quant warehouse-report [OPTIONS]
 
-  动态数据仓库状态页:契约表 + 可达性 + 库存 x 市场 + 新鲜度监控 + 交叉验证。
+  Dynamic data warehouse status page: contract table + reachability + inventory x market + freshness
+  monitoring + cross-validation.
 
-  从 config/data_contracts/*.yaml(声明)+ 一份 fornax 库存快照(JSON)对账生成。 离 fornax 也能跑 —— 省略 --inventory
-  即得「只有声明」的降级视图。重跑即刷新。
+  Generated by reconciling config/data_contracts/*.yaml (declarations) with a fornax inventory
+  snapshot (JSON). Also runs off fornax: omit --inventory for the degraded "declarations only" view.
+  Re-run to refresh.
 
 Options:
   --inventory TEXT         fornax inventory JSON (dump: scripts/eodhd_archive.py --inventory). Omit
@@ -775,6 +811,6 @@ Options:
                            stdout)
   --json-out TEXT          also write the machine JSON here
   --asof TEXT              YYYY-MM-DD as-of (default: inventory snapshot / today)
-  --cross-validation TEXT  JSON list of domain reconcile reports (quant.data.reconcile) → 交叉验证
-                           section
+  --cross-validation TEXT  JSON list of domain reconcile reports (quant.data.reconcile) → cross-
+                           validation section
   --help                   Show this message and exit.

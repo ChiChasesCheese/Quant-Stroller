@@ -72,7 +72,7 @@ def min_fee_floor_bps(min_fee: float, notional: float) -> float:
 
     A 5-CNY A-share floor on a 1,000-CNY order is ``5/1000*1e4 = 50`` bps; on a 1,000,000-CNY order
     it is 0.05 bps. Returns 0.0 when there is no floor (``min_fee <= 0``) or no order
-    (``notional <= 0``) — never divides by zero. This is the microcap换仓 penalty made explicit:
+    (``notional <= 0``) — never divides by zero. This is the microcap rebalancing penalty made explicit:
     the smaller the ticket, the higher the floored cost."""
     if min_fee <= 0.0 or not (notional > 0.0):  # `not (>0)` also catches NaN
         return 0.0
@@ -204,7 +204,7 @@ def _load_artifact(path: str) -> dict[tuple[str, str], CostProfile]:
 def market_min_fee(market: str) -> float:
     """The per-order minimum commission (broker floor, in quote currency) for ``market``, read from
     the yaml ``fees.min_fee`` block — the single source of market rules, not code. 0 when absent
-    (crypto/FX have no per-order floor). A股 5 CNY/单, IB $1/单."""
+    (crypto/FX have no per-order floor). A-shares 5 CNY/order, IB $1/order."""
     from quant.config import market_config
 
     fees = market_config(market).get("fees", {})
@@ -300,7 +300,7 @@ def resolve_fee_bps(
 
     ``notional`` (a single order's ticket size in quote currency) is optional: when given with a
     named market it floors the fee component by that market's per-order minimum commission
-    (``fees.min_fee``), so a microcap千元级 ticket is charged the 5-CNY/​$1 floor as bps instead of a
+    (``fees.min_fee``), so a microcap ~1,000-CNY ticket is charged the 5-CNY/​$1 floor as bps instead of a
     systematically-too-low proportional rate. ``notional=None`` reproduces the pre-floor result
     byte-for-byte.
 

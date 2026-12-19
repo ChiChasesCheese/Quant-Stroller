@@ -1,11 +1,13 @@
-"""CI 硬闸:committed research/ledger 的完整性校验(schema/取值/可加载性)。
+"""CI hard gate: integrity check of the committed research/ledger (schema / values / loadability).
 
-这是「策略相关改动必须诚实入账」这条纪律真正能被 CI 强制的地方——不是逼每个 PR 都
-新增一行 ledger(见 scripts/check_strategy_ledger.py 的软提醒,那条因为代码改动和
-实跑经常分属不同 PR/不同主机(fornax),做成硬闸假阳性太高),而是保证**任何存在的
-ledger 行都是可信的**:字段齐全、verdict 合法、Sharpe 有限、无法被手工伪造出一行
-"REJECT/PASS + 好看的 Sharpe" 却绕过真实闸门计算。这张测试跑在既有 CI 的
-pytest 全量套件里,PR 一旦引入损坏/伪造的 ledger parquet 就地挂红。
+This is where the rule "strategy-related changes must be honestly recorded" can really be
+enforced by CI -- not by forcing every PR to add a ledger row (see the advisory in
+scripts/check_strategy_ledger.py; because the code change and the actual run often land in
+different PRs / on different hosts (fornax), making that a hard gate would give too many false
+positives), but by guaranteeing that **any ledger row that exists is trustworthy**: fields
+complete, verdict valid, Sharpe finite, and no way to hand-forge a "REJECT/PASS + nice Sharpe"
+row that bypasses the real gate computation. This test runs in the existing CI's full pytest
+suite, so a PR that introduces a corrupt/forged ledger parquet goes red on the spot.
 """
 
 from __future__ import annotations
@@ -33,7 +35,7 @@ def _ledger() -> pd.DataFrame:
 
 
 def test_ledger_loads_without_error() -> None:
-    """任何一个 parquet 文件损坏/schema 冲突到 duckdb 读不出来,这里就先炸。"""
+    """If any parquet file is corrupt or has a schema conflict duckdb cannot read, this blows up first."""
     df = _ledger()
     assert not df.empty
 
@@ -61,8 +63,10 @@ def test_ledger_sharpe_is_finite() -> None:
     # the ONLY rows allowed a NaN Sharpe, and the next test checks they can't claim a result.
     df = df[~_charge_only(df)]
     sharpe = pd.to_numeric(df["sharpe"], errors="coerce")
-    assert sharpe.notna().all(), "sharpe 不许 NaN —— 判决必须来自真实计算"
-    assert np.isfinite(sharpe.to_numpy()).all(), "sharpe 不许 inf"
+    assert sharpe.notna().all(), (
+        "sharpe must not be NaN -- the verdict must come from a real computation"
+    )
+    assert np.isfinite(sharpe.to_numpy()).all(), "sharpe must not be inf"
 
 
 def test_charge_only_rows_are_reject_metric_free_and_sourced() -> None:
@@ -86,7 +90,8 @@ def test_ledger_exp_id_and_family_never_null() -> None:
 
 
 def test_ledger_exp_id_unique() -> None:
-    """存储层用 exp_id 做文件名(一 id 一文件),这条测试钉死这个不变量——万一
-    ledger.record() 以后被改成允许追加多行,这里会先炸提醒重新审视本测试。"""
+    """The storage layer uses exp_id as the file name (one id, one file); this test pins that
+    invariant -- should ledger.record() ever be changed to allow appending multiple rows, this
+    blows up first as a reminder to revisit this test."""
     df = _ledger()
     assert df["exp_id"].is_unique

@@ -83,7 +83,7 @@ def run_triage_agent(
     limit: int | None = None,
     reviewed_at: str | None = None,
 ) -> TriageBatchResult:
-    """Consume ``triage_queue`` → score → ``apply_verdict`` (reject 留痕).
+    """Consume ``triage_queue`` → score → ``apply_verdict`` (rejections leave an audit trail).
 
     Args:
         root: idea-funnel root (default ``research/ideas``).

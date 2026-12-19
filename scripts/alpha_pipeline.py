@@ -76,7 +76,10 @@ def main() -> None:
         n = _ledger_count(args.ledger_root)
         interval = next_interval(grew=n > prev, current=interval, short=SHORT_S, long_=LONG_S)
         prev = n
-        print(f"\n[loop] ledger={n} 条,下一轮 {interval}s 后(数据落齐则退避)", flush=True)
+        print(
+            f"\n[loop] ledger={n} rows, next round in {interval}s (backs off once data is complete)",
+            flush=True,
+        )
         time.sleep(interval)
 
 
@@ -165,7 +168,7 @@ def _one_pass(args: argparse.Namespace, phases: list[str]) -> None:
             ]
         )
 
-    print("\npipeline pass complete —— 幂等,重跑即向完整结果收敛")
+    print("\npipeline pass complete -- idempotent; re-running converges to the full result")
 
 
 if __name__ == "__main__":

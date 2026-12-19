@@ -311,14 +311,17 @@ class RiskManager:
         return RiskCheck(True)
 
 
-#: 盘前网关的保守缺省。挑值的唯一判据是**不能误伤一次合法的调仓** —— 一道会挡住正常
-#: 交易的闸,第一次误伤之后就会被人调宽或绕开,于是等于没有闸。
+#: Conservative defaults for the pre-trade gateway. The only criterion for picking a value is
+#: that it must **not misfire on a legitimate rebalance** -- a gate that blocks normal trading
+#: gets widened or bypassed after its first misfire, which is the same as having no gate.
 DEFAULT_PRICE_BAND_PCT = 0.20
-#: 频率闸的下限。它防的是失控循环,不是批量大小:一次全宇宙调仓每个标的至多一单,
-#: 所以真正的上限要**从宇宙规模派生**(见 :func:`pretrade_gateway`)。`flow_risk_manager`
-#: 的 docstring 早就警告过这件事 —— 写死 500 会让一次 500+ 名的小盘调仓被静默截尾。
+#: Floor for the rate gate. It guards against runaway loops, not batch size: a full-universe
+#: rebalance sends at most one order per symbol, so the real cap must be **derived from the
+#: universe size** (see :func:`pretrade_gateway`). The `flow_risk_manager` docstring warned about
+#: this long ago -- a hard-coded 500 would silently truncate a 500+ name small-cap rebalance.
 MIN_ORDERS_PER_WINDOW = 500
-#: 派生频率上限时给每个标的留的余量(拆单 / 重试 / 多 mark 时刻各占一单)。
+#: Headroom per symbol when deriving the rate cap (order splits / retries / multiple mark times,
+#: one order each).
 ORDER_RATE_HEADROOM = 4
 
 
@@ -334,34 +337,41 @@ def pretrade_gateway(
     max_intraday_drawdown_pct: float | None = None,
     symbol_blacklist: tuple[str, ...] = (),
 ) -> RiskManager:
-    """一本 book 的盘前网关 —— **所有**实盘/纸面下单路径的唯一构造点(qs-t435)。
+    """Pre-trade gateway for one book -- the **single** construction point for every live/paper
+    order path (qs-t435).
 
-    在此之前,三个下单路径各自 `RiskManager(max_position_pct=..., max_gross_exposure=...)`,
-    八个控制里六个静默关闭;而 `place_paper_orders`(docstring 第一行自称 "NON-PROD SMA
-    demo")经 `flow_risk_manager` 设了四个。于是**已下线的 demo 比在跑的 book 更设防**,
-    保护强度与路径重要性成反比。
+    Before this, three order paths each built `RiskManager(max_position_pct=...,
+    max_gross_exposure=...)` themselves, silently leaving six of eight controls off, while
+    `place_paper_orders` (whose docstring's first line calls itself a "NON-PROD SMA demo") set
+    four via `flow_risk_manager`. So **the retired demo was better guarded than the book that
+    was running**: protection was inversely proportional to the path's importance.
 
-    根因不是「默认值不够保守」,而是**守卫是可选的**:它是一个调用方可以不传的关键字参数,
-    而「它被设了」这个断言只写在别处的散文里。这个工厂把它变成结构性的 —— 下一个下单路径
-    要么走这里,要么显式写出它为什么不需要某道闸。
+    The root cause is not "defaults not conservative enough" but that **the guard was
+    optional**: a keyword argument the caller could omit, with the assertion "it was set"
+    living only in prose elsewhere. This factory makes it structural -- the next order path
+    either goes through here or states explicitly why it does not need a given gate.
 
-    缺省值的选取判据只有一条:**不能误伤一次合法的调仓**。
+    There is exactly one criterion for picking defaults: **do not misfire on a legitimate
+    rebalance**.
 
-    * ``price_band_pct`` —— 只作用于带 ``limit_price`` 的单。MARKET 单不受影响,
-      所以对今天以市价调仓的 book 是零行为变化,而一旦执行策略开始下 LIMIT,
-      「多按一个零」当场被拦。
-    * ``max_orders_per_window`` —— ``None`` 时**从宇宙规模派生**
-      (``max(MIN_ORDERS_PER_WINDOW, universe_size * ORDER_RATE_HEADROOM)``),
-      而不是写死一个数。写死会让大宇宙调仓的尾巴被静默丢掉 —— 那是比不设闸更坏的失败
-      模式,因为它无声。
-    * ``max_symbol_position_pct`` —— ``None`` 时取 ``max_gross_exposure``:
-      任何单一标的都不得超过**整本书自己声明的**总敞口上限。诚实地说这是一道**弱**闸
-      (一本单标的书恰好等于上限时仍然放行,比较是严格大于),它挡的是「一个名字吃掉了
-      整本书还有余」这种失控,不是组合集中度 —— 后者是投资授权层面的决定,派生不出来,
-      需要哪本书就在 ``BookSpec`` 里显式写。
-    * ``max_order_notional`` / ``max_intraday_drawdown_pct`` —— 保持 ``None``。
-      前者需要一个绝对金额,后者会**闩死**成 REDUCING 直到人工 resume;两者都没有能从
-      book 形状诚实派生的值,凭空给一个反而会造出"看起来设了闸"的假象。要用就显式传。
+    * ``price_band_pct`` -- applies only to orders carrying a ``limit_price``. MARKET orders
+      are unaffected, so there is zero behaviour change for a book that rebalances at market
+      today, and as soon as an execution policy starts placing LIMIT orders, an extra zero
+      ("fat-finger") is blocked on the spot.
+    * ``max_orders_per_window`` -- when ``None``, **derived from the universe size**
+      (``max(MIN_ORDERS_PER_WINDOW, universe_size * ORDER_RATE_HEADROOM)``) rather than
+      hard-coded. A hard-coded number would silently drop the tail of a large-universe
+      rebalance -- a worse failure mode than no gate, because it is silent.
+    * ``max_symbol_position_pct`` -- when ``None``, falls back to ``max_gross_exposure``: no
+      single symbol may exceed the gross-exposure cap **the book itself declared**. Honestly,
+      this is a **weak** gate (a single-symbol book sitting exactly at the cap still passes;
+      the comparison is strictly greater-than). It stops "one name ate the whole book and
+      then some", not portfolio concentration -- that is an investment-mandate decision that
+      cannot be derived; write it explicitly in ``BookSpec`` for whichever book needs it.
+    * ``max_order_notional`` / ``max_intraday_drawdown_pct`` -- stay ``None``. The former needs
+      an absolute amount, and the latter **latches** to REDUCING until a manual resume; neither
+      has a value that can be honestly derived from the book's shape, and inventing one would
+      create the illusion of "a gate is set". Pass them explicitly when wanted.
     """
     rate = (
         max_orders_per_window

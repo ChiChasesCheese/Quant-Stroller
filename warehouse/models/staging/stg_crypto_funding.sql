@@ -1,8 +1,10 @@
--- 清洗:crypto 永续 funding 事件流(契约 id = crypto.funding,grain symbol x funding_time)。
--- 源是 raw zip 归档 consolidate 后的 parquet;--vars '{crypto_funding_path: ...}' 指向它。
--- 整链 enabled 门控:缺 var 时本模型与全部下游/测试一并禁用——绝不写必需 var,
--- 否则任何不带本链 var 的 dbt build(别的切片的测试)会在 parse 期整体编译失败。
--- interval_hours 是承重列:8h/4h/2h 混制式,下游年化必须按 8760/interval_hours,严禁 3x365。
+-- Cleaning: crypto perpetual funding event stream (contract id = crypto.funding, grain symbol x funding_time).
+-- Source is the parquet consolidated from the raw zip archive; --vars '{crypto_funding_path: ...}' points at it.
+-- Whole-chain enabled gate: without the var this model and all downstream models/tests are disabled
+-- together. Never write a required var, otherwise any dbt build without this chain's var (other slices'
+-- tests) fails to compile entirely at parse time.
+-- interval_hours is load-bearing: mixed 8h/4h/2h regimes; downstream annualization must use
+-- 8760/interval_hours, never 3x365.
 {{ config(enabled=var('crypto_funding_path', '') != '') }}
 {% set p = var("crypto_funding_path", "") %}
 with raw as (

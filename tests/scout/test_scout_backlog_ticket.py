@@ -1,4 +1,4 @@
-"""file_ticket:scout 洞见 → beads ticket(bd 缺席硬失败,无 md 兜底)。"""
+"""file_ticket: scout insight -> beads ticket (hard failure when bd is absent, no md fallback)."""
 
 from __future__ import annotations
 
@@ -15,8 +15,8 @@ def test_files_ticket_via_bd_runner() -> None:
     def runner(args: list[str]) -> str:
         calls.append(args)
         if args[0] == "list":
-            return "[]"  # 无同名票
-        return "bd-a1b2"  # create 返回 id
+            return "[]"  # no ticket with the same name
+        return "bd-a1b2"  # create returns the id
 
     tid = file_ticket(
         "data",
@@ -32,14 +32,14 @@ def test_files_ticket_via_bd_runner() -> None:
     joined = " ".join(create)
     assert "module:data" in joined and "type:research" in joined
     assert "origin:scout" in joined
-    assert "module: data" in joined  # description 带 module 字段
+    assert "module: data" in joined  # description carries the module field
 
 
 def test_idempotent_by_title() -> None:
     def runner(args: list[str]) -> str:
         if args[0] == "list":
             return '[{"title": "X 数据轴", "id": "bd-old1"}]'
-        raise AssertionError("已存在同名票时不得 create")
+        raise AssertionError("must not create when a ticket with the same name already exists")
 
     tid = file_ticket(
         "data", title="X 数据轴", body="b", source="s", date="2026-07-13", runner=runner
@@ -57,7 +57,7 @@ def test_raises_when_bd_missing(tmp_path: Path, monkeypatch: pytest.MonkeyPatch)
 
 
 def test_bd_bin_pointing_nowhere_raises(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
-    """BD_BIN 指向不存在的路径时必须硬失败,而不是写 markdown。"""
+    """A BD_BIN pointing at a non-existent path must fail hard, not write markdown."""
     monkeypatch.setenv("BD_BIN", str(tmp_path / "no-such-bd"))
     monkeypatch.setenv("HOME", str(tmp_path / "home"))
     monkeypatch.setattr("quant.core.bd_cli.shutil.which", lambda _: None)

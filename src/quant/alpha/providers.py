@@ -240,7 +240,7 @@ class FundamentalProvider:
 
 
 class GuidanceProvider:
-    """CN 业绩预告 (earnings guidance) as a PIT surprise panel — a native earnings-surprise
+    """CN earnings guidance as a PIT surprise panel — a native earnings-surprise
     axis (no analyst estimates needed). Reads ``cn_stock/finance_extra/fin_forecast.parquet``
     (jqdata STK_FIN_FORECAST fields verbatim: ``code/pub_date/profit_ratio_min/max/type``);
     the surprise = midpoint forecast YoY-profit change %, visible only from ``pub_date``
@@ -251,7 +251,7 @@ class GuidanceProvider:
 
     CARDS: ClassVar[dict[str, str]] = {
         "guidance": (
-            "CN 业绩预告 surprise: midpoint forecast YoY net-profit change %, visible only "
+            "CN earnings-guidance surprise: midpoint forecast YoY net-profit change %, visible only "
             "from pub_date, ffilled `window` (60) trading days then NaN. Positive = upside "
             "pre-announcement; the drift horizon is the point, so DaysSince/OnUpdate beat "
             "short ts windows on this stair-step panel."
@@ -303,8 +303,8 @@ class GuidanceProvider:
 
 
 class MarginProvider:
-    """CN margin trading & short selling (两融) as named PIT panels — a leverage/short-
-    interest axis. Reads jqdata ``mtss`` (fin_value 融资余额 / sec_value 融券余额 /
+    """CN margin trading & short selling (margin trading) as named PIT panels — a leverage/short-
+    interest axis. Reads jqdata ``mtss`` (fin_value financing balance / sec_value securities-lending balance /
     fin_buy/refund). Balances dated ``d`` are disclosed after close, so every panel is
     shift(1) (yesterday's balance trades today — causal). Panels: ``margin_bal`` (financing
     balance level), ``short_ratio`` (sec/(fin+sec)), ``fin_flow`` (net financing inflow)."""
@@ -313,15 +313,15 @@ class MarginProvider:
 
     CARDS: ClassVar[dict[str, str]] = {
         "margin_bal": (
-            "financing balance LEVEL (融资余额, CNY), daily, shift(1) — disclosed after close. "
+            "financing balance LEVEL (financing balance, CNY), daily, shift(1) — disclosed after close. "
             "Leverage demand; a sentiment gauge that runs hot into tops."
         ),
         "short_ratio": (
-            "ratio in [0,1], daily, shift(1). CN 融券余额占比 sec/(fin+sec); high = crowded "
+            "ratio in [0,1], daily, shift(1). CN securities-lending share sec/(fin+sec); high = crowded "
             "short / squeeze risk. Distinct from US short_interest."
         ),
         "fin_flow": (
-            "net financing INFLOW (融资买入 - 偿还, CNY), daily, shift(1). The flow whose stock "
+            "net financing INFLOW (financing purchases minus repayments, CNY), daily, shift(1). The flow whose stock "
             "is margin_bal: an impulse, so it mean-reverts where the level trends."
         ),
     }
@@ -367,7 +367,7 @@ class MarginProvider:
 
 
 class BillboardProvider:
-    """CN dragon-tiger list (龙虎榜) net seat-flow as a PIT panel — an attention / hot-money
+    """CN dragon-tiger list net seat-flow as a PIT panel — an attention / hot-money
     axis. Reads jqdata ``billboard`` (net_value per seat); aggregates net buy per (day, code),
     shift(1) (disclosed after close), forward-filled ``window`` days (attention decays).
     Panel: ``hot_net`` (aggregate net seat buying)."""
@@ -376,7 +376,7 @@ class BillboardProvider:
 
     CARDS: ClassVar[dict[str, str]] = {
         "hot_net": (
-            "CN 龙虎榜 aggregate net seat buying (CNY), daily, shift(1) — disclosed after "
+            "CN dragon-tiger list aggregate net seat buying (CNY), daily, shift(1) — disclosed after "
             "close — then ffilled `window` days as attention decays. Hot-money attention; "
             "extremes mark crowding, not direction."
         ),
@@ -423,7 +423,7 @@ class ShortInterestProvider:
     :func:`quant.data.shortdata.finra.load_short_interest`. ``dates``/``codes`` may be set on
     the provider or forwarded by :func:`resolve_bundle` from the ohlcv axis. Panel key:
     ``short_interest`` (canonical; distinct from CN MarginProvider's ``short_ratio`` =
-    融券余额占比)."""
+    the securities-lending balance share)."""
 
     provides = ("short",)
 
@@ -822,9 +822,9 @@ class DividendProvider:
 
 
 class IssuanceProvider:
-    """New-issuance supply as a market-wide panel — the IPO-吸血 top-detection axis.
+    """New-issuance supply as a market-wide panel — the IPO-supply top-detection axis.
 
-    Signal #4 of the 逃顶 family: a cluster of new equity supply (S-1 / 424B4) at the highs
+    Signal #4 of the top-escape family: a cluster of new equity supply (S-1 / 424B4) at the highs
     drains the marginal buyer. This is a *market-level* gauge, so the trailing-z issuance
     intensity (``issuance.pit.issuance_intensity_z`` — supply hot vs its own history) is
     **broadcast** across every ticker on the grid (same shape contract as ``MacroProvider``);
@@ -895,9 +895,9 @@ class IssuanceProvider:
 
 
 class SearchTrendProvider:
-    """Search-attention saturation as a market-wide panel — the 热度词 top-detection axis.
+    """Search-attention saturation as a market-wide panel — the hot-keyword top-detection axis.
 
-    Signal #3 of the 逃顶 family: concept-keyword search interest (HBM / 存储 / 光互联) rolling
+    Signal #3 of the top-escape family: concept-keyword search interest (HBM / storage / optical interconnect) rolling
     over = attention saturated, marginal buyer thinning. Reads the as-of Trends snapshot store
     (``trends.pit.saturation_state`` — mean trailing RoC of the concept basket, strictly
     ``as_of <= t`` so a future re-normalized pull never leaks in) and **broadcasts** the

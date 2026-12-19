@@ -62,7 +62,7 @@ def test_positive_latency_builds_a_latency_model_with_that_base() -> None:
 
 def test_daily_golden_replay_is_unaffected_by_the_new_kwarg() -> None:
     # same bars/strategy, default engine vs an engine that explicitly asks for zero latency ->
-    # identical equity curve. This is the "golden 不许动" contract for the daily path.
+    # identical equity curve. This is the "golden must not move" contract for the daily path.
     bars = _rising_bars()
     baseline = NautilusEngine().run(bars, _BuyHold(), periods_per_year=252)
     explicit_zero = NautilusEngine(latency_model_base_nanos=0).run(

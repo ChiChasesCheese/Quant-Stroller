@@ -1,4 +1,4 @@
-"""Spec for quant.alpha.catalog — the unified factor catalog (归一化 + tag + ledger join).
+"""Spec for quant.alpha.catalog — the unified factor catalog (normalization + tag + ledger join).
 
 Every factor source in the repo (public alpha zoos via ta_cn, the in-house generator
 pool, web-scouted candidates) is normalized into one CatalogEntry schema with style
@@ -408,8 +408,9 @@ def test_ledger_entries_see_through_vault_prefix() -> None:
 
 
 def test_entries_table_never_joins_ledger() -> None:
-    """entries_table 只出实体列,status 恒为 untested —— 持久化的是这一半(deps-heavy,
-    判决无关),ledger 判决必须由 join_ledger_status 每次读时现算(deps-light,永不过期)。"""
+    """entries_table emits entity columns only, with status always untested -- this is the
+    persisted half (deps-heavy, verdict-free); ledger verdicts must be computed fresh at read
+    time by join_ledger_status (deps-light, never stale)."""
     from quant.alpha.catalog import entries_table
 
     entries = [_entry("gen_x", "bollinger_z")]
@@ -421,7 +422,7 @@ def test_entries_table_never_joins_ledger() -> None:
 
 
 def test_join_ledger_status_matches_catalog_table_composition() -> None:
-    """catalog_table = entries_table + join_ledger_status 的组合,行为逐位一致。"""
+    """catalog_table = entries_table + join_ledger_status combined, bit-for-bit identical."""
     from quant.alpha.catalog import entries_table, join_ledger_status
 
     entries = [_entry("gen_bollinger_z_20", "bollinger_z")]
@@ -436,11 +437,14 @@ def test_join_ledger_status_matches_catalog_table_composition() -> None:
 
 
 def test_catalog_table_forwards_the_candidate_pool() -> None:
-    """``catalog_table`` 是最后一个还能不带候选判据投影状态的入口(qs-e1nu.23)。
+    """``catalog_table`` is the last entry point that could still project status without the
+    candidate criterion (qs-e1nu.23).
 
-    它没有生产调用方,但它是公开的、有测试的、模块 docstring 曾指着它说「web 端点原样提供
-    这张表」—— 下一个接面的人会伸手拿它,然后悄悄拿回宽松那一版。所以它必须能把候选池
-    透传下去:省略候选池从此是调用点的一个**可见**选择,而不是这个函数替人做的默认。
+    It has no production caller, but it is public, tested, and the module docstring once pointed
+    at it ("the web endpoint serves this table as-is") -- the next person wiring a surface will
+    reach for it and quietly get the lenient version back. So it must pass the candidate pool
+    through: omitting the pool is now a **visible** choice at the call site, not a default this
+    function makes for you.
     """
     from quant.experiment.ledger import candidate_rows
 
@@ -455,7 +459,7 @@ def test_catalog_table_forwards_the_candidate_pool() -> None:
                 "stack": "overlay",
                 "arm": "control",
             },
-            {  # 已申报的 family 里始终沉默的那一行 = 陈旧,不是 legacy
+            {  # the row that stays silent in a declared family = stale, not legacy
                 "exp_id": "rig_oracle",
                 "family": "top_overlay_rig",
                 "verdict": "PASS",
@@ -467,31 +471,36 @@ def test_catalog_table_forwards_the_candidate_pool() -> None:
     )
 
     lenient = catalog_table(entries, ledger).set_index("id")
-    assert lenient.loc["gen_rig", "status"] == "PASS"  # 不传候选池 = 旧口径,原样保留
+    assert lenient.loc["gen_rig", "status"] == "PASS"  # no pool = old criterion, kept
 
     strict = catalog_table(entries, ledger, candidates=candidate_rows(ledger)).set_index("id")
     assert strict.loc["gen_rig", "status"] == cat.UNDECLARED_STATUS
-    assert pd.isna(strict.loc["gen_rig", "sharpe"]), "1.010 是 oracle 的数,不许透过这个入口漏出"
-    assert int(strict.loc["gen_rig", "n_runs"]) == 2, "诚实 N 不缩水"
+    assert pd.isna(strict.loc["gen_rig", "sharpe"]), (
+        "1.010 is the oracle's number; must not leak through here"
+    )
+    assert int(strict.loc["gen_rig", "n_runs"]) == 2, "honest N must not shrink"
 
 
 def test_join_ledger_status_honours_an_injected_candidate_pool() -> None:
-    """因子目录不许在记分板判 UNDECLARED 的同一份账本上继续报 PASS(qs-e1nu.23)。
+    """The factor catalog must not keep reporting PASS on the same ledger the scoreboard marks
+    UNDECLARED (qs-e1nu.23).
 
-    实测:统一之前,活账本上目录报 **8 个 PASS** 而记分板报 4,并且把 ``top_overlay_rig``
-    的 look-ahead oracle 以 **1.010** 挂在头条 —— 同一份 parquet,同一个站点的两个页面。
-    候选判据由调用方注入而不是这里 import:``.importlinter`` 的层序把 ``quant.alpha`` 排在
-    ``quant.experiment`` **之下**,这个模块够不到那条规则,只能由够得到的调用方递下来。
+    Measured: before unification, on the live ledger the catalog reported **8 PASS** while the
+    scoreboard reported 4, and headlined the look-ahead oracle ``top_overlay_rig`` at **1.010**
+    -- same parquet, same site, two pages.
+    The candidate criterion is injected by the caller rather than imported here: the
+    ``.importlinter`` layer order puts ``quant.alpha`` **below** ``quant.experiment``, so this
+    module cannot reach that rule and has to be handed it by a caller that can.
     """
     from quant.alpha.catalog import UNDECLARED_STATUS, entries_table, join_ledger_status
     from quant.experiment.ledger import VERDICT_UNDECLARED, candidate_rows
 
-    assert UNDECLARED_STATUS == VERDICT_UNDECLARED, "两个投影必须说同一个词"
+    assert UNDECLARED_STATUS == VERDICT_UNDECLARED, "the two projections must use the same word"
 
     entries = [_entry("gen_rig", "top_overlay_rig"), _entry("gen_mom", "xs_mom")]
     ledger = pd.DataFrame(
         [
-            # 未申报的 overlay:比较性主张,不说站哪侧 → 不是候选
+            # undeclared overlay: a comparative claim that takes no side -> not a candidate
             {
                 "exp_id": "rig_oracle",
                 "family": "top_overlay_rig",
@@ -513,25 +522,32 @@ def test_join_ledger_status_honours_an_injected_candidate_pool() -> None:
     table = entries_table(entries)
 
     lenient = join_ledger_status(table, ledger).set_index("id")
-    assert lenient.loc["gen_rig", "status"] == "PASS"  # 旧行为:目录自己判,和记分板不一致
+    assert (
+        lenient.loc["gen_rig", "status"] == "PASS"
+    )  # old behaviour: catalog judges alone, disagrees with scoreboard
 
     joined = join_ledger_status(table, ledger, candidates=candidate_rows(ledger)).set_index("id")
     rig = joined.loc["gen_rig"]
-    assert rig["status"] == UNDECLARED_STATUS, "记分板降级了,目录页不许还报它 PASS"
-    assert pd.isna(rig["sharpe"]), "1.010 是 oracle 的数,不许留在目录页"
-    assert int(rig["n_runs"]) == 1, "诚实 N 不缩水:搜索发生过就得记着"
-    assert joined.loc["gen_mom", "status"] == "PASS"  # 阳性对照:申报过的照旧
+    assert rig["status"] == UNDECLARED_STATUS, (
+        "scoreboard downgraded it; catalog page must not report PASS"
+    )
+    assert pd.isna(rig["sharpe"]), "1.010 is the oracle's number; must not stay on the catalog page"
+    assert int(rig["n_runs"]) == 1, "honest N must not shrink: a search that happened stays counted"
+    assert joined.loc["gen_mom", "status"] == "PASS"  # positive control: declared one unchanged
     assert joined.loc["gen_mom", "sharpe"] == 0.6
 
 
 def test_join_ledger_status_survives_a_candidate_pool_with_no_comparable_score() -> None:
-    """注入候选池把 ``idxmax`` 挪到了子集上,目录页继承了记分板同一个全 NA 缺陷(qs-e1nu.23)。
+    """Injecting the candidate pool moves ``idxmax`` onto a subset, and the catalog page inherited
+    the scoreboard's all-NA defect (qs-e1nu.23).
 
-    ``_headline_index`` 在记分板那边加了 guard,而这里的
-    ``pool.groupby("family")["sharpe"].idxmax()`` 没有:全 NA 的组返回 NaN,``pool.loc[...]``
-    随即抛 ``KeyError``。收紧之前 ``pool`` 是整本账,非候选行的分数会顺手把这一族捞出来;
-    收紧之后「候选行全无 sharpe、非候选行有」第一次可达 —— 和记分板那条一模一样的形状,
-    只是这条路上的失败会把整个 ``/api/reports/factor-catalog`` 打成 500。
+    ``_headline_index`` got a guard on the scoreboard side, but here
+    ``pool.groupby("family")["sharpe"].idxmax()`` has none: an all-NA group returns NaN and
+    ``pool.loc[...]`` then raises ``KeyError``. Before tightening, ``pool`` was the whole
+    ledger, and a non-candidate row's score would incidentally rescue the family; after
+    tightening, "candidate rows have no sharpe, non-candidate rows do" is reachable for the
+    first time -- the exact shape of the scoreboard bug, except a failure on this path turns
+    the whole ``/api/reports/factor-catalog`` into a 500.
     """
     from quant.alpha.catalog import UNDECLARED_STATUS, entries_table, join_ledger_status
     from quant.experiment.ledger import candidate_rows
@@ -539,8 +555,9 @@ def test_join_ledger_status_survives_a_candidate_pool_with_no_comparable_score()
     entries = [_entry("gen_x", "fam"), _entry("gen_y", "other")]
     ledger = pd.DataFrame(
         [
-            # 候选(申报过 strategy),但这一行没有 sharpe —— union_by_name 把缺列的旧
-            # parquet 读成 NULL,所以手写/legacy 文件产得出这种行。
+            # Candidate (declared a strategy) but this row has no sharpe -- union_by_name reads
+            # an old parquet with the column missing as NULL, so hand-written/legacy files can
+            # produce such a row.
             {
                 "exp_id": "cand",
                 "family": "fam",
@@ -549,7 +566,8 @@ def test_join_ledger_status_survives_a_candidate_pool_with_no_comparable_score()
                 "stack": "alpha",
                 "arm": "strategy",
             },
-            # 非候选却有分数 —— 收紧前正是它把这一族从 NaN 里救了出来。
+            # non-candidate yet scored -- before tightening, this is what rescued the family from
+            # NaN.
             {
                 "exp_id": "stale",
                 "family": "fam",
@@ -577,7 +595,8 @@ def test_join_ledger_status_survives_a_candidate_pool_with_no_comparable_score()
     assert pd.isna(row["sharpe"]), "候选没有分数就是没有分数,不许借对照臂的 0.7"
     assert row["status"] != UNDECLARED_STATUS
     assert int(row["n_runs"]) == 2, "诚实 N 数的是全部 run,不看候选与否"
-    # 阳性对照:同一次调用里正常的一族照旧,证明上面不是整表挂掉换来的空过。
+    # positive control: a normal family in the same call is unchanged, proving the above is not an
+    # empty pass bought by the whole table failing.
     assert joined.loc["gen_y", "status"] == "PASS"
     assert joined.loc["gen_y", "sharpe"] == 0.6
 
@@ -591,20 +610,21 @@ def test_join_ledger_status_empty_table_is_noop() -> None:
     assert out.empty
 
 
-# ------------------------------------------------------------------ export (物化快照)
+# ------------------------------------------------------------------ export (materialized snapshot)
 
 
 def test_export_catalog_writes_entries_csv_and_meta(tmp_path: Path) -> None:
-    """物化目录表:只出实体(无 ledger join,判决由读者现算,永不过期)+ meta(计数/缺源)。"""
+    """Materialized catalog table: entities only (no ledger join; the reader computes verdicts,
+    never stale) + meta (counts / missing sources)."""
     from quant.alpha.catalog import export_catalog
 
     out = export_catalog(tmp_path / "catalog")
 
     assert out.name == "entries.csv"
     df = pd.read_csv(out)
-    assert len(df) > 100  # generator 池单独就过百
+    assert len(df) > 100  # the generator pool alone exceeds 100
     assert {"id", "origin", "status", "formula", "tags"} <= set(df.columns)
-    assert (df["status"] == "untested").all()  # 未 join,如实存疑
+    assert (df["status"] == "untested").all()  # not joined, honestly unknown
     meta = json.loads((tmp_path / "catalog" / "meta.json").read_text())
     assert meta["total"] == len(df)
     assert "skipped_sources" in meta and "generated_from" in meta and "origins" in meta
@@ -625,8 +645,9 @@ def test_load_catalog_snapshot_roundtrip_and_missing_is_empty(tmp_path: Path) ->
 
 
 def test_snapshot_plus_fresh_ledger_join_shows_current_judgment(tmp_path: Path) -> None:
-    """典型读法:磁盘读实体(可能缺 alphas 源但至少有 generator)+ 内存现读 ledger —— 判决
-    永远反映当下 ledger,不会因为 snapshot 是昨天生成的而显示过期结论。"""
+    """Typical read: entities from disk (may lack the alphas sources but at least has the
+    generator) + the ledger read fresh in memory -- verdicts always reflect the current ledger
+    and never show a stale conclusion just because the snapshot was generated yesterday."""
     from quant.alpha.catalog import (
         export_catalog,
         join_ledger_status,
@@ -649,9 +670,10 @@ def test_snapshot_plus_fresh_ledger_join_shows_current_judgment(tmp_path: Path) 
 
 
 def test_load_or_build_prefers_snapshot_over_live_build(tmp_path: Path) -> None:
-    """路由/文档站的标准读法:优先磁盘快照(无需 alphas extra 也拿全量实体),ledger-only
-    族(依赖 ledger,deps-light)永远现算并追加 —— 不会因为读快照而漏掉当天新入账的
-    手写研究族。"""
+    """Standard read for routes / the docs site: prefer the on-disk snapshot (full entities
+    without the alphas extra), while ledger-only families (ledger-dependent, deps-light) are
+    always computed fresh and appended -- so reading the snapshot never misses a hand-written
+    research family that was written to the ledger today."""
     from quant.alpha.catalog import export_catalog, load_or_build_entries_table
 
     export_catalog(tmp_path / "catalog")
@@ -662,7 +684,7 @@ def test_load_or_build_prefers_snapshot_over_live_build(tmp_path: Path) -> None:
     table, skipped = load_or_build_entries_table(tmp_path / "catalog", ledger=ledger)
 
     assert len(table) > 100
-    assert "fx_carry" in set(table["id"])  # ledger-only 族现算追加
+    assert "fx_carry" in set(table["id"])  # ledger-only families computed fresh and appended
     assert isinstance(skipped, dict)
 
 
@@ -671,14 +693,16 @@ def test_load_or_build_falls_back_to_live_when_snapshot_missing(tmp_path: Path) 
 
     table, skipped = load_or_build_entries_table(tmp_path / "no-such-snapshot", ledger=None)
 
-    assert len(table) > 100  # generator 池仍在(不依赖 snapshot)
+    assert len(table) > 100  # the generator pool is still there (independent of the snapshot)
     assert isinstance(skipped, dict)
 
 
 def test_load_catalog_snapshot_preserves_dtypes_across_csv_roundtrip(tmp_path: Path) -> None:
-    """CSV 不区分「空字符串」和「缺失」——published 这类默认空字符串的字段读回 CSV 会被
-    pandas 误判成 NaN/float64,读者按字符串处理(如 .str.contains)就会炸。快照读取必须
-    把它修回字符串列,horizon 修成数值列,与 entries_table() 直接产出的 dtype 一致。"""
+    """CSV cannot tell "empty string" from "missing": fields like published that default to an
+    empty string come back from CSV misread by pandas as NaN/float64, and readers that treat
+    them as strings (e.g. .str.contains) blow up. The snapshot reader must repair them to
+    string columns and horizon to a numeric column, matching the dtypes entries_table()
+    produces directly."""
     from quant.alpha.catalog import entries_table, load_catalog_snapshot
 
     live = entries_table([_entry("x", "f1")])  # published="" by default in _entry/CatalogEntry

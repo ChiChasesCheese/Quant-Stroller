@@ -5,14 +5,14 @@ paper-track's out-of-sample clock cannot tick past it. This adapter pulls the fr
 AkShare's free East-money endpoints and normalizes it to the *jqdata schema* so the splice layer
 (:mod:`quant.data.cn_splice`) can chain them into one continuous series:
 
-* **daily bars** — ``ak.stock_zh_a_hist(..., adjust="hfq")`` (后复权 back-adjusted) → the canonical
+* **daily bars** — ``ak.stock_zh_a_hist(..., adjust="hfq")`` (back-adjusted) → the canonical
   ``[ts, open, high, low, close, volume]`` bars contract. hfq is a self-consistent back-adjusted
   series (dividends/splits folded into a factor), so ``close.pct_change()`` is already the true
   total return — the same quantity jqdata reconstructs from ``pre_close``. Different adjustment
   *bases* (the two series need not share a level) is exactly why the splice rebases; see cn_splice.
-* **guidance** — ``ak.stock_yjyg_em(date=...)`` (业绩预告) → the ``fin_forecast`` schema
+* **guidance** — ``ak.stock_yjyg_em(date=...)`` (earnings guidance) → the ``fin_forecast`` schema
   (``code / pub_date / end_date / type / profit_min|max / profit_ratio_min|max / profit_last``).
-  ``pub_date`` (公告日期) is the point-in-time anchor: a guidance surprise is visible only from
+  ``pub_date`` (announcement date) is the point-in-time anchor: a guidance surprise is visible only from
   the announcement date, never from the fiscal ``end_date`` (that would be lookahead).
 
 Code mapping is the jqdata↔akshare seam: jqdata carries an exchange suffix (``000001.XSHE`` /
@@ -147,7 +147,7 @@ def _num(s: str) -> float:
 def _parse_range(
     text: str, regex: re.Pattern[str], neg_words: tuple[str, ...]
 ) -> tuple[float, float] | None:
-    """Parse a signed ``low 至 high`` range from a guidance sentence, or ``None`` if absent."""
+    """Parse a signed ``low 至 high`` (low "to" high) range from a guidance sentence, or ``None`` if absent."""
     m = regex.search(text or "")
     if not m:
         return None
@@ -205,7 +205,7 @@ class AksharedCNSource(DataSource):
         out["ts"] = pd.to_datetime(out["ts"], utc=True)
         for c in ("open", "high", "low", "close", "volume"):
             out[c] = pd.to_numeric(out[c], errors="coerce")
-        # 成交量 arrives as an integer share count; float64 so "no volume figure" stays
+        # the volume column arrives as an integer share count; float64 so "no volume figure" stays
         # expressible as NaN rather than colliding with a genuine 0.0 (base.py).
         out["volume"] = out["volume"].astype("float64")
         # East-money re-reports a date when a request is retried across a session boundary;
@@ -258,7 +258,7 @@ class AksharedCNSource(DataSource):
             text = str(r.get("业绩变动", ""))
             profit = _parse_range(text, _PROFIT_RE, ("亏损",))
             if profit is not None:
-                profit = (profit[0] * 1e4, profit[1] * 1e4)  # 万元 -> 元
+                profit = (profit[0] * 1e4, profit[1] * 1e4)  # 10k CNY -> CNY
             ratio = _parse_range(text, _RATIO_RE, ("下降", "减少"))
             if ratio is None:  # fall back to the numeric midpoint column
                 mid = pd.to_numeric(r.get("业绩变动幅度"), errors="coerce")

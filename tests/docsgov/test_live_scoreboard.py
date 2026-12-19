@@ -36,7 +36,8 @@ def test_gen_scoreboard_uses_scoreboard_markdown(monkeypatch: pytest.MonkeyPatch
     assert "研究记分板" in page
     assert "不要手改表体" in page
     assert "demo_fam" in page
-    # 文档构建是展示面:一个读不动的 parquet 不许让整页变白(qs-e1nu.23)。计费路径不传这个。
+    # A docs build is a display surface: one unreadable parquet must not blank the whole page
+    # (qs-e1nu.23). The billing path does not pass this.
     assert seen == {"tolerate_unreadable": True}
 
 

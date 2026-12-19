@@ -1,6 +1,6 @@
 """Per-regime decomposition of a daily-return series.
 
-``docs/reference/validation-methodology.md`` (section 6, "Regime 分解") mandates
+``docs/reference/validation-methodology.md`` (section 6, "Regime decomposition") mandates
 reporting strategy performance *separately* over historical stress windows —
 2008 GFC, 2020 COVID crash, 2022 rate-hike bear — alongside the full-sample
 number. The rule: a strategy whose pitch is "crisis alpha" is only credible if

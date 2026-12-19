@@ -113,12 +113,15 @@ def test_load_ledger_empty_root_is_empty_frame(tmp_path) -> None:  # type: ignor
     assert isinstance(load_ledger(tmp_path), pd.DataFrame)
 
 
-# ADR-0004 买的是无锁并行写,代价付在读侧:一个正被三个进程追加的目录是移动靶。
-# 生产里的形态是 duckdb 对 churn 中目录做 listing 的 TProtocolException(事后串行重读
-# 干净、无文件损坏);这里用「混一个读不动的文件」构造,走的是同一条容错路径。
+# ADR-0004 bought lock-free parallel writes; the cost is paid on the read side: a directory being
+# appended to by three processes is a moving target. In production the shape is duckdb's
+# TProtocolException while listing a churning directory (a later serial re-read is clean, no file
+# corruption); here it is constructed by "mixing in one unreadable file", which takes the same
+# fault-tolerance path.
 #
-# 容错**只对展示面开放**(qs-e1nu.23):少读一行 = 少收一次 trial 费,而计费路径把那个缩小
-# 了的 N 永久写进 append-only 日志。下面四条把两个方向都钉死。
+# Tolerance is **open to the display surface only** (qs-e1nu.23): reading one row fewer = charging
+# one trial fee fewer, and the billing path writes that shrunken N permanently into the
+# append-only log. The four tests below pin both directions.
 
 
 def test_one_unreadable_file_does_not_blind_a_display_reader(tmp_path) -> None:  # type: ignore[no-untyped-def]
@@ -133,7 +136,8 @@ def test_one_unreadable_file_does_not_blind_a_display_reader(tmp_path) -> None: 
 
 
 def test_a_dropped_row_is_never_dropped_quietly(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """少读一行 = 少收一次 trial 费。跳过可以,静默不行 —— 少收是唯一不许悄悄发生的方向。"""
+    """Reading one row fewer = charging one trial fee fewer. Skipping is fine, silence is not --
+    undercharging is the one direction that must never happen quietly."""
     root = tmp_path / "led"
     record(_row("a1", "fam"), root=root)
     (root / "torn.parquet").write_bytes(b"not a parquet")
@@ -143,7 +147,8 @@ def test_a_dropped_row_is_never_dropped_quietly(tmp_path) -> None:  # type: igno
 
 
 def test_a_clean_directory_reads_without_any_warning(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """容错不许变成「悄悄少读」:目录干净时既不丢行,也不该有噪音。"""
+    """Tolerance must not become "quietly reading less": on a clean directory it neither drops rows
+    nor makes noise."""
     root = tmp_path / "led"
     for i in range(4):
         record(_row(f"a{i}", "fam"), root=root)
@@ -159,10 +164,12 @@ def test_a_clean_directory_reads_without_any_warning(tmp_path) -> None:  # type:
 
 
 def test_tolerance_is_opt_in_and_the_default_read_raises(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """默认严格 = main 的行为。容忍是调用点自己声明的,不是这条缝默默给的。
+    """Strict by default = main's behaviour. Tolerance is declared by the call site itself, not
+    quietly granted by this seam.
 
-    展示面(scoreboard / web / docs)显式 opt-in 后照常降级;任何没声明的读 —— 包括
-    ``scripts/refresh_ledger_mirror.py``,它会把读到的东西**写成**云端读的那份镜像 —— 照旧抛。
+    Display surfaces (scoreboard / web / docs) degrade as usual once they explicitly opt in; any
+    read that does not declare it -- including ``scripts/refresh_ledger_mirror.py``, which
+    **writes** what it reads into the mirror the cloud reads -- still raises.
     """
     root = tmp_path / "led"
     record(_row("a1", "fam"), root=root)
@@ -176,36 +183,41 @@ def test_tolerance_is_opt_in_and_the_default_read_raises(tmp_path) -> None:  # t
 
 
 def test_the_billing_path_refuses_to_charge_from_a_broken_ledger(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """**F5 的核心**:``family_history`` 撞上持久读不动的文件必须抛,不许少收。
+    """**The core of F5**: ``family_history`` hitting a persistently unreadable file must raise,
+    not undercharge.
 
-    降级读把一次响亮的崩溃换成了「静默少计 N」,而这个被缩小的 N 会经 ``finish_experiment``
-    永久写进 append-only 日志 —— 显示层故障能重刷,写进日志的欠费不能。
+    A degraded read turns a loud crash into "silently undercounting N", and that shrunken N is
+    permanently written into the append-only log via ``finish_experiment`` -- a display-layer
+    fault can be refreshed, an underpayment written into the log cannot.
 
-    修之前用**下面这个 fixture** 实测:``family_history`` healthy 返回 ``(40, 0.129)``,弄坏
-    ``a3`` → ``(30, 0.100)``,**不抛**,只有一条 ``LedgerReadDegraded`` warning —— 多重检验的
-    N 少收 25%。修之后同一步抛 ``duckdb.Error``。
+    Measured before the fix with **this fixture**: ``family_history`` healthy returns
+    ``(40, 0.129)``; with ``a3`` broken -> ``(30, 0.100)``, **no raise**, only a
+    ``LedgerReadDegraded`` warning -- the multiple-testing N is undercharged by 25%. After the
+    fix the same step raises ``duckdb.Error``.
     """
-    monkeypatch.setenv(LEDGER_ENV, str(tmp_path / "empty_canonical"))  # 保持封闭
+    monkeypatch.setenv(LEDGER_ENV, str(tmp_path / "empty_canonical"))  # stay sealed
     root = tmp_path / "led"
     for i in range(4):
         record(_row(f"a{i}", "fam", n_trials=10 * (i + 1), sharpe=0.1 * i), root=root)
     prior, _ = family_history(root, "fam")
-    assert prior == 40  # 该 lineage 的 max n_trials_effective
+    assert prior == 40  # max n_trials_effective of that lineage
 
     good = (root / "a0.parquet").read_bytes()
-    (root / "a3.parquet").write_bytes(good[: len(good) // 2])  # 持久损坏,不是竞态
+    (root / "a3.parquet").write_bytes(good[: len(good) // 2])  # persistent corruption, not a race
 
     with pytest.raises(duckdb.Error):
         family_history(root, "fam")
 
-    # 而这正是修之前会发生的事:同一份账本,少收 25% 的 N,只留一条 warning。
+    # And this is exactly what happened before the fix: same ledger, N undercharged by 25%, only one
+    # warning.
     with pytest.warns(LedgerReadDegraded):
         assert int(load_ledger(root, tolerate_unreadable=True)["n_trials_effective"].max()) == 30
 
 
 def test_the_degraded_read_returns_the_same_dtypes_as_the_healthy_one(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """两条读法必须给出同一张表。逐文件读再 ``pd.concat`` 会把 Int64 上转成 float64,
-    于是「容错」变成了一条没人测过的行为分叉;降级读因此改为「探明坏文件 → 幸存者一次读」。"""
+    """Both read paths must produce the same table. Reading file by file and then ``pd.concat``
+    upcasts Int64 to float64, which makes "tolerance" a behaviour fork nobody tested; the degraded
+    read therefore became "probe out the bad file -> survivors read in one pass"."""
     root = tmp_path / "led"
     for i in range(3):
         record(_row(f"a{i}", "fam"), root=root)

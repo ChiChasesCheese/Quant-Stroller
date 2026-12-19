@@ -1,23 +1,30 @@
-"""Scout 洞见层 — 把「edge 在哪找」的方法论编码成分档,按日生成、归档、可检查。
+"""Scout insight layer — encodes the methodology of "where to find an edge" as buckets, generated daily, archived and inspectable.
 
-方法论(2026-07-08 因子库战役的实证定论,282 个闸门判决):**公开公式空间已被
-套利干净**——US 大盘信息为零,CN「IC 有、书不赚」。所以「你不知道你不知道」的
-东西不在变换空间(新公式),在输入空间和结构空间。本模块把这个定价编码成分档:
+Methodology (the empirical conclusion of the 2026-07-08 factor-library campaign, 282 gate
+verdicts): **the public formula space has been arbitraged clean** — US large caps carry zero
+information, and CN is "IC exists, the book does not earn". So the "unknown unknowns" are not in
+the transform space (new formulas) but in the input space and the structure space. This module
+encodes that pricing as buckets:
 
-* **tier 1(高价值,搜索预算应集中于此)**
-  - ``data_axis`` 新数据轴:alpha 大多来自别人没有的输入,不是没想到的变换
-  - ``capacity_niche`` 容量角落:大钱做不了的地方是 propshop 的结构性庇护所
-  - ``structure_window`` 结构变化窗口:新品种/规则变更后头 1-2 年 alpha 最肥
-* **tier 2(次级信号)**
-  - ``who_knows_what`` 谁知道什么:13F/招聘 JD 等「别人在用什么数据」的代理
-  - ``execution`` 执行层:省 5bps = 把一排 REJECT 变 PASS 的等效 alpha
-* **tier 3(存档档)**
-  - ``formula_space`` 公式空间:发表即衰减(McLean-Pontiff),自动洞见只存档不追
+* **tier 1 (high value, the search budget should concentrate here)**
+  - ``data_axis`` new data axis: most alpha comes from inputs others do not have, not from
+    transforms nobody thought of
+  - ``capacity_niche`` capacity niche: where big money cannot operate is propshop's structural refuge
+  - ``structure_window`` structure-change window: alpha is fattest in the first 1-2 years after a
+    new instrument / rule change
+* **tier 2 (secondary signals)**
+  - ``who_knows_what`` who knows what: proxies for "what data are others using", e.g. 13F /
+    hiring JDs
+  - ``execution`` execution layer: saving 5bps = the equivalent alpha that turns a row of REJECTs into PASS
+* **tier 3 (archive bucket)**
+  - ``formula_space`` formula space: decays on publication (McLean-Pontiff); automatic insights
+    only archive it and do not chase it
 
-自动洞见(``daily_digest``)从 live scout(arXiv/GitHub)按关键词启发式分档;
-蒸馏后的人工/agent 洞见走 ``post_insight``(origin=curated)。两者共用一个
-git-friendly 存储(``research/insights/items/<insight_id>.json``;旧
-``YYYY-MM-DD.json`` 只读回填),web 端点原样服务,前端「Scout 洞见」页按日按档展示。
+Automatic insights (``daily_digest``) bucket live scout results (arXiv/GitHub) by a keyword
+heuristic; distilled human/agent insights go through ``post_insight`` (origin=curated). The two
+share one git-friendly store (``research/insights/items/<insight_id>.json``; the old
+``YYYY-MM-DD.json`` is read-only backfill), the web endpoint serves it as-is, and the frontend
+"Scout Insights" page shows it by day and bucket.
 """
 
 from __future__ import annotations
@@ -38,11 +45,11 @@ from quant.scout.sources import ScoutResult
 
 @dataclass(frozen=True)
 class Category:
-    """一个分档 = 方法论的一条:找什么、为什么、值多少(tier)。"""
+    """One bucket = one line of the methodology: what to look for, why, and how much it is worth (tier)."""
 
     key: str
     label: str
-    tier: int  # 1 高价值 / 2 次级 / 3 存档
+    tier: int  # 1 high value / 2 secondary / 3 archive
     what_to_look_for: str
     rationale: str
     keywords: tuple[str, ...]
@@ -153,7 +160,7 @@ CATEGORIES: dict[str, Category] = {
             tier=3,
             what_to_look_for="新因子/新变换论文——只存档备查,不主动追",
             rationale="发表即衰减;2026-07-08 战役 282 判决实证:公开公式无一过闸",
-            keywords=(),  # 默认档
+            keywords=(),  # default bucket
         ),
     )
 }
@@ -161,17 +168,17 @@ CATEGORIES: dict[str, Category] = {
 
 @dataclass(frozen=True)
 class Insight:
-    """一条洞见:自动(auto:arxiv/auto:github)或蒸馏(curated),带档位与出处。"""
+    """One insight: automatic (auto:arxiv/auto:github) or distilled (curated), with bucket and provenance."""
 
     date: str  # YYYY-MM-DD
     category: str  # CATEGORIES key
     tier: int
     title: str
     body: str
-    source: str  # url / 会话标识
+    source: str  # url / session identifier
     origin: str  # "auto:arxiv" | "auto:github" | "curated"
-    next_action: str = ""  # curator 写给下一位 agent 的可执行动作
-    module: str = ""  # beads module:<名> label
+    next_action: str = ""  # an executable action the curator leaves for the next agent
+    module: str = ""  # beads module:<name> label
     ticket_id: str = ""  # bd ticket id, filled by attach_ticket()
 
 
@@ -197,7 +204,7 @@ def insight_id(insight: Insight | Mapping[str, object]) -> str:
 
 
 def classify(title: str, summary: str = "") -> str:
-    """关键词启发式分档;无命中即公式空间(存档档)——分档就是方法论的定价。"""
+    """Keyword-heuristic bucketing; no hit means formula space (archive bucket) — bucketing is the methodology's pricing."""
     blob = f"{title} {summary}".lower()
     for cat in CATEGORIES.values():
         if any(k in blob for k in cat.keywords):
@@ -206,7 +213,7 @@ def classify(title: str, summary: str = "") -> str:
 
 
 def daily_digest(date: str, result: ScoutResult) -> list[Insight]:
-    """把一次 live scout 变成当日自动洞见(逐条分档,tier 由档决定)。"""
+    """Turn one live scout into the day's automatic insights (bucketed one by one; the tier is decided by the bucket)."""
     out: list[Insight] = []
     for p in result.papers:
         cat = classify(p.title, p.summary)
@@ -238,11 +245,12 @@ def daily_digest(date: str, result: ScoutResult) -> list[Insight]:
 
 
 def video_digest(date: str, videos: list[VideoItem]) -> list[Insight]:
-    """把一批视频元数据(标题+简介)变成当日自动洞见,origin=auto:video。
+    """Turn a batch of video metadata (title + description) into the day's automatic insights, origin=auto:video.
 
-    与 :func:`daily_digest` 同一分档启发式——视频只是第三条输入源。转录全文的
-    蒸馏是 agent 的活(读 transcript 后走 :func:`post_insight`,origin=curated);
-    这里只做元数据级的粗筛,让高 tier 关键词命中先浮出来。
+    The same bucketing heuristic as :func:`daily_digest` — video is just the third input source.
+    Distilling the full transcript is the agent's job (after reading the transcript, go through
+    :func:`post_insight`, origin=curated); here we only do a metadata-level coarse screen, so
+    that high-tier keyword hits surface first.
     """
     out: list[Insight] = []
     for v in videos:
@@ -271,8 +279,8 @@ def _item_path(root: Path, insight: Insight | Mapping[str, object]) -> Path:
 
 
 def _write_item_if_missing(path: Path, payload: dict[str, object]) -> bool:
-    # write-once:exists-check + core.io 的原子 tmp+os.replace,并发下 last-writer-wins。
-    # 不用 .lock 文件:SIGKILL 遗留的孤儿锁会让此后每次保存静默 no-op(盘上却什么都没有)。
+    # write-once: exists-check + the atomic tmp+os.replace of core.io; under concurrency it is last-writer-wins.
+    # No .lock file: an orphan lock left by SIGKILL would make every later save a silent no-op (with nothing on disk).
     if path.exists():
         return False
     atomic_write_json(path, payload, indent=1)
@@ -305,7 +313,7 @@ def _append_row(
 
 
 def load_insights(*, root: Path | None = None, date: str | None = None) -> pd.DataFrame:
-    """读 legacy day arrays + items/*.json 洞见;缺目录返回空表,永不 raise。"""
+    """Read legacy day arrays + items/*.json insights; a missing directory returns an empty table, never raises."""
     root = Path(root) if root is not None else _DEFAULT_ROOT
     if not root.is_dir():
         return pd.DataFrame()
@@ -350,7 +358,7 @@ def post_insight(
     ticket_id: str = "",
     root: Path | None = None,
 ) -> Path:
-    """蒸馏后的洞见写入口(agent 轮/人工),origin=curated,tier 随档。"""
+    """Write entry for distilled insights (agent round / human), origin=curated, tier follows the bucket."""
     cat = CATEGORIES[category]
     root = Path(root) if root is not None else _DEFAULT_ROOT
     insight = Insight(

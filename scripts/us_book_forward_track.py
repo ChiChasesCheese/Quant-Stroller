@@ -171,7 +171,7 @@ def main() -> int:
     )
     if d is not None:
         print(
-            f"  归因 delay={d.delay:+.5f} trading={d.trading:+.5f} "
+            f"  attribution delay={d.delay:+.5f} trading={d.trading:+.5f} "
             f"unfilled={d.unfilled:+.5f} residual={d.residual:+.5f} → {d.dominant_cause}"
         )
     print(f"  written: {res.out_dir}")

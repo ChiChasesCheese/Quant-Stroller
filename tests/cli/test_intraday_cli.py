@@ -58,9 +58,11 @@ def test_ingest_daily_does_not_route_intraday() -> None:
 
 
 def test_load_bars_intraday_rejects_naive_window(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """入口回归钉(qs-eeg):intraday timeframe + naive start/end → 带说明的 TypeError。
+    """Entry regression pin (qs-eeg): intraday timeframe + naive start/end -> TypeError with an
+    explanation.
 
-    守卫在 source/store 解析之前,零网络零 fornax。日频路径不受影响(to_utc 归一维持)。
+    The guard sits before source/store resolution, zero network, zero fornax. The daily path is
+    unaffected (to_utc normalization is kept).
     """
     from quant.core.symbols import Symbol
     from quant.data.storage.intraday_store import IntradayStore

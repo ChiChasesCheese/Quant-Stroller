@@ -1,4 +1,4 @@
-"""Spec for ledger-driven cumulative DSR (BACKLOG 框架高优先 #1).
+"""Spec for ledger-driven cumulative DSR (BACKLOG framework high-priority #1).
 
 The Deflated Sharpe's ``n_trials`` must count EVERY backtest ever charged to a research
 direction, not just the current sweep — otherwise re-visiting the same family across rounds

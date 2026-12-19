@@ -1,21 +1,25 @@
-"""社媒帖子 scout:小红书笔记 + X(Twitter)推文的免登录抓取。
+"""Social-post scout: login-free scraping of Xiaohongshu notes + X (Twitter) tweets.
 
-可行性(2026-07-13 实测,详见 PR 说明):
+Feasibility (measured 2026-07-13, details in the PR description):
 
-* **小红书**:桌面端浏览器直开笔记会撞登录墙,但带**移动端 UA** 直拉分享链接
-  (``xhslink.com`` / ``xhslink.cn`` 短链或 ``xiaohongshu.com/discovery/item/...``)时,服务端把完整
-  笔记 SSR 进 ``window.__INITIAL_STATE__`` —— 标题/正文/全部图片 URL/评论都在,
-  无需登录、无需签名。分享短链里的 ``xsec_token`` 是访问凭证,**必须原样保留**。
-* **X**:官方页面需要登录+JS,但 fxtwitter 的公开 JSON API
-  (``api.fxtwitter.com/status/<id>``)免鉴权返回推文全文+媒体。局限:X 长文
-  (``x.com/i/article/...``)正文不在推文 payload 里,只能拿到链接与元数据。
+* **Xiaohongshu**: opening a note directly in a desktop browser hits a login wall, but fetching a
+  share link directly with a **mobile UA** (``xhslink.com`` / ``xhslink.cn`` short links or
+  ``xiaohongshu.com/discovery/item/...``) makes the server SSR the full note into
+  ``window.__INITIAL_STATE__`` — title / body / all image URLs / comments are there, with no
+  login and no signature needed. The ``xsec_token`` in a share short link is an access
+  credential and **must be kept verbatim**.
+* **X**: the official page needs login + JS, but fxtwitter's public JSON API
+  (``api.fxtwitter.com/status/<id>``) returns the full tweet text + media without auth.
+  Limitation: the body of an X long-form article (``x.com/i/article/...``) is not in the tweet
+  payload, so only the link and metadata can be obtained.
 
-图文笔记的关键信息常常只在图里(截图长文/表格),本模块**不内置 OCR**:
-:func:`download_images` 把图片落盘,读图蒸馏是 agent 的活(Claude 视觉直读,
-与 video scout 的「转写归模块、蒸馏归 agent」同一分工,见
-research/video_scout/README.md)。
+The key information of an image-text note is often only in the images (screenshot long posts /
+tables), so this module has **no built-in OCR**: :func:`download_images` writes the images to
+disk, and distilling from the images is the agent's job (Claude reads them visually; the same
+division of labour as the video scout's "transcription belongs to the module, distillation to
+the agent", see research/video_scout/README.md).
 
-每个 fetcher 都接受 ``client=`` 注入,测试用 ``httpx.MockTransport`` 零网络。
+Every fetcher accepts a ``client=`` injection; tests use ``httpx.MockTransport`` with zero network.
 """
 
 from __future__ import annotations
@@ -32,14 +36,14 @@ from quant.scout.models import SocialPost
 from quant.scout.sources import ScoutNetworkError
 
 _TIMEOUT = 30.0
-# 移动端 UA 是小红书免登录 SSR 的开关 — 桌面 UA 会被 302 到 /login。
+# The mobile UA is the switch for Xiaohongshu's login-free SSR — a desktop UA gets a 302 to /login.
 _XHS_MOBILE_UA = (
     "Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) "
     "AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.0 Mobile/15E148 Safari/604.1"
 )
 _FX_API = "https://api.fxtwitter.com/status"
-# iOS 分享按钮现在发 xhslink.cn 短链(旧版 / 安卓仍是 .com)——两个 TLD 都得认,
-# 否则用户直接从 App 复制的链接会撞 "unsupported social post host"。
+# The iOS share button now sends xhslink.cn short links (older versions / Android still use .com)
+# — both TLDs must be recognised, otherwise a link copied straight from the app hits "unsupported social post host".
 _XHS_HOSTS = (
     "xhslink.com",
     "xhslink.cn",
@@ -118,7 +122,7 @@ def parse_xhs_html(html: str, *, url: str) -> SocialPost:
 
 
 def fetch_xhs_note(url: str, *, client: httpx.Client | None = None) -> SocialPost:
-    """Fetch one xiaohongshu note from a share link (短链或完整笔记 URL)."""
+    """Fetch one xiaohongshu note from a share link (short link or full note URL)."""
     cli, owned = _client(client)
     try:
         try:
@@ -166,8 +170,9 @@ def parse_fx_payload(payload: dict[str, Any]) -> SocialPost:
 def fetch_x_post(url_or_id: str, *, client: httpx.Client | None = None) -> SocialPost:
     """Fetch one X post via fxtwitter's no-auth JSON API.
 
-    X 长文(``x.com/i/article/...``)的正文不在推文 payload 里 — 这类推文只能
-    拿到链接与元数据,长文本体需要登录会话(浏览器路线)。
+    The body of an X long-form article (``x.com/i/article/...``) is not in the tweet payload —
+    for such tweets only the link and metadata can be obtained; the long text itself needs a
+    logged-in session (the browser route).
     """
     m = re.search(r"/status(?:es)?/(\d+)", url_or_id)
     status_id = m.group(1) if m else url_or_id.strip()
@@ -206,8 +211,8 @@ def download_images(
 ) -> list[Path]:
     """Download a post's images to ``dest`` for agent vision reading.
 
-    Returns the written paths (``<platform>_<post_id>_<nn>.jpg``). 小红书 CDN
-    需要 Referer 才稳定放行。
+    Returns the written paths (``<platform>_<post_id>_<nn>.jpg``). The Xiaohongshu CDN
+    needs a Referer to let requests through reliably.
     """
     dest_dir = Path(dest)
     dest_dir.mkdir(parents=True, exist_ok=True)

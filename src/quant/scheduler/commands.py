@@ -47,13 +47,17 @@ def jungle_autoloop_cmd(
     n_jobs: int,
     as_json: bool,
 ) -> None:
-    """Jungle cron 入口:proposer → run_queue → ledger → 失败变异再提(一轮无人值守)。
+    """Jungle cron entry: proposer -> run_queue -> ledger -> resubmit failed mutations (one
+    unattended round).
 
-    不绕过闸门;n_trials = 本轮 campaign 规模。``--dry-run`` 只规划不落账。
-    ``--n-jobs`` 是 ``run_queue`` 的执行档位(loky 进程),不改判决路径——本环把整轮候选压在
-    同一个 family 下,但 run_queue 的账本计费段(family_history 读账+DSR 闸+落账)永远串行、
-    按队列序在主进程执行,与 --n-jobs 无关,所以并行不会少计累计 DSR(qs-u201 根修)。
-    Related: qs-1xb (zoo Prefect) / qs-g6c (RD-Agent) — 不在本命令范围。
+    Does not bypass the gates; n_trials = the size of this round's campaign. ``--dry-run`` only
+    plans and writes nothing to the ledger. ``--n-jobs`` is the execution tier of ``run_queue``
+    (loky processes) and does not change the verdict path -- this loop puts the whole round's
+    candidates under one family, but run_queue's ledger-charging section (family_history read +
+    DSR gate + ledger write) always runs serially, in queue order, in the main process,
+    independent of --n-jobs, so parallelism cannot under-count the cumulative DSR (qs-u201 root
+    fix).
+    Related: qs-1xb (zoo Prefect) / qs-g6c (RD-Agent) -- out of scope for this command.
     """
     import json as _json
 

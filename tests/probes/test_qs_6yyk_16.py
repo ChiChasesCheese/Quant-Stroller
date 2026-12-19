@@ -1,24 +1,29 @@
-"""``execution/positions.py`` 已退休(qs-6yyk.16,收缩 epic qs-6yyk)。
+"""``execution/positions.py`` retired (qs-6yyk.16, shrink epic qs-6yyk).
 
-证据(审计 T3/T4,PROBED):``rg 'PositionKeeper\\(|LivePositionMonitor\\('  src`` → 0
-处生产构造点,仅剩 docstring 自引用;唯一的运行时消费者是它自己的测试
-(``tests/execution/test_positions*.py``,1,116 LOC)和两条 bug 探针
-(``tests/probes/test_qs_7hjy.py`` / ``test_qs_9f45.py``)拿 ``PositionState.apply`` 当
-均价/反手判据的参照实现。持仓 SoT = broker 账本 + Nautilus ``Position``(ADR-0010)。
+Evidence (audit T3/T4, PROBED): ``rg 'PositionKeeper\\(|LivePositionMonitor\\('  src`` -> 0
+production construction sites, only docstring self-references remain; the only runtime
+consumers are its own tests (``tests/execution/test_positions*.py``, 1,116 LOC) and two bug
+probes (``tests/probes/test_qs_7hjy.py`` / ``test_qs_9f45.py``) that use ``PositionState.apply``
+as the reference implementation for average price / reversal criteria. Position SoT = the
+broker ledger + Nautilus ``Position`` (ADR-0010).
 
-同一段「加权平均 / 减仓保留 / 反手贴成交价」的均价 upsert 逻辑逐字拷贝了三份 ——
-``broker/paper.py``、``broker/paper_options.py``、``execution/positions.py``
-(qs-9f45 原话「逐字拷贝」)。本票把它收敛成 ``quant.broker._position_math.apply_fill``
-一份实现,``paper.py`` / ``paper_options.py`` 改为调用它,然后删掉整个
-``execution/positions.py`` + 它的测试文件,两条探针的参照实现改指向新 helper。
+The same "weighted average / reduce keeps / reversal marks at fill price" average-price upsert
+logic was copied verbatim three times -- ``broker/paper.py``, ``broker/paper_options.py``,
+``execution/positions.py`` (qs-9f45's own words: "copied verbatim"). This ticket converges it
+into one implementation, ``quant.broker._position_math.apply_fill``; ``paper.py`` /
+``paper_options.py`` now call it, then the whole ``execution/positions.py`` + its test file are
+deleted, and the reference implementation of the two probes now points at the new helper.
 
-这是任务票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,**不带** xfail 标记 —— 它的
-角色是永久回归守卫(有人再把 positions.py 加回来,或者把均价 upsert 逻辑重新拷贝出
-第二份,会立刻红)。
+This is the wrap-up probe of a task ticket, not a bug probe: red then green within the same PR,
+**no** xfail marker -- its role is a permanent regression guard (if anyone adds positions.py
+back, or copies the average-price upsert logic out into a second implementation again, it goes
+red immediately).
 
-阳性对照钉住:探针测的是「模块存在与否」+「upsert 逻辑只有一份实现」,不是巧合 ——
-``quant.execution.boot_reconcile``(常驻对账留下的那半)仍然可 import,两个 paper broker
-仍然可 import 且仍然是 ``BaseBroker`` 的正常实现,两条 bug 探针改完之后仍然是绿的。
+The positive control pins that the probe measures "does the module exist" + "the upsert logic
+has only one implementation", not a coincidence -- ``quant.execution.boot_reconcile`` (the half
+left over from resident reconciliation) is still importable, the two paper brokers are still
+importable and still normal implementations of ``BaseBroker``, and the two bug probes are still
+green after the change.
 """
 
 from __future__ import annotations
@@ -34,12 +39,14 @@ _SRC_DIRS = (REPO / "src" / "quant" / "broker", REPO / "src" / "quant" / "execut
 
 
 def _weighted_avg_upsert_count() -> int:
-    """AST 指纹:``(a*b + c*d) / e`` 形状的加权平均表达式在 broker+execution 里出现几次。
+    """AST fingerprint: how many times a ``(a*b + c*d) / e`` shaped weighted-average expression
+    appears in broker+execution.
 
-    用 AST 形状而不是字面 grep —— 三份拷贝的变量名并不完全一样
-    (``existing.avg_price``/``existing.qty`` vs ``old_avg``/``old_qty``),字面匹配会漏掉
-    ``execution/positions.py`` 那一份,把「三份拷贝」数成两份。形状匹配的是加权平均公式
-    本身:一个 ``Div``,左边是两个 ``Mult`` 相加的 ``Add``。
+    Uses AST shape rather than a literal grep -- the variable names of the three copies are not
+    entirely the same (``existing.avg_price``/``existing.qty`` vs ``old_avg``/``old_qty``), and a
+    literal match would miss the ``execution/positions.py`` copy and count "three copies" as
+    two. The shape match targets the weighted-average formula itself: a ``Div`` whose left side
+    is an ``Add`` of two ``Mult``s.
     """
     count = 0
     for src_dir in _SRC_DIRS:
@@ -63,33 +70,37 @@ def _weighted_avg_upsert_count() -> int:
 
 def test_execution_positions_module_is_gone() -> None:
     assert find_spec("quant.execution.positions") is None, (
-        "quant.execution.positions 应已退休(0 生产构造点,SoT 归 broker 账本 + Nautilus Position)"
+        "quant.execution.positions should have been retired (0 production construction sites; SoT is the broker ledger + Nautilus Position)"
     )
 
 
 def test_shared_position_math_helper_exists() -> None:
     assert find_spec("quant.broker._position_math") is not None, (
-        "均价 upsert 逻辑应收敛进 quant.broker._position_math"
+        "the average-price upsert logic should have converged into quant.broker._position_math"
     )
 
 
 def test_the_weighted_average_upsert_has_exactly_one_implementation() -> None:
     got = _weighted_avg_upsert_count()
     assert got == 1, (
-        f"broker/execution 里应该只剩一份加权平均 upsert 实现(_position_math.apply_fill),"
-        f"实测 {got} 份 —— 逐字拷贝没收敛干净,或者收敛完又被重新拷贝了一份"
+        f"broker/execution should hold only one weighted-average upsert implementation (_position_math.apply_fill), "
+        f"measured {got} -- the verbatim copies were not fully converged, or were copied again after converging"
     )
 
 
 def test_boot_reconcile_still_importable_positive_control() -> None:
-    """阳性对照:常驻对账留下的那一半(boot_reconcile)没有被本票误删。"""
+    """Positive control: the half left by resident reconciliation (boot_reconcile) was not deleted
+    by mistake in this ticket.
+    """
     import quant.execution.boot_reconcile as br
 
     assert hasattr(br, "reconcile_boot")
 
 
 def test_both_paper_brokers_still_importable_positive_control() -> None:
-    """阳性对照:两个 paper broker 仍是正常可用的 BaseBroker 实现,没被本票连坐删掉。"""
+    """Positive control: the two paper brokers are still normal, usable BaseBroker implementations,
+    not taken down along with it by this ticket.
+    """
     from quant.broker.base import BaseBroker
     from quant.broker.paper import PaperBroker
     from quant.broker.paper_options import PaperOptionsBroker
@@ -99,7 +110,9 @@ def test_both_paper_brokers_still_importable_positive_control() -> None:
 
 
 def test_qs_9f45_probe_still_passes_positive_control() -> None:
-    """阳性对照:qs-9f45 的参照实现改指向新 helper 之后,那条探针本身仍然是绿的。"""
+    """Positive control: after the qs-9f45 reference implementation was repointed to the new helper,
+    that probe itself is still green.
+    """
     proc = subprocess.run(
         [sys.executable, "-m", "pytest", "tests/probes/test_qs_9f45.py", "-q"],
         capture_output=True,
@@ -108,6 +121,6 @@ def test_qs_9f45_probe_still_passes_positive_control() -> None:
         timeout=120,
     )
     assert proc.returncode == 0, (
-        f"tests/probes/test_qs_9f45.py 应仍然是绿的(它是永久回归守卫,不是本票的施工现场)\n"
+        f"tests/probes/test_qs_9f45.py should still be green (it is a permanent regression guard, not this ticket's construction site)\n"
         f"stdout:\n{proc.stdout}\nstderr:\n{proc.stderr}"
     )

@@ -1,5 +1,5 @@
 """End-to-end: panel_view's aggregation post-processing step reusing raw.py's own vendor scale
-(qs-spuj §2.2 — the "复权缝" panel_view's post-aggregation rescale).
+(qs-spuj §2.2 — the "adjustment seam" panel_view's post-aggregation rescale).
 
 Design: docs/superpowers/specs/2026-07-28-cadence-invariant-panel-contract.md §2.2. qs-v1nr
 (#584) already wired panel_view's ``adjustment_scale`` PARAMETER through to the existing

@@ -1,8 +1,10 @@
--- 月度 per-ticker 净买人数比率面板(Lakonishok-Lee 2001 / Cohen-Malloy-Pomorski 2012 惯例:
--- 数人头,不数股数——股数未复权且被巨额例行授予污染)。
--- 归属月份 = filing_date 所在月(PIT:事件在公开受理后才存在;transaction 月会 lookahead)。
--- 只算公开市场 conviction 交易 P/S;M/A/F/G 等行权/授予/扣税/赠与不带信息。
--- 同一 insider 当月两边都有按净股数定方向(net=0 算中性,进分母不进分子)。
+-- Monthly per-ticker net-buyer-count ratio panel (Lakonishok-Lee 2001 / Cohen-Malloy-Pomorski 2012
+-- convention: count heads, not shares -- share counts are unadjusted and polluted by huge routine grants).
+-- Attribution month = month of filing_date (PIT: the event only exists after public acceptance; the
+-- transaction month would look ahead).
+-- Only open-market conviction trades P/S count; M/A/F/G (exercise/grant/tax withholding/gift) carry no info.
+-- An insider with both sides in the same month is directed by net shares (net=0 is neutral: in the
+-- denominator, not the numerator).
 {{ config(enabled=var('insider_form4_path', '') != '') }}
 with trades as (
     select

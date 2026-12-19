@@ -98,10 +98,11 @@ def test_unknown_market_rejected() -> None:
 
 
 def test_fx_crypto_without_codes_fails_loud() -> None:
-    """fx.spot/crypto.spot 不传 codes 必须 ValueError,不许静默返回空面板。
+    """fx.spot/crypto.spot without codes must raise ValueError, not silently return an empty panel.
 
-    回归钉:此前 ``codes or []`` 把 None 变空篮子,真数据主机上一路空到调用方
-    (fornax 实测 (0,0) 无任何告警)——静默空比炸更危险。
+    Regression pin: previously ``codes or []`` turned None into an empty basket, which stayed
+    empty all the way to the caller on a real-data host (measured on fornax: (0,0) with no
+    warning at all) -- a silent empty is more dangerous than a crash.
     """
     from datetime import UTC, datetime
 

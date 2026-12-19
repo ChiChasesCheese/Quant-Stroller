@@ -163,7 +163,7 @@ def test_market_intercept_composes_with_factor_model_fit() -> None:
     assert fm.factor_returns["market"].notna().sum() > 0
 
 
-# --- F1 扩充:size 子项 ---------------------------------------------------------------
+# --- F1 extension: size sub-term ------------------------------------------------------
 
 
 def _shares(names: list[str], seed: int = 100) -> pd.Series:
@@ -241,7 +241,7 @@ def test_size_composes_with_factor_model_fit() -> None:
     assert fm.factor_returns["size"].notna().sum() > 0
 
 
-# --- F1 扩充:行业哑变量子项 ----------------------------------------------------------
+# --- F1 extension: industry dummy sub-term --------------------------------------------
 
 
 def _sector_map(names: list[str]) -> dict[str, str]:

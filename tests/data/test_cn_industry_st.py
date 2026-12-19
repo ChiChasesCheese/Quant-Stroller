@@ -1,4 +1,4 @@
-"""PIT 申万行业中性化 + is_st universe 过滤 (qs-pkp)."""
+"""PIT Shenwan industry neutralization + is_st universe filter (qs-pkp)."""
 
 from __future__ import annotations
 

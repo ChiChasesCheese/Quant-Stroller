@@ -1,19 +1,23 @@
-"""chi_mini_daily.sh:fornax 镜像失败会连带杀掉 IB 纸面跟踪(qs-140a)。
+"""chi_mini_daily.sh: a failed fornax mirror also kills the IB paper tracking (qs-140a).
 
-脚本两步:① rsync 把 fornax 的研究产物镜像到 ``~/.quant/from_fornax/``;② 起 IB 纸面网关,
-逐本书 forward-track。第 ② 步**不读**第 ① 步的产物(``us_book_forward_track.py`` 里没有
-``from_fornax``),但整个脚本跑在 ``set -euo pipefail`` 下,rsync 一失败就整体退出。
+The script has two steps: (1) rsync mirrors fornax's research artifacts to
+``~/.quant/from_fornax/``; (2) start the IB paper gateway and forward-track book by book. Step
+(2) **does not read** step (1)'s output (``us_book_forward_track.py`` has no ``from_fornax``),
+but the whole script runs under ``set -euo pipefail``, so as soon as rsync fails the entire
+script exits.
 
-实测:fornax 从 2026-11-23 起连不上,之后 16 个工作日的 daily 日志都只有一行
-``ssh … Operation timed out``,launchctl 的 last exit 是 255 —— 两本书的纸面跟踪全部中断,
-而它们本来跑得了。
+Measured: fornax unreachable since 2026-11-23; for the following 16 business days the daily log
+has a single line, ``ssh ... Operation timed out``, and launchctl's last exit is 255 -- paper
+tracking of both books was interrupted entirely, although they could have run.
 
-探针在临时目录里跑**真脚本**:rsync / uv / git 用 PATH 上的桩替换,IB 网关脚本换成桩,
-``HOME`` 指向临时目录。不连网、不碰 IB、不写真实的 ``~/.quant``。
+The probe runs the **real script** in a temp directory: rsync / uv / git are replaced by stubs
+on PATH, the IB gateway script is replaced by a stub, and ``HOME`` points at the temp directory.
+No network, no IB, no writes to the real ``~/.quant``.
 
-**已修复**:rsync 包进 ``if``,失败只告警、记下退出码,跟踪照常跑;退出码 0 全部成功 ·
-1 有书跟踪失败 · 2 仅镜像失败(两本书都跟踪了)。xfail 已摘,下面两条现在是常绿的回归守卫。
-"""
+**Fixed**: rsync is wrapped in an ``if``; a failure only warns and records the exit code, and
+tracking runs as usual; exit code 0 all succeeded - 1 a book's tracking failed - 2 only the
+mirror failed (both books were tracked). The xfail has been removed; the two tests below are now
+evergreen regression guards."""
 
 from __future__ import annotations
 
@@ -33,7 +37,7 @@ def _stub(path: Path, body: str) -> None:
 
 
 def _run(tmp_path: Path, *, rsync_exit: int, uv_exit: int = 0) -> tuple[int, list[str], str]:
-    """在沙盒里跑一次脚本,返回 (退出码, 被 forward-track 的书, 合并输出)。"""
+    """Run the script once in the sandbox; return (exit code, books forward-tracked, merged output)."""
     repo = tmp_path / "repo"
     (repo / "scripts").mkdir(parents=True)
     shutil.copy2(_SCRIPT, repo / "scripts" / "chi_mini_daily.sh")
@@ -78,7 +82,7 @@ def _assert_gateway_brackets_tracking(calls: list[str]) -> None:
 
 
 def _tracked_books(calls: list[str]) -> list[str]:
-    """检测器:桩日志里,哪些书真的被 forward-track 了。"""
+    """Detector: which books the stub log shows were actually forward-tracked."""
     out: list[str] = []
     for line in calls:
         parts = line.split()
@@ -90,18 +94,22 @@ def _tracked_books(calls: list[str]) -> list[str]:
 def test_a_failed_fornax_mirror_does_not_stop_forward_tracking(tmp_path: Path) -> None:
     rc, tracked, output = _run(tmp_path, rsync_exit=255)
     assert tracked == _BOOKS, output
-    assert rc == 2, "镜像失败仍要让 launchd 看到非零退出码,且与跟踪失败(1)区分开"
+    assert rc == 2, (
+        "a mirror failure must still give launchd a non-zero exit code, distinct from a tracking failure (1)"
+    )
 
 
 def test_harness_positive_control(tmp_path: Path) -> None:
-    """镜像成功时,桩环境里两本书都会被跟踪、退出码为 0 —— 沙盒本身能跑通、检测器看得见。"""
+    """On mirror success both books are tracked and the exit code is 0 in the stub environment --
+    the sandbox itself runs end to end and the detector can see.
+    """
     rc, tracked, output = _run(tmp_path, rsync_exit=0)
     assert tracked == _BOOKS, output
     assert rc == 0, output
 
 
 def test_a_book_that_fails_to_track_outranks_a_failed_mirror(tmp_path: Path) -> None:
-    """跟踪失败(1)比仅镜像失败(2)更重:两者同时发生时报 1。"""
+    """A tracking failure (1) outranks a mirror-only failure (2): when both happen, report 1."""
     rc, tracked, output = _run(tmp_path, rsync_exit=255, uv_exit=1)
-    assert tracked == _BOOKS, output  # 一本失败不影响其余的书继续跟踪
+    assert tracked == _BOOKS, output  # one book failing must not stop the rest being tracked
     assert rc == 1, output

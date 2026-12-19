@@ -1,7 +1,8 @@
-"""feeType(vendor 费率表 id,Gamma market payload 自带)→ 单边 taker bps。
+"""feeType (vendor fee-schedule id, carried in the Gamma market payload) -> one-way taker bps.
 
-费率是数据不是代码:2026 年内已两改,全部进 polymarket_binary.yaml 的
-fees.category_taker_bps 表;未知 id 落到 fees.taker_bps 缺省档。"""
+Fee rates are data, not code: they have changed twice in 2026, all captured in the
+fees.category_taker_bps table of polymarket_binary.yaml; unknown ids fall to the default
+fees.taker_bps tier."""
 
 from __future__ import annotations
 

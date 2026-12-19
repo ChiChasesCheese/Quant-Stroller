@@ -1,4 +1,4 @@
--- bars:规范复权序列。ret 累乘成 total-return 指数(复权 close 代理)。
+-- bars: canonical adjusted series. ret compounds into a total-return index (proxy for adjusted close).
 select
     date,
     code,

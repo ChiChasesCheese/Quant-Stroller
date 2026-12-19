@@ -1,4 +1,4 @@
-"""TopOverlay — turn a bull-top risk state into position scaling (逃顶 qs-tp0).
+"""TopOverlay — turn a bull-top risk state into position scaling (top escape, qs-tp0).
 
 Bridge from the attention/flow *top-detection* states (issuance_z, search
 saturation, news elasticity, …) to the position management the stack already

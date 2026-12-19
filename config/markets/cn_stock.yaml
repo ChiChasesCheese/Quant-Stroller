@@ -2,7 +2,7 @@ market: cn.stock
 data:                             # local default bar source (registry)
   source: jqdata                  # fornax jqdata parquet (~/dataset/cn_stock); total-return via pre_close. Fornax-resident, no vendor fallback.
 calendar: XSHG                     # exchange_calendars code (Shanghai Stock Exchange)
-cadence: daily                     # 频率阶梯档位 (qs-lve.12): 日频横截面 → cron reconcile-tick;年化=XSHG 真实 session 数 (~242)
+cadence: daily                     # frequency ladder tier (qs-lve.12): daily cross-section -> cron reconcile-tick; annualisation = real XSHG session count (~242)
 session:
   regular_open: "09:30"
   lunch_start: "11:30"            # A-share midday break
@@ -23,7 +23,7 @@ fees:                             # standardized per-side bps block (taker/maker
   slippage_bps: 5
   commission_bps: 2.5             # brokerage commission (~0.025%), min varies (market-specific, kept)
   stamp_tax_bps: 5                # 0.05% stamp duty (= 5bps), charged on SELL only (2023 cut from 0.1%=10bps)
-  min_fee: 5                      # 每单最低佣金 5 元 (broker floor, CNY): 微盘千元级单票 = 50bps/边, dominates the 2.5bps proportional
+  min_fee: 5                      # minimum commission CNY 5 per order (broker floor, CNY): micro-cap ~CNY 1k ticket = 50bps/side, dominates the 2.5bps proportional
 
 cost:
   default_scenario: central   # central = ~21bps one-way (measured HS300+ZZ500); the realistic A-share expected cost

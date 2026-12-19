@@ -1,19 +1,20 @@
 version: 2
-# funding 线独立声明文件(不动共享 sources.yml/schema.yml)。
-# 契约层出处:config/data_contracts/crypto_funding.yaml(单一出处,不做两套)。
+# Standalone declaration file for the funding line (leaves the shared sources.yml/schema.yml alone).
+# Contract-layer source: config/data_contracts/crypto_funding.yaml (single source, no second copy).
 sources:
   - name: raw_funding
     description: >-
-      Binance Vision 公共静态 S3 的月度 fundingRate zip 归档(scripts/funding_archive.py),
-      consolidate 成 parquet 后由 stg_crypto_funding 读入。契约 id = crypto.funding。
-      执行在 OKX、历史在 Binance 的 funding 基差风险见契约 notes;对账源 Deribit。
+      Monthly fundingRate zip archive from Binance Vision's public static S3 (scripts/funding_archive.py),
+      consolidated into parquet and read by stg_crypto_funding. Contract id = crypto.funding.
+      The funding basis risk of executing on OKX with history from Binance is in the contract notes;
+      reconciliation source is Deribit.
     tables:
       - name: crypto_funding
-        description: 事件级 funding 结算流,grain = symbol x funding_time,pit=true(事后结算已实现值)
+        description: Event-level funding settlement stream, grain = symbol x funding_time, pit=true (realized values settled after the fact)
 
 models:
   - name: stg_crypto_funding
-    description: 清洗后的 funding 事件流(去重、去空、interval_hours>0)
+    description: Cleaned funding event stream (deduplicated, nulls removed, interval_hours>0)
     columns:
       - name: symbol
         tests: [not_null]
@@ -22,7 +23,7 @@ models:
       - name: funding_rate
         tests: [not_null]
       - name: interval_hours
-        description: 承重列——8h/4h/1h 混制式;年化 = rate * 8760/interval_hours,严禁 3x365
+        description: Load-bearing column, mixed 8h/4h/1h regimes; annualized = rate * 8760/interval_hours, never 3x365
         tests:
           - not_null
           - accepted_values:
@@ -32,7 +33,7 @@ models:
       - name: venue
         tests: [not_null]
   - name: funding_daily
-    description: 日频年化 funding 面板(funding_day 实收累计 + ann_funding 按 interval 正确年化)
+    description: Daily annualized funding panel (funding_day = accumulated funding received + ann_funding annualized correctly by interval)
     columns:
       - name: date
         tests: [not_null]

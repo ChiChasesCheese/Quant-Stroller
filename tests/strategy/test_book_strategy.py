@@ -110,8 +110,9 @@ class TestTimerKwargs:
         assert kwargs["stop_time"] is None
 
     def test_periodic_moment_within_session_bounds_to_the_markets_own_open_close(self) -> None:
-        """``stop_time`` is Nautilus's OWN native window clipping (ADR-0011 decision 4: "session
-        窗口用 stop_time 原生裁剪,不自建 RTH 遮罩") -- nobody here rebuilds an RTH mask."""
+        """``stop_time`` is Nautilus's OWN native window clipping (ADR-0011 decision 4: "clip the
+        session window natively with stop_time, do not build an RTH mask ourselves") -- nobody here
+        rebuilds an RTH mask."""
         from quant.strategy.book_strategy import _timer_kwargs
         from quant.strategy.contract import PeriodicMoment, session_bounds_utc
 

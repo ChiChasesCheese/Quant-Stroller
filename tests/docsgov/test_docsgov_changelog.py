@@ -1,12 +1,14 @@
 """Spec for the changelog governance gate (docsgov changelog, qs-t2s2 fragment directory).
 
-契约:改了 `src/quant/**/*.py` 代码的 PR,必须在同一 PR 新增一个 `changelog.d/*.md` 碎片
-文件,且碎片要带 **PR link(#NNN)+ bullet 列改动**。这是硬闸(把原 narrative 的 advisory
-软提醒升级),纯 list 假 diff 喂进去、零 git(镜像 test_check_docs_sync.py)。
+Contract: a PR that changes `src/quant/**/*.py` code must add, in the same PR, a
+`changelog.d/*.md` fragment file, and the fragment must carry a **PR link (#NNN) + bullets
+listing the changes**. This is a hard gate (an upgrade of the old narrative's advisory
+reminder); fake diffs of plain lists are fed in, zero git (mirrors test_check_docs_sync.py).
 
-qs-t2s2 之前这个闸检查的是 `docs/changelog.md` 本身的新增行;碎片目录把编辑现场换成了
-`changelog.d/<ticket>.md`(结构上零冲突),判据随之从"changed 里有 docs/changelog.md"改成
-"changed 里有一个非保留名的 changelog.d/*.md"。
+Before qs-t2s2 this gate checked the added lines of `docs/changelog.md` itself; the fragment
+directory moved the editing site to `changelog.d/<ticket>.md` (structurally conflict-free), and
+the criterion changed from "changed contains docs/changelog.md" to "changed contains a
+non-reserved-name changelog.d/*.md".
 """
 
 from __future__ import annotations
@@ -32,7 +34,7 @@ def test_code_change_with_fragment_pr_link_and_bullet_passes() -> None:
 
 def test_fragment_touched_but_missing_pr_link_fails() -> None:
     changed = ["src/quant/scout/triage.py", "changelog.d/qs-abc1.md"]
-    added = ["- 加了个 triage 漏斗但没写 PR 号"]  # bullet 有,PR link 无
+    added = ["- 加了个 triage 漏斗但没写 PR 号"]  # bullet present, PR link absent
     findings = check_changelog(changed, fragment_added_lines=added)
     assert [f.kind for f in findings] == ["changelog-malformed"]
     assert "PR link" in findings[0].detail
@@ -40,19 +42,22 @@ def test_fragment_touched_but_missing_pr_link_fails() -> None:
 
 def test_fragment_touched_but_no_bullet_fails() -> None:
     changed = ["src/quant/scout/triage.py", "changelog.d/qs-abc1.md"]
-    added = ["## 2026-07-14 · 标题 (#246)", "一段没有 bullet 的散文"]  # PR link 有,bullet 无
+    added = [
+        "## 2026-07-14 · 标题 (#246)",
+        "一段没有 bullet 的散文",
+    ]  # PR link present, bullet absent
     findings = check_changelog(changed, fragment_added_lines=added)
     assert [f.kind for f in findings] == ["changelog-malformed"]
     assert "bullet" in findings[0].detail
 
 
 def test_docs_only_change_needs_no_fragment() -> None:
-    # 纯文档改动不是代码改动 —— 不强制 changelog 碎片
+    # A docs-only change is not a code change -- no changelog fragment is enforced
     assert check_changelog(["docs/concepts/foo.md"], fragment_added_lines=[]) == []
 
 
 def test_tests_only_change_needs_no_fragment() -> None:
-    # tests/ 不在 src/quant —— 改测试不强制 changelog 碎片
+    # tests/ is not under src/quant -- changing tests does not enforce a changelog fragment
     assert check_changelog(["tests/scout/test_scout_triage.py"], fragment_added_lines=[]) == []
 
 
@@ -63,7 +68,8 @@ def test_pr_url_form_also_counts_as_link() -> None:
 
 
 def test_template_fragment_does_not_satisfy_the_gate() -> None:
-    # 只碰了保留名的模板文件(比如顺手改了措辞)不算"新增了碎片"——防止误判过关。
+    # Touching only a reserved-name template file (e.g. a wording tweak) does not count as
+    # "added a fragment" -- avoids a false pass.
     findings = check_changelog(
         ["src/quant/scout/triage.py", "changelog.d/_template.md"],
         fragment_added_lines=["- 编辑了模板 (#1)"],
@@ -72,8 +78,9 @@ def test_template_fragment_does_not_satisfy_the_gate() -> None:
 
 
 def test_multiple_fragments_only_need_one_valid() -> None:
-    # 一个 PR 理论上可以新增多个碎片(比如同时关联两张票);只要合起来的新增行满足
-    # bullet + PR link 就过 —— 判据是"这批碎片新增行",不是逐文件独立判定。
+    # In principle one PR can add several fragments (e.g. linked to two tickets at once); as
+    # long as the combined added lines satisfy bullet + PR link it passes -- the criterion is
+    # "the added lines of this batch of fragments", not an independent per-file judgement.
     changed = ["src/quant/cli.py", "changelog.d/qs-abc1.md", "changelog.d/qs-abc2.md"]
     added = ["## 2026-07-14 · 标题", "- 改了 A (#1)"]
     assert check_changelog(changed, fragment_added_lines=added) == []

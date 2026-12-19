@@ -1,33 +1,45 @@
-"""成本档被当成不同的试验混进离散度,把 DSR 门槛抬到没人能过(qs-pg3r)。
+"""Cost tiers are mixed into the dispersion as if they were different trials, lifting the DSR bar
+to where nobody can pass (qs-pg3r).
 
-这张票的头条是「项目唯一的独立 alpha PASS 是零成本回测」:`overnight_etf_truecost_e2e`
-逐成本档完美单调 —— c0(0 bps)Sharpe **+1.167**(ledger 里那行旗舰 PASS)、aggressive
-+1.042、**central(2.8 bps,us.stock 实测默认档)-0.002**、c5 -1.171、c10 -3.486。
-盈亏平衡成本恰好落在 central 上。
+The headline of this ticket is "the project's only independent-alpha PASS is a zero-cost
+backtest": `overnight_etf_truecost_e2e` is perfectly monotonic across cost tiers -- c0 (0 bps)
+Sharpe **+1.167** (the flagship PASS row in the ledger), aggressive +1.042, **central (2.8 bps,
+the measured us.stock default tier) -0.002**, c5 -1.171, c10 -3.486. The break-even cost lands
+exactly on central.
 
-派生出的**结构性**缺陷才是本探针要钉的那个:同一个策略跑五个成本档,产生五行 Sharpe
-跨度极大的 ledger 行,而 `_realized_dispersion` 把这个跨度当成**抽样噪声**吃进去。
-但成本档之间的差异是**确定性**的 —— 它不是"这条方向有多不稳",而是"我们假设了多少手续费"。
+The derived **structural** defect is what this probe pins: running the same strategy at five
+cost tiers produces five ledger rows with a very wide Sharpe spread, and `_realized_dispersion`
+swallows that spread as **sampling noise**. But the difference between cost tiers is
+**deterministic** -- it is not "how unstable this direction is", it is "how much commission we
+assumed".
 
-后果可量化:真实 family 的 `sr_std` 因此是 **1.9125**,`expected_max_sharpe(150, 1.91)`
-把门槛抬到约 **5.7**,任何策略都不可能过。计费闸的立意是"别太宽松",这里却变成了
-**因为记录得更完整而受罚**,方向反了。
+The consequence is quantifiable: the real family's `sr_std` is therefore **1.9125**, and
+`expected_max_sharpe(150, 1.91)` lifts the bar to about **5.7**, which no strategy can pass.
+The billing gate's intent is "do not be too lenient", yet here it turns into **being penalized
+for recording more completely**, the wrong direction.
 
-修法只有两种,都不许调阈值:成本档进 family 身份(不同档 = 不同 family),
-或离散度只在同一成本档内估。**不能为了救结果放宽** —— 这条按「成本档是不同的东西」修。
+There are only two fixes, and neither may touch a threshold: put the cost tier into the family
+identity (different tier = different family), or estimate dispersion only within the same cost
+tier. **No loosening to save a result** -- this is fixed on the principle that "cost tiers are
+different things".
 
-探针用合成 ledger,不读 fornax 上那份真实账本:主张是关于**机制**的,不是关于某几行数据的。
+The probe uses a synthetic ledger and does not read the real ledger on fornax: the claim is
+about the **mechanism**, not about particular rows of data.
 
-**已修复(2026-08-02)**:`cost_scenario` 随判决落进 ledger 行(此前它只是个参数,
-根本没记下来 —— 离散度连区分成本档的信息都没有),`_realized_dispersion` 改为**分档估计**。
+**Fixed (2026-08-02)**: `cost_scenario` is now written into the ledger row along with the
+verdict (before, it was just a parameter and was never recorded at all -- the dispersion had no
+information to tell cost tiers apart), and `_realized_dispersion` now **estimates per tier**.
 
-**绝不放松是构造出来的**:跨档取 `max` 而不是 `min` 或合并值,所以没人能靠**多加一档**
-买到更低的门槛;而 `gates.py` 仍然把整体压在解析零假设上(`max(analytic_null, realized)`),
-分档估计因此永远不会把门槛压到「完全没有历史」之下。
+**Never loosening is by construction**: across tiers it takes `max`, not `min` or the pooled
+value, so nobody can buy a lower bar by **adding one more tier**; and `gates.py` still pins the
+whole on the analytic null (`max(analytic_null, realized)`), so the per-tier estimate can never
+press the bar below "no history at all".
 
-**fixture 也修过一次**:它原本是「一个构造 x 五个档」,每档只有一行,而实现刻意在
-每档 <3 行时回落到合并值(不发明一个更小的数)。真实 family 是 **14 行**跨 5 档 ——
-fixture 改成「三个构造 x 五个档」才是它要代表的东西。**探针必须像它所主张的那个世界。**
+**The fixture was fixed once too**: it used to be "one construction x five tiers" with a single
+row per tier, while the implementation deliberately falls back to the pooled value when a tier
+has <3 rows (it does not invent a smaller number). The real family is **14 rows** across 5
+tiers -- the fixture became "three constructions x five tiers", which is what it has to
+represent. **A probe must resemble the world it claims about.**
 """
 
 from __future__ import annotations
@@ -38,20 +50,23 @@ from quant.experiment.ledger import family_history, record
 
 _FAMILY = "probe_qs_pg3r_cost_tiers"
 
-#: 真实的 overnight_etf_truecost_e2e 逐档结果 —— 完美单调,盈亏平衡在 central。
+#: The real per-tier results of overnight_etf_truecost_e2e -- perfectly monotonic, break-even at
+#: central.
 _COST_TIERS = {"c0": 1.167, "aggressive": 1.042, "central": -0.002, "c5": -1.171, "c10": -3.486}
 
 
-#: 三个真正不同的构造在同一档上的**微小**离散度 —— 真实 family 的形状是「几个构造 x 几个
-#: 成本档」,不是「一个构造 x 五个档」。票里记的是 **14 行**,所以每档确实有多行。
+#: The **small** dispersion of three genuinely different constructions at the same tier -- the
+#: real family's shape is "a few constructions x a few cost tiers", not "one construction x five
+#: tiers". The ticket records **14 rows**, so each tier really does have several rows.
 _VARIANT_OFFSET = (0.0, 0.08, -0.06)
 
 
 def _ledger_with_one_strategy_at_five_cost_tiers(root: Path) -> None:
-    """三个构造 x 五个成本假设 = 15 行 —— 真实 family 的形状。
+    """Three constructions x five cost assumptions = 15 rows -- the real family's shape.
 
-    每一档内部只有构造之间的**抽样**差异(±0.08),而档与档之间是**确定性**的成本差
-    (+1.167 -> -3.486)。离散度该量的是前者。
+    Within each tier there is only the **sampling** difference between constructions (+-0.08),
+    while between tiers there is the **deterministic** cost difference (+1.167 -> -3.486). The
+    dispersion should measure the former.
     """
     for tier, sharpe in _COST_TIERS.items():
         for i, off in enumerate(_VARIANT_OFFSET):
@@ -69,7 +84,8 @@ def _ledger_with_one_strategy_at_five_cost_tiers(root: Path) -> None:
 
 
 def _ledger_with_five_genuine_variants(root: Path) -> None:
-    """对照:五个**真正不同的构造**,都在同一个成本档上 —— 这才是该被计费的搜索。"""
+    """Control: five **genuinely different constructions**, all at the same cost tier -- this is
+    the search that should be charged."""
     for i, sharpe in enumerate([0.31, 0.22, 0.40, 0.18, 0.27]):
         record(
             {
@@ -85,11 +101,13 @@ def _ledger_with_five_genuine_variants(root: Path) -> None:
 
 
 def test_cost_tiers_do_not_inflate_the_family_dispersion(tmp_path: Path) -> None:
-    """核心契约:离散度衡量的是「同一个问题的多次尝试差多少」,不是「我们假设了多少成本」。
+    """Core contract: dispersion measures "how much several attempts at the same question differ",
+    not "how much cost we assumed".
 
-    阈值 0.5 不是调出来的:五个**真正不同的构造**在同一成本档上的实测离散度约 0.08
-    (见下面的对照),而成本档带来的是 1.9 量级。0.5 落在两者中间,区分得开,
-    也不会因为某一档数值微调就翻面。
+    The 0.5 threshold was not tuned: the measured dispersion of five **genuinely different
+    constructions** at the same cost tier is about 0.08 (see the control below), while cost tiers
+    bring an order of 1.9. 0.5 sits between the two, separates them, and will not flip because
+    one tier's value is nudged.
     """
     _ledger_with_one_strategy_at_five_cost_tiers(tmp_path)
 
@@ -99,11 +117,13 @@ def test_cost_tiers_do_not_inflate_the_family_dispersion(tmp_path: Path) -> None
 
 
 def test_the_cost_tier_spread_really_is_huge_positive_control(tmp_path: Path) -> None:
-    """阳性对照:那个跨度**确实**大到能吃掉这道闸 —— 不是我把阈值设小了。
+    """Positive control: that spread **really is** large enough to swallow this gate -- it is not
+    that I set the threshold small.
 
-    把同一批行合并起来算(修复前的做法)得到 1.5+,与真实 family 记录到的 1.9125 同量级;
-    分档估计得到的是构造之间那点抽样差异。**同一批数据,两个答案差一个数量级** ——
-    这就是「口径没落盘」的代价。
+    Computing over the same rows pooled together (the pre-fix approach) gives 1.5+, the same
+    order as the 1.9125 recorded for the real family; the per-tier estimate gives only that bit
+    of sampling difference between constructions. **The same data, two answers an order of
+    magnitude apart** -- that is the price of "the convention was never written to disk".
     """
     _ledger_with_one_strategy_at_five_cost_tiers(tmp_path)
     import numpy as np
@@ -117,9 +137,11 @@ def test_the_cost_tier_spread_really_is_huge_positive_control(tmp_path: Path) ->
 
 
 def test_genuine_variants_give_a_sane_dispersion_positive_control(tmp_path: Path) -> None:
-    """第二个阳性对照:离散度机制本身没坏 —— 该被计费的搜索给出的是正常量级。
+    """Second positive control: the dispersion mechanism itself is not broken -- the search that
+    should be charged gives a normal order of magnitude.
 
-    没有这一条,上面那条红可能只是「离散度总是很大」,探针就在量别的东西(qs-ge8a 的教训)。
+    Without this, the red above might only be "the dispersion is always huge", and the probe would
+    be measuring something else (the lesson of qs-ge8a).
     """
     _ledger_with_five_genuine_variants(tmp_path)
 
@@ -129,10 +151,12 @@ def test_genuine_variants_give_a_sane_dispersion_positive_control(tmp_path: Path
 
 
 def test_the_inflated_bar_is_unclearable_positive_control(tmp_path: Path) -> None:
-    """第三个阳性对照:把后果说完 —— 抬高后的门槛不是"更严",是**没人能过**。
+    """Third positive control: spell out the consequence -- the inflated bar is not "stricter",
+    it is one **nobody can clear**.
 
-    这条把「计费闸的立意是别太宽松」和「实际结果是因为记录得更完整而受罚」摆在一起,
-    是这张票不能靠调阈值糊弄过去的理由。
+    This sets "the billing gate's intent is not to be too lenient" next to "the actual result is
+    being penalized for recording more completely", and is the reason this ticket cannot be
+    papered over by tuning a threshold.
     """
     import pandas as pd
 
@@ -144,4 +168,4 @@ def test_the_inflated_bar_is_unclearable_positive_control(tmp_path: Path) -> Non
 
     bar = expected_max_sharpe(150, pooled)
 
-    assert bar > 4.0  # 年化 Sharpe 4+ ——— 没有任何真实策略在这条线之上
+    assert bar > 4.0  # annualized Sharpe 4+ -- no real strategy is above this line

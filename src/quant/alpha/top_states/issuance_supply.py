@@ -1,6 +1,6 @@
-"""Issuance/IPO-supply top-state (逃顶 signal #4, qs-tp2).
+"""Issuance/IPO-supply top-state (top-escape signal #4, qs-tp2).
 
-超级 IPO 排队吸血: a cluster of new equity supply at the highs drains the last
+Super-IPO queue draining liquidity: a cluster of new equity supply at the highs drains the last
 marginal liquidity. The primitive is
 :func:`quant.data.issuance.pit.issuance_intensity_z` — trailing z-score of the
 EDGAR S-1/424B filing count, PIT death line ``filing_date < t`` — mapped here

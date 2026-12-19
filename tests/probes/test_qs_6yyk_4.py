@@ -1,17 +1,20 @@
-"""qs-6yyk.4 — review 包收敛前置探针(ADR-0012 style,mechanical task, no xfail needed:
-the ticket itself is the "make it pass" checklist, not a bug claim under investigation).
+"""qs-6yyk.4 — pre-work probe for the review package convergence (ADR-0012 style, mechanical
+task, no xfail needed: the ticket itself is the "make it pass" checklist, not a bug claim under investigation).
 
-RED now (click 转发层 / review.bd_cli 都还在):
+RED now (click forwarding layer / review.bd_cli are both still there):
 - ``quant.review.commands`` / ``quant.review.bd_cli`` still importable
 - ``quant.review.commands`` still registered in ``quant.cli.COMMAND_MODULES``
 - ``quant --help`` still lists ``review-sync``
 
-GREEN after Step A(单前门)+ Step C(bd_cli 去重)落地。
+GREEN after Step A (single front door) + Step C (bd_cli dedup) land.
 
-2026-08-18 收窄(用户新判据):静态零 importer 不等于没用——agent 常临场用工具取结果不
-留档,收缩只删 RETIRED/OUTDATED/DUPLICATE,不删能力型工具。Step B(删 check_guard/
-rubric)已回退——两者与 main 一致地保留,下面把对应断言改成阳性对照:模块仍可 import,
-子命令仍能跑。``quant.scout.rubric``(不同模块,一直未受影响)也保留阳性对照。
+2026-08-18 narrowing (user's new criterion): statically zero importers does not mean unused --
+agents often use tools ad hoc to fetch results without leaving a record; the shrink only
+deletes RETIRED/OUTDATED/DUPLICATE, not capability-type tools. Step B (delete
+check_guard/rubric) was rolled back -- both are kept, identical to main, and the corresponding
+assertions below became positive controls: the modules are still importable and the
+subcommands still run. ``quant.scout.rubric`` (a different module, never affected) also keeps
+its positive control.
 """
 
 from __future__ import annotations

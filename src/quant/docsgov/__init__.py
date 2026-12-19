@@ -1,21 +1,30 @@
-"""docsgov — 文档治理的机器闸,4 层 CI 执行机制.
+"""docsgov — the machine gates for documentation governance, a 4-layer CI enforcement mechanism.
 
-耦合纪律(tests/docsgov/test_docsgov_module.py 强制):本包只用 stdlib,绝不 import
-``quant.*`` 的任何其他模块——可独立开发、独立测试、随时整体摘走.
-CLI:``uv run python -m quant.docsgov all``.
+Coupling discipline (enforced by tests/docsgov/test_docsgov_module.py): this package uses only
+the stdlib and never imports any other ``quant.*`` module — so it can be developed and tested
+independently and lifted out as a whole at any time.
+CLI: ``uv run python -m quant.docsgov all``.
 
-4 层:
-- ``inventory``  每个页面必须登记 owner + type(类型驱动 freshness 默认窗口)—— 硬闸
-- ``refs``       反引号引用(文件路径 / quant 模块路径 / CLI 子命令)必须存在—— 硬闸
-- ``ideas``      每个 ledger family 必须有 docs/ideas/ 讲解页(存量 grandfather)—— 硬闸
-- ``freshness``  注册表 + inventory 自动发现;per-type 默认窗口(概念60/参考45/深入90/思路365)
-                 超窗 WARN / 超 2x FAIL;auto-touch on merge—— 硬闸
-- ``impact``     code glob → docs 映射;代码改了但文档没跟 → WARN/FAIL—— 硬闸
-- ``changelog``  改 src/quant 代码必须同 PR 更新 changelog(PR link + bullet)—— 硬闸
-- ``preamble``   changelog 标题+维护约定前言必须在(防 cherry-pick 吞头)+ docs/** 无冲突
-                 标记 + 当前分支提交消息无 skip-ci 指令(防 squash body 泄漏静默压
-                 main CI,qs-4dk / qs-cdk7 项 1)—— 硬闸
-- ``narrative``  changelog / research-log 叙述性软提醒(advisory)
+4 layers:
+- ``inventory``  every page must register an owner + type (type drives the default freshness
+                 window) — hard gate
+- ``refs``       backticked references (file paths / quant module paths / CLI subcommands) must
+                 exist — hard gate
+- ``ideas``      every ledger family must have a docs/ideas/ explainer page (existing ones are
+                 grandfathered) — hard gate
+- ``freshness``  registry + inventory auto-discovery; per-type default windows (concept 60 /
+                 reference 45 / deep 90 / idea 365); WARN past the window, FAIL past 2x;
+                 auto-touch on merge — hard gate
+- ``impact``     code glob -> docs mapping; code changed but docs did not follow -> WARN/FAIL
+                 — hard gate
+- ``changelog``  changing src/quant code must update the changelog in the same PR (PR link +
+                 bullet) — hard gate
+- ``preamble``   the changelog title + maintenance-convention preamble must be present (guards
+                 against a cherry-pick swallowing the head) + no conflict markers in docs/** +
+                 no skip-ci directive in the current branch's commit messages (guards against
+                 a squash body leaking one and silently suppressing main CI, qs-4dk / qs-cdk7
+                 item 1) — hard gate
+- ``narrative``  changelog / research-log narrative advisories (advisory)
 """
 
 from __future__ import annotations

@@ -1,10 +1,13 @@
-"""Spec for scripts/check_strategy_ledger.py — 策略改动软提醒的纯分类逻辑。
+"""Spec for scripts/check_strategy_ledger.py -- the pure classification logic of the strategy-change
+advisory.
 
-设计取舍(见脚本 docstring):这条**故意不做硬闸**——本仓库真实工作流里,写策略代码
-和实跑产出 ledger 经常分属不同 PR、甚至不同主机(fornax GPU),硬性要求"同一个 PR
-必须两者都有"会把这套已经在用的正常节奏判成违规。所以这里只测分类函数本身
-(什么算"策略相关改动"、什么算"已有 ledger 佐证"),CI 里只用来发一条提醒评论,
-不拦截合并。
+Design trade-off (see the script docstring): this **deliberately is not a hard gate** -- in this
+repo's real workflow, writing strategy code and actually running it to produce a ledger often
+land in different PRs, even on different hosts (fornax GPU), and strictly requiring "both in the
+same PR" would classify this already-in-use normal rhythm as a violation. So only the
+classification functions are tested here (what counts as a "strategy-related change", what
+counts as "ledger evidence already present"); CI only uses them to post a reminder comment and
+does not block merging.
 """
 
 from __future__ import annotations
@@ -36,7 +39,8 @@ def test_strategy_change_with_ledger_row_does_not_flag() -> None:
 
 
 def test_infra_only_alpha_files_do_not_flag() -> None:
-    """catalog.py/library.py/base.py 是登记/基建代码,不是"新策略",改它们不该被提醒。"""
+    """catalog.py/library.py/base.py are registration/infrastructure code, not a "new strategy";
+    changing them should not trigger the reminder."""
     changed = ["src/quant/alpha/catalog.py", "src/quant/alpha/library.py"]
     assert classify(changed) is False
 
@@ -47,7 +51,8 @@ def test_docs_only_change_does_not_flag() -> None:
 
 
 def test_nested_research_subdir_script_does_not_count() -> None:
-    """约定是 research/*.py 扁平脚本才算;research/rejected/ 之类子目录下的东西不算。"""
+    """By convention only flat research/*.py scripts count; things under subdirectories such as
+    research/rejected/ do not."""
     changed = ["research/rejected/overnight_anomaly.md"]
     assert classify(changed) is False
 

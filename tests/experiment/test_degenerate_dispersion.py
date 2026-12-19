@@ -1,18 +1,22 @@
-"""爆仓账户的 Sharpe 不是 Sharpe(qs-e6wi)—— 它不该塑造零分布。
+"""The Sharpe of a blown-up account is not a Sharpe (qs-e6wi) -- it must not shape the null.
 
-`family_history` 的第二个返回值是 family 已实测的**试验离散度**,DSR 用它估「搜索这么多次,
-最好的一次能有多好」。它只有在每一行都是**同一个问题的一个答案**时才成立。
+The second return value of `family_history` is the family's measured **trial dispersion**, which
+DSR uses to estimate "after this many searches, how good can the best one be". It only holds when
+every row is **one answer to the same question**.
 
-pod H 的 `long_vol` 臂在悲观成本档下净值被打到接近零,于是 mean/vol 报出 **-118.22** ——
-近零净值除以近零波动。这一行把 sr_std 从 ~1 撑到 **17.577**,基准变成 **39.30**,
-该方向上任何策略都永远过不了闸。**过度收费不只是把门槛抬高,它销毁信息**:family 永久死掉,
-再也分不出真假。
+Under the pessimistic cost tier, pod H's `long_vol` arm had its NAV beaten down to near zero, so
+mean/vol reported **-118.22** -- near-zero NAV divided by near-zero vol. That one row stretched
+sr_std from ~1 to **17.577** and the benchmark to **39.30**, so no strategy in that direction could
+ever pass the gate. **Overcharging does not merely raise the bar, it destroys information**: the
+family dies permanently and real can no longer be told from fake.
 
-但规则必须窄。设计时顺手试过「排除定义不同的路径」:把 `oi_slope`(-1.46)排除后
-`cn_fut_carry` 的基准从 1.287 掉到 0.242,`tranche4` 的 1.150 会**从 REJECT 变 PASS**。
-**那是洗试验数** —— 研究者确实试了三种 carry 定义并挑了最好的,那正是多重检验要收的费。
-所以这里钉死的是「**不是测量**」(爆仓 / 波动≈0 / 非有限值),而**不是**「我觉得这是另一个问题」。
-最后一条测试就是那个反例,专门防止实现时把规则放宽。
+But the rule must be narrow. While designing this we tried "exclude paths with a different
+definition": excluding `oi_slope` (-1.46) drops the `cn_fut_carry` benchmark from 1.287 to 0.242,
+and `tranche4`'s 1.150 would **flip from REJECT to PASS**. **That is laundering trial counts** --
+the researcher really did try three carry definitions and picked the best, which is exactly the fee
+multiple testing charges. So what is pinned here is "**not a measurement**" (blown up / vol ~ 0 /
+non-finite), and **not** "I feel this is a different question". The last test is that
+counter-example, there to stop an implementation from loosening the rule.
 """
 
 from __future__ import annotations
@@ -32,7 +36,7 @@ def _row(
 
 
 def test_a_ruined_book_does_not_shape_the_dispersion(tmp_path: Path) -> None:
-    """pod H 的形状:一行 -118 不该决定整个 family 的零分布。"""
+    """Pod H's shape: one -118 row must not decide the whole family's null distribution."""
     for i, s in enumerate([0.4, 0.6, 0.5, 0.7]):
         _row(tmp_path, f"ok{i}", "fam", s)
     _row(tmp_path, "ruined", "fam", -118.22)
@@ -44,8 +48,9 @@ def test_a_ruined_book_does_not_shape_the_dispersion(tmp_path: Path) -> None:
 
 
 def test_the_ruined_run_is_still_charged_as_a_trial(tmp_path: Path) -> None:
-    """**这条是契约的核心**:搜索发生了就要计费。排除只针对离散度,绝不针对计费——
-    否则修一个过度收费的 bug 会顺手造出一个少收费的 bug。"""
+    """**This is the core of the contract**: a search that happened must be charged. Exclusion
+    applies only to dispersion, never to charging -- otherwise fixing an overcharging bug would
+    quietly create an undercharging one."""
     for i, s in enumerate([0.4, 0.6, 0.5]):
         _row(tmp_path, f"ok{i}", "fam", s)
     without = family_history(LedgerRoot.scratch(tmp_path), "fam")[0]
@@ -57,7 +62,7 @@ def test_the_ruined_run_is_still_charged_as_a_trial(tmp_path: Path) -> None:
 
 
 def test_a_non_finite_sharpe_is_treated_the_same(tmp_path: Path) -> None:
-    """净值归零的另一种表现是 inf/nan;同一个成因,同一个处理。"""
+    """A NAV that goes to zero can also show up as inf/nan; same cause, same treatment."""
     for i, s in enumerate([0.4, 0.6, 0.5]):
         _row(tmp_path, f"ok{i}", "fam", s)
     _row(tmp_path, "blew_up", "fam", float("inf"))
@@ -68,8 +73,9 @@ def test_a_non_finite_sharpe_is_treated_the_same(tmp_path: Path) -> None:
 
 
 def test_an_explicitly_ruined_row_is_excluded_even_at_a_plausible_sharpe(tmp_path: Path) -> None:
-    """幅度不是唯一判据。pod 自己就知道 book 爆了(`ruined: True`),而一个爆仓账户即使
-    Sharpe 看着正常也不是一次有效测量——信息已经存在,只是以前没被用上。"""
+    """Magnitude is not the only criterion. The pod itself knows the book blew up
+    (`ruined: True`), and a blown-up account is not a valid measurement even if its Sharpe looks
+    normal -- the information already exists, it just was not used before."""
     for i, s in enumerate([0.40, 0.42, 0.41]):
         _row(tmp_path, f"ok{i}", "fam", s)
     tight = family_history(LedgerRoot.scratch(tmp_path), "fam")[1]
@@ -81,7 +87,8 @@ def test_an_explicitly_ruined_row_is_excluded_even_at_a_plausible_sharpe(tmp_pat
 
 
 def test_a_family_of_only_degenerate_rows_reports_no_dispersion(tmp_path: Path) -> None:
-    """排除之后不足三行 ⇒ 离散度不可估,必须是 None 而不是一个编出来的数字。"""
+    """Fewer than three rows after exclusion => dispersion is not estimable; must be None, not a
+    made-up number."""
     for i in range(4):
         _row(tmp_path, f"bad{i}", "fam", -118.0 - i)
 
@@ -92,11 +99,13 @@ def test_a_family_of_only_degenerate_rows_reports_no_dispersion(tmp_path: Path) 
 
 
 def test_genuinely_different_attempts_must_still_count(tmp_path: Path) -> None:
-    """**反例,防止实现时把规则放宽。**
+    """**Counter-example, to stop an implementation from loosening the rule.**
 
-    `cn_fut_carry` 的形状:三种**不同的 carry 定义**,其中一种测出 -1.46。那是一次真实的
-    尝试,研究者试过它并挑了更好的——正是多重检验要收的费。排除它会让 tranche4 从 REJECT
-    变 PASS,那是洗试验数。所以一个幅度正常的负 Sharpe **必须**留在离散度里。
+    The shape of `cn_fut_carry`: three **different carry definitions**, one of which measured
+    -1.46. That was a real attempt -- the researcher tried it and picked the better one, which is
+    exactly the fee multiple testing charges. Excluding it would flip tranche4 from REJECT to PASS,
+    which is laundering trial counts. So a negative Sharpe of normal magnitude **must** stay in the
+    dispersion.
     """
     _row(tmp_path, "hist", "cn_fut_carry", 0.666)
     _row(tmp_path, "tranche", "cn_fut_carry", 1.151)

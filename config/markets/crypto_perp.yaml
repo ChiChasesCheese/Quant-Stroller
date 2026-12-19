@@ -3,7 +3,7 @@ data:                              # local default bar source (registry)
   source: ccxt                    # perps have no EODHD/raw spot-priced series — ccxt is the only data plane
   exchange: okx                   # default venue; per-call --exchange overrides
 calendar: 24x7
-cadence: daily                     # 频率阶梯档位 (qs-lve.12): 日频 → cron reconcile-tick;年化=365(24/7 无休市)
+cadence: daily                     # frequency ladder tier (qs-lve.12): daily -> cron reconcile-tick; annualisation = 365 (24/7, no closures)
 session:
   timezone: UTC
 trading:

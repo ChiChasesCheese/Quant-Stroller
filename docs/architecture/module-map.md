@@ -47,7 +47,7 @@
 |---|---|---|---|---|---|
 | `quant.core` | 13 | kernel | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.core.audit` | 28 | kernel | Shared audit vocabulary for data quality and experiment gates. | src:6 · tests:9 · research:0 · scripts:0 | — |
-| `quant.core.bd_cli` | 69 | kernel | Shared beads (``bd``) CLI helpers — actor attribution + binary resolve. | src:2 · tests:2 · research:0 · scripts:0 | — |
+| `quant.core.bd_cli` | 70 | kernel | Shared beads (``bd``) CLI helpers — actor attribution + binary resolve. | src:2 · tests:2 · research:0 · scripts:0 | — |
 | `quant.core.cadence` | 300 | kernel | Cadence — the rebalance-frequency ladder as a first-class config axis (qs-lve.12). | src:4 · tests:5 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.core.clock` | 313 | kernel | Market calendar abstraction. Uses exchange_calendars for traditional markets, | src:19 · tests:3 · research:23 · scripts:0 | runtime caller: papertrack |
 | `quant.core.cost_model` | 319 | kernel | cost_model — the single source of truth for *how much a trade actually costs*, per market. | src:10 · tests:13 · research:27 · scripts:1 | runtime caller: execution.engine, papertrack, scheduler |
@@ -71,12 +71,12 @@
 | `quant.data.artifacts` | 273 | tool | Cleaned, content-hashed data artifacts. Cleaning happens once here, not per agent. | src:0 · tests:4 · research:7 · scripts:1 | — |
 | `quant.data.base` | 146 | tool | DataSource abstract base class. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.data.baseline` | 77 | wired | Baseline panel loader — the shared "no network once provisioned" entry point. | src:1 · tests:2 · research:8 · scripts:0 | — |
-| `quant.data.cn_ashare` | 785 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:6 · research:58 · scripts:1 | — |
+| `quant.data.cn_ashare` | 791 | wired | quant.data.cn_ashare — the one place A-share cross-sectional research data is assembled. | src:3 · tests:6 · research:58 · scripts:1 | — |
 | `quant.data.cn_splice` | 167 | tool | cn_splice — chain the frozen jqdata skeleton with the AkShare free increment, seam-clean. | src:0 · tests:4 · research:0 · scripts:0 | — |
-| `quant.data.commands` | 423 | entry | ``quant.data``'s CLI surface — ingest / inspect / audit the data plane (qs-e1nu.11). | src:3 · tests:3 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`); runtime caller: papertrack |
+| `quant.data.commands` | 425 | entry | ``quant.data``'s CLI surface — ingest / inspect / audit the data plane (qs-e1nu.11). | src:3 · tests:3 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`); runtime caller: papertrack |
 | `quant.data.contract` | 464 | wired | Declarative data contracts — the catalog layer over :mod:`quant.data.quality`. | src:1 · tests:12 · research:1 · scripts:1 | — |
 | `quant.data.cot` | 194 | tool | CFTC Commitments of Traders (COT) — Socrata fetch, normalization, PIT features. | src:0 · tests:1 · research:1 · scripts:1 | — |
-| `quant.data.crossasset` | 489 | tool | fornax 跨资产 panel loaders(raw->panel) —— 把 ~/dataset 里raw-only 的资产类接成 | src:0 · tests:4 · research:7 · scripts:0 | — |
+| `quant.data.crossasset` | 534 | tool | fornax cross-asset panel loaders (raw->panel): wire the raw-only asset classes under | src:0 · tests:4 · research:7 · scripts:0 | — |
 | `quant.data.crypto_universe` | 140 | tool | ccxt crypto universe — liquidity-ranked top-N spot pairs. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.data.factors` | 49 | tool | Factor-return data family: source-agnostic acquisition of factor return series. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.factors.base` | 48 | tool | FactorReturnSource abstract base + the long-format record contract. | src:0 · tests:3 · research:1 · scripts:0 | — |
@@ -161,16 +161,16 @@
 | `quant.data.options.provider` | 262 | tool | OptionVolProvider — raw CN option archive -> ATM implied-vol / put-call-skew panels. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.options.reconcile` | 424 | tool | Reconcile OUR option pricing/greeks against Deribit's own published values (qs-cob2). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.data.options.signals` | 118 | tool | VRP / skew regime signals — turn option-vol panels into a causal de-risking overlay. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.panel` | 317 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:7 · research:15 · scripts:0 | — |
+| `quant.data.panel` | 321 | wired | ohlcv_panels/us_ohlcv_panels — the batch, market-specific, PIT-masked panel entry point. | src:2 · tests:7 · research:15 · scripts:0 | — |
 | `quant.data.panel_view` | 363 | tool | panel_view — the cadence-generic field-panel primitive, plus its private helpers. | src:0 · tests:6 · research:0 · scripts:0 | — |
-| `quant.data.polymarket` | 3 | tool | Polymarket 事件市场数据族 — Gamma/CLOB api、DataSource、fees、raw zone、事件面板。 | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.data.polymarket.api` | 240 | tool | Gamma / CLOB HTTP 客户端 — 本包唯一直接访问 Polymarket 端点的模块。 | src:0 · tests:1 · research:0 · scripts:1 | — |
-| `quant.data.polymarket.fees` | 16 | tool | feeType(vendor 费率表 id,Gamma market payload 自带)→ 单边 taker bps。 | src:0 · tests:1 · research:3 · scripts:0 | — |
-| `quant.data.polymarket.panel` | 42 | tool | L2 事件面板 — (close, members) 宽表,横截面单位是事件不是资产。 | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.data.polymarket.raw` | 32 | tool | Polymarket raw zone 的唯一 reader(层纪律:L0 路径只在 quant.data 层触碰)。 | src:0 · tests:0 · research:4 · scripts:0 | — |
-| `quant.data.polymarket.source` | 64 | tool | Polymarket 日频 bars source — close = YES token 概率 ∈ [0,1]。 | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.data.provision` | 220 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
-| `quant.data.quality` | 1129 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:44 · scripts:0 | runtime caller: scheduler |
+| `quant.data.polymarket` | 3 | tool | Polymarket event-market data family: Gamma/CLOB api, DataSource, fees, raw zone, event panel. | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.data.polymarket.api` | 252 | tool | Gamma / CLOB HTTP client: the only module in this package that hits Polymarket endpoints | src:0 · tests:1 · research:0 · scripts:1 | — |
+| `quant.data.polymarket.fees` | 17 | tool | feeType (vendor fee-schedule id, carried in the Gamma market payload) -> one-way taker bps. | src:0 · tests:1 · research:3 · scripts:0 | — |
+| `quant.data.polymarket.panel` | 44 | tool | Event panel: (close, members) wide tables; the cross-sectional unit is an event, not an asset. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.polymarket.raw` | 33 | tool | The only reader of the Polymarket raw zone (layer discipline: raw paths are touched only in the | src:0 · tests:0 · research:4 · scripts:0 | — |
+| `quant.data.polymarket.source` | 67 | tool | Polymarket daily bars source: close = YES token probability in [0,1]. | src:0 · tests:2 · research:0 · scripts:0 | — |
+| `quant.data.provision` | 223 | tool | Bars-baseline provisioning — the remote vendor is the ONLY source of research bars. | src:0 · tests:9 · research:37 · scripts:0 | — |
+| `quant.data.quality` | 1131 | wired | Data-quality / bias audit for OHLCV bars before they feed a backtest. | src:4 · tests:36 · research:44 · scripts:0 | runtime caller: scheduler |
 | `quant.data.raw` | 492 | wired | EODHD raw-zone reader — the ``eodhd`` vendor backend of the raw → bars → panel pipeline. | src:2 · tests:10 · research:29 · scripts:3 | — |
 | `quant.data.raw_carry` | 348 | tool | Long-history carry inputs from the raw zone — the ``fred`` / ``french`` / ``shiller`` backends. | src:0 · tests:1 · research:8 · scripts:0 | — |
 | `quant.data.raw_ib` | 115 | tool | IBKR raw-zone reader — the ``ib`` vendor backend of the raw → bars → panel pipeline. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -185,10 +185,10 @@
 | `quant.data.sentiment.store` | 139 | tool | Git-friendly sentiment store: one append-only CSV per series under | src:0 · tests:3 · research:1 · scripts:1 | — |
 | `quant.data.shared_calendar` | 57 | tool | Reader for the shared EODHD earnings calendar — contract ``us.calendar_earnings``. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.data.shared_intraday` | 128 | tool | Reader for the shared EODHD hourly mirror — contract ``us.intraday_1h_shared``. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.shortdata` | 13 | tool | FINRA 空头双轨数据线 — 半月频 short interest(存量)+ 日度 Reg SHO short volume(流量)。 | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.data.shortdata.finra` | 365 | wired | FINRA 双轨空头数据:URL/解析/归一化/幂等归档计划/加载(schema-on-read)。 | src:1 · tests:1 · research:1 · scripts:1 | — |
-| `quant.data.shortdata.panels` | 47 | wired | PIT 对齐与研究面板(轨 A ΔSI / days-to-cover,轨 B short-volume-ratio)。 | src:1 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.smallcap` | 216 | tool | US small-cap / micro-cap survivorship-free research universe. | src:0 · tests:2 · research:6 · scripts:0 | — |
+| `quant.data.shortdata` | 17 | tool | FINRA two-track short data line: semi-monthly short interest (stock) + daily Reg SHO short | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.data.shortdata.finra` | 390 | wired | FINRA two-track short data: URL / parsing / normalisation / idempotent archive plan / loading | src:1 · tests:1 · research:1 · scripts:1 | — |
+| `quant.data.shortdata.panels` | 52 | wired | PIT alignment and research panels (track A: delta-SI / days-to-cover; track B: | src:1 · tests:1 · research:1 · scripts:0 | — |
+| `quant.data.smallcap` | 217 | tool | US small-cap / micro-cap survivorship-free research universe. | src:0 · tests:2 · research:6 · scripts:0 | — |
 | `quant.data.sources` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.data.sources.akshare_cn_src` | 281 | tool | AksharedCNSource — free East-money A-share increment to thaw the frozen jqdata skeleton. | src:0 · tests:4 · research:0 · scripts:0 | — |
 | `quant.data.sources.ccxt_src` | 111 | tool | ccxt-based crypto data source (150+ exchanges, unified API). | src:0 · tests:7 · research:3 · scripts:0 | — |
@@ -222,7 +222,7 @@
 | `quant.data.trends.store` | 85 | wired | As-of snapshot store for Google Trends interest. | src:1 · tests:1 · research:1 · scripts:1 | — |
 | `quant.data.universe` | 191 | tool | Point-in-time S&P 500 membership — the antidote to survivorship bias. | src:0 · tests:5 · research:7 · scripts:2 | — |
 | `quant.data.universe_pipeline` | 200 | tool | Composable point-in-time universe selection — a cross-sectional analog of | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.data.warehouse_report` | 799 | wired | quant.data.warehouse_report — 从活数据源动态生成的数据仓库状态页。 | src:1 · tests:1 · research:0 · scripts:0 | — |
+| `quant.data.warehouse_report` | 805 | wired | quant.data.warehouse_report — data warehouse status page generated dynamically from live sources. | src:1 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.vault`** —— 因子/策略/book 研究工件库(parquet+meta)
 
@@ -254,7 +254,7 @@
 | `quant.alpha.fundamental_cn_specs` | 586 | tool | The A-share fundamental factor definitions — one expression each, all 13 JKP clusters. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.alpha.fundamental_us` | 282 | tool | US fundamental factor block from SEC EDGAR — the A-share block's counterpart (qs-co3z). | src:0 · tests:0 · research:1 · scripts:0 | — |
 | `quant.alpha.fundamental_us_specs` | 538 | tool | US fundamental factor definitions — deliberately mirroring the A-share cluster layout. | src:0 · tests:0 · research:2 · scripts:0 | — |
-| `quant.alpha.generator` | 333 | tool | Combinatorial formulaic-alpha generator — propose factors, the gates dispose. | src:0 · tests:1 · research:2 · scripts:0 | — |
+| `quant.alpha.generator` | 335 | tool | Combinatorial formulaic-alpha generator — propose factors, the gates dispose. | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.alpha.jungle` | 109 | tool | Alpha-Jungle — LLM proposes, MCTS searches, our gates dispose. | src:0 · tests:3 · research:4 · scripts:0 | — |
 | `quant.alpha.jungle.dsl` | 233 | wired | Alpha-Jungle operator DSL — evaluate LLM-emitted formulaic alphas from the AAAI2026 paper. | src:1 · tests:6 · research:0 · scripts:0 | — |
 | `quant.alpha.jungle.fsa` | 140 | tool | Frequent Subtree Avoidance — the paper's regularizer on generation (eq. 11-12). | src:0 · tests:2 · research:0 · scripts:0 | — |
@@ -273,10 +273,10 @@
 | `quant.alpha.sources` | 281 | tool | Alpha sources — every authoring path emits ``AlphaDef``s into the one queue. | src:0 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.spec` | 48 | wired | AlphaDef — the declarative alpha artifact (decoupled design <-> test queue). | src:2 · tests:4 · research:1 · scripts:0 | — |
 | `quant.alpha.systematic` | 70 | tool | Systematic price-volume feature set (qlib Alpha158-style templates x windows) — the breadth engine. | src:0 · tests:1 · research:2 · scripts:0 | — |
-| `quant.alpha.top_states` | 7 | tool | Top-detection states (逃顶): market-level [0,1] risk scalars for TopOverlay. | src:0 · tests:0 · research:5 · scripts:0 | — |
-| `quant.alpha.top_states.funding_saturation` | 43 | tool | Funding leverage-saturation top-state — the crypto analog of 逃顶 signal #2. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.alpha.top_states.issuance_supply` | 37 | tool | Issuance/IPO-supply top-state (逃顶 signal #4, qs-tp2). | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.alpha.top_states.news_elasticity` | 53 | tool | News-elasticity top-state (逃顶 signal #5, qs-tp1). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.alpha.top_states` | 7 | tool | Top-detection states (top-escape): market-level [0,1] risk scalars for TopOverlay. | src:0 · tests:0 · research:5 · scripts:0 | — |
+| `quant.alpha.top_states.funding_saturation` | 43 | tool | Funding leverage-saturation top-state — the crypto analog of top-escape signal #2. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.alpha.top_states.issuance_supply` | 37 | tool | Issuance/IPO-supply top-state (top-escape signal #4, qs-tp2). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.alpha.top_states.news_elasticity` | 53 | tool | News-elasticity top-state (top-escape signal #5, qs-tp1). | src:0 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.strategy`** —— Strategy ABC(引擎无关信号)+ 出场管理 ExitPolicy
 
@@ -293,7 +293,7 @@
 | `quant.strategy.sell_vol` | 209 | wired | sell_vol — turn an option-chain snapshot into a short-straddle order set (qs-y1na, cob4/5). | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.strategy.shadow_recorder` | 107 | wired | shadow_recorder -- ShadowRecorder: a :class:`~quant.strategy.book_strategy.BookStrategy` | src:1 · tests:1 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.strategy.sma_crossover` | 25 | wired | Classic SMA crossover: long when fast SMA > slow SMA. | src:1 · tests:6 · research:3 · scripts:0 | — |
-| `quant.strategy.top_overlay` | 46 | tool | TopOverlay — turn a bull-top risk state into position scaling (逃顶 qs-tp0). | src:0 · tests:1 · research:4 · scripts:0 | — |
+| `quant.strategy.top_overlay` | 46 | tool | TopOverlay — turn a bull-top risk state into position scaling (top escape, qs-tp0). | src:0 · tests:1 · research:4 · scripts:0 | — |
 
 **`quant.macro`** —— 宏观派生指标(term spread/VRP)+ regime overlay
 
@@ -334,27 +334,27 @@
 | `quant.experiment.batch_adapt` | 224 | tool | batch_adapt — screen_pool survivors → dual-gate Candidates for run_batch (qs-7mm6). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.battery` | 430 | tool | battery — the batch strategy harness: a batch of candidates → dual gate → an | src:0 · tests:8 · research:4 · scripts:0 | — |
 | `quant.experiment.book` | 201 | tool | Gate a multi-pod book — the statistical kill applied to the combined book. | src:0 · tests:5 · research:2 · scripts:0 | — |
-| `quant.experiment.book_e2e` | 234 | tool | Whole-book e2e gate — the 彻底解 of the portfolio-level e2e backlog ticket. | src:0 · tests:5 · research:13 · scripts:0 | — |
+| `quant.experiment.book_e2e` | 234 | tool | Whole-book e2e gate — the full fix for the portfolio-level e2e backlog ticket. | src:0 · tests:5 · research:13 · scripts:0 | — |
 | `quant.experiment.capacity` | 145 | wired | Capacity / turnover / decay metrics for the promotion funnel (Citadel-PRD F4). | src:1 · tests:1 · research:2 · scripts:0 | — |
-| `quant.experiment.commands` | 396 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:2 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.experiment.commands` | 399 | entry | ``quant.experiment``'s CLI surface — ledger, gates, and the research loop (qs-e1nu.11). | src:0 · tests:2 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.experiment.cpcv_learn` | 174 | wired | CPCV x learner: one call turns a supervised learner into a *distribution* of OOS paths. | src:1 · tests:2 · research:0 · scripts:0 | — |
-| `quant.experiment.decay_monitor` | 365 | wired | DecayMonitor:把散落的 alpha-decay / live-vs-paper 证据收成一个深模块出口。 | src:2 · tests:3 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.experiment.decay_monitor` | 366 | wired | DecayMonitor: gather the scattered alpha-decay / live-vs-paper evidence into one deep-module outlet. | src:2 · tests:3 · research:0 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.experiment.desk_projection` | 303 | wired | Desk read-only projection — JSONL alerts + ledger → desk views. | src:1 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.family_aliases` | 111 | tool | Family alias registry — one research direction, one canonical name. | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.gates` | 717 | tool | Robustness gates. Each returns a GateResult (OK/WARN/FAIL); the harness blocks on FAIL. | src:0 · tests:19 · research:24 · scripts:0 | — |
-| `quant.experiment.harness` | 1168 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:138 · scripts:1 | — |
+| `quant.experiment.harness` | 1174 | wired | run_experiment — the mandatory chokepoint every backtest goes through. | src:1 · tests:34 · research:138 · scripts:1 | — |
 | `quant.experiment.idiosyncratic` | 233 | tool | Idiosyncratic-alpha study engine — strip beta with the F1 risk layer, gate what's left. | src:0 · tests:2 · research:4 · scripts:0 | — |
-| `quant.experiment.incubation` | 77 | tool | Incubation 第三闸:唯一消耗真实日历时间的闸门。 | src:0 · tests:2 · research:0 · scripts:0 | — |
+| `quant.experiment.incubation` | 79 | tool | Incubation, the third gate: the only gate that consumes real calendar time. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.jungle_autoloop` | 243 | wired | Jungle autoloop — unattended propose → run_queue → ledger → mutate. | src:1 · tests:2 · research:0 · scripts:0 | runtime caller: scheduler |
-| `quant.experiment.ledger` | 1330 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:108 · scripts:2 | — |
+| `quant.experiment.ledger` | 1353 | wired | Append-only experiment ledger: one parquet file per run, DuckDB read-only query. | src:3 · tests:39 · research:108 · scripts:2 | — |
 | `quant.experiment.ledger_sync` | 248 | tool | Replicate the canonical ledger between machines — conflict-DETECTING, never conflict-hiding. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.manifest_batch` | 135 | tool | manifest_batch — FactorRecipe list → BookCandidate → run_batch (qs-pdt5). | src:0 · tests:1 · research:1 · scripts:0 | — |
 | `quant.experiment.market_neutral` | 112 | tool | Market-neutral overlay helpers — is a long book's Sharpe stock-selection or net-long beta? | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.experiment.overfitting` | 221 | tool | Probability of Backtest Overfitting (PBO): CSCV and CPCV estimators. | src:0 · tests:4 · research:7 · scripts:0 | — |
-| `quant.experiment.promotion` | 281 | tool | Dual-gate promotion — the ``true AND true`` funnel made executable. | src:0 · tests:8 · research:0 · scripts:0 | — |
+| `quant.experiment.promotion` | 282 | tool | Dual-gate promotion — the ``true AND true`` funnel made executable. | src:0 · tests:8 · research:0 · scripts:0 | — |
 | `quant.experiment.reconcile` | 87 | wired | Sim-vs-live reconciliation — did the paper edge survive contact with reality. | src:1 · tests:3 · research:2 · scripts:0 | runtime caller: papertrack |
 | `quant.experiment.replay_decisions` | 633 | wired | replay_decisions — decision-sequence replay + comparator (qs-x8s7). | src:4 · tests:6 · research:1 · scripts:0 | runtime caller: papertrack |
-| `quant.experiment.report` | 377 | wired | Ledger → human Markdown projections (staged alpha report + docs scoreboard page). | src:1 · tests:3 · research:1 · scripts:0 | — |
+| `quant.experiment.report` | 381 | wired | Ledger → human Markdown projections (staged alpha report + docs scoreboard page). | src:1 · tests:3 · research:1 · scripts:0 | — |
 | `quant.experiment.report_card` | 160 | tool | ReportCard — ledger → desk summary fields aligned with DecayReport narrative. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.research_loop` | 269 | tool | Research OS state machine — durable checkpoint / HITL / replay wrapping CLI. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.experiment.screen` | 240 | tool | screen — the research-gate factor-screening funnel (qs-kuuy.3). | src:0 · tests:4 · research:4 · scripts:0 | — |
@@ -362,7 +362,7 @@
 | `quant.experiment.splits` | 114 | tool | Purged + embargoed cross-validation (López de Prado), keyed on a date index. | src:0 · tests:9 · research:18 · scripts:0 | — |
 | `quant.experiment.stats` | 357 | tool | Probabilistic / Deflated Sharpe (Bailey & López de Prado). | src:0 · tests:13 · research:40 · scripts:0 | — |
 | `quant.experiment.tearsheet` | 300 | tool | tearsheet — the ONE standardized strategy report, benchmark-relative by construction (qs-kuuy). | src:0 · tests:2 · research:1 · scripts:0 | — |
-| `quant.experiment.tracking` | 131 | tool | TrackingSink:实验追踪 sidecar(MLflow / W&B)—— ADR-0004 只做派生投影。 | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.experiment.tracking` | 132 | tool | TrackingSink: experiment-tracking sidecar (MLflow / W&B) -- ADR-0004, derived projection only. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.experiment.vault_gate` | 150 | tool | Vault -> gates: run a mined factor through the honest funnel. | src:0 · tests:2 · research:15 · scripts:1 | — |
 | `quant.experiment.walk_forward` | 200 | tool | Rolling re-estimation walk-forward (Davey WF + purged/embargo splits). | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.experiment.xref` | 215 | tool | Cross-reference integrity checks for experiment ledger and vault artifacts. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -452,7 +452,7 @@
 | `quant.execution.optimal_execution` | 78 | tool | Optimal execution — the Almgren-Chriss liquidation schedule. | src:0 · tests:3 · research:0 · scripts:0 | — |
 | `quant.execution.policy` | 156 | tool | ExecutionPolicy — Strategy↔Broker seam for when & what order type. | src:0 · tests:5 · research:0 · scripts:0 | — |
 | `quant.execution.protections` | 216 | wired | Protections — auto-lock state machine, freqtrade's ``plugins/protections`` analog. | src:2 · tests:8 · research:8 · scripts:0 | runtime caller: papertrack, scheduler |
-| `quant.execution.risk` | 382 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:24 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
+| `quant.execution.risk` | 392 | wired | Pre-trade risk checks — the per-ORDER real-time gate. Keep it boring and obvious. | src:2 · tests:24 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.router` | 255 | wired | Route orders to the appropriate broker based on symbol.market_full. | src:2 · tests:20 · research:3 · scripts:0 | runtime caller: papertrack, scheduler |
 | `quant.execution.tca` | 213 | wired | Realized TCA — decision / arrival / fill three prices -> cost_profiles backfill. | src:1 · tests:6 · research:0 · scripts:0 | runtime caller: papertrack |
 | `quant.execution.trade_db` | 582 | wired | TradeDB — sqlite journal for orders/fills (freqtrade ``persistence`` analog). | src:1 · tests:13 · research:1 · scripts:0 | runtime caller: scheduler |
@@ -478,8 +478,8 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.reports` | 277 | wired | UI-agnostic reporting module — pure functions, testable without a browser. | src:4 · tests:3 · research:1 · scripts:0 | — |
-| `quant.reports.commands` | 167 | entry | ``quant.reports``'s CLI surface — the F1-F5 risk-layer report (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.reports` | 279 | wired | UI-agnostic reporting module — pure functions, testable without a browser. | src:4 · tests:3 · research:1 · scripts:0 | — |
+| `quant.reports.commands` | 170 | entry | ``quant.reports``'s CLI surface — the F1-F5 risk-layer report (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 
 **`quant.web`** —— FastAPI + React 研究台
 
@@ -495,15 +495,15 @@
 | `quant.web.routers.desk` | 79 | entry | Research-desk routes — thin HTTP over :class:`~quant.experiment.desk_projection.FileDeskProjection`. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.ensemble` | 41 | entry | Ensemble+optimizer endpoint — F2 signal blend + the constrained neutral target book. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.factor_catalog` | 70 | entry | Factor-catalog endpoint — the unified factor library (quant.alpha.catalog), offline. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.routers.insights` | 74 | entry | Scout 洞见端点 — 分档洞见 + 编码在模块里的方法论本体,离线只读。 | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.insights` | 77 | entry | Scout insights endpoint -- tiered insights + the methodology encoded in the module, offline | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.macro` | 46 | entry | Macro report endpoint — catalog choices + the selected-series panel + term spread. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.macroflow` | 119 | entry | macroflow endpoints — the global liquidity monitor panel + the published model snapshot. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.routers.market` | 84 | entry | 行情回测与数据健康 endpoints — SMA-crossover backtest + store-wide health audit. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.routers.pages` | 87 | entry | 研究结论 (findings) + 更新日志 (changelog) endpoints. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.market` | 84 | entry | Market backtest and data-health endpoints — SMA-crossover backtest + store-wide health audit. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.pages` | 87 | entry | Research findings + changelog endpoints. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.reports` | 89 | entry | Report endpoints — call the reporting module, serialize, return the typed schema. | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.routers.research_os` | 171 | entry | 研究 OS 漏斗投影 — triage 深度 / jungle·queue 最近跑 / promote 计数。 | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.research_os` | 173 | entry | Research-OS funnel projection -- triage depth / latest jungle·queue runs / promote counts. | src:0 · tests:1 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.routers.scoreboard` | 102 | entry | Scoreboard endpoint — stack-segmented ledger (alpha/overlay/book) + staged report + vault. | src:0 · tests:2 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
-| `quant.web.routers.warehouse` | 30 | entry | 数据仓库状态 endpoint — 契约 x 可达性 x 库存 x 新鲜度,一份实时对账的机器 JSON。 | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
+| `quant.web.routers.warehouse` | 31 | entry | Data warehouse status endpoint -- contract x reachability x inventory x freshness, one | src:0 · tests:0 · research:0 · scripts:0 | FastAPI router included in `web/app.py`(`/api/reports`) |
 | `quant.web.schemas` | 358 | tool | Typed wire contract for the web reports — source of the OpenAPI schema. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.web.serialize` | 65 | tool | Turn ``quant.reports`` DataFrame outputs into chart-ready JSON. | src:0 · tests:1 · research:0 · scripts:0 | — |
 
@@ -513,24 +513,24 @@
 |---|---|---|---|---|---|
 | `quant.scout` | 75 | tool | quant.scout — real-time strategy idea sourcing. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.scout.agent` | 141 | tool | Scheduled scout triage agent: triage-queue → rubric → apply_verdict. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.scout.backlog` | 98 | tool | Scout → beads ticket 落账通道。 | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.scout.commands` | 547 | entry | ``quant.scout``'s CLI surface — harvest / triage / insights / video (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
-| `quant.scout.douyin` | 175 | tool | 抖音内容 scout:Evil0ctal-style API 采集 + 本地 ASR 转写。 | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.scout.insights` | 383 | wired | Scout 洞见层 — 把「edge 在哪找」的方法论编码成分档,按日生成、归档、可检查。 | src:1 · tests:4 · research:0 · scripts:0 | — |
-| `quant.scout.models` | 128 | tool | Typed records returned by the scout sources. | src:0 · tests:8 · research:0 · scripts:0 | — |
+| `quant.scout.backlog` | 101 | tool | Scout → beads ticket write-to-ledger channel. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.scout.commands` | 595 | entry | ``quant.scout``'s CLI surface — harvest / triage / insights / video (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.scout.douyin` | 178 | tool | Douyin content scout: Evil0ctal-style API harvesting + local ASR transcription. | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.scout.insights` | 391 | wired | Scout insight layer — encodes the methodology of "where to find an edge" as buckets, generated daily, archived and inspectable. | src:1 · tests:4 · research:0 · scripts:0 | — |
+| `quant.scout.models` | 129 | tool | Typed records returned by the scout sources. | src:0 · tests:8 · research:0 · scripts:0 | — |
 | `quant.scout.rubric` | 207 | tool | Deterministic scout triage rubric — testable judgment core (ADR-0005 / G2.3). | src:0 · tests:3 · research:0 · scripts:0 | — |
-| `quant.scout.social` | 242 | tool | 社媒帖子 scout:小红书笔记 + X(Twitter)推文的免登录抓取。 | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.scout.social` | 247 | tool | Social-post scout: login-free scraping of Xiaohongshu notes + X (Twitter) tweets. | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.scout.sources` | 301 | tool | Real-time idea-sourcing fetchers for the strategy scout. | src:0 · tests:5 · research:0 · scripts:0 | — |
-| `quant.scout.triage` | 430 | wired | Scout 想法漏斗:raw idea 事件日志 → AI-agent 复审 → 带优先级 ticket / reject 归档。 | src:1 · tests:5 · research:0 · scripts:0 | — |
-| `quant.scout.video` | 285 | tool | YouTube video-content scout: channel listings, search, and transcripts. | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.scout.video_pipeline` | 182 | tool | 视频 scout 的 cron 友好自动入口(采集①→分档②→归档,一次调用跑完)。 | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.scout.video_store` | 198 | tool | 视频元数据目录库(catalog)+ 转录归档 + 断点续采。 | src:0 · tests:2 · research:0 · scripts:0 | — |
+| `quant.scout.triage` | 445 | wired | Scout idea funnel: raw idea event log → AI-agent review → prioritised ticket / reject archive. | src:1 · tests:5 · research:0 · scripts:0 | — |
+| `quant.scout.video` | 289 | tool | YouTube video-content scout: channel listings, search, and transcripts. | src:0 · tests:2 · research:0 · scripts:0 | — |
+| `quant.scout.video_pipeline` | 199 | tool | Cron-friendly automatic entry for the video scout (harvest ①→tier ②→archive, all in one call). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.scout.video_store` | 205 | tool | Video metadata catalog + transcript archive + resumable harvesting. | src:0 · tests:2 · research:0 · scripts:0 | — |
 
 **`quant.review`** —— Cloud Review 闭环
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.review` | 33 | tool | Cloud Review Loop — PR 评审回流到任意 coding agent 的入口。 | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.review` | 36 | tool | Cloud Review Loop -- entry point that feeds PR reviews back to any coding agent. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.review.__main__` | 220 | tool | CLI:``python -m quant.review <cmd>``. | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.review.check_guard` | 213 | tool | Expected-check-appeared guard (qs-cdk7 item 4). | src:0 · tests:2 · research:0 · scripts:0 | — |
 | `quant.review.coord` | 82 | tool | File review findings as beads tickets for cross-platform agent pickup. | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -549,7 +549,7 @@
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
 | `quant.scheduler` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.scheduler.commands` | 117 | entry | ``quant.scheduler``'s CLI surface — the jungle autoloop cron entry (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.scheduler.commands` | 121 | entry | ``quant.scheduler``'s CLI surface — the jungle autoloop cron entry (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.scheduler.flows` | 0 | tool | — | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.scheduler.flows.daily` | 1323 | tool | Daily pipeline: BookSpec weights → LiveEngine.tick + health/reconcile/decay patrol. | src:0 · tests:10 · research:1 · scripts:0 | — |
 
@@ -571,18 +571,18 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.docsgov` | 21 | tool | docsgov — 文档治理的机器闸,4 层 CI 执行机制. | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.docsgov.__main__` | 205 | entry | CLI:``python -m quant.docsgov <check>``. | src:0 · tests:0 · research:0 · scripts:0 | hook entry (`python -m quant.docsgov` in `.github/workflows/docs.yml`) |
-| `quant.docsgov.changelog` | 182 | tool | changelog — 代码改动 → changelog 碎片的硬闸(qs-t2s2:towncrier 式碎片目录). | src:0 · tests:1 · research:0 · scripts:1 | — |
-| `quant.docsgov.freshness` | 194 | tool | freshness — 现状页 review 时限闸(注册表 + inventory 默认值). | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.docsgov.ideas` | 86 | tool | ideas — 「每个 ledger family 一篇讲解页」硬闸. | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.docsgov.impact` | 75 | tool | impact — code-change → doc-change 影响闸. | src:0 · tests:0 · research:0 · scripts:0 | — |
-| `quant.docsgov.inventory` | 105 | tool | inventory — 文档清单与 ownership 元数据闸. | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.docsgov` | 30 | tool | docsgov — the machine gates for documentation governance, a 4-layer CI enforcement mechanism. | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.docsgov.__main__` | 212 | entry | CLI:``python -m quant.docsgov <check>``. | src:0 · tests:0 · research:0 · scripts:0 | hook entry (`python -m quant.docsgov` in `.github/workflows/docs.yml`) |
+| `quant.docsgov.changelog` | 196 | tool | changelog — hard gate from code change -> changelog fragment (qs-t2s2: a towncrier-style fragment directory). | src:0 · tests:1 · research:0 · scripts:1 | — |
+| `quant.docsgov.freshness` | 195 | tool | freshness — the review-deadline gate for shipped-state pages (registry + inventory defaults). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.docsgov.ideas` | 88 | tool | ideas — the hard gate "one explainer page per ledger family". | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.docsgov.impact` | 76 | tool | impact — the code-change -> doc-change impact gate. | src:0 · tests:0 · research:0 · scripts:0 | — |
+| `quant.docsgov.inventory` | 105 | tool | inventory — the docs inventory and ownership-metadata gate. | src:0 · tests:0 · research:0 · scripts:0 | — |
 | `quant.docsgov.module_graph` | 190 | tool | AST import graph → mermaid for ``docs/architecture/module-graph.md`` (qs-80r). | src:0 · tests:1 · research:0 · scripts:0 | — |
 | `quant.docsgov.module_map` | 623 | tool | AST module map — "what is each module for, who still calls it" (qs-6yyk.27). | src:0 · tests:2 · research:0 · scripts:0 | — |
-| `quant.docsgov.narrative` | 89 | tool | narrative — changelog / research-log 叙述性软提醒(advisory,绝不硬闸). | src:0 · tests:0 · research:0 · scripts:1 | — |
-| `quant.docsgov.preamble` | 201 | tool | preamble — changelog 前言完整性 + docs 冲突标记 + skip-ci 泄漏硬闸(qs-4dk). | src:0 · tests:1 · research:0 · scripts:0 | — |
-| `quant.docsgov.refs` | 196 | tool | refs — 反引号引用存在性硬闸(docsgov 的确定性 drift 检测核心). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.docsgov.narrative` | 97 | tool | narrative — changelog / research-log narrative advisories (advisory, never a hard gate). | src:0 · tests:0 · research:0 · scripts:1 | — |
+| `quant.docsgov.preamble` | 209 | tool | preamble — hard gate for changelog preamble integrity + docs conflict markers + skip-ci leakage (qs-4dk). | src:0 · tests:1 · research:0 · scripts:0 | — |
+| `quant.docsgov.refs` | 199 | tool | refs — the hard gate for existence of backticked references (the deterministic drift-detection core of docsgov). | src:0 · tests:1 · research:0 · scripts:0 | — |
 
 **`quant.factortiming`** —— 高维因子择时(复现 Lehnherr, Mehta & Nagel 2025)
 
@@ -590,7 +590,7 @@
 |---|---|---|---|---|---|
 | `quant.factortiming` | 66 | tool | High-dimensional factor timing — reproduction of Lehnherr, Mehta & Nagel (2025). | src:0 · tests:0 · research:1 · scripts:0 | — |
 | `quant.factortiming.allweather` | 301 | tool | All-weather factor-timing tool: one standardized store → one pooled timed book. | src:0 · tests:1 · research:1 · scripts:0 | — |
-| `quant.factortiming.commands` | 128 | entry | ``quant.factortiming``'s CLI surface — the all-weather timed book (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
+| `quant.factortiming.commands` | 129 | entry | ``quant.factortiming``'s CLI surface — the all-weather timed book (qs-e1nu.11). | src:0 · tests:0 · research:0 · scripts:0 | CLI entry (`quant.cli.COMMAND_MODULES`) |
 | `quant.factortiming.managed` | 108 | tool | Managed (factor-timing) portfolio construction — the paper's key reframing. | src:0 · tests:2 · research:3 · scripts:0 | — |
 | `quant.factortiming.predictors` | 67 | tool | Causal predictor panels for factor timing. | src:0 · tests:1 · research:2 · scripts:0 | — |
 | `quant.factortiming.shrinkage` | 116 | tool | The three-layer shrinkage of Lehnherr, Mehta & Nagel (2025). | src:0 · tests:1 · research:0 · scripts:0 | — |
@@ -620,7 +620,7 @@
 
 | 模块 | LOC | role | 职责(一句话) | 谁在用(src/tests/research/scripts) | 入口 |
 |---|---|---|---|---|---|
-| `quant.probes` | 587 | kernel | 缺陷主张必须携带可执行的证伪探针 —— 仓库级机制(ADR-0012)。 | src:0 · tests:3 · research:0 · scripts:0 | — |
+| `quant.probes` | 650 | kernel | A defect claim must carry an executable falsification probe -- a repo-level mechanism (ADR-0012). | src:0 · tests:3 · research:0 · scripts:0 | — |
 
 **`quant`** —— 顶层包初始化 —— re-export 面,无实质职责
 

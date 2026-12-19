@@ -135,12 +135,14 @@ def scoreboard_cmd(ledger: str | None) -> None:
         click.echo(f"No experiments in {ledger or LedgerRoot.coerce(root).path}")
         return
     sb = scoreboard(df)
-    # 按策略栈层分段:三层的 PASS 语义不同(alpha=DSR vs 0 / overlay=vs 裸 benchmark /
-    # book=组合质量),永不同榜——overlay 的 beta+风控 Sharpe 不再冒充最强 alpha。
+    # Segment by strategy-stack layer: the PASS semantics differ across the three layers
+    # (alpha = DSR vs 0 / overlay = vs bare benchmark / book = portfolio quality), so they never
+    # share a leaderboard -- an overlay's beta + risk-control Sharpe no longer poses as the
+    # best alpha.
     titles = {
-        "alpha": "alpha(选股/择时信号)",
-        "overlay": "overlay(风险/仓位覆盖 — PASS≠alpha,该比裸 benchmark)",
-        "book": "book(组合层)",
+        "alpha": "alpha (stock-selection / timing signals)",
+        "overlay": "overlay (risk / position overlay; PASS != alpha, compare to bare benchmark)",
+        "book": "book (portfolio layer)",
     }
     for stack, grp in sb.groupby("stack", sort=False):
         click.echo(f"\n== {titles.get(str(stack), str(stack))} ==")
@@ -284,10 +286,11 @@ class ClickPhaseRunner:
 
 @click.group("research-loop")
 def research_loop_group() -> None:
-    """研究状态机(checkpoint / HITL / 回放)——包现有 CLI,非 LangGraph 重写(qs-1yp.6)。
+    """Research state machine (checkpoint / HITL / replay), wrapping the existing CLI.
 
-    漏斗:harvest → triage → propose → gate → promote → patrol。
-    判决仍只走 ``run_experiment`` / ledger / ``promote``;本命令只编排与持久化。
+    Not a LangGraph rewrite (qs-1yp.6). Funnel: harvest -> triage -> propose -> gate -> promote
+    -> patrol. Verdicts still go only through ``run_experiment`` / ledger / ``promote``; this
+    command only orchestrates and persists.
     """
 
 

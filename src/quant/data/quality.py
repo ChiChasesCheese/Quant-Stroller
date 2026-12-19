@@ -230,14 +230,16 @@ def audit_bars(
 
 
 def _last_traded_ts(df: pd.DataFrame) -> pd.Timestamp | None:
-    """最后一根**真正成交过**的 bar 的时间戳,而不是最后一行的时间戳(qs-g8ml)。
+    """Timestamp of the last bar that **actually traded**, not of the last row (qs-g8ml).
 
-    按完整日历填充的档案里,退市之后的行仍然存在,只是价量为 NaN。判断存活性要看
-    「最后一根有量/有价的 bar」;拿最后一行的日期去判断,量到的是填充策略而不是宇宙构成。
+    In archives filled to the full calendar, rows after delisting still exist, with NaN price and
+    volume. Survival must be judged on "the last bar with volume/price"; judging by the last row's
+    date measures the fill policy, not the universe composition.
 
-    ``volume`` 缺失时回落到 ``close``:有些 vendor 只给价不给量,那时"有价"就是最好的
-    存活证据。两列都没有则返回 ``None`` —— 这只票对存活性问题不携带信息,由调用方排除,
-    而不是让它以"最后一行日期"的身份混进统计。
+    When ``volume`` is missing it falls back to ``close``: some vendors give price but no volume,
+    and then "has a price" is the best evidence of survival. If neither column exists it returns
+    ``None`` — this ticker carries no information on the survival question and is excluded by the
+    caller, rather than slipping into the statistics as a "last row date".
     """
     ts = pd.to_datetime(df["ts"])
     for col in ("volume", "close"):
@@ -632,7 +634,7 @@ def _check_outliers(
 
 def _check_basis_consistency(df: pd.DataFrame, max_abs_overnight_bias: float) -> Check:
     """OHLC columns must share ONE adjustment basis (qs-3qyx, the cadence-invariant panel
-    contract's "复权缝" §2 — same-panel field-to-field basis agreement is NOT waivable).
+    contract's "adjustment seam" §2 — same-panel field-to-field basis agreement is NOT waivable).
 
     A vendor bug (or a stale cache predating a vendor-bug fix) can leave ``close`` on the
     adjusted basis (splits/dividends folded) while ``open``/``high``/``low`` stay raw

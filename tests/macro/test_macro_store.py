@@ -78,7 +78,8 @@ def test_read_missing_series_empty(tmp_path) -> None:  # type: ignore[no-untyped
 
 
 def test_write_rejects_naive_dates_fail_loud(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """写端强制(qs-eeg ②):naive date 落盘前 TypeError,而不是静默 utc=True 本地化。"""
+    """Write-side enforcement (qs-eeg 2): a naive date raises TypeError before hitting disk, rather
+    than being silently localized with utc=True."""
     store = MacroStore(root=tmp_path)
     naive = pd.DataFrame(
         {"series_id": ["VIX"], "date": pd.to_datetime(["2024-06-03"]), "value": [13.0]}
@@ -88,8 +89,9 @@ def test_write_rejects_naive_dates_fail_loud(tmp_path) -> None:  # type: ignore[
 
 
 def test_write_accepts_mixed_offset_aware_dates(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """合法输入回归钉(评审发现):跨 DST 的混合 offset 字符串全部 tz-aware,
-    必须照旧归一 UTC 落盘,不许在守卫里 AttributeError 崩掉。"""
+    """Regression pin for valid input (review finding): mixed-offset strings across DST are all
+    tz-aware and must still be normalized to UTC on disk, not crash the guard with
+    AttributeError."""
     store = MacroStore(root=tmp_path)
     mixed = pd.DataFrame(
         {
@@ -105,8 +107,9 @@ def test_write_accepts_mixed_offset_aware_dates(tmp_path) -> None:  # type: igno
 
 
 def test_write_naive_rejected_before_any_series_persists(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """帧级校验(评审发现):多 series 帧里任一 naive 违约 → 整帧拒绝,
-    不许先写完前面的 series 才炸(部分写窗口)。"""
+    """Frame-level validation (review finding): any naive violation in a multi-series frame ->
+    the whole frame is rejected, not blowing up only after the earlier series are written
+    (partial-write window)."""
     store = MacroStore(root=tmp_path)
     frame = pd.DataFrame(
         {
@@ -121,10 +124,11 @@ def test_write_naive_rejected_before_any_series_persists(tmp_path) -> None:  # t
 
 
 def test_relative_root_is_repo_anchored_not_cwd_anchored(tmp_path, monkeypatch) -> None:  # type: ignore[no-untyped-def]
-    """相对 root 锚在 PROJECT_ROOT,不随 cwd 漂(qs-e1nu.31)。
+    """A relative root anchors at PROJECT_ROOT and does not drift with cwd (qs-e1nu.31).
 
-    `MacroStore(root="market_data/macro")` 在仓里有 18 个调用点(research/ 十几个脚本、
-    dashboard、CLI 默认值)。它们说的都是「committed 那个仓」,不是「我碰巧从哪个目录启动」。
+    `MacroStore(root="market_data/macro")` has 18 call sites in the repo (a dozen scripts in
+    research/, the dashboard, CLI defaults). They all mean "the committed repo", not "whichever
+    directory I happened to launch from".
     """
     from quant.config import PROJECT_ROOT
 
@@ -132,14 +136,16 @@ def test_relative_root_is_repo_anchored_not_cwd_anchored(tmp_path, monkeypatch) 
 
     assert MacroStore(root="market_data/macro").root == PROJECT_ROOT / "market_data" / "macro"
     assert MacroStore().root == PROJECT_ROOT / "market_data" / "macro"
-    assert MacroStore(root=tmp_path / "scratch").root == tmp_path / "scratch"  # 绝对路径照旧
+    # absolute path unchanged
+    assert MacroStore(root=tmp_path / "scratch").root == tmp_path / "scratch"
 
 
 def test_constructing_a_store_creates_nothing(tmp_path) -> None:  # type: ignore[no-untyped-def]
-    """建仓对象不碰文件系统 —— 目录留到写路径再建(qs-e1nu.31)。
+    """Constructing the store touches no filesystem -- the directory is created on the write path
+    (qs-e1nu.31).
 
-    只读调用方(web 的 dataset 列表、offline 的 short_rate_series)不该因为「问了一句有没有」
-    就在别人的目录树里留下一个空目录。
+    Read-only callers (web's dataset list, offline's short_rate_series) must not leave an empty
+    directory in someone else's tree just for "asking whether it exists".
     """
     root = tmp_path / "not_yet"
     store = MacroStore(root=root)
@@ -148,7 +154,7 @@ def test_constructing_a_store_creates_nothing(tmp_path) -> None:  # type: ignore
     assert store.read(["VIX"]).empty
     assert store.coverage("VIX") == (None, None)
     assert store.fetched_envelope("VIX") == (None, None)
-    assert not root.exists()  # 三个读操作之后仍然没有
+    assert not root.exists()  # still absent after three read operations
 
     store.write(_long("VIX", ["2024-06-03"], [13.0]))
-    assert root.is_dir()  # 写才建
+    assert root.is_dir()  # created on write

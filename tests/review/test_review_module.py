@@ -1,12 +1,13 @@
-"""quant.review 模块纪律 — 高内聚、零耦合(与 docsgov 同型).
+"""quant.review module discipline -- high cohesion, zero coupling (same type as docsgov).
 
-stdlib-only 这条纪律要保的是一件具体的事:``python -m quant.review sync --pr N``
-在**没有 uv sync 的机器上**也能跑(Cursor Cloud / fornax / 别人的 Claude Code)。
-argparse 那条前门因此必须全程只碰 stdlib。
+What the stdlib-only discipline protects is one concrete thing: ``python -m quant.review sync
+--pr N`` can run on **a machine without uv sync** (Cursor Cloud / fornax / someone else's Claude
+Code). The argparse front door must therefore touch only the stdlib, all the way through.
 
-qs-6yyk.4 之前还有一条 click 版前门(``commands.py``,``quant review-sync`` 等)豁免
-stdlib-only,审计发现它只是把 argv 拼装后转发给 argparse 前门,双前门没有独立存在的理由
-——已删,``python -m quant.review <sub>`` 是唯一入口,豁免连带删除。
+Before qs-6yyk.4 there was also a click front door (``commands.py``, ``quant review-sync`` etc.)
+exempt from stdlib-only; the audit found it merely assembled argv and forwarded to the argparse
+front door, so two front doors had no reason to exist independently -- deleted,
+``python -m quant.review <sub>`` is the only entry, and the exemption went with it.
 """
 
 from __future__ import annotations

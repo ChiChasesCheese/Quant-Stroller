@@ -128,7 +128,7 @@ def scoring_coverage_gate(
 
     So: crisis/top research **declares** what it is aiming at, and this gate checks the claim.
     ``target_events`` is either names from :data:`quant.backtest.regime.DEFAULT_REGIMES` or an
-    explicit ``{name: (start, end)}`` mapping (逃顶 studies target specific tops, not only the
+    explicit ``{name: (start, end)}`` mapping (top-escape studies target specific tops, not only the
     three canonical crises). An event the scorer never graded is a **FAIL**, distinguishing
     ``"train half"`` (the data was there, the split never tested it → re-slice the panel or
     change the split) from ``"outside panel"`` (the data isn't there at all → a different fix).

@@ -1,5 +1,6 @@
--- 日度 short-volume-ratio 面板(长表):svr = 卖空成交量占比。
--- 含做市商卖空,水平机械性偏高(中位数 ~40-50%)—— 研究用横截面相对值/z-score。
+-- Daily short-volume-ratio panel (long table): svr = share of volume that is short sales.
+-- Includes market-maker short sales, so the level is mechanically high (median ~40-50%); research
+-- should use cross-sectional relative values / z-scores.
 {{ config(enabled=var('short_volume_path', '') != '') }}
 select
     date,

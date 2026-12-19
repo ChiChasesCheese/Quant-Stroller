@@ -1,4 +1,4 @@
--- singular 测试:契约 grain (symbol x funding_time) 唯一;重复行 = 归档重叠/解析错误。
+-- singular test: the contract grain (symbol x funding_time) is unique; duplicate rows = archive overlap / parse error.
 {{ config(enabled=var('crypto_funding_path', '') != '') }}
 select symbol, funding_time, count(*) as n
 from {{ ref('stg_crypto_funding') }}

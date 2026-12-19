@@ -1,13 +1,13 @@
-"""EDGAR fundamentals dbt 切片端到端测试(us.edgar_fundamentals 契约的 warehouse 侧)。
+"""End-to-end test of the EDGAR fundamentals dbt slice (warehouse side of the us.edgar_fundamentals contract).
 
-records parquet fixture → stg_edgar_fundamentals(自然键去重 + UTC→DATE)→
-edgar_fundamentals_pit(首次披露季度事件面板 + vintage 计数),schema 测试 +
-singular 测试(filed<period_end 故障守卫)全绿。dbt build 由 conftest 的
-session fixture 跑一次,cn+cot+edgar 三链共存同一临时 DuckDB;
-`edgar_fundamentals_path` 未传时 edgar 链整体禁用(config enabled 门控),
-局部 build 不受影响。
+records parquet fixture -> stg_edgar_fundamentals (natural-key dedup + UTC->DATE) ->
+edgar_fundamentals_pit (first-disclosure quarterly event panel + vintage count); schema tests and
+the singular test (filed<period_end fault guard) all green. dbt build is run once by the conftest
+session fixture, with the cn+cot+edgar chains coexisting in the same temporary DuckDB;
+when `edgar_fundamentals_path` is not passed the edgar chain is disabled as a whole (config enabled
+gate), so a partial build is unaffected.
 
-跑法:``cd warehouse && uv sync --extra dev && uv run pytest``。
+How to run: ``cd warehouse && uv sync --extra dev && uv run pytest``.
 """
 
 from __future__ import annotations

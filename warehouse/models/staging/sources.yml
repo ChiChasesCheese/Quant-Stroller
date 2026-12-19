@@ -1,8 +1,8 @@
 version: 2
-# 契约层(config/data_contracts/cn_price.yaml)声明这个源;dbt sources 引用同一数据集。
+# The contract layer (config/data_contracts/cn_price.yaml) declares this source; dbt sources reference the same dataset.
 sources:
   - name: raw
-    description: vendor 原样归档(封印后只读)。见 docs/deep/data-governance.md
+    description: Vendor-verbatim archive (read-only once sealed). See docs/deep/data-governance.md
     tables:
       - name: cn_price
-        description: A股日线,pre_close 复权。契约 id = cn.price
+        description: China A-share daily bars, adjusted via pre_close. Contract id = cn.price

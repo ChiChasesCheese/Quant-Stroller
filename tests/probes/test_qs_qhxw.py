@@ -1,29 +1,37 @@
-"""执行闸的整本书引擎不收 A 股每单 5 元最低佣金(qs-qhxw,podS / qs-2ytu.9 的第一步)。
+"""The execution gate's whole-book engine does not charge the A-shares 5-CNY-per-order minimum
+commission (qs-qhxw, the first step of podS / qs-2ytu.9).
 
-`config/markets/cn_stock.yaml` 写着 ``fees.min_fee: 5``(每单最低佣金 5 元),
-`quant.core.cost_model.cost_profile("cn.stock")` 也把它盖到了每个场景上
-(``CostScenario.min_fee`` / ``effective_fee_bps(notional)``)。但 **两个引擎都不收它**:
+`config/markets/cn_stock.yaml` says ``fees.min_fee: 5`` (a 5 CNY minimum commission per order),
+and `quant.core.cost_model.cost_profile("cn.stock")` also lays it over every scenario
+(``CostScenario.min_fee`` / ``effective_fee_bps(notional)``). But **neither engine charges it**:
 
-* VectorEngine(研究闸)只吃一个比例 bps —— 它不知道资金量,也就不知道单票金额,
-  只能靠调用方手动 ``resolve_fee_bps(..., notional=<单票预算>)`` 把地板摊成一个常数;
-  ``run_experiment(market="cn.stock", cost_scenario=...)`` 默认 **不传 notional**,
-  所以凡是没手动摊地板的宽书,研究闸收的就是纯比例费。这是「不知道资金量」的结构限制,不是本探针的主张。
-* `quant.backtest.book_engine.BookNautilusEngine`(执行闸 ``book_e2e`` 的那一侧)**知道**资金量、
-  知道每一笔真实成交的金额、知道 ``market="cn.stock"`` —— 却在 ``reconstruct_book_equity`` 与
-  ``on_order_filled`` 里只按 ``commission_bps`` 比例扣费。一笔 1,000 元的成交按 2.5 bps 只扣
-  0.25 元,券商实收 5 元。podI2(qs-2ytu.1)实测 99.6% 的成交都在地板以下(中位 686 元),
-  这部分残差 ≈ 88 bps/年 NAV —— 执行闸本该看见它,结果是 pod 脚本事后逐笔补算的。
+* VectorEngine (the research gate) takes only a proportional bps -- it does not know the capital
+  and therefore not the per-name notional, so the caller can only manually
+  ``resolve_fee_bps(..., notional=<per-name budget>)`` to spread the floor into a constant;
+  ``run_experiment(market="cn.stock", cost_scenario=...)`` by default **does not pass notional**,
+  so for any wide book whose floor was not spread by hand, the research gate charges a purely
+  proportional fee. This is the structural limit of "not knowing the capital", not the claim of
+  this probe.
+* `quant.backtest.book_engine.BookNautilusEngine` (the execution-gate side of ``book_e2e``)
+  **does** know the capital, the amount of every real fill, and ``market="cn.stock"`` -- yet
+  ``reconstruct_book_equity`` and ``on_order_filled`` deduct fees only as the proportional
+  ``commission_bps``. A 1,000 CNY fill at 2.5 bps is charged only 0.25 CNY, while the broker
+  really collects 5 CNY. podI2 (qs-2ytu.1) measured 99.6% of fills below the floor (median 686
+  CNY), and this residual is about 88 bps/year of NAV -- the execution gate was supposed to see
+  it, and the result was that the pod script made it up after the fact, fill by fill.
 
-**主张**:``BookNautilusEngine.run(..., market="cn.stock")`` 对每一笔成交至少扣
-``market_min_fee("cn.stock")`` 元。
+**Claim**: ``BookNautilusEngine.run(..., market="cn.stock")`` charges at least
+``market_min_fee("cn.stock")`` CNY on every fill.
 
-(原为 xfail strict;podAA / qs-2ytu.10 的 PR 修好 —— ``BookNautilusEngine`` 现在按
-``fill_commission`` 对每个订单收 ``max(min_fee, rate x notional)``,``on_order_filled`` 与
-``reconstruct_book_equity`` 共用同一条规则 —— 现转为永久回归守卫。)
+(Originally xfail strict; fixed by the PR of podAA / qs-2ytu.10 -- ``BookNautilusEngine`` now
+charges ``max(min_fee, rate x notional)`` per order via ``fill_commission``, and
+``on_order_filled`` and ``reconstruct_book_equity`` share the same rule -- and now turned into a
+permanent regression guard.)
 
-**阳性对照**:同一套测量(价格走平、只有一笔建仓成交、看现金/净值少了多少)在比例费足够高
-(100 bps → 1,000 元成交扣 10 元 ≥ 5 元)时必须读出 ≥ 5 元 —— 证明这个测量真能读到佣金,
-红灯不是测量本身读不出东西。
+**Positive control**: the same measurement (flat prices, a single opening fill, look at how much
+cash/NAV drops) must read >= 5 CNY when the proportional fee is high enough (100 bps -> a 10 CNY
+charge on a 1,000 CNY fill >= 5 CNY) -- proving this measurement really can read commission, and
+the red light is not a measurement that cannot read anything.
 """
 
 from __future__ import annotations
@@ -36,7 +44,9 @@ from quant.backtest.book_engine import BookNautilusEngine
 from quant.core.cost_model import market_min_fee
 
 _CODE = "600000.XSHG"
-_PX = 10.0  # 一手 100 股 = 1,000 元 —— 远低于 5 元地板的 2.5bps 盈亏平衡点 20,000 元
+# one lot of 100 shares = 1,000 CNY -- far below the 20,000 CNY break-even of the 5 CNY floor at
+# 2.5 bps
+_PX = 10.0
 
 
 def _flat_bars(n: int = 10) -> dict[str, pd.DataFrame]:
@@ -57,16 +67,17 @@ def _flat_bars(n: int = 10) -> dict[str, pd.DataFrame]:
 
 
 def _commission_paid(commission_bps: float | None) -> tuple[float, float]:
-    """(建仓那一笔成交的金额, 净值因它少掉的钱)。价格全程走平,净值的减少只能是佣金。"""
+    """(notional of the opening fill, the money NAV lost because of it). Prices are flat
+    throughout, so the only thing that can reduce NAV is commission."""
     bars = _flat_bars()
     idx = pd.DatetimeIndex(bars[_CODE]["ts"]).tz_localize(None)
     starting = 100_000.0
-    # 1% 仓位 = 1,000 元 = 恰好一手
+    # a 1% position = 1,000 CNY = exactly one lot
     w = pd.DataFrame({_CODE: [0.01] * len(idx)}, index=idx)
     res = BookNautilusEngine(starting_balance=starting, commission_bps=commission_bps).run(
         w, bars, market="cn.stock"
     )
-    assert len(res.fills) == 1, "探针前提:只有一笔建仓成交"
+    assert len(res.fills) == 1, "probe precondition: exactly one opening fill"
     notional = float((res.fills["qty"].abs() * res.fills["px"]).sum())
     return notional, starting - float(res.equity.iloc[-1])
 

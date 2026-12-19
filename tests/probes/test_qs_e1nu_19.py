@@ -1,49 +1,59 @@
-"""replay 金样文件的 provision fallback:401 已经不再 ERROR,但它兜得太宽(qs-e1nu.19)。
+"""Provision fallback of the replay golden file: a 401 no longer ERRORs, but the fallback is too
+broad (qs-e1nu.19).
 
-**文件名**:闸的映射 `quant.probes.probe_path` 只把 `-` 换成 `_`,点号原样保留 ——
-`qs-e1nu.19` 会映射到 `tests/probes/test_qs_e1nu.19.py`,而 pytest **收集不了**它
-(实测 `ModuleNotFoundError: No module named 'test_qs_e1nu'`,模块名不能带点)。本票是
-`task` 不是 `bug`,闸只门 bug(`test_only_bugs_are_gated`),所以这里用可收集的
-`test_qs_e1nu_19.py`。**留给上游的一条**:哪天真出现一张带点号 id 的 *bug* 票,那道闸会
-要求一个装不进 pytest 的文件名 —— 那是 `probe_path` 自己的缺陷,不在本票范围内。
+**File name**: the gate's mapping `quant.probes.probe_path` only replaces `-` with `_` and
+keeps the dot as-is -- `qs-e1nu.19` maps to `tests/probes/test_qs_e1nu.19.py`, which pytest
+**cannot collect** (measured: `ModuleNotFoundError: No module named 'test_qs_e1nu'`; a module
+name cannot contain a dot). This ticket is a `task`, not a `bug`, and the gate only gates bugs
+(`test_only_bugs_are_gated`), so a collectable `test_qs_e1nu_19.py` is used here. **One item
+left for upstream**: if a *bug* ticket with a dotted id ever appears, that gate will demand a
+file name that cannot be loaded into pytest -- that is a defect of `probe_path` itself, outside
+this ticket's scope.
 
-## 原始主张:被证伪
+## Original claim: falsified
 
-票面主张是「`tests/experiment/test_replay_decisions_golden.py` 的 docstring 说无法 provision
-时 SKIP,但对 EODHD 401 实际 ERROR」。**本机实测(.env 里是 qs-08h7 那把死 key)现在是
-2 skipped / 0 error** —— 主张在当前 main 上不成立。
+The ticket's claim is "the docstring of `tests/experiment/test_replay_decisions_golden.py`
+says SKIP when provisioning is impossible, but on an EODHD 401 it actually ERRORs".
+**Measured on this machine (the .env holds the dead key of qs-08h7) it is now 2 skipped / 0
+error** -- the claim does not hold on current main.
 
-机制是可查的,而且是**继承带来的**:W2/W3 观察到 ERROR 时,401 从 provision 逃出来的形态是
-`requests.HTTPError`,它继承 `OSError`,**不是** `RuntimeError`,于是穿过了本文件的
-`except RuntimeError` 落进 fixture 外面 —— 模块级 autouse fixture 里逃出来的非
-`Skipped` 异常就是 ERROR。#637(qs-wm55)把 401/403 改成抛
-`BaselineAuthError`,而它**恰好**继承 `RuntimeError` —— 于是本文件那条它从没提过的兜底
-顺手接住了它。#637 的 diff 一行都没碰本文件(`git show f4046015 --stat`)。
+The mechanism can be traced, and it is **a product of inheritance**: when W2/W3 observed the
+ERROR, the shape in which the 401 escaped from provision was `requests.HTTPError`, which
+inherits from `OSError` and is **not** a `RuntimeError`, so it passed through this file's
+`except RuntimeError` and fell outside the fixture -- a non-`Skipped` exception escaping from a
+module-level autouse fixture is an ERROR. #637 (qs-wm55) changed 401/403 to raise
+`BaselineAuthError`, which **happens to** inherit from `RuntimeError` -- so the fallback in this
+file, which never mentioned it, caught it in passing. #637's diff did not touch this file by a
+single line (`git show f4046015 --stat`).
 
-## 还活着的缺陷:兜底比它该管的宽
+## The still-living defect: the fallback is broader than what it should handle
 
-`except RuntimeError` 无法区分两件必须区别对待的事:
+`except RuntimeError` cannot tell apart two things that must be treated differently:
 
-* 「环境供给不上」(没 key / key 被拒)—— 该 skip;
-* 「数据或代码坏了」—— 必须**响亮地炸**。
+* "the environment cannot supply" (no key / key rejected) -- should skip;
+* "the data or the code is broken" -- must **blow up loudly**.
 
-而 `RuntimeError` 两边都盖:`RawUnavailableError` 就是仓内一个现成的非 auth
-`RuntimeError`(`quant.data.sources.raw_src`)。`provision.py` 里 `BaselineAuthError`
-的 docstring 已经把这条界线写死了 ——「一个『什么都算』的异常会让损坏的基线被静悄悄地
-skip 掉,那比它替换掉的 ERROR 更坏」—— 本文件正是那个「什么都算」的调用点:它拿到了一个
-专门为分流而造的**类型**,却一次都没读。
+And `RuntimeError` covers both: `RawUnavailableError` is a ready-made non-auth `RuntimeError`
+in the repo (`quant.data.sources.raw_src`). The docstring of `BaselineAuthError` in
+`provision.py` already wrote this boundary down -- "an exception that 'counts as everything'
+would let a broken baseline be silently skipped, which is worse than the ERROR it replaces" --
+and this file is exactly that "counts as everything" call site: it received a **type** built
+specifically for routing, and never read it once.
 
-两条主张(立票时红,本票的修复里已转绿,`xfail(strict=True)` 随之摘除 —— 红的那一版在
-提交历史里;它们从此是永久的回归守卫):
+Two claims (red when the ticket was filed, turned green in this ticket's fix, and the
+`xfail(strict=True)` was removed with it -- the red version is in the commit history; they are
+from then on permanent regression guards):
 
-1. 非 auth 的 provisioning 失败必须继续抛,不许被吞成 skip;
-2. key 被拒时的 skip 原因要指向 qs-08h7(轮换 key 的那张票),与 `tests/conftest.py`
-   的闸同一套话术 —— 本文件 docstring 自称「same convention as the ``baseline_data``
-   marker」,而立票时的消息里没有这条线索。
+1. A non-auth provisioning failure must keep raising and must not be swallowed into a skip;
+2. When the key is rejected, the skip reason must point to qs-08h7 (the ticket for rotating the
+   key), in the same wording as the gate in `tests/conftest.py` -- this file's docstring calls
+   itself "same convention as the ``baseline_data`` marker", yet the message at filing time
+   carried no such lead.
 
-探针零网络:在 `requests.get` 的缝上塞 401 应答,让**真的** provision 路径整条跑一遍
-(真 `EODHDEODSource` → 真 `load_bars` → 真 `ensure_remote_baseline`),再把金样文件
-**自己那个 fixture 的函数体**拿来跑,问它放什么出来。用的 key 是探针自造的假串。
+The probe has zero network: it plants a 401 response at the `requests.get` seam, lets the
+**real** provision path run end to end (real `EODHDEODSource` -> real `load_bars` -> real
+`ensure_remote_baseline`), then takes **the function body of the golden file's own fixture**
+and runs it, asking what it lets out. The key used is a fake string made up by the probe.
 """
 
 from __future__ import annotations
@@ -61,23 +71,27 @@ from quant.data.provision import BaselineAuthError
 from quant.data.sources.raw_src import RawUnavailableError
 from tests.experiment import test_replay_decisions_golden as golden
 
-#: 探针自己造的凭据串 —— 真 key 不出现在本文件任何地方。
+#: Credential string made up by the probe itself -- no real key appears anywhere in this file.
 _PROBE_KEY = "probe-key-e1nu19-not-a-real-credential"
 
 
 @pytest.fixture(autouse=True)
 def _leave_no_settings_behind() -> Iterator[None]:
-    """`settings()` 是 lru_cache 的:setenv 之后清、**跑完再清一次**,不给后面的测试
-    留一个「读到什么取决于执行顺序」的哑雷(仓规,qs-wm55 复审 F6 同款)。"""
+    """`settings()` is lru_cached: clear after setenv and **clear once more after the run**, so as
+    not to
+    leave the later tests a mute landmine of "what is read depends on execution order"
+    (repo rule, the same as qs-wm55 re-review F6)."""
     yield
     settings.cache_clear()
 
 
 def _fixture_body() -> Callable[[], None]:
-    """金样文件那个 module-scoped autouse fixture 的**函数体**。
+    """The **function body** of that module-scoped autouse fixture of the golden file.
 
-    pytest 9 把 fixture 包成 `FixtureFunctionDefinition`(直接调会报错),8.x 是带标记的
-    原函数。两种形态都认,拿不到就原样返回 —— 版本细节不该让一条主张变成假绿。
+    pytest 9 wraps a fixture into a `FixtureFunctionDefinition` (calling it directly errors),
+    and 8.x has the original function with a marker. Both shapes are recognised, and if
+    neither works it is returned as-is -- a version detail should not turn a claim into a false
+    green.
     """
     fixture: Any = golden._ensure_baseline_cache
     getter = getattr(fixture, "_get_wrapped_function", None)
@@ -87,7 +101,9 @@ def _fixture_body() -> Callable[[], None]:
 
 
 def _fake_401(url: str, params: dict[str, Any]) -> requests.Response:
-    """一个真实形状的 401 应答:`raise_for_status()` 的消息由 status/reason/url 拼出。"""
+    """A 401 response of realistic shape: the message of `raise_for_status()` is composed from
+    status/reason/url.
+    """
     resp = requests.Response()
     resp.status_code = 401
     resp.reason = "Unauthorized"
@@ -96,10 +112,11 @@ def _fake_401(url: str, params: dict[str, Any]) -> requests.Response:
 
 
 def _cold_cache_with_a_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """key 在、缓存空 —— 于是 fixture 必然走到 provision 那一步。
+    """Key present, cache empty -- so the fixture necessarily reaches the provision step.
 
-    缓存必须指向空 tmp:`load_bars` 是 cache-first,开发机上已填充的 `.baseline_cache`
-    会让 `_baseline_cache_ready()` 直接返回 True,探针就在量别的东西了(qs-ge8a 的教训)。
+    The cache must point at an empty tmp: `load_bars` is cache-first, and a populated
+    `.baseline_cache` on a dev machine would make `_baseline_cache_ready()` return True
+    straight away, and the probe would be measuring something else (the lesson of qs-ge8a).
     """
     monkeypatch.setenv("EODHD_API_KEY", _PROBE_KEY)
     monkeypatch.setenv("QUANT_DATA_CACHE", str(tmp_path / "empty_cache"))
@@ -107,7 +124,7 @@ def _cold_cache_with_a_key(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> N
 
 
 def _wire_401(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    """本票描述的那台机器:.env 里躺着一把已经被 vendor 拒掉的 key。"""
+    """The machine this ticket describes: a key already rejected by the vendor sits in .env."""
     _cold_cache_with_a_key(monkeypatch, tmp_path)
 
     def _no_network(url: str, **kwargs: Any) -> requests.Response:
@@ -117,19 +134,21 @@ def _wire_401(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
 
 
 # --------------------------------------------------------------------------------------
-# 主张(本票的修复里已转绿,xfail 随之摘除 —— 红的那一版在提交历史里,从此是回归守卫)
+# Claims (turned green in this ticket's fix, xfail removed with it -- the red version is in the
+# commit history; a regression guard from then on)
 # --------------------------------------------------------------------------------------
 
 
 def test_a_non_auth_provisioning_failure_still_fails_loudly(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """主张一:只有「供给不上」才该 skip;坏掉的数据/代码必须继续炸。
+    """Claim 1: only "cannot be supplied" should skip; broken data/code must keep blowing up.
 
-    注入 `RawUnavailableError` —— 仓内一个现成的**非 auth** `RuntimeError`。重要的是它的
-    **形状**(一个不是凭据问题、却仍是 `RuntimeError` 的失败从 provision 里逃出来),
-    而裸的 `except RuntimeError` 认不出这个区别:它把一次真故障翻译成一行绿色的 skip,
-    于是金样比对被静悄悄地跳过,而它正是这个文件存在的全部理由。
+    Injects `RawUnavailableError` -- a ready-made **non-auth** `RuntimeError` in the repo. What
+    matters is its **shape** (a failure that is not a credential problem yet is still a
+    `RuntimeError` escaping from provision), and a bare `except RuntimeError` cannot see this
+    difference: it translates a real fault into a green skip line, so the golden comparison is
+    silently skipped, and that comparison is the entire reason this file exists.
     """
     _cold_cache_with_a_key(monkeypatch, tmp_path)
 
@@ -138,25 +157,31 @@ def test_a_non_auth_provisioning_failure_still_fails_loudly(
 
     monkeypatch.setattr("quant.data.provision.ensure_remote_baseline", _boom)
 
-    # `Skipped` 继承 `BaseException`,`pytest.raises` 不会拦它 —— 放任它逃出去,**这条探针
-    # 自己**就被记成 skipped,而 xfail 不把 skip 当红。一条会自己变成 skip 的探针是一条哑
-    # 探针(qs-ge8a 的失败模式换了身衣服),所以在这里就地把它翻译成一次失败。
+    # `Skipped` inherits from `BaseException` and `pytest.raises` will not catch it -- let it escape
+    # and **this
+    # probe itself** is recorded as skipped, while xfail does not count a skip as red. A probe that
+    # can turn
+    # itself into a skip is a mute probe (the failure mode of qs-ge8a in a new coat), so it is
+    # translated into a failure on the spot here.
     try:
         with pytest.raises(RawUnavailableError):
             _fixture_body()()
     except pytest.skip.Exception as exc:
-        pytest.fail(f"非 auth 的 provisioning 失败被吞成了 skip,金样比对被静悄悄跳过:{exc}")
+        pytest.fail(
+            f"a non-auth provisioning failure was swallowed into a skip, silently skipping the golden comparison: {exc}"
+        )
 
 
 def test_a_rejected_key_points_the_reader_at_the_rotation_ticket(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """主张二:被拒的 key 要在 skip 里留下下一步。
+    """Claim 2: a rejected key must leave the next step in the skip.
 
-    本文件 docstring 自称与 `tests/conftest.py` 的 `baseline_data` 闸「same convention」,
-    而那道闸给的是 `EODHD key rejected/unentitled (401) — see qs-08h7`。今天这里给的是
-    一句「unprovisionable」加一段异常原文 —— 一个读者看到它没有任何线索该做什么。
-    401 与 403 在这家 vendor 也不是同一个诊断(403 = 套餐没覆盖,key 本身好的)。
+    This file's docstring calls itself the "same convention" as the `baseline_data` gate of
+    `tests/conftest.py`, and that gate gives `EODHD key rejected/unentitled (401) — see
+    qs-08h7`. Today this one gives a bare "unprovisionable" plus the original exception text --
+    a reader who sees it has no lead on what to do. 401 and 403 are also not the same diagnosis
+    at this vendor (403 = the plan does not cover it, the key itself is good).
     """
     _wire_401(monkeypatch, tmp_path)
 
@@ -168,18 +193,21 @@ def test_a_rejected_key_points_the_reader_at_the_rotation_ticket(
 
 
 # --------------------------------------------------------------------------------------
-# 阳性对照(今天绿,修好之后仍须绿)
+# Positive controls (green today, must stay green after the fix)
 # --------------------------------------------------------------------------------------
 
 
 def test_a_rejected_key_already_skips_positive_control(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """票面主张的**证伪记录**:401 在当前 main 上已经是 skip,不是 ERROR。
+    """The **falsification record** of the ticket's claim: on current main a 401 is already a skip,
+    not an ERROR.
 
-    这条今天绿。它是本票最重要的一条 —— 没有它,上面两条红会被读成「401 还在 ERROR」,
-    而实测(.env 里的死 key,`uv run pytest tests/experiment/test_replay_decisions_golden.py`)
-    是 2 skipped / 0 error。修复只是把这条绿从**继承的巧合**变成**写明的意图**。
+    This one is green today. It is the most important one in this ticket -- without it, the two
+    reds above would be read as "a 401 is still an ERROR", whereas the measurement (the dead
+    key in .env, `uv run pytest tests/experiment/test_replay_decisions_golden.py`) is 2
+    skipped / 0 error. The fix only turns this green from an **inherited coincidence** into a
+    **written-down intent**.
     """
     _wire_401(monkeypatch, tmp_path)
 
@@ -190,12 +218,14 @@ def test_a_rejected_key_already_skips_positive_control(
 def test_the_missing_key_path_still_skips_positive_control(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """阳性对照,钉住修复不许打破的那一侧:**没有** key 时照旧 skip。
+    """Positive control, pinning the side the fix must not break: with **no** key it still skips.
 
-    把兜底从 `RuntimeError` 收窄到 `BaselineAuthError` 会顺手丢掉这条 —— 没 key 时
-    `ensure_remote_baseline` 抛的是一个**朴素的** `RuntimeError`,不是 auth 类。
+    Narrowing the fallback from `RuntimeError` to `BaselineAuthError` would drop this in
+    passing -- with no key, `ensure_remote_baseline` raises a **plain** `RuntimeError`, not the
+    auth kind.
 
-    空串而不是 delenv:环境层压过开发机的 .env,探针才在有真 key 的机器上仍然密闭。
+    An empty string rather than delenv: the environment layer overrides the dev machine's .env,
+    so the probe stays hermetic even on a machine with a real key.
     """
     monkeypatch.setenv("EODHD_API_KEY", "")
     monkeypatch.setenv("QUANT_DATA_CACHE", str(tmp_path / "empty_cache"))
@@ -210,12 +240,14 @@ def test_the_missing_key_path_still_skips_positive_control(
 def test_the_ci_canary_opts_out_of_the_courtesy_positive_control(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """阳性对照:`QUANT_BASELINE_STRICT` 下,被拒的凭据必须照旧**炸**,不许 skip。
+    """Positive control: under `QUANT_BASELINE_STRICT`, a rejected credential must still **blow up**
+    and must not skip.
 
-    与 `tests/conftest.py` 的闸同一个开关(qs-wm55 / qs-e1nu.15):把 401 转成 skip 对开发机
-    是对的,对那个「唯一的死 key 探测器」是把警报器关掉。本文件不在那个 job 的收集范围里,
-    所以这条今天是惰性的 —— 但「same convention」若只实现一半,就又造出了本票在修的那种
-    「docstring 说一套、代码做另一套」。
+    The same switch as the gate of `tests/conftest.py` (qs-wm55 / qs-e1nu.15): turning a 401
+    into a skip is right for a dev machine and, for that "only dead-key detector", switches the
+    alarm off. This file is not in that job's collection scope, so this is inert today -- but if
+    the "same convention" were implemented only halfway, it would again create the very kind of
+    "the docstring says one thing, the code does another" that this ticket is fixing.
     """
     _wire_401(monkeypatch, tmp_path)
     monkeypatch.setenv("QUANT_BASELINE_STRICT", "1")
@@ -227,15 +259,17 @@ def test_the_ci_canary_opts_out_of_the_courtesy_positive_control(
 def test_a_warm_cache_asks_the_vendor_nothing_positive_control(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:
-    """阳性对照:探针跑的**确实是** fixture 的函数体,而且它不是「什么都 skip」。
+    """Positive control: what the probe runs **really is** the fixture's function body, and it is
+    not "skip everything".
 
-    缓存齐了就直接返回 None —— 没有这一条,上面几条 `pytest.raises` 可能只是因为
-    `_fixture_body()` 拿到了一个恒抛的东西,那样探针从来没有能力答对。
+    With the cache complete it returns None directly -- without this, the several
+    `pytest.raises` above could merely be because `_fixture_body()` got something that always
+    raises, and then the probe never had the ability to answer correctly.
     """
     monkeypatch.setattr(golden, "_baseline_cache_ready", lambda: True)
 
     def _must_not_be_called(*_a: Any, **_kw: Any) -> Path:
-        raise AssertionError("缓存已就绪时不许碰 vendor")
+        raise AssertionError("the vendor must not be touched when the cache is ready")
 
     monkeypatch.setattr("quant.data.provision.ensure_remote_baseline", _must_not_be_called)
 
@@ -245,10 +279,12 @@ def test_a_warm_cache_asks_the_vendor_nothing_positive_control(
 def test_the_401_wiring_really_produces_an_auth_error_positive_control(
     monkeypatch: pytest.MonkeyPatch, tmp_path: Path
 ) -> None:
-    """阳性对照:探针塞进去的 401 **确实**穿过真 provision 路径变成 `BaselineAuthError`。
+    """Positive control: the 401 the probe plants **really does** pass through the real provision
+    path and become `BaselineAuthError`.
 
-    没有这一条,上面那几条 skip 可能是别的原因造成的(比如空缓存路径先炸了),
-    探针便一直在量别的东西 —— qs-ge8a 的教训。
+    Without this, the skips above might be caused by something else (say the empty-cache path
+    blowing up first), and the probe would keep measuring something else -- the lesson of
+    qs-ge8a.
     """
     _wire_401(monkeypatch, tmp_path)
     from quant.data.provision import ensure_remote_baseline
@@ -261,18 +297,23 @@ def test_the_401_wiring_really_produces_an_auth_error_positive_control(
 
 
 def test_the_exception_shapes_explain_both_the_regression_and_its_repair_positive_control() -> None:
-    """阳性对照,把整条因果钉成可执行的:三个 `issubclass` 就是这张票的全部历史。
+    """Positive control: pin the whole causal chain as executable -- three `issubclass` checks are
+    the entire history of this ticket.
 
-    * `requests.HTTPError` **不是** `RuntimeError`(它继承 `OSError`)-> #637 之前 401
-      穿过兜底、fixture 抛出非 `Skipped` 异常 -> W2/W3 看到的 2 个 ERROR;
-    * `BaselineAuthError` **是** `RuntimeError` -> #637 之后同一条兜底顺手接住了它,
-      本文件一行没改就"好了";
-    * `RawUnavailableError` **也是** `RuntimeError` 且**不是** `BaselineAuthError`
-      -> 同一条兜底同时也接住了它该放过去的东西,这才是还没修的那半。
+    * `requests.HTTPError` is **not** a `RuntimeError` (it inherits from `OSError`) -> before
+      #637 a 401 passed through the fallback, the fixture threw a non-`Skipped` exception -> the
+      2 ERRORs W2/W3 saw;
+    * `BaselineAuthError` **is** a `RuntimeError` -> after #637 the same fallback caught it in
+      passing, and this file "got better" without changing a single line;
+    * `RawUnavailableError` **is also** a `RuntimeError` and **is not** a `BaselineAuthError`
+      -> the same fallback also catches what it should let pass, which is the half not yet
+      fixed.
 
-    这条今天绿、修好之后也绿:它记录的是类型关系,不是本文件的行为。哪天有人把
-    `BaselineAuthError` 从 `RuntimeError` 上摘下来(它本来就不太像一个 runtime error),
-    第二条会红 —— 那正是该回来确认修复没有退回巧合的时刻。
+    This one is green today and stays green after the fix: what it records is the type
+    relationship, not this file's behaviour. If someone ever takes `BaselineAuthError` off
+    `RuntimeError` (it never looked much like a runtime error anyway), the second one goes red
+    -- which is exactly the moment to come back and confirm the fix has not regressed into
+    coincidence.
     """
     assert not issubclass(requests.HTTPError, RuntimeError)
     assert issubclass(BaselineAuthError, RuntimeError)
@@ -281,12 +322,15 @@ def test_the_exception_shapes_explain_both_the_regression_and_its_repair_positiv
 
 
 def test_a_fixture_that_raises_anything_else_is_an_error_positive_control() -> None:
-    """阳性对照,钉住 skip / ERROR 的判据本身:`pytest.skip()` 抛的是 `Skipped`,
-    它继承 `BaseException` 而不是 `Exception` —— 所以 fixture 里的 `except RuntimeError`
-    不会误吞掉它,而任何**别的**异常从 fixture 里逃出去就是 ERROR。
+    """Positive control, pinning the skip / ERROR criterion itself: what `pytest.skip()` raises is
+    `Skipped`,
+    which inherits from `BaseException` and not `Exception` -- so the `except RuntimeError` in the
+    fixture will not swallow it by mistake, while any **other** exception escaping from the
+    fixture is an ERROR.
 
-    上面所有 `pytest.raises(pytest.skip.Exception)` 与 `pytest.raises(RawUnavailableError)`
-    的对立,全部建立在这一条上;不写出来的话它只是一句注释。
+    The opposition between all the `pytest.raises(pytest.skip.Exception)` and
+    `pytest.raises(RawUnavailableError)` above rests entirely on this one; if not written down
+    it is only a comment.
     """
     assert issubclass(pytest.skip.Exception, BaseException)
     assert not issubclass(pytest.skip.Exception, Exception)

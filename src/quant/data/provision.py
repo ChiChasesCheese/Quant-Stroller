@@ -185,13 +185,16 @@ def baseline_close_panel(*, provision: bool = True) -> pd.DataFrame:
 def baseline_ohlcv_panels(
     *, provision: bool = True, fields: tuple[str, ...] = ("open", "high", "low", "close", "volume")
 ) -> dict[str, pd.DataFrame]:
-    """基线篮子的 OHLCV 面板 —— :func:`baseline_close_panel` 的多字段版本(qs-q3dn)。
+    """OHLCV panels for the baseline basket — multi-field version of :func:`baseline_close_panel` (qs-q3dn).
 
-    只给 close 的那个入口覆盖不了九个研究脚本:它们要的是 open/high/low/volume 才能算
-    日内区间、微观结构、流动性过滤。没有这个入口,那九个脚本就只能各自再手抄一遍读盘循环
-    —— 而「手抄读盘循环」正是这张票要消灭的东西,补一个覆盖不到的入口等于把债务留在原地。
+    The close-only entry point cannot cover nine research scripts: they need open/high/low/volume
+    to compute intraday range, microstructure and liquidity filters. Without this entry point
+    those nine scripts would each hand-copy the disk-read loop again — and "hand-copied disk-read
+    loops" is exactly what this ticket exists to eliminate; adding an entry point that does not
+    cover them would leave the debt in place.
 
-    所有字段共用一张 (date x code) 网格,便于 ``high - low`` 这类逐元素运算直接对齐。
+    All fields share one (date x code) grid, so elementwise operations such as ``high - low``
+    align directly.
     """
     from quant.data.storage.csv_store import CsvBarStore
 

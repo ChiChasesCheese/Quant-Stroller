@@ -1,8 +1,10 @@
-"""Spec for scripts/check_docs_sync.py — changelog/research-log 软提醒的纯分类逻辑。
+"""Spec for scripts/check_docs_sync.py -- the pure classification logic of the changelog/research-
+log advisory.
 
-设计取舍(同 scripts/check_strategy_ledger.py):**故意不做硬闸**。changelog/research-log
-是需要人工提炼"为什么重要"的叙述性文档,不是能从 diff 机械生成的东西;这里只测两条
-分类函数本身,CI 里只用来发一条提醒评论,不拦截合并。
+Design trade-off (same as scripts/check_strategy_ledger.py): **deliberately not a hard gate**.
+changelog/research-log are narrative docs that need a human to distill "why it matters", not
+something mechanically generated from a diff; only the two classification functions themselves
+are tested here, and CI only uses them to post a reminder comment, not to block merging.
 """
 
 from __future__ import annotations
@@ -46,7 +48,8 @@ def test_new_ledger_file_with_research_log_does_not_flag() -> None:
 
 
 def test_modified_not_added_ledger_file_does_not_flag() -> None:
-    """重跑既有 family 覆盖旧 parquet 是 git 的 modify(M),不是 add(A)——不算"新方向"信号。"""
+    """Re-running an existing family and overwriting an old parquet is a git modify (M), not add (A)
+    -- it does not count as a "new direction" signal."""
     changed = ["research/ledger/e2e_vrp_buy_hold.parquet"]
     assert classify_research_log(changed, []) is False
 

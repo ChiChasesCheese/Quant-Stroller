@@ -1,37 +1,47 @@
-"""qs-e1nu.23: 记分板把「没申报 arm」读成了「候选策略臂」——最宽松的那个方向。
+"""qs-e1nu.23: the scoreboard reads "no arm declared" as "candidate strategy arm" -- the most
+permissive direction.
 
-`scoreboard()` 里只有一行:``df["arm"] = df["arm"].fillna("strategy")``。它把 pre-arm 时代
-的历史行**静默追认**成候选策略臂,于是两类绝不该当成家族成果的行冒名上榜:
+`scoreboard()` has a single line: ``df["arm"] = df["arm"].fillna("strategy")``. It
+**silently grandfathers** history rows from the pre-arm era in as candidate strategy arms, so two
+kinds of rows that must never count as family results make the board under false names:
 
-* ``top_overlay_rig``:qs-hbo7 的诚实重跑把四条 naive 基线申报为 ``arm="control"``
-  (``n_trials_effective`` 30-45),但 ``_derisk_0.5`` / ``_derisk_1`` 两行是重跑**够不到**的
-  陈旧行(``arm`` 空、``n_trials_effective`` 5/10、``benchmark_sharpe`` 还是旧的 0.709566)。
-  ``research/top_overlay_e2e.py`` 的 docstring 自己写着那两个 exp_id 是 look-ahead oracle
-  ——「an upper bound proving the rig, never a result」,而且「cannot self-heal — nothing
-  honest may carry those names」。今天它们是整个 overlay 段的第一名:PASS 1.010 / 0.886。
-* ``top_cn_issuance``:六行 ``arm`` **全空**(零申报)。它仅有的两个 PASS 是
-  ``_base_voltarget`` 0.447 和 ``_guard_nearhigh`` 0.494 —— 姊妹 family 里**完全相同的
-  exp_id 后缀**被显式申报为 ``arm="control"``(``top_issuance_supply_guard_nearhigh`` 等),
-  也就是说榜首是它自己的对照臂。
+* ``top_overlay_rig``: the honest rerun of qs-hbo7 declared four naive baselines as
+  ``arm="control"`` (``n_trials_effective`` 30-45), but the ``_derisk_0.5`` / ``_derisk_1`` rows
+  are stale rows the rerun **cannot reach** (``arm`` empty, ``n_trials_effective`` 5/10,
+  ``benchmark_sharpe`` still the old 0.709566). The docstring of ``research/top_overlay_e2e.py``
+  itself says those two exp_ids are look-ahead oracles -- "an upper bound proving the rig, never
+  a result", and "cannot self-heal — nothing honest may carry those names". Today they are the
+  top of the whole overlay segment: PASS 1.010 / 0.886.
+* ``top_cn_issuance``: six rows with ``arm`` **entirely empty** (zero declarations). Its only two
+  PASSes are ``_base_voltarget`` 0.447 and ``_guard_nearhigh`` 0.494 -- the **identical exp_id
+  suffixes** in the sister family are explicitly declared ``arm="control"``
+  (``top_issuance_supply_guard_nearhigh`` etc.), meaning the top of the board is its own control
+  arm.
 
-第三条是读侧的:``load_ledger`` 用一次 duckdb glob 读整个目录,ADR-0004 的无锁并行写下
-三个脚本同时写主账时会撞出 ``TProtocolException``(事后串行重读干净、无文件损坏)。**竞态
-靠重试消解,对所有调用方一视同仁;而「文件持久读不动」时的降级是调用点显式 opt-in 的
-(``tolerate_unreadable=True``)—— 只有展示面用它。** 计费路径(``family_history`` →
-``finish_experiment``)照旧抛:降级读会把一次响亮的崩溃换成静默少计 N,而那个被缩小的 N
-会永久写进 append-only 日志。
+The third is on the read side: ``load_ledger`` reads the whole directory in one duckdb glob, and
+under ADR-0004's lock-free parallel writes, three scripts writing the main ledger at once can hit
+a ``TProtocolException`` (a serial re-read afterwards is clean, no file is corrupted). **The race
+is resolved by retrying, the same for every caller; the degradation for "the file persistently
+cannot be read" is an explicit opt-in at the call site (``tolerate_unreadable=True``) -- only
+the display surfaces use it.** The billing path (``family_history`` -> ``finish_experiment``)
+still raises: a degraded read would trade one loud crash for a silent undercount of N, and that
+shrunken N would be written permanently into the append-only log.
 
-**关于本文件的 fixture,如实说明**:``record()`` 的临时文件是 ``.{exp_id}.{pid}.tmp``、
-``promote_scratch`` 是 ``.{stem}.{pid}.promote.tmp``,**都不匹配 ``*.parquet``**,所以生产
-里那个 TProtocolException 不是读到了半写的 ``.parquet``,而是 duckdb 对 churn 中的目录做
-listing/metadata 的竞态。这里用「目录里混一个截断 parquet」构造,覆盖的是**同一条容错
-路径**(读不动的文件不许把整段历史读瞎),不声称它复现了那个 TProtocolException。
+**About this file's fixtures, stated plainly**: the temp file of ``record()`` is
+``.{exp_id}.{pid}.tmp`` and that of ``promote_scratch`` is ``.{stem}.{pid}.promote.tmp``,
+**neither matches ``*.parquet``**, so the TProtocolException in production was not a read of a
+half-written ``.parquet`` but a race in duckdb's listing/metadata of a directory under churn.
+Here we build it by "mixing a truncated parquet into the directory", which covers **the same
+fault-tolerance path** (a file that cannot be read must not blind the whole history) without
+claiming to reproduce that TProtocolException.
 
-ADR-0004 的铁律:**动投影不动日志**。append-only 事件日志一行不改,主账里那两行 oracle 的
-物理去留是 owner 决策;投影只负责不呈现。
+The iron rule of ADR-0004: **change the projection, not the log**. The append-only event log
+changes not one row; whether the two oracle rows physically stay in the main ledger is the
+owner's decision; the projection is only responsible for not presenting them.
 
-四条主张立票时全红(`xfail(strict=True)` 吸收),本票的修复里转绿,标记随之摘除 —— 红的
-那一版在提交历史里(见本文件的第一个 commit),它们从此是永久的回归守卫。
+All four claims were red when the ticket was filed (absorbed by `xfail(strict=True)`) and turned
+green in this ticket's fix, with the markers removed -- the red version is in the commit history
+(see the first commit of this file), and they are permanent regression guards from now on.
 """
 
 from __future__ import annotations
@@ -83,14 +93,16 @@ def _row(
 
 
 def _rig_ledger() -> pd.DataFrame:
-    """``top_overlay_rig`` 的形状:四条**已申报**的对照臂 + 两行 arm 空的陈旧 oracle。"""
+    """The shape of ``top_overlay_rig``: four **declared** control arms + two stale oracle rows
+    with an empty arm."""
     return pd.DataFrame(
         [
             _row("rig", "rig_naked_control", 0.610494, arm="control", n_trials_effective=30),
             _row("rig", "rig_base_ddguard", 0.588339, arm="control", n_trials_effective=40),
             _row("rig", "rig_base_voltarget", 0.516583, arm="control", n_trials_effective=45),
             _row("rig", "rig_base_ma200", 0.490784, arm="control", n_trials_effective=35),
-            # 重跑够不到的两行:arm 空,分数最高,今天冒名榜首
+            # the two rows the rerun cannot reach: arm empty, highest score, top of the board
+            # today under a false name
             _row("rig", "rig_derisk_1", 1.010494, arm=None, verdict="PASS", n_trials_effective=10),
             _row("rig", "rig_derisk_0.5", 0.885881, arm=None, verdict="PASS", n_trials_effective=5),
         ]
@@ -98,40 +110,55 @@ def _rig_ledger() -> pd.DataFrame:
 
 
 # --------------------------------------------------------------------------------------
-# 主张 1:family 已经会申报 arm 了,那条始终没申报的行就不是候选(top_overlay_rig)
+# Claim 1: families already declare arm now, so a row that never declared one is not a
+# candidate (top_overlay_rig)
 # --------------------------------------------------------------------------------------
 
 
 def test_an_undeclared_row_does_not_outrank_a_familys_declared_arms() -> None:
     sb = scoreboard(_rig_ledger())
-    assert list(sb["family"]) == ["rig"]  # family 不许从榜上消失
+    assert list(sb["family"]) == ["rig"]  # the family must not vanish from the board
     row = sb.iloc[0]
-    assert row["verdict"] != "PASS", "没申报是候选臂的行,不许把它的 PASS 当成家族判决"
+    assert row["verdict"] != "PASS", (
+        "a row with no arm declared is read as a candidate arm; its PASS must not count as the "
+        "family verdict"
+    )
     assert not (pd.notna(row["sharpe"]) and float(row["sharpe"]) == pytest.approx(1.010494)), (
-        "1.010 是 arm 空的陈旧 oracle 行,不许当成 family 的成绩"
+        "1.010 is a stale oracle row with an empty arm; it must not count as the family's result"
     )
 
 
 def test_the_committed_snapshot_shows_no_undeclared_overlay_pass() -> None:
-    """真快照上的验收点:overlay 判决天生是比较性的,没说清站哪侧就撑不起一个 PASS。"""
+    """Acceptance point on the real snapshot: an overlay verdict is comparative by nature, and
+    without saying which side it stands on it cannot support a PASS."""
     sb = scoreboard(load_ledger(_SNAPSHOT))
-    assert "arm" in sb.columns, "记分板必须让读者看得见榜首那一行是不是申报过的候选"
+    assert "arm" in sb.columns, (
+        "the scoreboard must let readers see whether the top row is a declared candidate"
+    )
     undeclared = sb[sb["arm"] == ARM_UNDECLARED]
-    # 先证明筛子咬得到东西:真快照上确实存在未申报的榜首行,否则下面那条会空过。
-    assert not undeclared.empty, "快照上一行未申报的榜首都没有 —— 这条断言会变成空过"
+    # First prove the sieve bites something: the real snapshot really has an undeclared top row,
+    # otherwise the assertion below would pass vacuously.
+    assert not undeclared.empty, (
+        "the snapshot has no undeclared top row -- this assertion would pass vacuously"
+    )
     fake = undeclared[(undeclared["stack"] == "overlay") & (undeclared["verdict"] == "PASS")]
-    assert fake.empty, f"未申报 arm 的 overlay 行仍在以 PASS 上榜:{list(fake['family'])}"
+    assert fake.empty, (
+        f"undeclared-arm overlay rows still make the board as PASS: {list(fake['family'])}"
+    )
 
 
 def test_top_cn_issuance_fake_pass_is_gone() -> None:
-    """票面点名的那一行:``_guard_nearhigh`` 0.494 —— 姊妹 family 里同后缀是 control。"""
+    """The row the ticket names: ``_guard_nearhigh`` 0.494 -- the same suffix is a control in the
+    sister family."""
     sb = scoreboard(load_ledger(_SNAPSHOT)).set_index("family")
-    assert "top_cn_issuance" in sb.index, "family 本身必须留在榜上(诚实 N 不许缩水)"
+    assert "top_cn_issuance" in sb.index, (
+        "the family itself must stay on the board (the honest N must not shrink)"
+    )
     assert sb.loc["top_cn_issuance", "verdict"] != "PASS"
 
 
 # --------------------------------------------------------------------------------------
-# 主张 2:load_ledger 撞上并行写不许把整段历史读瞎
+# Claim 2: load_ledger hitting a parallel write must not blind the whole history
 # --------------------------------------------------------------------------------------
 
 
@@ -147,24 +174,27 @@ def _seed(root: Path, n: int = 2) -> Path:
 def test_load_ledger_survives_a_half_written_parquet(tmp_path: Path) -> None:
     root = _seed(tmp_path / "led")
     good = (root / "e0.parquet").read_bytes()
-    (root / "half.parquet").write_bytes(good[: len(good) // 2])  # 半写/截断
-    # 跳过绝不许是静默的:少读一行 = 少收一次 trial 费,而少收是唯一不许悄悄发生的方向。
+    (root / "half.parquet").write_bytes(good[: len(good) // 2])  # half-written / truncated
+    # Skipping must never be silent: one row unread = one trial fee uncollected, and under-
+    # collection is the only direction that must never happen quietly.
     with pytest.warns(LedgerReadDegraded, match="UNDER-charge") as caught:
         df = load_ledger(root, tolerate_unreadable=True)
-    assert sorted(df["exp_id"]) == ["e0", "e1"], "完整的行必须照常读出来"
-    assert "half.parquet" in str(caught[0].message), "警告必须点名是哪个文件掉了"
-    # 而计费侧根本不许走到这里:容忍是调用点自己声明的,默认照旧抛(见 test_ledger_root)。
+    assert sorted(df["exp_id"]) == ["e0", "e1"], "complete rows must still be read out as usual"
+    assert "half.parquet" in str(caught[0].message), "the warning must name which file dropped out"
+    # And the billing side must never get here at all: tolerance is declared by the call site
+    # itself, the default still raises (see test_ledger_root).
     with pytest.raises(duckdb.Error):
         load_ledger(root)
 
 
 # --------------------------------------------------------------------------------------
-# 阳性对照:检测逻辑真的会响 / 修复不许波及正常路径
+# Positive controls: the detection logic really fires / the fix must not touch the normal path
 # --------------------------------------------------------------------------------------
 
 
 def test_a_declared_strategy_arm_still_ranks_normally_positive_control() -> None:
-    """正常申报的行照常排名——修复只针对「未申报」,不许连坐申报过的家族。"""
+    """Normally declared rows rank as usual -- the fix targets only "undeclared", and must not
+    punish families that did declare."""
     led = pd.DataFrame(
         [
             _row("mvt", "mvt_raw", 0.900, arm="control"),
@@ -179,8 +209,9 @@ def test_a_declared_strategy_arm_still_ranks_normally_positive_control() -> None
 
 
 def test_a_pre_arm_alpha_family_is_still_a_candidate_positive_control() -> None:
-    """整段 pre-arm 历史(143 族里 122 族)不许被这次收紧掏空:没有任何申报、
-    且判决不是比较性的(alpha vs 零),未申报仍按候选读。"""
+    """The whole pre-arm history (122 of 143 families) must not be hollowed out by this
+    tightening: with no declaration at all and a verdict that is not comparative (alpha vs zero),
+    undeclared rows are still read as candidates."""
     led = pd.DataFrame([_row("some_alpha", "legacy", 0.7, arm=None, verdict="PASS", stack="alpha")])
     row = scoreboard(led).iloc[0]
     assert float(row["sharpe"]) == pytest.approx(0.7)
@@ -190,22 +221,29 @@ def test_a_pre_arm_alpha_family_is_still_a_candidate_positive_control() -> None:
 def test_the_honest_n_is_untouched_by_the_demotion_positive_control(
     tmp_path: Path, monkeypatch: pytest.MonkeyPatch
 ) -> None:
-    """**绝不放宽**:降级只发生在投影侧,累计计费一分不许少收(ADR-0004 动投影不动日志)。"""
-    # family_history 对 scratch root 会再读 canonical(never-lenient),这里指到空目录保持封闭
+    """**Never relax**: degradation happens only on the projection side, and cumulative billing
+    must not under-collect by a cent (ADR-0004 change the projection, not the log)."""
+    # family_history re-reads the canonical ledger for a scratch root (never-lenient), so point
+    # it at an empty directory to stay closed
     monkeypatch.setenv("QUANT_LEDGER", str(tmp_path / "empty_canonical"))
     root = tmp_path / "led"
     root.mkdir()
     for r in _rig_ledger().to_dict("records"):
         pd.DataFrame([r]).to_parquet(root / f"{r['exp_id']}.parquet", index=False)
     prior, _ = family_history(root, "rig")
-    assert prior == 45, "45 = 各 lineage 的 max n_trials_effective;降级不许让它变小"
+    assert prior == 45, (
+        "45 = max n_trials_effective across lineages; degradation must not make it smaller"
+    )
     sb = scoreboard(load_ledger(root))
     assert int(sb.iloc[0]["cum_trials"]) == 45
-    assert int(sb.iloc[0]["n_runs"]) == 6, "六次搜索都发生过,一次都不许从账上消失"
+    assert int(sb.iloc[0]["n_runs"]) == 6, (
+        "all six searches happened; none may vanish from the books"
+    )
 
 
 def test_the_truncated_fixture_really_is_unreadable_positive_control(tmp_path: Path) -> None:
-    """探针的 fixture 必须真的咬人:截断文件单独读就该抛 duckdb 错。"""
+    """The probe's fixture must really bite: reading the truncated file alone should raise a
+    duckdb error."""
     root = _seed(tmp_path / "led", n=1)
     good = (root / "e0.parquet").read_bytes()
     bad = root / "half.parquet"
@@ -215,6 +253,7 @@ def test_the_truncated_fixture_really_is_unreadable_positive_control(tmp_path: P
 
 
 def test_a_complete_ledger_dir_loads_every_row_positive_control(tmp_path: Path) -> None:
-    """容错不许变成「悄悄少读」:目录干净时一行都不能丢。"""
+    """Fault tolerance must not become "quietly reading less": with a clean directory, not one
+    row may be lost."""
     root = _seed(tmp_path / "led", n=4)
     assert sorted(load_ledger(root)["exp_id"]) == ["e0", "e1", "e2", "e3"]

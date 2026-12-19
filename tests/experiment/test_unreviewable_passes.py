@@ -1,17 +1,21 @@
-"""一条无法复核的 PASS 不是成果(qs-tuyo / qs-4hvf)。
+"""A PASS that cannot be reviewed is not a result (qs-tuyo / qs-4hvf).
 
-反事实审计(`research/counterfactual_no_gates.py`)查了 ledger 里全部 15 条 PASS:
-**13 条没有记录样本跨度,9 条没有声明对照**。也就是说,对本仓大多数「成功」,你**没法检验**
-它的样本够不够长、或它有没有打赢自己该打赢的东西。
+The counterfactual audit (`research/counterfactual_no_gates.py`) checked all 15 PASS rows in the
+ledger: **13 have no recorded sample span, 9 have no declared benchmark**. That is, for most of
+this repo's "successes" you **cannot check** whether its sample is long enough, or whether it beat
+the thing it was supposed to beat.
 
-后果可以指名道姓:「raw 腿打赢自己的 overlay」正是 `macro_vol_target_SPX` /
-`macro_vol_target_momentum` 被判 REJECT 的理由,但同一形状在 `macro_vol_target`(0.785 >
-0.782/0.767)和 `mvt_mom`(0.900 > 0.879/0.854)里过了 —— **它们不是通过了闸,是绕过了闸,
-而绕过的方式只是没写 `benchmark=`**。
+The consequence can be named: "the raw leg beats its own overlay" is exactly why
+`macro_vol_target_SPX` / `macro_vol_target_momentum` were judged REJECT, yet the same shape
+passed in `macro_vol_target` (0.785 > 0.782/0.767) and `mvt_mom` (0.900 > 0.879/0.854) --
+**they did not pass the gate, they bypassed it, and the bypass was merely not writing
+`benchmark=`**.
 
-写入侧现在已经堵上(overlay 无 benchmark 直接 raise),但**历史行还挂在那里**,记分板照样把
-它们当成果。所以这里定的是读取侧的契约:**闸没跑过的 PASS,必须显示为「不可复核」而不是
-「confirmed」。** 沉默地展示它们,和当初沉默地跳过闸门是同一个错误的第二幕。
+The write side is now closed (an overlay without a benchmark raises outright), but **the
+historical rows are still there**, and the scoreboard still presents them as results. So what is
+fixed here is the read-side contract: **a PASS whose gate never ran must be displayed as
+"unreviewable", not "confirmed".** Showing them silently is the second act of the same mistake as
+silently skipping the gate in the first place.
 """
 
 from __future__ import annotations
@@ -26,7 +30,8 @@ def _led(rows: list[dict[str, object]]) -> pd.DataFrame:
 
 
 def test_an_overlay_pass_with_no_benchmark_is_unreviewable() -> None:
-    """overlay 声明的是「相对裸腿的增量」;没有裸腿,那个主张根本没被检验过。"""
+    """An overlay claims an "increment over the bare leg"; with no bare leg, that claim was never
+    tested."""
     led = _led(
         [
             {
@@ -48,7 +53,8 @@ def test_an_overlay_pass_with_no_benchmark_is_unreviewable() -> None:
 
 
 def test_a_pass_with_no_recorded_span_is_unreviewable() -> None:
-    """闸门的严格程度完全由样本长度决定;不知道长度就无法判断这条 PASS 站不站得住。"""
+    """Gate strictness is fully determined by sample length; without the length one cannot tell
+    whether this PASS holds."""
     led = _led(
         [
             {
@@ -69,8 +75,8 @@ def test_a_pass_with_no_recorded_span_is_unreviewable() -> None:
 
 
 def test_a_pass_below_the_deployable_floor_is_flagged() -> None:
-    """ΔSharpe 过闸不代表绝对水平可部署:实测有两行 PASS 的 Sharpe 是 0.102/0.189,
-    只因基准更低(0.087)才过。"""
+    """A delta-Sharpe pass does not mean the absolute level is deployable: two measured PASS rows
+    have Sharpe 0.102/0.189 and passed only because the benchmark was lower (0.087)."""
     led = _led(
         [
             {
@@ -92,7 +98,7 @@ def test_a_pass_below_the_deployable_floor_is_flagged() -> None:
 
 
 def test_a_fully_reviewable_pass_is_not_flagged() -> None:
-    """这条闸必须能保持绿色——一直红等于没有闸。"""
+    """This gate must be able to stay green -- a gate that is always red is no gate."""
     led = _led(
         [
             {
@@ -111,7 +117,8 @@ def test_a_fully_reviewable_pass_is_not_flagged() -> None:
 
 
 def test_rejects_are_never_flagged() -> None:
-    """只审查被当成成果的行。一条 REJECT 缺跨度是记账问题,不是有人据此下注。"""
+    """Only audit rows presented as results. A REJECT missing a span is a bookkeeping issue, not
+    something anyone bets on."""
     led = _led(
         [
             {
@@ -130,7 +137,8 @@ def test_rejects_are_never_flagged() -> None:
 
 
 def test_an_alpha_stack_pass_needs_no_benchmark() -> None:
-    """alpha 栈的判据是 DSR-vs-零,本来就不需要裸腿——不能把 overlay 的要求套到它头上。"""
+    """The alpha stack's criterion is DSR-vs-zero and never needed a bare leg -- the overlay
+    requirement must not be imposed on it."""
     led = _led(
         [
             {
@@ -149,7 +157,8 @@ def test_an_alpha_stack_pass_needs_no_benchmark() -> None:
 
 
 def test_every_reason_is_reported_not_just_the_first() -> None:
-    """一行可能同时缺跨度、缺对照、还低于下限;只报一条会让人修一遍再撞一次。"""
+    """A row can be missing the span, missing the benchmark and below the floor at once; reporting
+    only one makes people fix once and hit it again."""
     led = _led(
         [
             {
@@ -170,7 +179,8 @@ def test_every_reason_is_reported_not_just_the_first() -> None:
 
 
 def test_a_legacy_ledger_without_the_columns_does_not_crash() -> None:
-    """迁移前的行连 stack/ts_n_obs 列都没有;缺列意味着**无法复核**,不是通过。"""
+    """Pre-migration rows do not even have the stack/ts_n_obs columns; a missing column means
+    **cannot be reviewed**, not passed."""
     led = _led([{"exp_id": "old", "family": "f", "verdict": "PASS", "sharpe": 0.9}])
 
     (row,) = unreviewable_passes(led).to_dict("records")
@@ -179,11 +189,14 @@ def test_a_legacy_ledger_without_the_columns_does_not_crash() -> None:
 
 
 def test_the_scoreboard_marks_them_rather_than_showing_a_clean_win() -> None:
-    """记分板是给人看的那一面。把不可复核的 PASS 混在真 PASS 里展示,就是当初静默跳过闸门的第二幕。
+    """The scoreboard is the side people read. Showing unreviewable PASS rows mixed in with real
+    PASS rows is the second act of silently skipping the gate.
 
-    fixture 显式申报 ``arm="strategy"``:这两行考的是「PASS 可不可复核」,而未申报的 overlay 行
-    在 qs-e1nu.23 之后连判决都不呈现(``unreviewable`` 也跟着掩掉 —— 那是从被压制的主张派生出来的
-    评注)。不写 arm 的话这条测试会变成在考降级,而不是在考它自己声称的那件事。
+    The fixture explicitly declares ``arm="strategy"``: these two rows test "can the PASS be
+    reviewed", whereas an undeclared overlay row does not even present a verdict after
+    qs-e1nu.23 (``unreviewable`` is masked along with it -- it is a note derived from the
+    suppressed claim). Without arm, this test would turn into a test of the downgrade rather
+    than of the thing it claims to test.
     """
     from quant.experiment.ledger import scoreboard
 

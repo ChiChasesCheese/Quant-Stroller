@@ -86,7 +86,7 @@ def test_fetch_bars_keys_on_ts_init_the_close_not_ts_event_the_open() -> None:
     """qs-3jxz: pins the corrected behavior directly. IB's raw bar date is the bar's START
     (Nautilus's own IB integration documents ``ts_event`` as "start of the bar period"); a bar
     labeled by its start violates CONTEXT.md's close-time convention and is exactly the
-    "错位一根 bar" hazard ``tests/backtest/test_bar_timestamp_convention.py`` warns about for
+    "off-by-one-bar" hazard ``tests/backtest/test_bar_timestamp_convention.py`` warns about for
     ``book_engine``. ``ts_init`` (Nautilus's own close-time field) is one full day later in this
     fixture -- if the adapter ever regresses to reading ``ts_event`` again, this bar's ``ts``
     would come back as 2025-01-02 instead of 2025-01-03, failing the assertion below."""

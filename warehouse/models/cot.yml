@@ -1,16 +1,16 @@
 version: 2
-# COT 独立声明文件(不动共享 staging/sources.yml、marts/schema.yml)。
-# 契约层出处:config/data_contracts/cftc_cot.yaml(同一数据集,单一事实来源)。
+# Standalone COT declaration file (leaves the shared staging/sources.yml and marts/schema.yml alone).
+# Contract-layer source: config/data_contracts/cftc_cot.yaml (same dataset, single source of truth).
 sources:
   - name: raw_cftc
-    description: CFTC publicreporting Socrata 归档(scripts/cot_archive.py),vendor 列原样 + published_at 戳
+    description: CFTC publicreporting Socrata archive (scripts/cot_archive.py), vendor columns verbatim + published_at stamp
     tables:
       - name: cot_legacy
-        description: legacy futures-only 报告(6dca-aqww,1986→)。契约 id = cftc.cot
+        description: legacy futures-only report (6dca-aqww, 1986 onward). Contract id = cftc.cot
 
 models:
   - name: stg_cot
-    description: COT 清洗视图:规范列名 + 非商业净持仓/占 OI 比例;published_at 透传
+    description: Cleaned COT view, canonical column names + non-commercial net position and its share of OI; published_at passed through
     columns:
       - name: contract_code
         tests: [not_null]
@@ -19,7 +19,7 @@ models:
       - name: published_at
         tests: [not_null]
   - name: cot_positioning
-    description: 非商业净持仓 156 周滚动 z-score 面板(暖机 <52 obs 为 null;按 published_at 消费)
+    description: Non-commercial net position 156-week rolling z-score panel (null during warm-up, <52 obs; consume by published_at)
     columns:
       - name: contract_code
         tests: [not_null]

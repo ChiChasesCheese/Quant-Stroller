@@ -1,4 +1,4 @@
-"""Spec for ERC (equal-risk-contribution) pod weights (BACKLOG 框架高优先 #3a).
+"""Spec for ERC (equal-risk-contribution) pod weights (BACKLOG framework high-priority #3a).
 
 Rolling-Sharpe weights chase recent performance; ERC is the risk-parity alternative — size
 each pod so its CONTRIBUTION to book risk (RC_i = w_i · (Σw)_i) is equal. Robust to expected-

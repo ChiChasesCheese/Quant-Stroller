@@ -1,4 +1,4 @@
-"""Spec for the 研究结论 (findings) + 更新日志 (changelog) endpoints.
+"""Spec for the findings (研究结论) + changelog (更新日志) endpoints.
 
 Both are static/near-static reads — findings is a hardcoded DataFrame mirrored verbatim
 from the Streamlit ``tab_findings`` block, changelog reads the committed

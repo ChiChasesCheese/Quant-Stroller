@@ -4,7 +4,7 @@ Downloads the SEC EDGAR quarterly form indexes
 (https://www.sec.gov/Archives/edgar/full-index/<YYYY>/QTR<n>/form.idx, one text
 file per quarter, 1994q1→), keeps the new-issuance forms (S-1 / S-1/A / 424B4 by
 default) through ``quant.data.issuance`` into one parquet store (contract
-``config/data_contracts/us_issuance.yaml``). Signal #4 of the 逃顶 bull-top family.
+``config/data_contracts/us_issuance.yaml``). Signal #4 of the top-escape (bull-top) family.
 
 Resumable and idempotent: ``IssuanceStore.write`` dedups on accession so
 re-running is the refresh. Requests carry a User-Agent identifying the caller

@@ -1,11 +1,15 @@
-"""FINRA 空头双轨数据线 — 半月频 short interest(存量)+ 日度 Reg SHO short volume(流量)。
+"""FINRA two-track short data line: semi-monthly short interest (stock) + daily Reg SHO short
+volume (flow).
 
-轨 A(存量):``consolidatedShortInterest``(FINRA Query API,交易所挂牌 + OTC 全覆盖,
-半月频,settlementDate ~T+8 个工作日后才发布 — PIT 对齐必须用发布日,见
-:func:`~quant.data.shortdata.finra.normalize_short_interest`)。
-轨 B(流量):Reg SHO 日度 CNMS short volume 文本(保留窗有限,须前向归档)。
+Track A (stock): ``consolidatedShortInterest`` (FINRA Query API, exchange-listed + OTC full
+coverage, semi-monthly; settlementDate is published ~T+8 business days later, so PIT alignment
+must use the publication date, see
+:func:`~quant.data.shortdata.finra.normalize_short_interest`).
+Track B (flow): Reg SHO daily CNMS short volume text (limited retention window, so it must be
+archived forward).
 
-License(FINRA 数据使用条款):内部研究可用,**禁止再分发** — 归档目录保持 gitignored。
+License (FINRA data terms): internal research only, **no redistribution**; keep the archive
+directory gitignored.
 """
 
 from quant.data.shortdata import finra, panels

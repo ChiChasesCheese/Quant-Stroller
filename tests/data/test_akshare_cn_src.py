@@ -152,7 +152,8 @@ def test_supports_only_cn_stock() -> None:
     assert not src.supports(Symbol.parse("us.stock.AAPL"))
 
 
-# --- guidance (业绩预告) → fin_forecast schema ---------------------------------------------
+# --- guidance (earnings guidance) → fin_forecast schema
+# ---------------------------------------------
 
 
 def _fake_yjyg(date: str) -> pd.DataFrame:
@@ -189,7 +190,7 @@ def test_guidance_normalizes_to_fin_forecast_schema() -> None:
     # fin_forecast consumer columns present
     for col in ("code", "end_date", "pub_date", "type", "profit_ratio_min", "profit_ratio_max"):
         assert col in g.columns
-    # only the two net-profit rows survive (营业收入 dropped)
+    # only the two net-profit rows survive (operating revenue dropped)
     assert len(g) == 2
     # code carries the jqdata exchange suffix again
     assert set(g["code"]) == {"600000.XSHG", "000001.XSHE"}
@@ -200,7 +201,7 @@ def test_guidance_normalizes_to_fin_forecast_schema() -> None:
     # growth guidance parsed positive: 3.31% .. 9.8%
     assert row["profit_ratio_min"] == pytest.approx(3.31)
     assert row["profit_ratio_max"] == pytest.approx(9.8)
-    # profit range in yuan (万元 x 1e4)
+    # profit range in yuan (10k yuan x 1e4)
     assert row["profit_min"] == pytest.approx(8270 * 1e4)
     assert row["profit_max"] == pytest.approx(8790 * 1e4)
 
@@ -209,7 +210,7 @@ def test_guidance_signs_a_decline() -> None:
     src = AksharedCNSource(yjyg_fn=_fake_yjyg)
     g = src.fetch_guidance(["20260630"])
     row = g[g["code"] == "000001.XSHE"].iloc[0]
-    # "同比上年下降:120%至90%" — a decline is negative YoY, ordered min<=max
+    # "YoY decline: 120% to 90%" — a decline is negative YoY, ordered min<=max
     assert row["profit_ratio_min"] == pytest.approx(-120.0)
     assert row["profit_ratio_max"] == pytest.approx(-90.0)
 

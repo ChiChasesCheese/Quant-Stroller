@@ -1,7 +1,9 @@
--- singular 测试:单期 |funding_rate| > 2% = 数据故障信号。阈值取 2% 而非直觉的 1%,
--- 因为实测存在真实的 >1% 打印:SOLUSDT 在 FTX 崩盘窗(2022-11-09..11)连续打到 -2.0%
--- 的 clamp 上限,且 interval 实时从 8h 切 4h 再切 2h——|rate| 恰好顶在 0.02,是真数据。
--- 解析/单位错误(x100 之类)会大幅越过 2%,仍会被抓住。返回行数 > 0 即失败。
+-- singular test: single-period |funding_rate| > 2% = data-fault signal. The threshold is 2% rather
+-- than the intuitive 1% because real >1% prints were observed: SOLUSDT hit the -2.0% clamp cap
+-- repeatedly in the FTX crash window (2022-11-09..11), with the interval switching live from 8h to 4h
+-- to 2h; |rate| sits exactly at 0.02 and is real data.
+-- Parse/unit errors (x100 and the like) overshoot 2% by a wide margin and are still caught.
+-- More than 0 rows returned = failure.
 {{ config(enabled=var('crypto_funding_path', '') != '') }}
 select symbol, funding_time, funding_rate
 from {{ ref('stg_crypto_funding') }}

@@ -1,18 +1,22 @@
-"""ledger 行加 source_script 列,让 script↔判决的关联不再只靠 exp_id/family 字面量反查
-(qs-6yyk.25,收缩 epic qs-6yyk)。
+"""Add a source_script column to ledger rows so the script<->verdict link no longer relies solely
+on reverse lookup by exp_id/family literals (qs-6yyk.25, shrink epic qs-6yyk).
 
-现状(审计 R5/R6,executed):``research/ledger_snapshot.parquet`` 68 列里没有任何一列记录
-「这行是哪个脚本产出的」——反查全靠 ``exp_id``/``family`` 字面量在 ``research/**/*.py`` 里
-grep,本次审计的 33 个脚本仅靠这条脆弱链路才保住 attribution。``quant.experiment.harness.
-run_experiment`` 是每一次回测的强制卡口(见其模块 docstring),理应在这里把调用方脚本自动
-落进 ledger 行 —— 不需要任何调用方手写。
+Status quo (audit R5/R6, executed): none of the 68 columns of ``research/ledger_snapshot.parquet``
+records "which script produced this row" -- the reverse lookup relies entirely on grepping
+``exp_id``/``family`` literals in ``research/**/*.py``, and the 33 scripts in this audit kept
+their attribution only thanks to that fragile chain. ``quant.experiment.harness.run_experiment``
+is the mandatory checkpoint of every backtest (see its module docstring) and is the right place
+to record the calling script into the ledger row automatically -- without any caller writing it
+by hand.
 
-这是 task 票的收尾探针,不是 bug 探针:同一 PR 内先红后绿,所以**不带** xfail 标记 ——
-它的角色是永久回归守卫(往后谁把 ``source_script`` 从 ledger_row 里删掉,这里会立刻红)。
+This is the wrap-up probe of a task ticket, not a bug probe: red then green within the same PR,
+so **no** xfail marker -- its role is a permanent regression guard (if anyone later removes
+``source_script`` from ledger_row, this goes red immediately).
 
-阳性对照钉住两件事:``record`` 本身仍可 import/可调用(探针测的是 harness 的写入行为,不是
-拼写);``tests/experiment/test_ledger_integrity`` 的既有断言在加了新列之后原样成立
-(schema-tolerant 的改动不能悄悄破坏既有硬闸)。
+The positive control pins two things: ``record`` itself is still importable/callable (the probe
+measures the harness's write behaviour, not spelling); and the existing assertions of
+``tests/experiment/test_ledger_integrity`` still hold as-is after adding the new column (a
+schema-tolerant change must not quietly break the existing hard gate).
 """
 
 from __future__ import annotations
@@ -42,7 +46,9 @@ def _equal_weight(bundle: dict[str, pd.DataFrame]) -> pd.DataFrame:
 
 
 def test_a_run_through_run_experiment_records_source_script(tmp_path: Path) -> None:
-    """产出的 ledger 行必须带 source_script 键 —— 调用方一个字都不用写。"""
+    """The produced ledger row must carry a source_script key -- the caller does not have to write a
+    word.
+    """
     from quant.experiment.harness import run_experiment
 
     run_experiment(
@@ -58,14 +64,15 @@ def test_a_run_through_run_experiment_records_source_script(tmp_path: Path) -> N
     )
     row = pd.read_parquet(tmp_path / "probe_run.parquet").iloc[0]
     assert "source_script" in row.index, (
-        "run_experiment 的 ledger 行没有 source_script 列 —— script↔判决的关联"
-        "仍然只能靠 exp_id/family 字面量反查"
+        "the run_experiment ledger row has no source_script column -- the script<->verdict link "
+        "can still only be reverse-looked-up via exp_id/family literals"
     )
 
 
 def test_the_committed_mirror_carries_the_column() -> None:
-    """回填后的 committed mirror(``research/ledger_snapshot.parquet``)必须带这一列 ——
-    不只是新代码路径会写,存量 459 行也要能读到(哪怕值是 None)。"""
+    """The backfilled committed mirror (``research/ledger_snapshot.parquet``) must carry this
+    column -- not only does the new code path write it, the 459 existing rows must also be
+    readable (even if the value is None)."""
     if not _MIRROR.is_file():  # a checkout without the research zone
         return
     df = pd.read_parquet(_MIRROR)
@@ -73,15 +80,18 @@ def test_the_committed_mirror_carries_the_column() -> None:
 
 
 def test_record_is_still_importable_and_callable_positive_control() -> None:
-    """阳性对照:探针测的是 harness 的写入行为,不是把 quant.experiment.ledger 拼错了。"""
+    """Positive control: the probe measures the harness's write behaviour, not a misspelled
+    quant.experiment.ledger.
+    """
     from quant.experiment.ledger import record
 
     assert callable(record)
 
 
 def test_ledger_integrity_assertions_still_hold_on_the_mirror_positive_control() -> None:
-    """阳性对照:新增列是 schema-tolerant 的 —— test_ledger_integrity 的既有断言(必需列/
-    verdict 取值/sharpe 有限/exp_id 与 family 非空)在这之后原样成立,不是被新增列意外破坏。"""
+    """Positive control: the new column is schema-tolerant -- the existing assertions of
+    test_ledger_integrity (required columns / verdict values / finite sharpe / non-empty exp_id
+    and family) still hold afterwards, and are not accidentally broken by the new column."""
     from tests.experiment.test_ledger_integrity import (
         test_ledger_exp_id_and_family_never_null,
         test_ledger_exp_id_unique,

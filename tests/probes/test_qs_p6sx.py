@@ -1,30 +1,37 @@
-"""生产写入路径可以让一张已成交的订单退回未成交(qs-p6sx)。
+"""The production write path can send a filled order back to unfilled (qs-p6sx).
 
-立票时(main @ e1677319)仓里有两套订单持久化,而**只有没人用的那一套**是单调的:
+When the ticket was filed (main @ e1677319) the repo had two order-persistence mechanisms, and
+**only the one nobody uses** is monotonic:
 
-* ``TradeDB.record_submit`` 按 ``client_id`` 写 ``order_lifecycle``,带 rank 守卫 ——
-  终态冻结、``filled_qty`` 只增、乱序消息被忽略。19 条测试钉着它。生产调用者:**0 个**。
-* ``TradeDB.record`` 按 ``order_id`` 写 ``orders``/``fills``,而它的
-  ``ON CONFLICT(order_id) DO UPDATE SET status=excluded.status`` **无条件覆盖**。
-  生产调用者:``scheduler/flows/daily.py:1044``(book 换仓)、
-  ``execution/heartbeat.py:51``(心跳循环)、``execution/router.py:205``(kill sweep)。
+* ``TradeDB.record_submit`` writes ``order_lifecycle`` by ``client_id`` with a rank guard --
+  terminal states are frozen, ``filled_qty`` only grows, out-of-order messages are ignored. 19
+  tests pin it. Production callers: **0**.
+* ``TradeDB.record`` writes ``orders``/``fills`` by ``order_id``, and its
+  ``ON CONFLICT(order_id) DO UPDATE SET status=excluded.status`` **overwrites unconditionally**.
+  Production callers: ``scheduler/flows/daily.py:1044`` (book rebalance),
+  ``execution/heartbeat.py:51`` (heartbeat loop), ``execution/router.py:205`` (kill sweep).
 
-于是 CONTEXT.md「order lifecycle」那条 _Avoid_ ——「让延迟到达的 OPEN 把 FILLED 退回未成交」
-—— 在唯一真正跑着的那条路径上原样成立。
+So the _Avoid_ entry of CONTEXT.md "order lifecycle" -- "let a late-arriving OPEN send FILLED
+back to unfilled" -- holds verbatim on the only path that actually runs.
 
-**范围要说准:这是潜伏缺陷,不是正在发生的生产回归。** 今天没有任何生产路径会对同一个
-``order_id`` 调两次 ``record()`` —— daily/heartbeat 每个 tick 记的是当 tick 新建的单。缺陷要
-打响,需要的正是这本账**存在的理由**那几条路径:崩溃重放、boot-reconcile 对账、以及任何将来
-回写 venue 状态更新的轮询循环。所以判据是「账本必须不可被倒退」,不是「已经被倒退过」——
-而这本账被写下来就是为了在崩溃之后被信任。后果也不止记账难看:``open_orders`` 靠 status 判
-在途集,一张被退回 OPEN 的已成交单会被 boot-reconcile 当成还挂在场上的活单。
+**State the scope precisely: this is a latent defect, not a production regression happening
+now.** Today no production path calls ``record()`` twice for the same ``order_id`` -- daily and
+heartbeat record the order newly created in that tick. For the defect to fire, it takes exactly
+the paths this ledger **exists for**: crash replay, boot-reconcile reconciliation, and any
+future polling loop that writes back venue status updates. So the criterion is "the ledger must
+not be reversible", not "it has already been reversed" -- and this ledger is written precisely
+so that it can be trusted after a crash. The consequence is also more than ugly bookkeeping:
+``open_orders`` decides the in-flight set by status, and a filled order sent back to OPEN would
+be treated by boot-reconcile as a live order still resting on the venue.
 
-探针不碰 venue:直接把两条 venue 消息(先 FILLED,后迟到的 OPEN)按顺序喂给生产写入口,
-问它持久化下来的是哪一个。
+The probe does not touch a venue: it feeds two venue messages (FILLED first, then a late OPEN)
+in order straight into the production write entry point and asks which one was persisted.
 
-**已修复**:守卫下沉到 ``record()`` 自己(``_monotonic_merge``,与 ``record_submit``
-同一个函数),三个调用点不动 —— 「乱序 venue 消息不能倒退持久化状态」是这本账的不变量,
-不是每个调用者要记得的礼节。xfail 已摘,下面几条现在都是常绿的回归守卫。
+**Fixed**: the guard moved down into ``record()`` itself (``_monotonic_merge``, the same
+function as in ``record_submit``), and the three call sites are untouched -- "an out-of-order
+venue message must not roll persisted state backwards" is an invariant of this ledger, not a
+courtesy each caller has to remember. The xfail has been removed, and the tests below are now
+evergreen regression guards.
 """
 
 from __future__ import annotations
@@ -37,8 +44,9 @@ from quant.execution.trade_db import TradeDB
 
 AAPL = Symbol.parse("us.stock.AAPL")
 
-#: 两条消息说的是**同一张单**——venue id 是 ``record`` 的幂等键,client_id 是
-#: ``record_submit`` 的。两个键都固定,所以两条路径看到的是同一个序列。
+#: The two messages describe the **same order** -- the venue id is ``record``'s idempotency key
+#: and client_id is ``record_submit``'s. Both keys are fixed, so the two paths see the same
+#: sequence.
 _ORDER_ID = "ord-1"
 _CLIENT_ID = "live-us.stock.AAPL-1"
 
@@ -62,12 +70,14 @@ def _filled_msg() -> Order:
 
 
 def _late_open_msg() -> Order:
-    """同一张单的 ``open`` 消息,在 ``filled`` **之后**才送到(重连补发/乱序)。"""
+    """The ``open`` message of the same order, delivered **after** ``filled`` (reconnect
+    replay / out of order)."""
     return _venue_msg(OrderStatus.OPEN, filled=0.0, price=None)
 
 
 def test_a_late_open_does_not_un_fill_the_orders_journal(tmp_path: Path) -> None:
-    """核心契约:没有任何一条持久化路径能让订单状态倒退——包括生产实际走的那条。"""
+    """Core contract: no persistence path can roll an order's status backwards -- including the
+    one production actually takes."""
     db = TradeDB(tmp_path / "trades.db")
 
     db.record(_filled_msg())
@@ -80,10 +90,12 @@ def test_a_late_open_does_not_un_fill_the_orders_journal(tmp_path: Path) -> None
 
 
 def test_a_rejected_message_does_not_donate_its_price_either(tmp_path: Path) -> None:
-    """守住状态却收下陈旧价格,比原缺陷更能骗过 TCA。
+    """Holding the status but accepting a stale price fools TCA more easily than the original
+    defect.
 
-    迟到的 ``PARTIAL 5@99`` 被守卫判负之后,它的 99 也必须一起被丢掉 —— 否则留下的是
-    一行内部自洽(filled/10)但成交价错的记录,而自洽的行读起来像一笔真实执行。
+    After a late ``PARTIAL 5@99`` is ruled backwards by the guard, its 99 must be dropped along
+    with it -- otherwise what remains is a row that is internally consistent (filled/10) but has
+    the wrong fill price, and a consistent row reads like a real execution.
     """
     db = TradeDB(tmp_path / "trades.db")
 
@@ -93,14 +105,16 @@ def test_a_rejected_message_does_not_donate_its_price_either(tmp_path: Path) -> 
     (persisted,) = db.orders()
     assert persisted.status == OrderStatus.FILLED
     assert persisted.filled_qty == 10.0
-    assert persisted.avg_fill_price == 100.0  # 不是 99.0
+    assert persisted.avg_fill_price == 100.0  # not 99.0
 
 
 def test_the_lifecycle_journal_refuses_the_same_sequence_positive_control(tmp_path: Path) -> None:
-    """阳性对照一:这个序列**确实**是一次倒退,而单调守卫**确实**认得它。
+    """Positive control one: this sequence **really is** a regression, and the monotonic guard
+    **really does** recognize it.
 
-    同样两条消息走 ``record_submit`` —— 守卫在,FILLED 留住。没有这一条,上面那条红
-    也可能只是因为我构造的序列根本不是倒退(qs-ge8a 的教训)。
+    The same two messages through ``record_submit`` -- the guard is there, FILLED holds. Without
+    this, the red above might only be because the sequence I built is not a regression at all
+    (the lesson of qs-ge8a).
     """
     db = TradeDB(tmp_path / "trades.db")
 
@@ -111,10 +125,11 @@ def test_the_lifecycle_journal_refuses_the_same_sequence_positive_control(tmp_pa
 
 
 def test_record_still_advances_a_forward_transition_positive_control(tmp_path: Path) -> None:
-    """阳性对照二,钉住**另一侧**:守卫不是「不再更新 status」。
+    """Positive control two, pinning **the other side**: the guard is not "stop updating status".
 
-    一道把所有更新都冻掉的闸同样能让上面那条转绿,而那会让 ``orders`` 表永远停在第一条
-    消息上。正向推进必须照常落库。
+    A gate that freezes every update would turn the one above green just the same, and would
+    leave the ``orders`` table stuck on the first message forever. A forward advance must still
+    be persisted as usual.
     """
     db = TradeDB(tmp_path / "trades.db")
 
@@ -127,11 +142,12 @@ def test_record_still_advances_a_forward_transition_positive_control(tmp_path: P
 
 
 def test_the_live_heartbeat_journals_through_record_positive_control(tmp_path: Path) -> None:
-    """阳性对照三,钉住**位置**:``orders`` 表里的行正是 ``record`` 在生产路径上写的。
+    """Positive control three, pinning the **location**: the rows in the ``orders`` table are
+    exactly what ``record`` writes on the production path.
 
-    没有这一条,上面的主张可能是在指控一个没人调用的方法。这里跑真的
-    ``LiveHeartbeat.run_once``(PaperBroker,离线),它落库的那一行就是被上面那条
-    ``ON CONFLICT`` 覆盖的那一行。
+    Without this, the claim above might be accusing a method nobody calls. Here the real
+    ``LiveHeartbeat.run_once`` runs (PaperBroker, offline), and the row it persists is the very
+    row overwritten by that ``ON CONFLICT``.
     """
     from quant.broker.paper import PaperBroker
     from quant.execution.boot_reconcile import BootClearance

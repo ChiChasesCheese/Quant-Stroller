@@ -1,7 +1,7 @@
-"""Spec for lot-aware allocation (BACKLOG 部署线: 手数-aware 权重).
+"""Spec for lot-aware allocation (BACKLOG deployment line: lot-size-aware weights).
 
 A-shares trade in 100-share lots. With a small book (propshop < $0.5M), a per-name budget of
-~1万 CNY buys ZERO lots of any stock above ~100 CNY — the naive emitter silently held cash for
+~10k CNY buys ZERO lots of any stock above ~100 CNY — the naive emitter silently held cash for
 ~20% of the names. ``lot_allocate`` makes the granularity explicit: drop names whose budget
 can't afford one lot, redistribute their capital to the survivors, floor to whole lots, then
 greedily top up with the leftover cash.
@@ -79,7 +79,7 @@ def test_nothing_affordable_returns_all_cash() -> None:
     assert res.cash_left == pytest.approx(10_000.0)
 
 
-# ------------------------------------------------ min_fee floor (每单最低费用, microcap penalty)
+# ------------------------------------------ min_fee floor (per-order minimum, microcap penalty)
 
 
 def test_min_fee_default_zero_is_backward_compatible() -> None:
@@ -92,7 +92,7 @@ def test_min_fee_default_zero_is_backward_compatible() -> None:
 
 
 def test_fee_floor_bps_reports_microcap_penalty() -> None:
-    # A 5-CNY floor on a ~1,000-CNY single lot is ~50 bps — the microcap换仓 penalty made explicit.
+    # A 5-CNY floor on a ~1,000-CNY single lot is ~50 bps — the microcap rebalance penalty.
     w = pd.Series({"CHEAP": 1.0})
     px = pd.Series({"CHEAP": 10.0})  # one 100-share lot = 1,000 CNY notional
     res = lot_allocate(w, px, capital=1_000.0, lot_size=100, min_fee=5.0)

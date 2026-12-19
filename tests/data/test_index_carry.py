@@ -1,14 +1,17 @@
-"""INDX 各腿的 carry 输入从哪来(qs-kuuy.9)—— 数据侧。
+"""Where the carry inputs of each INDX leg come from (qs-kuuy.9) -- the data side.
 
-算术在 `tests/experiment/test_carry_convention.py`;这里钉住**信用序列本身**:
+The arithmetic is in `tests/experiment/test_carry_convention.py`; this file pins **the credit
+series itself**:
 
-* TR 兄弟对(``SP500TR`` vs ``GSPC``、``SPGSCITR`` vs ``SPGSCI``)给出的逐 bar 信用,按 Δt 收回来
-  必须**恰好**还原 TR 的收益;
-* ETF 分红率按「复权 - 不复权」的滚动一年和,拆股日不能被当成分红;
-* 汇率腿的利差按篮子权重,覆盖不足时给 NaN 而不是被某一个币种支配的数;
-* ``short_rate_series`` 的 ``splice``:UST3M 起点之前用 IRX,而不是 4% 默认值。
+* the per-bar credit given by a TR sibling pair (``SP500TR`` vs ``GSPC``, ``SPGSCITR`` vs
+  ``SPGSCI``), collected back over delta-t, must reproduce the TR return **exactly**;
+* ETF dividend rate is the rolling one-year sum of "adjusted - unadjusted"; a split day must not
+  be taken for a dividend;
+* the FX-leg rate differential is weighted by basket weights, and gives NaN when coverage is
+  insufficient rather than a number dominated by a single currency;
+* the ``splice`` of ``short_rate_series``: before the UST3M start use IRX, not the 4% default.
 
-全部离线:raw 用 tmp 目录里的 parquet,宏观用 tmp ``MacroStore``。
+All offline: raw uses parquet in a tmp directory, macro uses a tmp ``MacroStore``.
 """
 
 from __future__ import annotations
@@ -124,7 +127,8 @@ def test_fx_differential_is_nan_when_the_basket_is_mostly_unmeasured(tmp_path: P
 
 
 def test_short_rate_splice_fills_the_stretch_before_the_series_starts(tmp_path: Path) -> None:
-    """UST3M 起点之前用 IRX(那几年的真实票据利率),不是 4% —— 标签要说出来。"""
+    """Before the UST3M start use IRX (the real bill rate of those years), not 4% -- the label must
+    say so."""
     idx = pd.date_range("1993-01-01", "1996-12-31", freq="B", tz="UTC")
     store = _store(tmp_path, {"UST3M": 5.0}, start="1995-01-01")
     irx = pd.Series(0.08, index=idx)
@@ -143,7 +147,7 @@ def test_irx_is_read_from_the_raw_index_archive(tmp_path: Path) -> None:
 
 
 def test_the_registry_classifies_what_the_archive_says_each_leg_is(tmp_path: Path) -> None:
-    """DAX 是全收益指数;GSCI 是现货不是超额收益;美元指数是汇率现货。"""
+    """DAX is a total-return index; GSCI is spot, not excess return; the dollar index is FX spot."""
     assert INDX_CARRY_SPECS["GDAXI"].carry_class == "total_return"
     assert INDX_CARRY_SPECS["SPGSCI"].carry_class == "commodity_spot"
     assert INDX_CARRY_SPECS["NYICDX"].carry_class == "fx_spot"

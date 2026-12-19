@@ -67,7 +67,7 @@ def _pr_number(text: str) -> int | None:
 
     A fragment can mention more than one PR number — its own (in the ``(ticket,#NNN)`` title
     convention, per ``changelog.d/_template.md``) plus, in passing, sibling tickets it built on
-    top of (e.g. "... 复用 qs-x8s7,#587"). The fragment's OWN PR is always the highest number
+    top of (e.g. "... reuses qs-x8s7, #587"). The fragment's OWN PR is always the highest number
     mentioned: a cross-reference points backward to an already-merged PR, never forward to one
     that doesn't exist yet at the time this fragment was written. Taking the max is therefore a
     correct — not just convenient — way to recover "which PR does this fragment belong to" from

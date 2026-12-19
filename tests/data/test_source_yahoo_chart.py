@@ -134,10 +134,11 @@ def test_adjusted_scales_ohlc_by_adjclose() -> None:
 
 
 def test_unadjusted_is_an_explicit_opt_out() -> None:
-    """as-traded 原始打印仍然拿得到 —— 但必须**说出来**(qs-3dwd)。
+    """The as-traded raw print is still obtainable -- but it must be **spoken aloud** (qs-3dwd).
 
-    默认已翻成 adjusted=True:收益型研究必须复权是 CONTEXT.md 写死的规矩,而 raw/eodhd
-    两个 vendor 早就那样默认。原始价是审计用途,是更罕见的那一侧,所以由它来显式声明。
+    The default has flipped to adjusted=True: return-style research must be adjusted, as
+    CONTEXT.md lays down, and the raw/eodhd vendors already default that way. Raw prices are
+    for audit use, the rarer side, so it is the one that declares itself explicitly.
     """
     with patch(
         "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(_adj_payload())
@@ -149,7 +150,8 @@ def test_unadjusted_is_an_explicit_opt_out() -> None:
 
 
 def test_the_default_is_total_return() -> None:
-    """默认口径就是收益型研究能直接用的那个 —— 不需要任何人记得传参数。"""
+    """The default basis is the one return-style research can use directly -- nobody needs to
+    remember to pass a parameter."""
     with patch(
         "quant.data.sources.yahoo_chart_src.requests.get", return_value=_resp(_adj_payload())
     ):

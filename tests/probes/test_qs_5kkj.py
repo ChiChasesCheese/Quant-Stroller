@@ -1,41 +1,54 @@
-"""npz 全球面板不是 survivorship-free,而 adapter 的 docstring 把这件假事实写成了规格(qs-5kkj)。
+"""The npz global panel is not survivorship-free, and the adapter's docstring wrote that false
+fact down as the spec (qs-5kkj).
 
-2026-08-02 实测 fornax `~/dataset/stock_data/us`(51 687 ticker x 16 778 日,1962→2026):
-在有 >=250 个观测的 46 657 只里,**末次观测年份只有 6 个不同取值,而且全部 >=2021** ——
-64 年历史里零退市记录。点名查证同样一边倒:ENRN(安然)/ LEH(雷曼)/ WCOM(世通)/
-TWTR / ATVI / SIVB / FRC 一只都不在宇宙里。这份矩阵是「当前在市 ticker 快照 + 向前回填」,
-幸存者偏差极重。
+Measured 2026-08-02 on fornax `~/dataset/stock_data/us` (51 687 tickers x 16 778 days,
+1962->2026): among the 46 657 with >=250 observations, **the last-observation year takes only 6
+distinct values, all >=2021** -- zero delisting records in 64 years of history. Named checks are
+equally one-sided: ENRN (Enron) / LEH (Lehman) / WCOM (WorldCom) / TWTR / ATVI / SIVB / FRC are
+none of them in the universe. This matrix is a "snapshot of currently listed tickers +
+backfilled forward", with a severe survivorship bias.
 
-而 `NpzMatrixSource` 的 docstring 曾在四行里把 survivorship-free 写成**规格**
-(`close_panel:120,124` / `ohlcv_panels:145,148`,外加 `fetch_bars:207` 一处同义的实现
-注释)。根因是把「NaN 单元被保留、没有前向填充」读成了「退市的名字在矩阵里」—— 前者是
-**填充规则**,后者是**覆盖范围**,两件不同的事。ADR-0012:文档描述意图、探针描述事实,
-而**一个写进 docstring 的假属性是最不可能被复查的那种错误,因为文档告诉读者不用查**。
+Yet the `NpzMatrixSource` docstring wrote survivorship-free as the **spec** on four lines
+(`close_panel:120,124` / `ohlcv_panels:145,148`, plus an equivalent implementation comment at
+`fetch_bars:207`). The root cause was reading "NaN cells are kept, no forward fill" as "delisted
+names are in the matrix" -- the former is a **fill rule**, the latter is **coverage**, two
+different things. ADR-0012: documentation describes intent, probes describe fact, and
+**a false attribute written into a docstring is the error least likely to be rechecked, because
+the documentation tells the reader there is no need to check**.
 
-**本文件现在是绿的** —— 主张已修复(那四行改成了如实的 survivor-biased 警告),xfail 标记
-随之摘掉。它留在仓里作永久回归守卫:任何人再把这条主张写回 adapter 或 `_NOTES` 里的任一
-消费方抄本,这里立刻红(ADR-0012 第 3 条)。
+**This file is green now** -- the claim has been fixed (those four lines were changed into an
+honest survivor-biased warning) and the xfail marker was removed. It stays in the repo as a
+permanent regression guard: if anyone writes this claim back into the adapter or into any
+consumer copy in `_NOTES`, it goes red immediately (ADR-0012 item 3).
 
-守卫是**双向**的:既禁止假话回来(`claim_lines`),也要求真话留着
-(`carries_bias_warning`)—— 因为这个缺陷活了几个月靠的不是有人写错,是没人被告知,而
-**沉默的 docstring 和骗人的 docstring 对读者是同一件事**。
+The guard is **two-way**: it forbids the false statement from coming back (`claim_lines`) and
+requires the true one to stay (`carries_bias_warning`) -- because this defect lived for months
+not because someone wrote it wrong but because nobody was told, and **a silent docstring and a
+lying docstring are the same thing to the reader**.
 
-偏差方向是让结果变好看,所以既有的 REJECT 仍然安全(甚至更死);危险的是任何正结果、
-以及未来建立在这份面板上的横截面判决。
+The bias direction makes results look better, so existing REJECTs remain safe (even more dead);
+what is dangerous is any positive result, and any future cross-sectional verdict built on this
+panel.
 
-**探针钉的是假规格本身,不是数据。** 数据在借用服务器 fornax 上,CI 摸不到,所以「去问那
-51 687 行」不是一个可以留在仓里的判据。可以留在仓里的判据是:adapter 的源码里还有没有这条
-主张。修复 = 把话说对(而不是把词删掉)—— 所以检测器**必须放行**诚实的反向说法,
-`test_the_detector_passes_an_honest_survivor_bias_warning_positive_control` 守的就是这一侧。
+**The probe pins the false spec itself, not the data.** The data lives on the borrowed server
+fornax, out of CI's reach, so "go ask those 51 687 rows" is not a criterion that can stay in the
+repo. The criterion that can stay is: does the adapter's source still carry this claim. The fix
+= say it correctly (not just delete the words) -- so the detector **must let through** an honest
+opposite statement, which is what
+`test_the_detector_passes_an_honest_survivor_bias_warning_positive_control` guards.
 
-已知盲点(刻意留着):检测器是词法的,分不清「这是 survivorship-free」和「这**不是**
-survivorship-free」。所以修复后的文案一律改说 delisting coverage / survivor-biased,不靠
-否定句表达 —— 一个需要读者辨认否定词才不误读的警告,本来就不该这么写。
+Known blind spot (left deliberately): the detector is lexical and cannot tell "this is
+survivorship-free" from "this is **not** survivorship-free". So the fixed wording consistently
+says delisting coverage / survivor-biased and does not rely on a negative sentence -- a warning
+that forces the reader to spot the negation to avoid misreading it should not be written that
+way in the first place.
 
-下面的阳性对照用**语义标签**(「检测器会响吗」「闸能变绿吗」…)而不是序号。原本是序号,
-中途插入一条就错位成了「第三个 → 第五个」—— 序号把**位置**这个事实抄进散文,而任何一次
-插入或重排都会静默地把它变成假话。这正是本票在修的毛病的微缩版,所以这里不留那种东西。
-**请不要好心把序号加回来。**
+The positive controls below use **semantic labels** ("does the detector fire", "can the gate go
+green", ...) and not ordinal numbers. They were ordinals originally, and inserting one in the
+middle shifted them into "third -> fifth" -- an ordinal copies the fact of **position** into
+prose, and any insertion or reorder silently turns it into a falsehood. That is a miniature of
+the very defect this ticket fixes, so nothing of that kind is left here.
+**Please do not helpfully add the ordinals back.**
 """
 
 from __future__ import annotations
@@ -47,9 +60,10 @@ from pathlib import Path
 
 import quant.data.sources.npz_matrix_src as npz_matrix_src
 
-#: 「这份数据不含幸存者偏差」的各种写法。刻意**不**匹配诚实的反向说法(`survivor-biased` /
-#: `survivorship bias is severe`)—— 一个连「幸存者偏差」四个字都不许出现的检测器,只能靠
-#: 删词来满足,而删词恰好销毁的是这次修复要留下的那句警告。
+#: Various ways of writing "this data has no survivorship bias". Deliberately does **not**
+#: match the honest opposite statements (`survivor-biased` / `survivorship bias is severe`) --
+#: a detector that forbids even the words "survivorship bias" can only be satisfied by deleting
+#: words, and deleting words destroys exactly the warning this fix is meant to leave behind.
 _CLAIM = re.compile(
     r"""
       \bsurvivor(?:ship)?[\s_-]*(?:bias[\s_-]*)?free\b   # survivorship-free / survivorship bias free
@@ -59,22 +73,28 @@ _CLAIM = re.compile(
 )
 
 _ADAPTER = Path(npz_matrix_src.__file__)
-_REPO = _ADAPTER.parents[4]  # src/quant/data/sources/<file> -> 仓根
-#: 同一条主张的另外四份抄本 —— 全都在描述**这批 npz 矩阵**:缓存的说明、生成缓存的脚本、
-#: 一个直接吃这些矩阵的横截面实验、以及 qlib 挖掘配方(它经 stage_close_panel →
-#: research/data_cache/us_close.parquet 吃的正是 fornax_data_prep 写出的那张 3000 名面板)。
+_REPO = _ADAPTER.parents[4]  # src/quant/data/sources/<file> -> repo root
+#: Four other copies of the same claim -- all describing **this batch of npz matrices**: the
+#: cache description, the script that generates the cache, a cross-sectional experiment that eats
+#: these matrices directly, and the qlib mining recipe (via stage_close_panel ->
+#: research/data_cache/us_close.parquet it consumes exactly the 3000-name panel written by
+#: fornax_data_prep).
 #:
-#: **这份清单是白名单,不是「扫全仓」—— 请不要好心改成后者。** 实测(2026-08-08,本探针的
-#: 检测器跑遍 .py/.md/.yaml/.tsv/.json,排除 .git/.venv/node_modules/research/logs):全仓
-#: 命中 **74 个文件、127 行**,而其中绝大多数是**合法**主张 —— EODHD 的 SP500 PIT 面板和
-#: CN 的 PIT 成分宇宙**确实**含退市名,说它们 survivorship-free 是对的。把闸改成全仓扫会
-#: 立刻常亮,而一道常亮的闸等于没有闸(qs-pfpf 的学费)。要扩的是这份清单本身:**任何新的
-#: npz 面板消费方都要加进来**。
+#: **This list is an allowlist, not "scan the whole repo" -- please do not helpfully change it
+#: to the latter.** Measured (2026-08-08, running this probe's detector over
+#: .py/.md/.yaml/.tsv/.json, excluding .git/.venv/node_modules/research/logs): the whole repo
+#: has **74 files, 127 lines** of hits, and the vast majority are **legitimate** claims -- the
+#: EODHD SP500 PIT panel and the CN PIT constituent universe **do** contain delisted names, so
+#: calling them survivorship-free is right. Turning the gate into a repo-wide scan would be
+#: lit up permanently, and a permanently lit gate is no gate (the tuition of qs-pfpf). What
+#: should be extended is this list itself: **every new consumer of the npz panel must be added**.
 #:
-#: `quant/data/crossasset.py` 是按这条规矩加进来的(qs-e1nu.17):它的 `global_equity_panel` /
-#: `fx_panel` / `crypto_panel` 绕开 `NpzMatrixSource` 读**同一批** npz,当时 docstring 零警示
-#: —— 沉默,所以本白名单的「假主张」那一侧对它一直是绿的,而读者照样什么都不知道。补上警示
-#: 之后它才有资格进来:从此这条闸对它两侧都管用。
+#: `quant/data/crossasset.py` was added following this rule (qs-e1nu.17): its
+#: `global_equity_panel` / `fx_panel` / `crypto_panel` bypass `NpzMatrixSource` and read the
+#: **same** npz files, and at the time the docstring had zero warning -- silence, so the
+#: "false claim" side of this allowlist was always green for it while readers still knew
+#: nothing. Only after the warning was added did it qualify to join: from then on this gate
+#: works on both sides for it.
 _NOTES = (
     _REPO / "research" / "fornax_data_cache.md",
     _REPO / "research" / "fornax_data_prep.py",
@@ -85,17 +105,19 @@ _NOTES = (
 
 
 def claim_lines(text: str) -> list[str]:
-    """凡是断言「无幸存者偏差」的行(原样返回,失败信息因此直接可读)。
+    """Every line that asserts "no survivorship bias" (returned verbatim, so a failure reads
+    directly).
 
-    匹配跑在**整段文本**上而不是逐行 —— `intl_cross_section_e2e.py:7` 恰好把
-    ``survivorship-\\nfree`` 断在行尾,逐行的检测器会漏掉它**而且看起来完全正常**。
-    这条不是假想:本探针第一版就是逐行的,它对那份文件报了「干净」。
+    The match runs over the **whole text** and not line by line -- `intl_cross_section_e2e.py:7`
+    happens to break ``survivorship-\\nfree`` at the end of a line, and a line-by-line detector
+    would miss it **and look perfectly normal**. This is not hypothetical: the first version of
+    this probe was line-by-line, and it reported that file as "clean".
     """
     text = text.replace("\r\n", "\n")
     lines = text.splitlines()
     starts: list[int] = []
     pos = 0
-    for line in lines:  # 每行首字符的全文偏移 —— 把跨行的匹配映射回它开始的那一行
+    for line in lines:  # full-text offset of each line start -- maps a cross-line match back to the line it starts on
         starts.append(pos)
         pos += len(line) + 1
     out: list[str] = []
@@ -107,12 +129,15 @@ def claim_lines(text: str) -> list[str]:
 
 
 def carries_bias_warning(source: str) -> bool:
-    """adapter 的类 docstring 有没有**明确**告诉读者这份宇宙是幸存者偏差的。
+    """Whether the adapter's class docstring **explicitly** tells the reader this universe is
+    survivor-biased.
 
-    与 :func:`claim_lines` 相反的一半:那边问「假话没了吗」,这边问「真话在吗」。
+    The opposite half of :func:`claim_lines`: that one asks "is the false statement gone", this
+    one asks "is the true statement there".
 
-    大小写不敏感 —— 一句合规的警告完全可能以 ``Survivor-biased`` 开头(句首),而一道会因为
-    首字母大写就报「警告不见了」的闸,制造的是假红。这个坑是被自己的阳性对照抓出来的。
+    Case-insensitive -- a compliant warning may well begin with ``Survivor-biased`` (sentence
+    start), and a gate that reports "warning gone" just because of the capital letter produces a
+    false red. This pitfall was caught by the probe's own positive control.
     """
     doc = ""
     for node in ast.walk(ast.parse(source)):
@@ -122,10 +147,11 @@ def carries_bias_warning(source: str) -> bool:
 
 
 def docstring_claims(source: str) -> list[str]:
-    """`"<对象名>: <行>"` —— 只看 **docstring**,不看注释。
+    """`"<object name>: <line>"` -- looks only at **docstrings**, not comments.
 
-    用 AST 而不是把整个文件当纯文本:docstring 是**规格**(它告诉调用方这份数据是什么),
-    实现注释只是旁白。两者严重度不同,分开报才看得出该修哪一处。
+    Uses the AST instead of treating the whole file as plain text: a docstring is the **spec**
+    (it tells the caller what this data is), an implementation comment is only an aside. The two
+    differ in severity, and reporting them separately shows which one to fix.
     """
     out: list[str] = []
     for node in ast.walk(ast.parse(source)):
@@ -140,10 +166,11 @@ def docstring_claims(source: str) -> list[str]:
 
 
 def test_the_adapter_does_not_promise_a_survivorship_free_panel() -> None:
-    """核心契约:adapter 的 docstring 只许描述它**真的**提供的东西。
+    """Core contract: the adapter's docstring may only describe what it **really** provides.
 
-    `fetch_bars` 里那处注释一并钉住 —— 它把 NaN pad 当成 survivorship-free 的证据,
-    是同一个推理错误的实现层副本,留着它下一个读者还会照抄一遍。
+    The comment in `fetch_bars` is pinned along with it -- it takes NaN padding as evidence of
+    survivorship-free, which is the implementation-level copy of the same reasoning error;
+    leave it and the next reader will copy it again.
     """
     source = _ADAPTER.read_text(encoding="utf-8")
 
@@ -152,24 +179,30 @@ def test_the_adapter_does_not_promise_a_survivorship_free_panel() -> None:
 
 
 def test_the_adapter_still_carries_an_explicit_survivor_bias_warning() -> None:
-    """反向的一半:光是「假话没了」不够,**真话必须在**。
+    """The reverse half: "the false statement is gone" is not enough, **the true one must be
+    there**.
 
-    这个缺陷活了几个月,靠的不是有人写错,是没人被告知 —— 对读者而言,**沉默的 docstring
-    和骗人的 docstring 是同一件事**。而上面那两条只要求主张消失:把整段警告删干净它们照样
-    绿。这条堵的就是那条路,也是本探针唯一一条「必须存在」而非「必须不存在」的断言。
+    This defect lived for months not because someone wrote it wrong but because nobody was told
+    -- to the reader, **a silent docstring and a lying docstring are the same thing**. And the
+    two tests above only require the claim to disappear: delete the whole warning and they stay
+    green. This one closes that road, and is the only assertion in this probe that says "must
+    exist" rather than "must not exist".
     """
     assert carries_bias_warning(_ADAPTER.read_text(encoding="utf-8"))
 
 
 def test_the_research_notes_do_not_repeat_the_claim() -> None:
-    """`_NOTES` 里每一份消费方描述的都是同一批矩阵,谁都不许再说那句假话。
+    """Every consumer description in `_NOTES` describes the same batch of matrices; none may
+    say that false sentence again.
 
-    只改 adapter 会留下一批仍然看着可信的假证 —— 而读缓存说明、照着 qlib 配方跑挖掘、或者
-    直接调 `crossasset` 三个 loader 的人,未必会去读 adapter。
+    Fixing only the adapter would leave a set of false evidence that still looks credible -- and
+    someone who reads the cache description, runs mining from the qlib recipe, or calls the
+    three `crossasset` loaders directly will not necessarily read the adapter.
 
-    **刻意不在这里写抄本总数。** 清单是要随新消费方增长的(qs-e1nu.17 就加了一份),而一个
-    抄进散文的计数会在下一次增长时静默变成假话 —— 正是本票在修的那种毛病。数量看
-    `_NOTES` 本身。
+    **Deliberately no total count of copies here.** The list grows with new consumers
+    (qs-e1nu.17 added one), and a count copied into prose silently becomes false at the next
+    growth -- exactly the kind of defect this ticket fixes. For the number, look at `_NOTES`
+    itself.
     """
     repeated = {p.name: claim_lines(p.read_text(encoding="utf-8")) for p in _NOTES}
 
@@ -177,10 +210,12 @@ def test_the_research_notes_do_not_repeat_the_claim() -> None:
 
 
 def test_the_detector_reports_a_fake_survivorship_free_docstring_positive_control() -> None:
-    """阳性对照(**检测器会响吗**):给它一段**已知**带主张的 docstring,它必须响。
+    """Positive control (**does the detector fire**): give it a docstring that **is known** to carry
+    the claim; it must fire.
 
-    没有这一条,上面两条红只能说明「读到的文本里没匹配上」,而那也可能是因为正则从来就不
-    可能匹配任何东西 —— 那样探针会一直在量别的东西(qs-ge8a 的教训)。
+    Without this, the two reds above can only say "the text read did not match", and that may be
+    because the regex could never match anything -- in which case the probe keeps measuring
+    something else (the lesson of qs-ge8a).
     """
     fake = '''
 def close_panel() -> None:
@@ -198,10 +233,12 @@ def close_panel() -> None:
 
 
 def test_the_detector_passes_an_honest_survivor_bias_warning_positive_control() -> None:
-    """阳性对照(**闸能变绿吗**):检测器不是「见 survivor 就拒」。
+    """Positive control (**can the gate go green**): the detector is not "reject on seeing
+    survivor".
 
-    修复要写进去的是一句更长的警告,里面必然出现「幸存者偏差」这个词组。若检测器连它也报,
-    那么唯一能让探针变绿的做法就是把话删干净 —— 而那正好销毁本次修复的全部价值。
+    The fix has to write in a longer warning, which necessarily contains the phrase "survivorship
+    bias". If the detector flagged that too, the only way to turn the probe green would be to
+    delete the words clean -- and that destroys the entire value of this fix.
     """
     honest = '''
 def close_panel() -> None:
@@ -218,10 +255,11 @@ def close_panel() -> None:
 
 
 def test_the_detector_catches_a_claim_wrapped_across_a_line_break_positive_control() -> None:
-    """阳性对照(**跨行漏检**):守的是本探针自己踩过的坑。
+    """Positive control (**cross-line miss**): guards against a pit this probe itself stepped in.
 
-    `intl_cross_section_e2e.py:7` 把这条主张断成 ``survivorship-`` / ``free:`` 两行。逐行
-    检测器对它报「干净」—— 一个漏检,而它长得跟真的通过一模一样。这条把那个形状钉死。
+    `intl_cross_section_e2e.py:7` breaks the claim into two lines, ``survivorship-`` / ``free:``.
+    A line-by-line detector reported it "clean" -- a miss that looks exactly like a genuine
+    pass. This pins that shape down.
     """
     wrapped = "on the fornax global .npz matrices (survivorship-\nfree: delisted names are kept)."
 
@@ -229,10 +267,12 @@ def test_the_detector_catches_a_claim_wrapped_across_a_line_break_positive_contr
 
 
 def test_the_silence_check_fires_on_a_stripped_docstring_positive_control() -> None:
-    """阳性对照(**文档沉默**):配 `..._still_carries_an_explicit_survivor_bias_warning`,两侧都验。
+    """Positive control (**documentation silence**): pairs with
+    `..._still_carries_an_explicit_survivor_bias_warning`, verifying both sides.
 
-    警告在 → True;换成一句人畜无害的介绍 → False;整个 docstring 没了 → False。
-    只验 True 那一侧的话,一个恒真的检查看起来和一道真闸一模一样。
+    Warning present -> True; replaced by a harmless introduction -> False; the whole docstring
+    gone -> False. Verify only the True side and an always-true check looks identical to a real
+    gate.
     """
     loud = 'class NpzMatrixSource:\n    """Survivor-biased snapshot universe; see qs-5kkj."""\n'
     bland = 'class NpzMatrixSource:\n    """One fornax .npz market dir behind the bars."""\n'
@@ -245,7 +285,9 @@ def test_the_silence_check_fires_on_a_stripped_docstring_positive_control() -> N
 
 
 def test_the_detector_separates_a_docstring_from_a_comment_positive_control() -> None:
-    """阳性对照(**两条断言量的不是同一件事**):AST 那层只认 docstring,不认注释。"""
+    """Positive control (**the two assertions do not measure the same thing**): the AST layer
+    recognises only docstrings, not comments.
+    """
     comment_only = "def f() -> None:\n    # a survivorship-free matrix pads with NaN\n    pass\n"
 
     assert docstring_claims(comment_only) == []

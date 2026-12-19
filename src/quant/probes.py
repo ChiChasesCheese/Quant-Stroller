@@ -1,47 +1,58 @@
-"""缺陷主张必须携带可执行的证伪探针 —— 仓库级机制(ADR-0012)。
+"""A defect claim must carry an executable falsification probe -- a repo-level mechanism (ADR-0012).
 
-一次架构评审产出的 8 条主张里,**3 条被证伪、2 条被修正** —— 62% 需要改。每一条被证伪的
-主张都离一次廉价的证伪检查只差一步:「A股宇宙有幸存者偏差」只需要拿一只已知退市股看它的行
-长什么样;「is_st 未来日期导致前视」只需要读一眼消费方有没有裁剪。失败模式不是判断力,
-而是**在跑那一步之前就先报了**。而没有长期记忆时它会反复发生:同一个"缺陷"被重新发现、
-重新立票,即使它早已在别处被解决或裁定过。
+Of the 8 claims one architecture review produced, **3 were falsified and 2 were corrected** -- 62%
+needed changing. Every falsified claim was one cheap falsification check away from being caught:
+"the A-share universe has survivorship bias" only needed one known delisted stock to see what its
+rows look like; "future is_st dates cause look-ahead" only needed a glance at whether the consumer
+clips them. The failure mode is not judgment but **reporting before running that step**. Without
+long-term memory it keeps recurring: the same "defect" is rediscovered and a ticket is filed
+again, even though it was already resolved or ruled on elsewhere.
 
-本模块把 ADR-0012 的规矩变成机器可查的东西:
+This module turns the ADR-0012 rule into something machine-checkable:
 
-    一条没有可执行探针的缺陷主张是假设,不是发现。
+    A defect claim without an executable probe is a hypothesis, not a finding.
 
-## 探针长什么样
+## What a probe looks like
 
-``tests/probes/test_<ticket>.py``,里面两样都要有:
+``tests/probes/test_<ticket>.py``, containing both of these:
 
-1. **主张本身** —— 至少一个 ``@pytest.mark.xfail(strict=True)`` 的测试。缺陷还在时它红,
-   xfail 把它记成"预期的红";缺陷被修好时它转绿,而 ``strict=True`` 让**意外通过本身成为失败**,
-   逼你回来删标记、关票。**探针因此同时是主张、验收判据和永久的回归守卫。**
-2. **阳性对照** —— 一个函数名含 ``positive_control`` 的普通测试,证明这个探针的**探测器真的会响**。
-   没有它,探针可能在量别的东西:qs-ge8a 那条用 ``max(date)`` 量一个按完整日历填充的档案,
-   它**从来没有能力答对**,而它看起来完全正常。
+1. **The claim itself** -- at least one ``@pytest.mark.xfail(strict=True)`` test. While the defect
+   exists it is red, and xfail records it as an "expected red"; when the defect is fixed it turns
+   green, and ``strict=True`` makes the **unexpected pass itself a failure**, forcing you to come
+   back, remove the marker and close the ticket. **A probe is therefore the claim, the acceptance
+   criterion and a permanent regression guard at once.**
+2. **A positive control** -- an ordinary test whose function name contains ``positive_control``,
+   proving that the probe's **detector actually fires**. Without it a probe may be measuring
+   something else: the qs-ge8a one used ``max(date)`` to measure an archive padded to the full
+   calendar, so it **never had the ability to answer correctly**, yet it looked perfectly normal.
 
-## 为什么 strict xfail 是对的原语
+## Why strict xfail is the right primitive
 
-它让三件事同时成立,而且不需要任何人记得去做:立票时 CI 是绿的(主张已记录且可执行)、
-修好时 CI 变红(强制收尾)、伪造的缺陷立刻 XPASS(写不出红探针就证明不了缺陷存在)。
+It makes three things hold at once, without anyone having to remember to do them: CI is green
+when the ticket is filed (the claim is recorded and executable), CI goes red when the defect is
+fixed (forced wrap-up), and a fabricated defect XPASSes immediately (if you cannot write a red
+probe, you have not shown the defect exists).
 
-## 反方向:票关了,而探针还红着
+## The reverse direction: ticket closed, probe still red
 
-同一个闭环有两条腿。上面那条守「立票必须带探针」;另一条守**关票**:一张 ``closed`` 的缺陷票,
-它的探针不许仍然是 ``xfail(strict=True)`` 的红。缺了这条腿的后果实测过 —— ``qs-zadr`` 凭一个
-躺在**未合并分支**上的 commit 被关掉,探针继续红,而 strict xfail 在缺陷仍在时**是通过的**,
-所以 CI 全绿,矛盾躺了 7 天没人发现(qs-1kwa)。
+The same loop has two legs. The one above guards "a ticket must carry a probe"; the other guards
+**closing the ticket**: a ``closed`` defect ticket's probe may not still be a red
+``xfail(strict=True)``. The cost of missing this leg was measured -- ``qs-zadr`` was closed on the
+strength of a commit sitting on an **unmerged branch**, the probe stayed red, and a strict xfail
+**passes while the defect still exists**, so CI was all green and the contradiction sat there for
+7 days unnoticed (qs-1kwa).
 
-例外要**具名**,不靠记忆:在 xfail 的 ``reason`` 里写 :data:`STANDING_RED_MARKER`,后面跟上
-追踪票号。于是「故意留着的红」变成一句可 grep、可审计的声明,而不是与「关了但没修」长得
-一模一样的沉默。
+An exception must be **named**, not remembered: write :data:`STANDING_RED_MARKER` in the xfail's
+``reason``, followed by the tracking ticket id. A "deliberately kept red" then becomes a greppable,
+auditable declaration, instead of a silence that looks exactly like "closed but not fixed".
 
-## 边界(刻意不做的)
+## Boundary (deliberately not done)
 
-不覆盖 refactor。"行为不变"的可执行形式是 characterization test,形状不同,而且**无法从 diff
-可靠判断一次改动是不是 refactor** —— 强上会造出一道不可执行或恒红的闸。一道对所有在建工作
-常亮的闸等于没有闸(这条学费在 qs-pfpf 的白名单设计里已经付过)。
+Refactors are not covered. The executable form of "behaviour unchanged" is a characterization
+test, which has a different shape, and **you cannot reliably tell from a diff whether a change is
+a refactor** -- forcing it would build a gate that is either non-executable or always red. A gate
+that is always lit for all work in flight is no gate (this lesson was already paid for in the
+qs-pfpf allowlist design).
 """
 
 from __future__ import annotations
@@ -56,64 +67,78 @@ from dataclasses import dataclass
 from datetime import UTC, datetime
 from pathlib import Path
 
-#: 探针住在哪。一个票一个文件,便于 grep、便于随票删除。
+#: Where probes live. One file per ticket, easy to grep and to delete with the ticket.
 PROBE_DIR = Path("tests/probes")
-#: 阳性对照的识别方式:函数名里含这个词。约定优于配置——一个需要注册表的约定没人会用。
+#: How a positive control is recognised: the function name contains this word. Convention over
+#: configuration -- nobody uses a convention that needs a registry.
 POSITIVE_CONTROL_MARKER = "positive_control"
 
-#: 文件名就是模块名,模块名必须是合法标识符 —— 见 :func:`probe_path`。
+#: The file name is the module name, and a module name must be a legal identifier -- see :func:`probe_path`.
 _IDENTIFIER_UNSAFE = re.compile(r"[^0-9A-Za-z_]")
 
-#: 探针文件里不许调用的东西。一条在运行时判定「我今天跑不了」的探针,等于一条不需要任何人
-#: 签字的永久豁免 —— 它报的绿与「查过了,没问题」在 CI 上长得一模一样。
+#: Things a probe file may not call. A probe that decides at runtime "I cannot run today" is a
+#: permanent exemption nobody had to sign off -- the green it reports looks exactly like
+#: "checked, no problem" on CI.
 _FORBIDDEN_CALLS: frozenset[str] = frozenset(
     {"pytest.skip", "pytest.importorskip", "pytest.skip.Exception"}
 )
-#: 同一条纪律的标记形式。skip 先于 xfail 结算 —— 压在主张头上的 skipif 让主张**根本不被裁决**。
+#: The marker form of the same discipline. skip is resolved before xfail -- a skipif pressed on the
+#: claim means the claim is **never adjudicated at all**.
 _FORBIDDEN_MARKS: frozenset[str] = frozenset({"pytest.mark.skip", "pytest.mark.skipif"})
 
-#: 本机制落地(2026-08-01)时已经存在、尚未补探针的缺陷票。**只能变短**:一张已经有探针
-#: 的票留在这里会被 :func:`audit_probes` 自己报出来 —— 一条陈旧的豁免正是下一次遗漏的
-#: 藏身处。落地当天有 11 张;同一轮把 v0.8 评审的每一条都补上探针后清空。
-#: **保留这个常量**:下一次批量迁移(比如给 task/feature 也要探针)还需要同一个形状,
-#: 而重新发明一个只减不增的白名单比留着一个空的更容易出错。
+#: Defect tickets that already existed when this mechanism landed (2026-08-01) and had no probe
+#: yet. **It can only get shorter**: a ticket that already has a probe and stays here is reported by
+#: :func:`audit_probes` itself -- a stale exemption is exactly where the next omission hides. There
+#: were 11 on the day it landed; the same round cleared it by adding a probe for every v0.8 review
+#: finding. **Keep this constant**: the next bulk migration (say, requiring probes for
+#: task/feature too) needs the same shape, and reinventing a shrink-only allowlist is more
+#: error-prone than keeping an empty one.
 LEGACY_UNPROBED_BUGS: frozenset[str] = frozenset()
 
-#: 「这条红是故意留的」的具名声明 —— 写在 xfail 的 ``reason`` 里,后面跟追踪票号。
-#: 例:``@pytest.mark.xfail(strict=True, reason="STANDING-RED qs-xxxx: 留作 pod 迁移的强制收尾")``。
-#: 没有它,「故意延后的红」与「关了但没修」在仓里长得**一模一样**,谁也无法一眼分辨 —— 而这
-#: 恰恰是 qs-1kwa 要消灭的东西。声明是**可 grep 的**:``rg "STANDING-RED" tests/probes``。
+#: A named declaration that "this red is deliberate" -- written in the xfail's ``reason``, followed
+#: by the tracking ticket id. Example: ``@pytest.mark.xfail(strict=True, reason="STANDING-RED
+#: qs-xxxx: kept as the forcing wrap-up of the pod migration")``. Without it, "deliberately
+#: deferred red" and "closed but not fixed" look **exactly alike** in the repo and nobody can tell
+#: them apart at a glance -- which is precisely what qs-1kwa set out to eliminate. The declaration
+#: is **greppable**: ``rg "STANDING-RED" tests/probes``.
 STANDING_RED_MARKER = "STANDING-RED"
 
-#: 反方向的存量(qs-1kwa):票**已 closed**,而它的探针仍在 XFAIL,且没有
-#: :data:`STANDING_RED_MARKER` 声明。值是逐张读关票理由后得到的分类,写在这里是为了让
-#: 「有几张是真的假关票」这个数字**说得出口** —— 这正是 qs-1kwa 要求的第一步。
+#: The reverse-direction backlog (qs-1kwa): tickets that are **already closed** while their probe
+#: is still XFAIL and has no :data:`STANDING_RED_MARKER` declaration. The value is the
+#: classification obtained by reading each closing reason, written here so that "how many are
+#: really falsely closed" is a number that **can be said out loud** -- the first step qs-1kwa asked for.
 #:
-#: **这份名册的第一天就自己缩了一次,值得记下来。** 在 `059f2038` 上清点时是 **9 张 / 13 条
-#: 主张**(qs-3dwdx2 / qs-g8ml / qs-pg3r / qs-pj1g / qs-q3dn / qs-sa5e / qs-shajx3 /
-#: qs-t435x2 / qs-zzrq)——与 qs-1kwa 票面独立测得的表逐条吻合。随后 PR #629
-#: (「turn six v0.8 review findings from red probes into green ones」)真的把其中八张修好并摘了
-#: 标记,棘轮当场把它们报成 ``stale-standing-red``,于是名册缩到今天这一条。**一个数字要连同
-#: 它所属的那棵树一起说**,否则「9」和「1」看起来像矛盾,其实是两次不同的测量。
+#: **This roster already shrank once on its first day, which is worth recording.** Counted on
+#: `059f2038` it was **9 tickets / 13 claims** (qs-3dwdx2 / qs-g8ml / qs-pg3r / qs-pj1g / qs-q3dn /
+#: qs-sa5e / qs-shajx3 / qs-t435x2 / qs-zzrq) -- matching, entry by entry, the table qs-1kwa's
+#: ticket text measured independently. PR #629 ("turn six v0.8 review findings from red probes
+#: into green ones") then really fixed eight of them and removed the markers; the ratchet reported
+#: them as ``stale-standing-red`` on the spot, and the roster shrank to the single entry below.
+#: **State a number together with the tree it belongs to**, otherwise "9" and "1" look like a
+#: contradiction when they are two different measurements.
 #:
-#: 与 :data:`LEGACY_UNPROBED_BUGS` 同一条纪律:**只能变短**。一条已经不再 XFAIL 的票留在
-#: 这里会被 :func:`audit_probes` 报成 ``stale-standing-red``。清一条的正确做法是二选一:
-#: 修好缺陷(探针 XPASS ⇒ 摘 xfail 标记 ⇒ 从这里删),或者把票**重开**(重开之后正向那道闸
-#: 接手,这里就不该再有它)。把一条假关票改标 ``STANDING-RED`` 来消红是**不允许**的:
-#: STANDING-RED 的语义是「这条红是设计上的强制函数」,不是「我不想让 CI 红」。
+#: Same discipline as :data:`LEGACY_UNPROBED_BUGS`: **it can only get shorter**. A ticket that no
+#: longer XFAILs but stays here is reported by :func:`audit_probes` as ``stale-standing-red``. The
+#: correct way to clear an entry is one of two: fix the defect (probe XPASSes => remove the xfail
+#: marker => delete it here), or **reopen** the ticket (once reopened the forward-direction gate
+#: takes over and it should no longer be here). Relabelling a false closure as ``STANDING-RED`` to
+#: silence the red is **not allowed**: STANDING-RED means "this red is a forcing function by
+#: design", not "I do not want CI to be red".
 LEGACY_CLOSED_STILL_RED: dict[str, str] = {
     "qs-shaj": (
-        "该票 notes 明写「PR #638 不 merge、票不关」,却处于 closed;三条 pod 重切几何主张仍红。"
-        "qs-1kwa 票面猜它是「故意留作 pod 迁移的强制收尾」——**没有核实**,而这正是这道闸"
-        "存在的理由:今天分不清「故意延后的红」与「关了但没修」。要清掉它,得先回答那个问题,"
-        "然后二选一:重开该票,或在探针里具名声明 STANDING-RED。"
+        'The ticket\'s notes say outright "PR #638 is not merged, do not close the ticket", yet it is '
+        "closed; the three pod re-slicing geometry claims are still red. The qs-1kwa ticket guesses it "
+        'is "deliberately kept as the forcing wrap-up of the pod migration" -- **not verified**, and '
+        'that is exactly why this gate exists: today there is no telling "deliberately deferred red" '
+        'from "closed but not fixed". To clear it, first answer that question, then pick one: '
+        "reopen the ticket, or name STANDING-RED in the probe."
     ),
 }
 
 
 @dataclass(frozen=True, slots=True)
 class ProbeGap:
-    """一条缺陷主张与它的探针之间的落差。"""
+    """The gap between a defect claim and its probe."""
 
     ticket: str
     kind: str
@@ -124,36 +149,43 @@ class ProbeGap:
 
 
 def probe_path(ticket: str, *, root: Path | str = ".") -> Path:
-    """票 id → 它的探针文件。
+    """Ticket id -> its probe file.
 
-    **文件名就是模块名。** pytest 默认 import 模式拿 basename 去 ``import_module``,所以 stem
-    必须是合法 Python 标识符:点号在模块名里是包分隔符而不是字符,``test_qs_e1nu.19`` 会被读成
-    「包 ``test_qs_e1nu`` 下的模块 ``19``」,实测 ``ModuleNotFoundError``。因此这里把标识符以外的
-    字符**一律**归一成 ``_``,而不只是连字符(qs-e1nu.22)。
+    **The file name is the module name.** pytest's default import mode takes the basename to
+    ``import_module``, so the stem must be a legal Python identifier: a dot in a module name is a
+    package separator, not a character, so ``test_qs_e1nu.19`` would be read as "module ``19``
+    under package ``test_qs_e1nu``", and ``ModuleNotFoundError`` was observed. So every
+    character outside identifier characters is normalised to ``_``, not just hyphens (qs-e1nu.22).
 
-    这与人手写下的先例一致 —— ``qs-e1nu.19`` 的探针从第一天起就叫 ``test_qs_e1nu_19.py``。
-    方向是**让代码追上先例**:反过来(承认带点号的文件名)会让闸要求一个 pytest 装不进去的
-    文件,而那时唯一的出路是绕过闸。
+    This matches the hand-written precedent -- the ``qs-e1nu.19`` probe has been called
+    ``test_qs_e1nu_19.py`` since day one. The direction is **to make the code catch up with the
+    precedent**: the reverse (accepting dotted file names) would make the gate demand a file pytest
+    cannot load, and the only way out would then be to bypass the gate.
 
-    归一是**多对一**的:``qs-x.1`` 与 ``qs-x-1`` 落到同一个文件。bd 的子票编号(``.n``)与 slug
-    里的连字符实际撞不上,真撞上时两张票会共用一个探针 —— 记在这里当已知边界,不值得为它
-    加一层注册表。
+    Normalisation is **many-to-one**: ``qs-x.1`` and ``qs-x-1`` land on the same file. bd's
+    sub-ticket numbering (``.n``) and hyphens in slugs do not actually collide; if they ever did,
+    the two tickets would share one probe -- recorded here as a known boundary, not worth adding a
+    registry for.
     """
     return Path(root) / PROBE_DIR / f"test_{_IDENTIFIER_UNSAFE.sub('_', ticket)}.py"
 
 
 @dataclass(frozen=True, slots=True)
 class TicketSource:
-    """哪个取数口答的这批票,以及它有多旧 —— 这道闸的失败信息必须说得出这两件事。
+    """Which data source answered this batch of tickets, and how old it is -- the failure message of this gate must say both.
 
-    实测的教训(qs-1kwa 复审):``bd`` 是**优先**源,而一台开发机上的 bd 库可能停在会话开始
-    那一刻;PR 合并后 bd 说某张票还 open、已提交镜像说 closed。于是同一棵干净的树上,
-    带陈旧 bd 的人看到闸红,CI(只有镜像)看到闸绿 —— 而失败信息里**没有任何一句**能让他
-    判断出「红的是票据数据,不是代码」。两个方向的失效形状不同,都要说出来:
+    Measured lesson (qs-1kwa re-review): ``bd`` is the **preferred** source, and the bd database on
+    a dev machine may be stuck at the moment the session started; after a PR merges, bd says a
+    ticket is still open while the committed mirror says closed. So on the same clean tree, someone
+    with a stale bd sees the gate red while CI (mirror only) sees it green -- and **not one
+    sentence** of the failure message lets them tell that "the red is in the ticket data, not the
+    code". The two directions fail differently, and both must be stated:
 
-    * 镜像陈旧 ⇒ 闸**变瞎**(刚关的票还显示 open,反向那条腿晚一拍才响);
-    * live bd 陈旧 ⇒ 闸**假红**,而且因为 bd 被优先,**陈旧的源赢过新鲜的源**。这是更坏的
-      方向:干净的树上一片红,而红的原因不在树里。
+    * stale mirror => the gate **goes blind** (a just-closed ticket still shows open, so the
+      reverse leg rings one beat late);
+    * stale live bd => the gate **falsely goes red**, and because bd is preferred, **the stale
+      source beats the fresh one**. This is the worse direction: red all over a clean tree, for a
+      reason that is not in the tree.
     """
 
     kind: str  # "bd" | "mirror"
@@ -170,23 +202,26 @@ def _mirror_path(root: Path | str) -> Path:
 def _mirror_age(root: Path | str) -> str:
     p = _mirror_path(root)
     if not p.is_file():
-        return "缺失"
+        return "missing"
     stamp = datetime.fromtimestamp(p.stat().st_mtime, tz=UTC).strftime("%Y-%m-%d %H:%M UTC")
     return f"mtime {stamp}"
 
 
 def ticket_source(*, root: Path | str = ".") -> TicketSource:
-    """这次取数会用哪个口 —— 供失败信息引用,与 :func:`_bug_tickets` 的选择逻辑同一条。"""
+    """Which source this fetch will use -- for failure messages to cite; the same selection logic as :func:`_bug_tickets`."""
     if shutil.which("bd") and _bd_rows(root, "open") is not None:
-        return TicketSource("bd", "live,本机 bd 库;若它停在过去,这道闸会假红")
+        return TicketSource(
+            "bd",
+            "live, the local bd database; if it is stuck in the past this gate will falsely go red",
+        )
     return TicketSource("mirror", _mirror_age(root))
 
 
 def _bd_rows(root: Path | str, status: str) -> list[dict[str, object]] | None:
-    """``bd list --status <status> --json``,答不上来返回 ``None``(而不是空表)。
+    """``bd list --status <status> --json``; returns ``None`` when it cannot answer (not an empty list).
 
-    空表与「答不上来」必须分开:前者是一个事实,后者是没有事实 —— 把后者当成前者,
-    就是把闸变成「没意见」。
+    An empty list and "cannot answer" must stay separate: the former is a fact, the latter is the
+    absence of one -- treating the latter as the former turns the gate into "no opinion".
     """
     if not shutil.which("bd"):
         return None
@@ -201,7 +236,7 @@ def _bd_rows(root: Path | str, status: str) -> list[dict[str, object]] | None:
         ).stdout
         rows = json.loads(out)
     except (subprocess.SubprocessError, ValueError, OSError):
-        return None  # bd 在但答不了 -> 用镜像,而不是把闸变成"没意见"
+        return None  # bd is present but cannot answer -> use the mirror, instead of making the gate "no opinion"
     return rows if isinstance(rows, list) else None
 
 
@@ -224,11 +259,12 @@ def _mirror_rows(root: Path | str, status: str) -> list[str]:
 
 
 def ticket_source_disagreement(*, root: Path | str = ".") -> dict[str, list[str]]:
-    """``bd`` 与已提交镜像对「哪些缺陷票是 open / closed」的分歧 —— 空 dict = 一致。
+    """Where ``bd`` and the committed mirror disagree on "which defect tickets are open / closed" -- empty dict = they agree.
 
-    **分歧本身是一个可报的状态**,不是要悄悄用 bd 压过镜像的东西。一台开发机的 bd 停在过去
-    时,这个函数是「红的是票据数据还是代码」这个问题的**一句话答案**。没有 bd(CI)时它恒空:
-    两个源只剩一个,谈不上分歧。
+    **The disagreement is itself a reportable state**, not something to quietly paper over by
+    letting bd override the mirror. When a dev machine's bd is stuck in the past, this function is
+    the **one-sentence answer** to "is the red in the ticket data or in the code". Without bd (CI)
+    it is always empty: only one source is left, so there is nothing to disagree.
     """
     out: dict[str, list[str]] = {}
     for status in ("open", "closed"):
@@ -240,30 +276,34 @@ def ticket_source_disagreement(*, root: Path | str = ".") -> dict[str, list[str]
         only_bd = sorted(set(live) - set(mirror))
         only_mirror = sorted(set(mirror) - set(live))
         if only_bd:
-            out[f"{status}: 只有 bd 这么说"] = only_bd
+            out[f"{status}: only bd says so"] = only_bd
         if only_mirror:
-            out[f"{status}: 只有镜像这么说"] = only_mirror
+            out[f"{status}: only the mirror says so"] = only_mirror
     return out
 
 
 def _bug_tickets(root: Path | str, status: str) -> list[str]:
-    """某个状态下的缺陷票 —— 有 ``bd`` 就读 live,没有就回落已提交的镜像。
+    """Defect tickets in a given status -- read live if ``bd`` exists, otherwise fall back to the committed mirror.
 
-    与文档站看板同一套取数策略(``mkdocs_hooks/live_research.py``):开发机上立票当场生效,
-    云端 CI 只有镜像也能跑。滞后的镜像会让新票晚一个刷新周期才被门到,这是**刻意**的取舍 ——
-    另一头是 CI 依赖一个它装不了的二进制。
+    Same fetch strategy as the docs-site board (``mkdocs_hooks/live_research.py``): a ticket filed
+    on a dev machine takes effect immediately, and cloud CI can run with only the mirror. A lagging
+    mirror means a new ticket is gated one refresh cycle later, a **deliberate** trade-off -- the
+    alternative is CI depending on a binary it cannot install.
 
-    **镜像作为反方向(``closed``)的判据是否够格 —— 诚实的回答。** 够,但两个方向的失效形状
-    不同,必须分开说:
+    **Is the mirror good enough as the criterion for the reverse direction (``closed``)? An honest
+    answer.** Yes, but the two directions fail differently and must be stated separately:
 
-    * ``open`` 方向,镜像滞后 = **漏门**(新立的票还没进镜像)。本地 pre-push 读 live bd,
-      是最早的拦截点;CI 只是兜底。
-    * ``closed`` 方向,镜像滞后有两种:刚关的票在镜像里还是 open ⇒ 反向闸**晚一拍才响**
-      (只漏不误,安全);而**刚重开**的票在镜像里还是 closed ⇒ 反向闸给出**假红**。
-      后者是这条腿唯一的假红来源,代价是跑一次 ``scripts/refresh_ticket_mirror.sh``。
-      之所以接受它:重开一张缺陷票远比新立一张罕见,而它换来的是这道闸在**唯一一个没人能
-      绕过的地方**(云端 CI)也真的有效 —— qs-zadr 那次误关正是在本地与 CI 都无人可见的
-      情况下躺了 7 天。
+    * ``open`` direction: a lagging mirror = **a missed gate** (a newly filed ticket is not in the
+      mirror yet). Local pre-push reads live bd and is the earliest interception point; CI is just
+      the backstop.
+    * ``closed`` direction: a lagging mirror comes in two kinds: a just-closed ticket still shows
+      open in the mirror => the reverse gate **rings one beat late** (misses but never misfires,
+      safe); whereas a **just-reopened** ticket still shows closed in the mirror => the reverse
+      gate gives a **false red**. The latter is the only source of false red on this leg, and the
+      cost is running ``scripts/refresh_ticket_mirror.sh`` once. It is accepted because reopening a
+      defect ticket is far rarer than filing a new one, and in exchange the gate really works in
+      the **one place nobody can bypass** (cloud CI) -- the qs-zadr mis-closure lay there for 7 days
+      precisely because nobody could see it, locally or in CI.
     """
     rows = _bd_rows(root, status)
     if rows is not None:
@@ -272,27 +312,29 @@ def _bug_tickets(root: Path | str, status: str) -> list[str]:
 
 
 def open_bug_tickets(*, root: Path | str = ".") -> list[str]:
-    """开放的缺陷票 —— 正方向那道闸的输入(立票必须带探针)。"""
+    """Open defect tickets -- the input of the forward-direction gate (filing a ticket requires a probe)."""
     return _bug_tickets(root, "open")
 
 
 def closed_bug_tickets(*, root: Path | str = ".") -> list[str]:
-    """已关闭的缺陷票 —— 反方向那道闸的输入(关票时探针不许还红着,qs-1kwa)。
+    """Closed defect tickets -- the input of the reverse-direction gate (a probe may not still be red once the ticket is closed, qs-1kwa).
 
-    只认 ``closed``。``blocked`` / ``deferred`` / ``in_progress`` 都还是在办的工作,它们的探针
-    **本来就该**红 —— 把它们算进来会让这道闸对所有在建工作常亮,而一道常亮的闸等于没有闸。
+    Only ``closed`` counts. ``blocked`` / ``deferred`` / ``in_progress`` are all still work in
+    progress, and their probes **should** be red -- counting them would keep this gate lit for all
+    work in flight, and a gate that is always lit is no gate.
     """
     return _bug_tickets(root, "closed")
 
 
 @dataclass(frozen=True, slots=True)
 class ProbeShape:
-    """一个探针文件的静态形状 —— 三个正交的问题。
+    """The static shape of a probe file -- three orthogonal questions.
 
-    ``has_claim`` / ``has_control``:它在断言吗?它的探测器真的会响吗?
-    ``silent_skips``:它会不会把自己变哑?每一条都是一句人话,说清那一行为什么让探针失声。
-    ``undeclared_claims``:哪些 strict-xfail 主张**没有**具名声明 :data:`STANDING_RED_MARKER`。
-    票还开着时这是常态(红本来就该红);票关掉之后它就是 qs-1kwa 要抓的那个矛盾。
+    ``has_claim`` / ``has_control``: does it assert anything? does its detector actually fire?
+    ``silent_skips``: can it go mute? Each entry is a plain sentence saying why that line silences the probe.
+    ``undeclared_claims``: which strict-xfail claims do **not** name :data:`STANDING_RED_MARKER`.
+    While the ticket is open this is the norm (red should be red); once the ticket is closed it is
+    the contradiction qs-1kwa is after.
     """
 
     has_claim: bool
@@ -303,42 +345,48 @@ class ProbeShape:
 
 def _caught_names(handler: ast.ExceptHandler) -> list[str]:
     if handler.type is None:
-        return ["<裸 except>"]
+        return ["<bare except>"]
     items = handler.type.elts if isinstance(handler.type, ast.Tuple) else [handler.type]
     return [ast.unparse(i) for i in items]
 
 
 def _swallows_the_verdict(caught: str) -> bool:
-    """这个 ``except`` 会不会把探针自己的裁决一起吃掉。"""
-    return caught == "<裸 except>" or caught.rsplit(".", 1)[-1] == "BaseException"
+    """Whether this ``except`` would also swallow the probe's own verdict."""
+    return caught == "<bare except>" or caught.rsplit(".", 1)[-1] == "BaseException"
 
 
 def probe_shape(path: Path) -> ProbeShape:
-    """读一个探针文件,回答那三个问题。用 AST,不用正则 —— 注释里提到 ``xfail`` 的文件在本仓
-    已经有好几个,正则会把它们误判成有探针。
+    """Read a probe file and answer those three questions. Uses the AST, not regexes -- several files
+    in this repo mention ``xfail`` in comments, and a regex would misjudge them as having probes.
 
-    **``silent_skips`` 的判据从哪来。** ``xfail(strict=True)`` 只裁决两种结局:红(被吸收)
-    与绿(XPASS,逼你回来收尾)。``skipped`` 是它**唯一不管的那一种** —— 一条把自己变成 skip
-    的探针在 CI 上永远是一行安静的绿,和「查过了、没问题」长得一模一样。所以判据要抓的不是
-    「文件里有没有 skip」,而是两件事:**结局能不能变成 skipped**,以及**探针的裁决能不能被吞掉**。
-    据此三条:
+    **Where the ``silent_skips`` criterion comes from.** ``xfail(strict=True)`` adjudicates only two
+    outcomes: red (absorbed) and green (XPASS, forcing you back to wrap up). ``skipped`` is the
+    **one outcome it does not cover** -- a probe that turns itself into a skip is always a quiet
+    green line on CI, looking exactly like "checked, no problem". So the criterion does not catch
+    "is there a skip in the file", but two things: **can the outcome become skipped**, and **can
+    the probe's verdict be swallowed**. Accordingly, three rules:
 
-    * ``except BaseException`` / 裸 ``except`` —— 探针的裁决本身就走 ``BaseException``:
-      ``Skipped`` 和 ``pytest.fail()`` 抛的 ``Failed`` 都不是 ``Exception`` 的子类。吞掉它,
-      要么造出一个**不可能红的阳性对照**(qs-ge8a 的失败模式:探测器从来没有能力答对),
-      要么吃掉别人写好的「把逃出来的 skip 就地翻译成失败」那一步(qs-e1nu.19 的写法)。
-      要拦就点名你拦的那个异常 —— 没有任何一次是真的想拦下 ``BaseException``。
+    * ``except BaseException`` / bare ``except`` -- the probe's verdict itself travels through
+      ``BaseException``: neither ``Skipped`` nor the ``Failed`` raised by ``pytest.fail()`` is a
+      subclass of ``Exception``. Swallowing it either creates a **positive control that cannot go
+      red** (the qs-ge8a failure mode: the detector never had the ability to answer correctly), or
+      eats the step someone else wrote to "translate an escaped skip into a failure on the spot"
+      (the qs-e1nu.19 pattern). To catch, name the exception you mean -- nobody has ever really
+      wanted to catch ``BaseException``.
     * ``pytest.skip()`` / ``pytest.importorskip()`` / ``raise pytest.skip.Exception`` ——
-      skip 从**探针文件自己**出发的全部入口。模块级的那一个最狠:整个文件一次性消失,
-      主张和对照一起没了,而 AST 上它看起来仍是一个形状完美的探针。跑不了要**红**,不要 skip。
-    * ``pytest.mark.skip`` / ``skipif`` —— skip 先于 xfail 结算,主张在条件不满足的机器上
-      **根本不被裁决**,而 CI 恰恰常常就是那台机器。
+      every entry point by which a skip can start from the **probe file itself**. The module-level
+      one is the harshest: the whole file vanishes at once, claim and control together, while on
+      the AST it still looks like a perfectly shaped probe. If it cannot run, make it **red**, not skip.
+    * ``pytest.mark.skip`` / ``skipif`` -- skip is resolved before xfail, so on a machine where the
+      condition is not met the claim is **never adjudicated at all**, and CI is very often that machine.
 
-    **它抓不到的**(写在这里,因为一道自以为全覆盖的闸比没有闸更危险):``Skipped`` 由
-    被调用的**生产代码**抛出、穿过 ``pytest.raises``(它只拦 ``Exception``)逃出探针体 ——
-    qs-e1nu.19 实测的正是这一种,静态不可见。那一半由 ``tests/probes/conftest.py`` 的结局守卫
-    补上(:func:`silent_skip_verdict`)。两者合起来才等于「哑探针会被抓」:
-    **文件里写得出来的形状归 AST,跑出来才知道的归结局。**
+    **What it cannot catch** (written down here because a gate that believes it covers everything
+    is more dangerous than no gate): a ``Skipped`` raised by the **production code** being called,
+    which escapes the probe body through ``pytest.raises`` (it only catches ``Exception``) --
+    qs-e1nu.19 measured exactly this one, and it is statically invisible. That half is covered by
+    the outcome guard in ``tests/probes/conftest.py`` (:func:`silent_skip_verdict`). Together they
+    amount to "mute probes get caught": **shapes writable in the file belong to the AST; what only
+    becomes known by running belongs to the outcome.**
     """
     try:
         tree = ast.parse(path.read_text(encoding="utf-8"))
@@ -354,8 +402,9 @@ def probe_shape(path: Path) -> ProbeShape:
                     silent.append(
                         (
                             node.lineno,
-                            f"L{node.lineno} 捕 {caught}:Skipped 与 pytest.fail() 的 Failed 都继承 "
-                            "BaseException —— 吞掉它就吞掉了探针自己的裁决;点名你要拦的那个异常",
+                            f"L{node.lineno} catches {caught}: Skipped and the Failed from pytest.fail() both "
+                            "inherit BaseException -- swallowing it swallows the probe's own verdict; "
+                            "name the exception you mean to catch",
                         )
                     )
         elif isinstance(node, ast.Call) and ast.unparse(node.func) in _FORBIDDEN_CALLS:
@@ -363,16 +412,16 @@ def probe_shape(path: Path) -> ProbeShape:
             silent.append(
                 (
                     node.lineno,
-                    f"L{node.lineno} 调用 {called}():一条能判定「我今天跑不了」的探针 = "
-                    "一条不需要任何人签字的永久豁免;跑不了要红,不要 skip",
+                    f'L{node.lineno} calls {called}(): a probe that can decide "I cannot run today" = '
+                    "a permanent exemption nobody had to sign off; if it cannot run make it red, not skip",
                 )
             )
         elif isinstance(node, ast.Attribute) and ast.unparse(node) in _FORBIDDEN_MARKS:
             silent.append(
                 (
                     node.lineno,
-                    f"L{node.lineno} {ast.unparse(node)}:skip 先于 xfail 结算 —— 主张在条件不满足的"
-                    "机器上根本不被裁决,而 CI 常常就是那台机器",
+                    f"L{node.lineno} {ast.unparse(node)}: skip is resolved before xfail -- on a machine "
+                    "where the condition is not met the claim is never adjudicated, and CI is often that machine",
                 )
             )
         elif isinstance(node, ast.FunctionDef):
@@ -411,11 +460,12 @@ def probe_shape(path: Path) -> ProbeShape:
 
 
 def silent_skip_verdict(nodeid: str, detail: str) -> str:
-    """一条探针把自己报成 ``skipped`` 时该说的话 —— ``tests/probes/conftest.py`` 用它。
+    """What to say when a probe reports itself as ``skipped`` -- used by ``tests/probes/conftest.py``.
 
-    这是 :func:`probe_shape` 抓不到的那一半:``Skipped`` 由被调用的生产代码抛出,
-    穿过 ``pytest.raises``(只拦 ``Exception``)逃出探针体。静态上看不见,结局上看得见 ——
-    所以在结局层面拦:探针的结局只允许 passed / failed / xfailed。
+    This is the half that :func:`probe_shape` cannot catch: a ``Skipped`` raised by the production
+    code being called escapes the probe body through ``pytest.raises`` (which only catches
+    ``Exception``). Statically invisible, visible in the outcome -- so intercept at the outcome
+    level: a probe's outcome may only be passed / failed / xfailed.
     """
     return (
         f"探针把自己报成了 skipped:{nodeid}\n"
@@ -439,30 +489,35 @@ def audit_probes(
     allow: frozenset[str] | None = None,
     standing_red_allow: dict[str, str] | None = None,
 ) -> list[ProbeGap]:
-    """缺陷票与探针之间的每一条落差 —— 闭环的**两个**方向。
+    """Every gap between defect tickets and probes -- **both** directions of the loop.
 
-    报七类,而不是只报"缺文件" —— 一个存在但形状不对的探针比没有探针更危险,
-    因为它看起来已经守住了:
+    Seven kinds are reported, not just "missing file" -- a probe that exists but has the wrong
+    shape is more dangerous than no probe, because it looks as if it already guards the claim:
 
-    * ``missing``      —— 开放缺陷票没有探针文件;
-    * ``no-claim``     —— 探针在,但没有 ``xfail(strict=True)`` 的主张(它没有在断言任何东西);
-    * ``no-control``   —— 探针在,但没有阳性对照(它可能在量别的东西 —— qs-ge8a 的教训);
-    * ``silent-skip``  —— 探针在、形状齐全,但它能把自己变成 ``skipped``,而 strict xfail
-      不把 skip 当红(qs-e1nu.22;判据与它的边界见 :func:`probe_shape`);
-    * ``stale-allow``  —— 白名单里的票已经有探针了,该把它从白名单里删掉。
+    * ``missing``      -- an open defect ticket has no probe file;
+    * ``no-claim``     -- the probe exists but has no ``xfail(strict=True)`` claim (it asserts nothing);
+    * ``no-control``   -- the probe exists but has no positive control (it may be measuring
+      something else -- the qs-ge8a lesson);
+    * ``silent-skip``  -- the probe exists with the full shape, but it can turn itself into
+      ``skipped``, and strict xfail does not count skip as red (qs-e1nu.22; see
+      :func:`probe_shape` for the criterion and its boundary);
+    * ``stale-allow``  -- a ticket in the allowlist already has a probe; remove it from the allowlist.
 
-    反方向(qs-1kwa)另外两类:
+    The reverse direction (qs-1kwa) adds two more kinds:
 
-    * ``closed-still-red``    —— 票已 ``closed``,而它的探针仍有未声明 :data:`STANDING_RED_MARKER`
-      的 ``xfail(strict=True)`` 主张。strict xfail 在缺陷仍在时是**通过**的,所以这个矛盾不会
-      自己响 —— 除非有人来问。qs-zadr 就是这么躺了 7 天的;
-    * ``stale-standing-red``  —— :data:`LEGACY_CLOSED_STILL_RED` 里的票已经不红了,该删条目。
-      与 ``stale-allow`` 同一条棘轮:白名单只许缩。
+    * ``closed-still-red``    -- the ticket is ``closed`` while its probe still has an
+      ``xfail(strict=True)`` claim that does not declare :data:`STANDING_RED_MARKER`. A strict xfail
+      **passes** while the defect still exists, so this contradiction never rings by itself --
+      unless someone asks. This is how qs-zadr lay there for 7 days;
+    * ``stale-standing-red``  -- a ticket in :data:`LEGACY_CLOSED_STILL_RED` is no longer red;
+      delete the entry. Same ratchet as ``stale-allow``: the allowlist may only shrink.
 
-    **刻意不报**"白名单里的票已经不在开放缺陷集里"。那看起来是同一条纪律的自然延伸,
-    但它把判据建立在**缺席**上,而缺席在这里不是证据:云端 CI 读的是滞后的镜像,一张仍然开着
-    的票在那里可能查不到 —— 于是这道闸会在唯一一个没人能绕过的地方给出整批假红。
-    ``stale-allow`` 只建立在**探针文件存在**这个正向事实上,它在两种取数下都成立。
+    **Deliberately not reported**: "a ticket in the allowlist is no longer in the open defect
+    set". It looks like a natural extension of the same discipline, but it rests the criterion on
+    **absence**, and absence is not evidence here: cloud CI reads a lagging mirror, in which a
+    still-open ticket may not be found -- so the gate would give a whole batch of false reds in the
+    one place nobody can bypass. ``stale-allow`` rests only on the positive fact that **the probe
+    file exists**, which holds under both ways of fetching.
     """
     allowed = LEGACY_UNPROBED_BUGS if allow is None else allow
     standing = LEGACY_CLOSED_STILL_RED if standing_red_allow is None else standing_red_allow
@@ -472,7 +527,11 @@ def audit_probes(
         if ticket in allowed:
             if p.is_file():
                 gaps.append(
-                    ProbeGap(ticket, "stale-allow", f"已有探针 {p} —— 从 LEGACY_UNPROBED_BUGS 移除")
+                    ProbeGap(
+                        ticket,
+                        "stale-allow",
+                        f"already has probe {p} -- remove from LEGACY_UNPROBED_BUGS",
+                    )
                 )
             continue
         if not p.is_file():
@@ -480,18 +539,20 @@ def audit_probes(
                 ProbeGap(
                     ticket,
                     "missing",
-                    f"缺陷票没有探针:先写 {p},让它红,再立票(ADR-0012)",
+                    f"defect ticket has no probe: write {p} first, make it red, then file the ticket (ADR-0012)",
                 )
             )
             continue
         shape = probe_shape(p)
         has_claim, has_control = shape.has_claim, shape.has_control
         for why in shape.silent_skips:
-            gaps.append(ProbeGap(ticket, "silent-skip", f"{p} 会把自己变成 skip —— {why}"))
+            gaps.append(
+                ProbeGap(ticket, "silent-skip", f"{p} can turn itself into a skip -- {why}")
+            )
         if not has_claim:
             gaps.append(
                 ProbeGap(
-                    ticket, "no-claim", f"{p} 没有 xfail(strict=True) 的主张 —— 它没在断言任何东西"
+                    ticket, "no-claim", f"{p} has no xfail(strict=True) claim -- it asserts nothing"
                 )
             )
         if not has_control:
@@ -499,8 +560,8 @@ def audit_probes(
                 ProbeGap(
                     ticket,
                     "no-control",
-                    f"{p} 没有阳性对照(函数名含 {POSITIVE_CONTROL_MARKER!r}):"
-                    "一个探测不到已知缺陷的探针,可能一直在量别的东西",
+                    f"{p} has no positive control (no function name contains {POSITIVE_CONTROL_MARKER!r}): "
+                    "a probe that cannot detect a known defect may have been measuring something else all along",
                 )
             )
     gaps.extend(_closed_still_red_gaps(root=root, standing=standing))
@@ -508,34 +569,36 @@ def audit_probes(
 
 
 def _closed_still_red_gaps(*, root: Path | str, standing: dict[str, str]) -> list[ProbeGap]:
-    """反方向:已关闭的缺陷票,探针不许还红着(qs-1kwa)。
+    """Reverse direction: a probe may not still be red once its defect ticket is closed (qs-1kwa).
 
-    判据是**静态**的,而这正是它能成立的原因:``xfail(strict=True)`` 的存在本身就是矛盾的
-    证据。缺陷已修的话,标记早就该被 XPASS 逼着摘掉(摘不掉 = CI 红);标记还在,只可能是
-    「缺陷还在,而票关了」。所以不需要跑一遍探针去看它是红是绿 —— 跑起来才知道的那一半在
-    这里根本不需要。
+    The criterion is **static**, and that is why it works: the presence of ``xfail(strict=True)``
+    is itself contradictory evidence. If the defect were fixed, XPASS would have forced the marker
+    off long ago (failing to remove it = red CI); if the marker is still there, it can only mean
+    "the defect is still there and the ticket is closed". So there is no need to run the probe to
+    see whether it is red or green -- the half that is only known by running is not needed here.
 
-    两条 ``stale-standing-red`` 都**只在这棵树里真有那个探针文件时**才表态。与 ``stale-allow``
-    同一条纪律:判据建立在**探针文件存在**这个正向事实上,而不是建立在缺席上 —— 一棵没有
-    该探针的树(测试夹具、只 checkout 了一部分的仓)对这条豁免没有任何证据,不该有意见。
+    Both ``stale-standing-red`` kinds speak **only when the tree really contains that probe
+    file**. Same discipline as ``stale-allow``: the criterion rests on the positive fact that
+    **the probe file exists**, not on absence -- a tree without that probe (a test fixture, a
+    partial checkout) has no evidence about this exemption and should have no opinion.
     """
     gaps: list[ProbeGap] = []
     closed = set(closed_bug_tickets(root=root))
     for ticket in sorted(closed):
         if ticket in standing:
-            continue  # 具名存量,由下面的棘轮管
+            continue  # a named standing entry; handled by the ratchet below
         p = probe_path(ticket, root=root)
         if not p.is_file():
-            continue  # 关票之后删掉探针是合法收尾,不是落差
+            continue  # deleting the probe after closing the ticket is a legitimate wrap-up, not a gap
         undeclared = probe_shape(p).undeclared_claims
         if undeclared:
             gaps.append(
                 ProbeGap(
                     ticket,
                     "closed-still-red",
-                    f"票已 closed,而 {p} 仍在 XFAIL:{', '.join(undeclared)} —— "
-                    f"要么缺陷没修好(重开这张票),要么这条红是故意留的"
-                    f"(在 xfail 的 reason 里具名声明 {STANDING_RED_MARKER} + 追踪票号)",
+                    f"ticket is closed but {p} is still XFAIL: {', '.join(undeclared)} -- "
+                    f"either the defect is not fixed (reopen the ticket), or this red is deliberate "
+                    f"(name {STANDING_RED_MARKER} + the tracking ticket in the xfail reason)",
                 )
             )
     for ticket in sorted(standing):
@@ -547,8 +610,8 @@ def _closed_still_red_gaps(*, root: Path | str, standing: dict[str, str]) -> lis
                 ProbeGap(
                     ticket,
                     "stale-standing-red",
-                    "该票已不在 closed 集里(重开 / 改状态)—— 正方向那道闸接手了,"
-                    "从 LEGACY_CLOSED_STILL_RED 删除该条目",
+                    "this ticket is no longer in the closed set (reopened / status changed) -- the "
+                    "forward-direction gate has taken over; delete the entry from LEGACY_CLOSED_STILL_RED",
                 )
             )
         elif not probe_shape(p).undeclared_claims:
@@ -556,14 +619,14 @@ def _closed_still_red_gaps(*, root: Path | str, standing: dict[str, str]) -> lis
                 ProbeGap(
                     ticket,
                     "stale-standing-red",
-                    f"{p} 已经不红了 —— 从 LEGACY_CLOSED_STILL_RED 删除该条目",
+                    f"{p} is no longer red -- delete the entry from LEGACY_CLOSED_STILL_RED",
                 )
             )
     return gaps
 
 
 def main() -> int:
-    """``python -m quant.probes`` —— 缺陷存在时退出 1。闸本身也是一个探针。"""
+    """``python -m quant.probes`` -- exits 1 when a defect exists. The gate itself is also a probe."""
     root = os.environ.get("QUANT_REPO_ROOT", ".")
     gaps = audit_probes(root=root)
     src = ticket_source(root=root)

@@ -1,4 +1,4 @@
-"""研究结论 (findings) + 更新日志 (changelog) endpoints.
+"""Research findings + changelog endpoints.
 
 Findings is a hardcoded 8-row table (originally copied from the retired Streamlit
 ``tab_findings`` block — qs-6yyk.6) — these are honest, already-gated research

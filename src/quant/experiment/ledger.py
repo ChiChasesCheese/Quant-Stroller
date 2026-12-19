@@ -585,7 +585,7 @@ def pod_verdicts_without_ledger(
 def family_history(
     root: LedgerRoot | Path | str, family: str, *, exclude_exp_id: str | None = None
 ) -> tuple[int, float | None]:
-    """Cumulative multiple-testing history for one research direction (BACKLOG: 累计 DSR).
+    """Cumulative multiple-testing history for one research direction (BACKLOG: cumulative DSR).
 
     **Never lenient across ledgers (qs-ldg)**: when ``root`` is a SCRATCH ledger, the
     canonical history is read too and the two are combined by the same never-lenient rule.
@@ -744,41 +744,48 @@ def _cumulative_trials(rows: pd.DataFrame) -> int:
     return max(union_charge, lineage_total)
 
 
-# 策略栈层(strategy stack)。命名用 ``stack`` 而非 ``layer``——"layer" 在本仓是数据分层
-# (L0/L1/L2)的 canonical 词,一词两义正是 2026-07-07 scoreboard 混层事故的根(macro
-# vol-target overlay 的 PASS 和横截面 alpha 同榜,读成"6 个 alpha 通过")。见 ADR-0001。
-#   alpha   — 选股/择时信号:主张预测性 edge,该问 "DSR vs 零假设"
-#   overlay — 风险/仓位覆盖(vol-target / VRP 降险 / 止损),套在已有 book 上:
-#             该问 "vs 裸 benchmark 的净增益"(DSR PASS 常只是 beta+风控抹平曲线)
-#   book    — 组合层拼装(risk-parity / ERC / 多 sleeve):该问 组合质量 + 尾部
+# Strategy-stack layer. Named ``stack`` rather than ``layer`` -- "layer" is the canonical word in
+# this repo for the data stages (L0/L1/L2), and one word with two meanings was the root of the
+# 2026-07-07 scoreboard layer-mixing incident (a macro vol-target overlay's PASS shared a board with
+# cross-sectional alpha and read as "6 alphas passed"). See ADR-0001.
+#   alpha   -- stock-selection/timing signals: claim a predictive edge, ask "DSR vs the null"
+#   overlay -- risk/position overlays (vol-target / VRP de-risking / stop-loss) wrapped on an
+#             existing book: ask "net gain vs the bare benchmark" (a DSR PASS is often just
+#             beta + risk control smoothing the curve)
+#   book    -- portfolio-level assembly (risk-parity / ERC / multi-sleeve): ask portfolio quality + tail
 STACKS: tuple[str, ...] = ("alpha", "overlay", "book")
 
-# 一次实验在自己家族里扮演的角色(qs-armc)。同一个 e2e 脚本通常同时注册**策略臂**和
-# **对照臂**(buy-and-hold、未叠加的 raw 腿、MA200 过滤器),两者都值得归档——数字可复现
-# 才谈得上对账。但它们绝不是同一种东西:对照臂不是候选策略,把它当成家族成果上榜就是
-# 报告撒谎。实测代价:审计前 8 个家族的「最佳一行」是它自己的对照,31 个 PASS 里 7 行
-# 本身就是基准(macro_vol_target 簇的 raw 腿、vrp_timing 的 buy-and-hold),而
-# macro_vol_target / macro_overlay / mvt_ / high52w_timing 这四族的策略臂**打不过自己
-# 声明的对照**却全部记为 PASS。
+# The role an experiment plays within its family (qs-armc). One e2e script usually registers both
+# a **strategy arm** and a **control arm** (buy-and-hold, the un-overlaid raw leg, an MA200
+# filter); both are worth archiving -- only reproducible numbers can be reconciled. But they are
+# never the same kind of thing: a control arm is not a candidate strategy, and listing it as a
+# family result is the report lying. Measured cost: before the audit, 8 families' "best row" was
+# their own control, 7 of the 31 PASS rows were themselves benchmarks (the raw legs of the
+# macro_vol_target cluster, vrp_timing's buy-and-hold), and the strategy arms of the four
+# families macro_vol_target / macro_overlay / mvt_ / high52w_timing **could not beat their own
+# declared control** yet were all recorded as PASS.
 #
-# 刻意**不**做的事:对照臂照旧计入 family_history 的 trial 费用。把它剔除会让闸门变松,
-# 而 family_history 的契约是「绝不放宽」;多收一点费是保守方向,安全。
+# What is deliberately **not** done: control arms still count toward family_history's trial
+# charge. Excluding them would loosen the gate, and family_history's contract is "never relax";
+# charging a bit more is the conservative direction, hence safe.
 ARMS: tuple[str, ...] = ("strategy", "control")
 
-#: 投影层给「这一行根本没申报 arm」起的名字。**不是** :data:`ARMS` 的第三个成员 —— ARMS 是
-#: 写入端可以申报的封闭词汇表,这个是「没有申报」这件事本身在读模型里的渲染,永不写回 parquet。
+#: The name the projection layer gives "this row never declared an arm at all". **Not** a third
+#: member of :data:`ARMS` -- ARMS is the closed vocabulary the write side may declare; this is the
+#: read model's rendering of "nothing was declared" itself, and is never written back to parquet.
 ARM_UNDECLARED = "undeclared"
 
-#: 记分板对「这个方向没有一行可判决的候选」的渲染。同样只活在投影里:append-only 日志的
-#: verdict 永远只有 PASS / REJECT(`tests/experiment/test_ledger_integrity.py` 钉着这条),
-#: 而 ADR-0004 的铁律是**动投影不动日志**。
+#: How the scoreboard renders "this direction has no row that can be adjudicated as a candidate".
+#: Likewise it lives only in the projection: the append-only log's verdict is only ever PASS /
+#: REJECT (`tests/experiment/test_ledger_integrity.py` pins this), and the iron rule of ADR-0004 is
+#: **touch the projection, never the log**.
 VERDICT_UNDECLARED = "UNDECLARED"
 
-# family 名前缀 -> stack 的回填映射(legacy 行没有 stack 列;新实验可显式传 stack=)。
+# family-name prefix -> stack backfill map (legacy rows have no stack column; new experiments may pass stack= explicitly).
 _STACK_PREFIXES: tuple[tuple[str, str], ...] = (
     ("macro_overlay", "overlay"),
     ("macro_vol_target", "overlay"),
-    ("mvt_", "overlay"),  # mvt = macro_vol_target 的缩写别名(同一策略,历史命名)
+    ("mvt_", "overlay"),  # mvt = short alias of macro_vol_target (same strategy, historical naming)
     ("vrp_", "overlay"),
     ("risk_parity", "book"),
     ("erc", "book"),
@@ -799,14 +806,17 @@ def infer_stack(family: str) -> str:
     return "alpha"
 
 
-# 市场维度(market)是 ledger 的一等键:一个判决只对「它跑过的市场」成立——US 上
-# REJECT 的动量搬到 CN 不自动复活,CN 微盘 PASS 也不外推到 US。新实验必须传
-# run_experiment(market=...)(同时管年化日历/trade_mode 闸/成本档);历史行按
-# family 名前缀回填,但**只回填无歧义的**(fx_/crypto_ 写在名字里),其余留空——
-# 错标市场比空白更毒(空白会被追查,错标会被当真)。一个 family 先测哪个市场的
-# 「依据」= 数据可得性 x propshop 容量庇护:US(committed 日线基线 + PIT 成分)是
-# 横截面默认试验场;CN(fornax jqdata,T+1/涨跌停/no-short 由 MarketStructure 施加)
-# 是微盘容量角落的主场;crypto(okx 24/7)/FX 只在信号天然属于该市场时用。
+# The market dimension (market) is a first-class ledger key: a verdict holds only for "the market it
+# was run on" -- a momentum REJECTed on US is not automatically revived by moving it to CN, and a CN
+# micro-cap PASS is not extrapolated to US. New experiments must pass run_experiment(market=...)
+# (which also governs the annualization calendar / trade_mode gate / cost tier); historical rows are
+# backfilled by family-name prefix, but **only the unambiguous ones** (fx_/crypto_ spelled in the
+# name), the rest stay blank -- a wrongly labelled market is more toxic than a blank (a blank gets
+# chased down, a wrong label gets believed). The "rationale" for which market a family is tested on
+# first = data availability x propshop capacity shelter: US (committed daily baseline + PIT
+# constituents) is the default cross-sectional proving ground; CN (fornax jqdata, with T+1 / price
+# limits / no-short imposed by MarketStructure) is home turf for the micro-cap capacity corner;
+# crypto (okx 24/7) / FX are used only when the signal naturally belongs to that market.
 _MARKET_PREFIXES: tuple[tuple[str, str], ...] = (
     ("fx_", "fx.spot"),
     ("dc_fx", "fx.spot"),
@@ -1117,8 +1127,9 @@ def _projection_keys(ledger: pd.DataFrame) -> pd.DataFrame:
     """
     df = ledger.copy()
     df["_canonical"] = df["family"].map(lambda f: canonical_family(str(f)))
-    # arm(qs-armc):对照臂只作参照列,绝不当成家族成果上榜。**空 = 未申报**,既不是 control
-    # 也不是候选(qs-e1nu.23)—— 见 _candidate_mask,这里刻意不 fillna("strategy")。
+    # arm (qs-armc): a control arm is only a reference column, never listed as a family result. **Empty
+    # = undeclared**, neither control nor candidate (qs-e1nu.23) -- see _candidate_mask; deliberately
+    # no fillna("strategy") here.
     if "arm" not in df.columns:
         df["arm"] = pd.NA
     stack_raw = df["stack"] if "stack" in df.columns else pd.Series(pd.NA, index=df.index)
@@ -1171,7 +1182,7 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     ledger were exactly this: a control or a stale look-ahead row presented as the direction's
     result.
 
-    **动投影不动日志 (ADR-0004).** Nothing here is written back: the append-only log keeps its
+    **Touch the projection, not the log (ADR-0004).** Nothing here is written back: the append-only log keeps its
     rows verbatim, ``VERDICT_UNDECLARED`` never reaches a parquet, and
     :func:`family_history` / :func:`_cumulative_trials` are untouched — a demoted row is still
     charged in full, because the search really happened and forgiving its charge would be the
@@ -1180,8 +1191,9 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     """
     if ledger.empty:
         return ledger
-    # _canonical / arm / _stack(候选判据要读 stack,而 stack 的回填原本只发生在 best 上;
-    # 这里在行级先算一份私有副本,口径与下面 best["stack"] 一致,不改变输出的 stack 列)。
+    # _canonical / arm / _stack (the candidate criterion needs stack, while the stack backfill originally
+    # happened only on best; here a private copy is computed at row level first, on the same basis as
+    # best["stack"] below, leaving the output stack column unchanged).
     df = _projection_keys(ledger)
     df["blocked_by"] = df.apply(_blocked_by, axis=1)
 
@@ -1190,10 +1202,11 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     for canon, sub in df.groupby("_canonical"):
         pool = sub[_candidate_mask(sub)]
         if pool.empty:
-            # 这个方向一行可判决的候选都没有。**保留在榜上**:静默丢行会藏掉已经做过的工作,
-            # 而 n_runs / cum_trials 是诚实 N 的一部分,绝不许因为降级缩水。取 max-Sharpe 的
-            # 一行只是为了搭载 family 元数据(aliases / market / stack),它的主张列在下面
-            # 一律被掩掉 —— 谁都不该从这一行读出「这个方向试出了什么」。
+            # This direction has no adjudicable candidate row at all. **Keep it on the board**: silently
+            # dropping the row would hide work already done, and n_runs / cum_trials are part of the
+            # honest N and must never shrink because of the downgrade. The max-Sharpe row is taken
+            # only to carry the family metadata (aliases / market / stack); its claim columns are all
+            # masked below -- nobody should read "what this direction turned up" off this row.
             no_candidate.add(str(canon))
             pool = sub
         headline_idx.append(_headline_index(pool))
@@ -1218,14 +1231,16 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     best["cum_trials"] = best["_canonical"].map(cum).astype(int).to_numpy()
     if "dsr_prob" not in df.columns:
         best["dsr_prob"] = float("nan")
-    # 策略栈层:新行带 stack 列,legacy 行按 family 名回填 —— 三层永不再同榜排序,
-    # overlay 的 beta+风控 Sharpe 不能压在 alpha 头上冒充最强结果。
+    # Strategy-stack layer: new rows carry a stack column, legacy rows are backfilled by family name --
+    # the three layers are never ranked on one board again; an overlay's beta + risk-control Sharpe
+    # must not sit above alpha posing as the strongest result.
     if "stack" not in best.columns:
         best["stack"] = pd.NA
     best["stack"] = best["stack"].fillna(best["family"].map(infer_stack))
-    # 市场维度:显式记录的 market 永远优先;legacy 空行按无歧义前缀回填,其余留空。
-    # 排序按 (stack, market, sharpe) —— 同一层内按市场分块,表读起来就是
-    # 「每个市场一段」;一个 family 换市场重测就是新的一行,判决不跨市场外推。
+    # Market dimension: an explicitly recorded market always wins; legacy blank rows are backfilled by
+    # unambiguous prefix, the rest stay blank. Sorting is by (stack, market, sharpe) -- within one
+    # layer blocked by market, so the table reads as "one section per market"; retesting a family
+    # on another market is a new row, and verdicts are not extrapolated across markets.
     if "market" not in best.columns:
         best["market"] = ""
     best["market"] = best["market"].fillna("")
@@ -1235,10 +1250,11 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
     # on legacy rows → NA so the desk column always exists without inventing True.
     if "deployable" not in best.columns:
         best["deployable"] = pd.NA
-    # 对照臂的成绩(qs-armc):家族自己声明的基准跑出多少。beats_control 为 False 的行
-    # 是**该家族的思路失败了**,与它记着什么 verdict 无关——一个打不过 buy-and-hold 的
-    # 择时规则、或打不过裸腿的 overlay,DSR-vs-零 照样能给它 PASS。<NA> = 没声明对照,
-    # 即「无人验证过它比什么都不做更好」,和 True 不是一回事。
+    # Control-arm result (qs-armc): how the benchmark the family itself declared performed. A row with
+    # beats_control False means **the family's idea failed**, regardless of what verdict it recorded
+    # -- a timing rule that cannot beat buy-and-hold, or an overlay that cannot beat the bare leg,
+    # can still get a DSR-vs-zero PASS. <NA> = no control declared, i.e. "nobody has verified it is
+    # better than doing nothing", which is not the same thing as True.
     ctrl_best = (
         df[df["arm"] == "control"].groupby("_canonical")["sharpe"].max()
         if (df["arm"] == "control").any()
@@ -1252,12 +1268,13 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         ],
         dtype="boolean",
     )
-    # 榜首那一行到底是谁的成绩 —— 读者不该需要回去翻日志才知道(qs-e1nu.23)。
+    # Whose result the top row on the board really is -- readers should not have to dig through the log to know (qs-e1nu.23).
     best["arm"] = best["arm"].fillna(ARM_UNDECLARED)
-    # 同一本 book 以不同 family 名入账、因此被重复计费的(qs-e1nu.34):呈现它**收费最高**的
-    # 那一次判决。改名就能让 family_history 归零重收,所以便宜的那一支不是一个更宽松的判决,
-    # 它是同一次搜索的一份没付清的账单。判决与 blocked_by 一起搬过来 —— 只搬判决会留下
-    # 「REJECT 但没有任何闸失败」的行,读起来像投影自己发明了一个否决。
+    # A book booked under different family names and therefore charged repeatedly (qs-e1nu.34): present the
+    # verdict from the time it was **charged the most**. Renaming would let family_history reset to zero
+    # and charge again, so the cheap branch is not a more lenient verdict, it is an unpaid bill of the
+    # same search. The verdict moves together with blocked_by -- moving only the verdict would leave
+    # "REJECT but no gate failed" rows, reading as if the projection had invented a veto itself.
     fingerprints = _book_fingerprint(df)
     honest = _verdict_at_highest_charge(df, fingerprints)
     twin_verdict, twin_blocked = [], []
@@ -1268,29 +1285,33 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         twin_blocked.append(twin[1])
     best["verdict"] = twin_verdict
     best["blocked_by"] = twin_blocked
-    # 榜上那个 alpha —— harness.py 落 ts_* 扁平列时写明的理由就是「so the scoreboard can rank
-    # on ALPHA instead of an absolute Sharpe that may be mostly market beta」,而记分板此前一列
-    # 都没有承载它(qs-e1nu.35)。空 = 这一行没留 tearsheet,不是 0。
+    # The alpha shown on the board -- the reason harness.py wrote when it landed the flat ts_* columns was
+    # "so the scoreboard can rank on ALPHA instead of an absolute Sharpe that may be mostly market beta",
+    # yet the scoreboard had no column carrying it until now (qs-e1nu.35). Empty = this row left no
+    # tearsheet, not 0.
     best["alpha_sharpe"] = pd.to_numeric(
         best.get("ts_alpha_sharpe", pd.Series(pd.NA, index=best.index)), errors="coerce"
     )
-    # 候选池为空的 family:行留着(工作发生过),但主张列一律不呈现。这里刻意不碰
-    # n_runs / cum_trials / n_trials / aliases —— 那些是「搜索发生过多少次」的记账,
-    # 降级一分都不许少收(never lenient,见 _cumulative_trials)。
-    # 用 Series.where 而不是 .loc 赋值:被掩的列 dtype 是数据决定的(deployable 可能是
-    # numpy bool),往里写 pd.NA 在 pandas 2 是 FutureWarning、将来直接抛;where 会正常升型。
+    # Families with an empty candidate pool: the row stays (work happened), but the claim columns are not
+    # presented at all. Deliberately do not touch n_runs / cum_trials / n_trials / aliases here -- those
+    # are the bookkeeping of "how many times the search happened", and the downgrade must not undercharge
+    # by one bit (never lenient, see _cumulative_trials).
+    # Use Series.where rather than .loc assignment: the dtype of a masked column is decided by the data
+    # (deployable may be numpy bool), and writing pd.NA into it is a FutureWarning in pandas 2 and will
+    # raise in future; where upcasts properly.
     keep = ~best["_canonical"].astype(str).isin(no_candidate).to_numpy()
     best["verdict"] = best["verdict"].where(keep, VERDICT_UNDECLARED)
-    best["sharpe"] = best["sharpe"].where(keep)  # 没有候选 = 没有可报的成绩
+    best["sharpe"] = best["sharpe"].where(keep)  # no candidate = no result to report
     best["blocked_by"] = best["blocked_by"].where(keep, "-")
     best["dsr_prob"] = best["dsr_prob"].where(keep)
     best["deployable"] = best["deployable"].where(keep, pd.NA)
-    # NaN > 0.61 会算成 False,读起来像「候选输了」;真相是没有候选可比。
+    # NaN > 0.61 evaluates to False, reading as "the candidate lost"; the truth is there is no candidate to compare.
     best["beats_control"] = best["beats_control"].where(keep, pd.NA)
-    # unreviewable 是**从被掩掉的那一行派生出来的 claim**(「这个 PASS 复核不了」/「复核得了」)。
-    # 主张列全空了却还留着一句对主张的评注,读者会以为那一行仍有判决可谈 —— 何况 False 更糟:
-    # 它在说「这行没问题」,而真相是这行根本不该被当成这个方向的成绩。astype 到可空 boolean,
-    # 和 deployable / beats_control 同一种「没有可说的」。
+    # unreviewable is a **claim derived from the masked row** ("this PASS cannot be re-reviewed" / "it can").
+    # Leaving a comment on the claim after the claim columns are all empty would make readers think the row
+    # still has a verdict to talk about -- and False is worse: it says "this row is fine", whereas the truth
+    # is the row should not be treated as this direction's result at all. Cast to nullable boolean, the
+    # same kind of "nothing to say" as deployable / beats_control.
     best["unreviewable"] = best["unreviewable"].astype("boolean").where(keep, pd.NA)
     best["alpha_sharpe"] = best["alpha_sharpe"].where(keep)
     cols = [
@@ -1300,8 +1321,8 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "aliases",
         "arm",
         "sharpe",
-        # 绝对 Sharpe 旁边永远跟着它的 residual —— 榜首那一行的 alpha 是 -3.883 这种事,
-        # 不该需要读者回去翻 tearsheet 才知道(qs-e1nu.35)。
+        # Next to the absolute Sharpe always comes its residual -- a top row whose alpha is -3.883 should not
+        # need the reader to dig into the tearsheet to find out (qs-e1nu.35).
         "alpha_sharpe",
         "verdict",
         "blocked_by",
@@ -1316,11 +1337,13 @@ def scoreboard(ledger: pd.DataFrame) -> pd.DataFrame:
         "deployable",
     ]
     best["_stack_order"] = best["stack"].map(list(STACKS).index)
-    # 一行自己记下「我的 Sharpe 主要是 beta」之后,就排在没这么记的行之后(qs-e1nu.35)。
-    # 不改主排序键:11/14 个 PASS 根本没留 tearsheet,拿一个多数为空的列当主键会把「没测过
-    # 残差」和「残差为负」排成同一件事。故意的 beta 倾斜 pod 合法(gate 只 warn,那是对的),
-    # 但合法不等于可以顶着一个不是自己挣来的高度坐在真 alpha 前面。**未记录 = 不降级**:
-    # 未知按未知处理,拿今天的规则去追认昨天的行是另一种不诚实。
+    # Once a row records for itself "my Sharpe is mostly beta", it ranks after rows that did not record that
+    # (qs-e1nu.35). The primary sort key is unchanged: 11/14 PASS rows left no tearsheet at all, and using a
+    # mostly-empty column as the primary key would rank "residual never tested" and "residual negative" as
+    # the same thing. Deliberately beta-tilted pods are legitimate (the gate only warns, which is correct),
+    # but legitimate does not mean sitting ahead of real alpha on a height one did not earn. **Unrecorded =
+    # no downgrade**: treat unknown as unknown; using today's rules to retroactively judge yesterday's rows
+    # is another kind of dishonesty.
     dominated_col = best.get("ts_beta_dominated", pd.Series(pd.NA, index=best.index))
     best["_beta_dominated"] = [bool(v) if pd.notna(v) else False for v in dominated_col]
     out = best.sort_values(

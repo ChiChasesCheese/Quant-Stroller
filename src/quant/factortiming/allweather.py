@@ -68,7 +68,7 @@ _RECENT_WINDOW = 5
 
 
 # markets where single-name shorting is not directly available — the short leg of an
-# L/S factor there must be replaced by an index hedge / 转融券 in deployment.
+# L/S factor there must be replaced by an index hedge / refinanced securities lending in deployment.
 SHORT_CONSTRAINED_MARKETS = ("cn.stock", "cn.index")
 
 

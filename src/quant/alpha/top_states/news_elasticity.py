@@ -1,6 +1,6 @@
-"""News-elasticity top-state (逃顶 signal #5, qs-tp1).
+"""News-elasticity top-state (top-escape signal #5, qs-tp1).
 
-边缘标的利好频出但不涨: the market stops responding to good news — no marginal
+Marginal names keep posting good news but do not rise: the market stops responding to good news — no marginal
 buyer left. Encoded as an *aggregate* breadth state (single-name sentiment
 timing is a standing REJECT, qs-byn): the daily cross-sectional rank-IC between
 today's news sentiment and the NEXT day's return, smoothed, then z-scored

@@ -1,8 +1,10 @@
-"""quant.data.crossasset —— fornax 跨资产 L1->L2 loaders 的可本地测部分 + 契约。
+"""quant.data.crossasset -- the locally testable part of fornax's cross-asset L1->L2 loaders +
+contract.
 
-真数据 loaders(cn_futures/options/commodities/global/fx/crypto)是 fornax-gated(读 ~/dataset),
-在 fornax 上自检(``python -m quant.data.crossasset``)。这里只测不依赖 fornax 的纯逻辑
-(``_npz_panel`` 的方向自适应 + 正价过滤)与模块契约。
+The real-data loaders (cn_futures/options/commodities/global/fx/crypto) are fornax-gated (they
+read ~/dataset) and self-check on fornax (``python -m quant.data.crossasset``). Only the pure
+logic that does not depend on fornax is tested here (``_npz_panel``'s direction adaptation +
+positive-price filter) along with the module contract.
 """
 
 from __future__ import annotations
@@ -64,11 +66,13 @@ def test_module_exposes_six_loaders() -> None:
 
 
 def test_truncate_at_discontinuity_drops_pre_respec_history() -> None:
-    """报价单位改制(单日 |ret|>100% 断点)的品种只保留最后断点之后的段。
+    """A symbol whose quoting unit was re-specified (a single-day |ret|>100% break) keeps only
+    the segment after the last break.
 
-    真实案例:FB(纤维板)2019-12-03 报价从 96.5 跳到 1412.58(+1364%,大商所改
-    交易单位)——改制前的历史是另一条计价序列,直接 pct_change 会喂给闸门一根
-    不可能收益。干净列必须原样保留。
+    Real case: FB (fiberboard) quote jumped from 96.5 to 1412.58 on 2019-12-03 (+1364%, the DCE
+    changed the trading unit) -- the history before the change is a different pricing series, and
+    a plain pct_change would feed the gate an impossible return. Clean columns must be kept
+    as-is.
     """
     from quant.data.crossasset import _truncate_at_discontinuity
 
@@ -81,11 +85,11 @@ def test_truncate_at_discontinuity_drops_pre_respec_history() -> None:
         index=idx,
     )
     out = _truncate_at_discontinuity(panel)
-    assert out["OK"].notna().all()  # 干净列不动
-    assert out["FB"].iloc[:2].isna().all()  # 改制前 NaN
-    assert out["FB"].iloc[2:].notna().all()  # 改制后保留
+    assert out["OK"].notna().all()  # clean column untouched
+    assert out["FB"].iloc[:2].isna().all()  # NaN before the re-spec
+    assert out["FB"].iloc[2:].notna().all()  # kept after the re-spec
     rets = out.pct_change(fill_method=None)
-    assert not (rets.abs() > 1.0).to_numpy().any()  # 不再有不可能收益
+    assert not (rets.abs() > 1.0).to_numpy().any()  # no more impossible returns
     assert np.isclose(out["FB"].iloc[2], 1412.58)
 
 

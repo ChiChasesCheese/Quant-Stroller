@@ -1,4 +1,4 @@
-"""MarginProvider (两融) + BillboardProvider (龙虎榜) — two more CN data axes.
+"""MarginProvider (margin trading) + BillboardProvider (Dragon-Tiger list) — two more CN data axes.
 
 Same decoupled pattern the guidance axis proved: a DataProvider turns an L0 jqdata table
 into named PIT panels, AlphaDefs declare the requirement, the queue is unchanged. Both are
@@ -20,8 +20,8 @@ def _mtss() -> pd.DataFrame:
         {
             "date": ["2020-01-02", "2020-01-02", "2020-01-03", "2020-01-03"],
             "sec_code": ["AAA", "BBB", "AAA", "BBB"],
-            "fin_value": [100.0, 50.0, 200.0, 50.0],  # 融资余额
-            "sec_value": [10.0, 25.0, 10.0, 25.0],  # 融券余额
+            "fin_value": [100.0, 50.0, 200.0, 50.0],  # margin financing balance
+            "sec_value": [10.0, 25.0, 10.0, 25.0],  # securities lending balance
             "fin_buy_value": [30.0, 5.0, 120.0, 5.0],
             "fin_refund_value": [10.0, 5.0, 20.0, 5.0],
         }
